@@ -1,16 +1,21 @@
-<header class="bg-white shadow-sm">
-    <nav class="container mx-auto px-6 py-4">
+<header class="notion-header">
+    <nav class="container mx-auto px-6 py-5">
         <div class="flex items-center justify-between">
-            <div class="text-2xl font-bold text-blue-600">
-                <a href="/">{{ .Site.Title }}</a>
+            <div class="notion-logo">
+                <a href="/" class="flex items-center space-x-2">
+                    <span class="text-2xl">✨</span>
+                    <span class="text-xl font-bold text-gray-900">{{ .Site.Title }}</span>
+                </a>
             </div>
-            <div class="hidden md:flex space-x-8">
-                <a href="#features" class="text-gray-700 hover:text-blue-600 transition">Features</a>
-                <a href="#about" class="text-gray-700 hover:text-blue-600 transition">About</a>
-                <a href="#contact" class="text-gray-700 hover:text-blue-600 transition">Contact</a>
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="#features" class="notion-nav-link">Features</a>
+                <a href="#about" class="notion-nav-link">About</a>
+                <a href="#contact" class="notion-nav-link">Contact</a>
             </div>
-            <div>
-                <a href="#contact" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">Get Started</a>
+            <div class="flex items-center space-x-4">
+                <a href="#contact" class="notion-btn-header">
+                    Get Specy free
+                </a>
             </div>
         </div>
     </nav>
