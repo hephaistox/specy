@@ -1,7 +1,6 @@
 baseURL = 'https://specy.ai/'
 languageCode = 'en-us'
-title = 'Specy.ai'
-theme = ''
+title = 'Specy AI'
 
 [params]
   description = 'Specy.ai - Your AI Solution'
@@ -11,7 +10,6 @@ theme = ''
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true
-title = 'Specy AI'
 
 # Theme configuration
 # Using Hugo modules approach (recommended)
