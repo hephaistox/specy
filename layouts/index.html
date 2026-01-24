@@ -1,46 +1,76 @@
 {{ define "main" }}
 <!-- Hero Section -->
-<section class="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-20">
-    <div class="container mx-auto px-6 text-center">
-        <h1 class="text-5xl md:text-6xl font-bold mb-6">Welcome to Specy.ai</h1>
-        <p class="text-xl md:text-2xl mb-8 text-blue-100">Your AI-Powered Solution for the Future</p>
-        <a href="#contact" class="bg-white text-blue-600 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-gray-100 transition inline-block">Get Started Today</a>
+<section class="notion-hero py-32 md:py-40">
+    <div class="container mx-auto px-6">
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-6xl md:text-7xl lg:text-8xl font-bold mb-8 text-gray-900 leading-tight">
+                Your AI workspace.<br>For everything.
+            </h1>
+            <p class="text-xl md:text-2xl mb-12 text-gray-600 max-w-2xl mx-auto leading-relaxed">
+                Specy.ai brings together your AI workflows, data, and team in one intelligent platform. Simple, powerful, beautiful.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                <a href="#contact" class="notion-btn-primary px-8 py-4 rounded-xl text-lg font-medium transition-all inline-block">
+                    Get Specy free
+                </a>
+                <a href="#features" class="notion-btn-secondary px-8 py-4 rounded-xl text-lg font-medium transition-all inline-block">
+                    Learn more →
+                </a>
+            </div>
+        </div>
     </div>
 </section>
 
 <!-- Features Section -->
-<section id="features" class="py-20">
+<section id="features" class="py-24 md:py-32 bg-white">
     <div class="container mx-auto px-6">
-        <h2 class="text-4xl font-bold text-center mb-12 text-gray-800">Key Features</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div class="bg-white p-8 rounded-lg shadow-lg hover:shadow-xl transition">
-                <div class="text-blue-600 text-4xl mb-4">⚡</div>
-                <h3 class="text-2xl font-bold mb-4 text-gray-800">Lightning Fast</h3>
-                <p class="text-gray-600">Experience blazing-fast performance with our optimized AI infrastructure.</p>
-            </div>
-            <div class="bg-white p-8 rounded-lg shadow-lg hover:shadow-xl transition">
-                <div class="text-blue-600 text-4xl mb-4">🔒</div>
-                <h3 class="text-2xl font-bold mb-4 text-gray-800">Secure & Private</h3>
-                <p class="text-gray-600">Your data is protected with enterprise-grade security and privacy measures.</p>
-            </div>
-            <div class="bg-white p-8 rounded-lg shadow-lg hover:shadow-xl transition">
-                <div class="text-blue-600 text-4xl mb-4">🎯</div>
-                <h3 class="text-2xl font-bold mb-4 text-gray-800">Precision AI</h3>
-                <p class="text-gray-600">Leverage cutting-edge AI technology for accurate and reliable results.</p>
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-gray-900">Built for the way you work</h2>
+            <p class="text-xl text-gray-600 text-center mb-20 max-w-2xl mx-auto">
+                Everything you need to harness the power of AI. Nothing you don't.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+                <div class="notion-card group">
+                    <div class="notion-icon-wrapper mb-6">
+                        <span class="text-5xl">⚡</span>
+                    </div>
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-gray-900">Lightning fast</h3>
+                    <p class="text-lg text-gray-600 leading-relaxed">
+                        Experience blazing-fast performance with our optimized AI infrastructure built for speed.
+                    </p>
+                </div>
+                <div class="notion-card group">
+                    <div class="notion-icon-wrapper mb-6">
+                        <span class="text-5xl">🔒</span>
+                    </div>
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-gray-900">Secure & private</h3>
+                    <p class="text-lg text-gray-600 leading-relaxed">
+                        Your data is protected with enterprise-grade security. Privacy is built into everything we do.
+                    </p>
+                </div>
+                <div class="notion-card group">
+                    <div class="notion-icon-wrapper mb-6">
+                        <span class="text-5xl">🎯</span>
+                    </div>
+                    <h3 class="text-2xl md:text-3xl font-bold mb-4 text-gray-900">Precision AI</h3>
+                    <p class="text-lg text-gray-600 leading-relaxed">
+                        Leverage cutting-edge AI technology that delivers accurate, reliable results every time.
+                    </p>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
 <!-- About Section -->
-<section id="about" class="bg-white py-20">
+<section id="about" class="notion-secondary-section py-24 md:py-32">
     <div class="container mx-auto px-6">
-        <div class="max-w-3xl mx-auto text-center">
-            <h2 class="text-4xl font-bold mb-6 text-gray-800">About Specy.ai</h2>
-            <p class="text-xl text-gray-600 mb-8">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-5xl md:text-6xl font-bold mb-8 text-gray-900">Built for teams of all sizes</h2>
+            <p class="text-xl md:text-2xl text-gray-600 mb-10 leading-relaxed">
                 We're building the future of AI-powered solutions. Our mission is to make advanced artificial intelligence accessible, reliable, and beneficial for everyone.
             </p>
-            <p class="text-lg text-gray-600">
+            <p class="text-lg md:text-xl text-gray-600 leading-relaxed">
                 With cutting-edge technology and a commitment to excellence, we deliver solutions that transform the way you work and innovate.
             </p>
         </div>
@@ -48,24 +78,27 @@
 </section>
 
 <!-- Contact Section -->
-<section id="contact" class="py-20 bg-gray-100">
+<section id="contact" class="py-24 md:py-32 bg-white">
     <div class="container mx-auto px-6">
         <div class="max-w-2xl mx-auto">
-            <h2 class="text-4xl font-bold text-center mb-12 text-gray-800">Get In Touch</h2>
-            <form class="bg-white p-8 rounded-lg shadow-lg">
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-8 text-gray-900">Get started today</h2>
+            <p class="text-xl text-gray-600 text-center mb-12">
+                Join thousands of teams already using Specy.ai
+            </p>
+            <form class="notion-form">
                 <div class="mb-6">
-                    <label for="name" class="block text-gray-700 font-semibold mb-2">Name</label>
-                    <input type="text" id="name" name="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" required>
+                    <label for="name" class="block text-gray-900 font-medium mb-3 text-base">Name</label>
+                    <input type="text" id="name" name="name" class="notion-input" placeholder="Enter your name" required>
                 </div>
                 <div class="mb-6">
-                    <label for="email" class="block text-gray-700 font-semibold mb-2">Email</label>
-                    <input type="email" id="email" name="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" required>
+                    <label for="email" class="block text-gray-900 font-medium mb-3 text-base">Email</label>
+                    <input type="email" id="email" name="email" class="notion-input" placeholder="name@company.com" required>
                 </div>
-                <div class="mb-6">
-                    <label for="message" class="block text-gray-700 font-semibold mb-2">Message</label>
-                    <textarea id="message" name="message" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" required></textarea>
+                <div class="mb-8">
+                    <label for="message" class="block text-gray-900 font-medium mb-3 text-base">Message</label>
+                    <textarea id="message" name="message" rows="5" class="notion-input resize-none" placeholder="Tell us about your project..." required></textarea>
                 </div>
-                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">Send Message</button>
+                <button type="submit" class="notion-btn-submit">Send message</button>
             </form>
         </div>
     </div>
