@@ -2,5 +2,5 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="{{ .Site.Params.description }}">
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
-{{ $styles := resources.Get "css/main.css" | resources.PostCSS }}
+{{ $styles := resources.Get "css/main.css" | css.PostCSS }}
 <link rel="stylesheet" href="{{ $styles.RelPermalink }}">
