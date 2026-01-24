@@ -1,66 +1,78 @@
-# specy.ai
+# Specy.ai
 
-Hugo-based website for Specy AI.
+A modern static landing page built with Hugo and Tailwind CSS.
 
 ## Prerequisites
 
-- [Hugo](https://gohugo.io/installation/) (extended version recommended)
-- [Go](https://golang.org/dl/) (for Hugo modules)
+- [Hugo](https://gohugo.io/installation/) (v0.112.0 or later)
+- [Node.js](https://nodejs.org/) (v16 or later)
+- npm or yarn
 
-## Setup
+## Getting Started
 
-After cloning the repository, initialize the Hugo modules:
-
+1. Clone the repository:
 ```bash
-hugo mod init github.com/defsquare/specy.ai
-hugo mod get
+git clone https://github.com/yourusername/specy.ai.git
+cd specy.ai
 ```
 
-This will download the PaperMod theme as a Hugo module.
-
-## Development
-
-Run the development server:
-
+2. Install dependencies:
 ```bash
-hugo server -D
+npm install
 ```
+
+3. Run the development server:
+```bash
+npm run dev
+```
+
+This will start the Hugo server with hot reload and Tailwind CSS compilation in watch mode.
 
 The site will be available at `http://localhost:1313/`
 
-## Building
+## Build for Production
 
-Build the static site:
+To build the site for production:
 
 ```bash
-hugo
+npm run build
 ```
 
-The built site will be in the `public/` directory.
-
-## Theme
-
-This site uses the [PaperMod](https://github.com/adityatelange/hugo-PaperMod) theme via Hugo modules.
+This will:
+1. Compile and minify Tailwind CSS
+2. Build the Hugo site to the `/public` directory
 
 ## Project Structure
 
-- `content/` - Markdown content files
-- `static/` - Static assets (images, CSS, JS)
-- `layouts/` - Custom Hugo templates
-- `data/` - Data files
-- `archetypes/` - Content templates
-- `assets/` - Assets to be processed by Hugo Pipes
-- `hugo.toml` - Hugo configuration file
+```
+.
+├── assets/
+│   └── css/
+│       └── main.css          # Tailwind CSS entry point
+├── content/
+│   └── _index.md             # Homepage content
+├── layouts/
+│   ├── _default/
+│   │   └── baseof.html       # Base template
+│   ├── partials/
+│   │   ├── head.html         # HTML head
+│   │   ├── header.html       # Site header/navigation
+│   │   └── footer.html       # Site footer
+│   └── index.html            # Homepage template
+├── static/
+│   └── css/                  # Generated CSS (auto-generated)
+├── hugo.toml                 # Hugo configuration
+├── tailwind.config.js        # Tailwind configuration
+└── package.json              # Node dependencies
+```
 
-## Troubleshooting
+## Customization
 
-If you encounter theme errors:
-
-1. Make sure Go is installed: `go version`
-2. Initialize Hugo modules: `hugo mod init github.com/defsquare/specy.ai`
-3. Download theme: `hugo mod get`
-4. Clean module cache if needed: `hugo mod clean`
+- Edit `hugo.toml` to update site configuration
+- Modify layouts in `layouts/` directory
+- Update styling in `assets/css/main.css` and `tailwind.config.js`
+- Add content in `content/` directory
 
 ## License
 
-[Add your license here]
+MIT

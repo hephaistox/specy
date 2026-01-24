@@ -1,5 +1,16 @@
 baseURL = 'https://specy.ai/'
 languageCode = 'en-us'
+title = 'Specy.ai'
+theme = ''
+
+[params]
+  description = 'Specy.ai - Your AI Solution'
+  author = 'Specy.ai'
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
 title = 'Specy AI'
 
 # Theme configuration
