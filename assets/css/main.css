@@ -97,23 +97,81 @@
 
 /* Feature Cards */
 .notion-card {
-    @apply p-8 md:p-10 rounded-2xl transition-all duration-300;
-    background: linear-gradient(135deg, #FFFFFF 0%, #FEFEFE 100%);
-    border: 1px solid rgba(0, 0, 0, 0.06);
+    @apply p-8 md:p-10 rounded-3xl transition-all duration-300 relative overflow-hidden;
+    background: #FFFFFF;
+    border: 1.5px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .notion-card:hover {
-    @apply shadow-xl transform -translate-y-2;
-    border-color: rgba(0, 0, 0, 0.1);
+    @apply shadow-2xl transform -translate-y-1;
+    border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+/* Decorative curves at the top */
+.notion-card::before {
+    content: '';
+    position: absolute;
+    top: -20px;
+    right: 20px;
+    width: 120px;
+    height: 60px;
+    background: transparent;
+    border: 3px solid #FF6B6B;
+    border-radius: 50%;
+    border-bottom: none;
+    border-left: none;
+    opacity: 0.6;
+    transform: rotate(-15deg);
+}
+
+.notion-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 60px;
+    width: 100px;
+    height: 50px;
+    background: transparent;
+    border: 3px solid #FF8787;
+    border-radius: 50%;
+    border-bottom: none;
+    border-left: none;
+    opacity: 0.4;
+    transform: rotate(-25deg);
 }
 
 .notion-icon-wrapper {
-    @apply inline-flex items-center justify-center w-20 h-20 rounded-2xl transition-transform duration-300;
-    background: linear-gradient(135deg, #FEF8F3 0%, #FCF3ED 100%);
+    @apply inline-flex items-center justify-center w-16 h-16 rounded-xl transition-transform duration-300 flex-shrink-0;
+    background: linear-gradient(135deg, #FFE8E8 0%, #FFD6D6 100%);
 }
 
 .notion-card:hover .notion-icon-wrapper {
     @apply transform scale-110;
+}
+
+/* Card title with serif font */
+.notion-card-title {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    @apply text-3xl md:text-4xl font-bold text-gray-900 mb-6 leading-tight;
+}
+
+/* Card content structure */
+.notion-card-content {
+    @apply relative z-10;
+}
+
+.notion-card-label {
+    @apply font-bold text-gray-900 inline;
+}
+
+.notion-card-text {
+    @apply text-gray-700 leading-relaxed inline;
+}
+
+.notion-card-underline {
+    @apply underline decoration-2 decoration-gray-400 underline-offset-2;
 }
 
 /* Secondary Section */
