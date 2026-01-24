@@ -11,3 +11,10 @@ theme = ''
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true
+title = 'Specy AI'
+
+# Theme configuration
+# Using Hugo modules approach (recommended)
+[module]
+  [[module.imports]]
+    path = "github.com/adityatelange/hugo-PaperMod"

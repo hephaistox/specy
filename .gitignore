@@ -11,7 +11,19 @@ yarn-error.log*
 
 # Generated CSS
 /static/css/
+/assets/jsconfig.json
+hugo_stats.json
+
+# Go
+go.sum
 
 # OS
 .DS_Store
 Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
