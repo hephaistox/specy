@@ -118,7 +118,7 @@
 
 .specy-card-list li::before {
     content: '';
-    @apply flex-shrink-0 w-2 h-2 rounded-full mt-2;
+    @apply flex-shrink-0 w-2 h-2 mt-2;
     background-color: #F65D60;
 }
 
