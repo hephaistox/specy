@@ -1,15 +1,5 @@
 <svg width="69" height="55" viewBox="0 0 69 55" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="19" y="35" width="7" height="10" fill="#1E1E1E"/>
-<rect x="43" y="10" width="7" height="10" fill="#1E1E1E"/>
-<rect x="43" y="24" width="7" height="21" fill="#1E1E1E"/>
-<rect x="19" y="10" width="7" height="21" fill="#1E1E1E"/>
-<rect x="26" y="45" width="7" height="17" transform="rotate(-90 26 45)" fill="#1E1E1E"/>
-<rect x="26" y="17" width="7" height="17" transform="rotate(-90 26 17)" fill="#1E1E1E"/>
-<rect x="26" y="31" width="7" height="17" transform="rotate(-90 26 31)" fill="#1E1E1E"/>
-<rect y="7" width="7" height="41" fill="#F65E5E"/>
-<rect y="55" width="7" height="15" transform="rotate(-90 0 55)" fill="#F65E5E"/>
-<rect y="7" width="7" height="15" transform="rotate(-90 0 7)" fill="#F65E5E"/>
-<path d="M62 7H69V48H62V7Z" fill="#F65E5E"/>
-<path d="M54 55V48H69V55H54Z" fill="#F65E5E"/>
-<path d="M54 7V0H69V7H54Z" fill="#F65E5E"/>
+<path d="M50 20H43V17H26V24H50V45H19V35H26V38H43V31H19V10H50V20Z" fill="#1E1E1E"/>
+<path d="M7 48H15V55H0V0H15V7H7V48Z" fill="#F65E5E"/>
+<path d="M69 55H54V48H62V7H54V0H69V55Z" fill="#F65E5E"/>
 </svg>
