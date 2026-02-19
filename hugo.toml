@@ -3,7 +3,7 @@ languageCode = 'en-us'
 title = 'Specy AI'
 
 [params]
-  description = 'Specy.ai - Your AI Solution'
+  description = 'Specy.ai - Domain-Driven Agentic Software Design'
   author = 'Specy.ai'
 
 [markup]

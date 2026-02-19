@@ -5,7 +5,11 @@ module.exports = {
     './content/**/*.{html,md}',
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        'specy-dark-blue': '#1B2A35',
+      },
+    },
   },
   plugins: [],
 }

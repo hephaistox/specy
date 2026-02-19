@@ -1,0 +1,15 @@
+<svg width="68" height="49" viewBox="0 0 68 49" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="68" height="49" fill="#1B2A35"/>
+  <!-- Left bracket [ -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M0 0L15 0V7L6.999 6.999L7 42H15V49H0L0 0Z" fill="#F65E5E"/>
+  <!-- S shape -->
+  <rect x="19" y="29" width="7" height="10" fill="white"/>
+  <rect x="43" y="4" width="7" height="10" fill="white"/>
+  <rect x="43" y="18" width="7" height="21" fill="white"/>
+  <rect x="19" y="4" width="7" height="21" fill="white"/>
+  <rect x="26" y="39" width="7" height="17" transform="rotate(-90 26 39)" fill="white"/>
+  <rect x="26" y="11" width="7" height="17" transform="rotate(-90 26 11)" fill="white"/>
+  <rect x="26" y="25" width="7" height="17" transform="rotate(-90 26 25)" fill="white"/>
+  <!-- Right bracket ] -->
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M68 0V7H67.999L68 42V49H53V42H61L60.999 7H53V0H68Z" fill="#F65E5E"/>
+</svg>

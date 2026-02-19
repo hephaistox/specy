@@ -2,16 +2,16 @@
 <!-- Hero Section -->
 <section class="specy-hero py-32 md:py-40">
     <div class="container mx-auto px-6">
-        <div class="max-w-4xl mx-auto text-center">
-            <h1 class="text-6xl md:text-7xl lg:text-8xl font-bold mb-8 text-gray-900 leading-tight">
-                Your AI workspace.<br>For everything.
+        <div class="max-w-5xl mx-auto text-center">
+            <h1 class="text-6xl md:text-7xl lg:text-8xl font-bold mb-8 text-white leading-tight" style="font-family: 'EB Garamond', serif;">
+                <span style="color: #E46863;">Domain</span>-Driven<br>Agentic Software Design.
             </h1>
-            <p class="text-xl md:text-2xl mb-12 text-gray-600 max-w-2xl mx-auto leading-relaxed">
-                Specy.ai brings together your AI workflows, data, and team in one intelligent platform. Simple, powerful, beautiful.
+            <p class="text-xl md:text-2xl mb-12 text-gray-300 max-w-2xl mx-auto leading-relaxed">
+                Turn Domain Models as Specs into Production Code at AI speed. 
             </p>
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                <a href="#contact" class="specy-btn-primary px-8 py-4 rounded-xl text-lg font-medium transition-all inline-block">
-                    Get Specy free
+                <a href="https://github.com/defsquare/specy-skill" class="specy-btn-primary px-8 py-4 rounded-xl text-lg font-medium transition-all inline-block">
+                    Try Specy Skill
                 </a>
                 <a href="#features" class="specy-btn-secondary px-8 py-4 rounded-xl text-lg font-medium transition-all inline-block">
                     Learn more →
@@ -22,59 +22,77 @@
 </section>
 
 <!-- Features Section -->
-<section id="features" class="py-24 md:py-32 bg-white">
+<section id="features" class="py-24 md:py-32 bg-[#EBEBEB]">
     <div class="container mx-auto px-6">
-        <div class="max-w-6xl mx-auto">
-            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-gray-900">Built for the way you work</h2>
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue">A seamless loop between Spec and Code</h2>
             <p class="text-xl text-gray-600 text-center mb-20 max-w-2xl mx-auto">
-                Everything you need to harness the power of AI. Nothing you don't.
+                Specy create a seamless loop between spec and code. Specy distill domain models from an existing codebase into a specification.<br>
+                From that same specification it generates clean code that adheres to your chosen stack and standards.
             </p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+            <div class="grid gap-8 md:gap-12" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));">
                 <div class="specy-card group">
                     <div class="specy-card-content">
-                        <div class="flex items-start gap-6 mb-6">
+                        <div class="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-6">
                             <div class="specy-icon-wrapper">
-                                <span class="text-4xl">⚡</span>
+                                <img src="/img/distillation-1.svg" alt="Distillation" class="w-20 h-20">
                             </div>
-                            <h3 class="specy-card-title">Lightning Fast Performance</h3>
+                            <h3 class="specy-card-title"><span>/distill</span></h3>
                         </div>
                         <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            <span class="specy-card-label">Use optimized infrastructure</span> to deliver instant results. Show how it scales with your workload, what <span class="specy-card-underline">performance gains</span> you achieve and the impact it has on your productivity.
+                            <span class="specy-card-label">Reverse-engineer your Domain Model from an existing codebase.</span>
+                        </p>
+                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                            The Distill skill analyzes your source code and extracts the Domain concepts and the interactions from the outside, giving you an immediate, high-level understanding of your system's structure and behavior.
                         </p>
                         <p class="text-lg text-gray-700 leading-relaxed">
-                            <span class="specy-card-label">Real-world speed</span> helps understanding and validates that our platform accurately represents something meaningful.
+                            <span class="specy-card-label">Artifacts Produced</span>: Generates <span class="specy-code">.struct</span> (structural) and <span class="specy-code">.flow</span> (behavioral) files.
                         </p>
                     </div>
                 </div>
                 <div class="specy-card group">
                     <div class="specy-card-content">
-                        <div class="flex items-start gap-6 mb-6">
+                        <div class="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-6">
                             <div class="specy-icon-wrapper">
-                                <span class="text-4xl">🔒</span>
+                                <img src="/img/dialog-1.svg" alt="Dialogue" class="w-20 h-20">
                             </div>
-                            <h3 class="specy-card-title">Enterprise Security</h3>
+                            <h3 class="specy-card-title"><span>/dialogue</span></h3>
                         </div>
                         <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            <span class="specy-card-label">Use enterprise-grade protection</span> to safeguard your data. Show how it integrates with compliance standards, what <span class="specy-card-underline">security measures</span> protect your information and the protocols ensuring your privacy.
+                            <span class="specy-card-label">Interactive Model Exploration from spec files (<span class="specy-code">.struct</span> and <span class="specy-code">.flow</span> files).</span>
                         </p>
-                        <p class="text-lg text-gray-700 leading-relaxed">
-                            <span class="specy-card-label">Military-grade encryption</span> helps understanding and validates that security is built into everything we do.
+                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                            Run that skill in a project that already has <span class="specy-code">specy/*.struct</span> and <span class="specy-code">specy/*.flow</span> files. The <span class="specy-code">/dialogue</span> skill reads the models and acts as your AI-powered domain expert, allowing you to ask questions, explore edge cases and impacts of evolution, and deeply understand your existing domain models.
+                        </p>
+                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                            <span class="specy-card-label">4 Modes:</span>
+                            <ul class="specy-card-list">
+                                <li>Explorer (synthesize knowledge)</li>
+                                <li>Questionner (what-if scenarios)</li>
+                                <li>Confronter (challenge propositions)</li>
+                                <li>Completer (find gaps).</li>
+                            </ul>
                         </p>
                     </div>
                 </div>
                 <div class="specy-card group">
                     <div class="specy-card-content">
-                        <div class="flex items-start gap-6 mb-6">
+                        <div class="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-6">
                             <div class="specy-icon-wrapper">
-                                <span class="text-4xl">🎯</span>
+                                <img src="/img/specification.svg" alt="Specification" class="w-20 h-20">
                             </div>
-                            <h3 class="specy-card-title">Precision AI Models</h3>
+                            <h3 class="specy-card-title"><span>/spec</span></h3>
                         </div>
                         <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            <span class="specy-card-label">Use cutting-edge technology</span> to deliver accurate insights. Show how it adapts to your domain, what <span class="specy-card-underline">intelligent behaviors</span> enhance your workflow and the results it produces as outcomes.
+                            Formalizes business specifications against existing domain models (as <span class="specy-code">.struct</span> and <span class="specy-code">.flow</span> files from previous activities), producing <span class="specy-code">.spec</span> files
                         </p>
-                        <p class="text-lg text-gray-700 leading-relaxed">
-                            <span class="specy-card-label">Smart predictions</span> help understanding and validate that our AI accurately represents something meaningful.
+                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                            Run in a project with existing domain models. Give it a user story, business rule, or feature request. The skill produces a <span class="specy-code">.spec</span> file in <span class="specy-code">specy/specs/</span> capturing:
+                            <ul class="specy-card-list">
+                                <li>Concept anchoring against existing models</li>
+                                <li>Confrontation analysis (contradictions, impacts, gaps)</li>
+                                <li>Projected changes to .struct and .flow</li>
+                            </ul>
                         </p>
                     </div>
                 </div>
@@ -99,7 +117,7 @@
 </section>
 
 <!-- Contact Section -->
-<section id="contact" class="py-24 md:py-32 bg-white">
+<section id="contact" class="py-24 md:py-32 bg-[#EBEBEB]">
     <div class="container mx-auto px-6">
         <div class="max-w-2xl mx-auto">
             <h2 class="text-5xl md:text-6xl font-bold text-center mb-8 text-gray-900">Get started today</h2>

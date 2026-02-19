@@ -7,7 +7,8 @@
 /* Base Body */
 .specy-body {
     @apply bg-gradient-to-br from-[#FDFCFB] via-[#FEFAF6] to-[#FEF8F3];
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "IBM Plex Sans Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    @apply text-specy-dark-blue;
 }
 
 /* Header */
@@ -27,7 +28,7 @@
 }
 
 .specy-nav-link {
-    @apply text-gray-700 text-sm font-medium transition-colors duration-200;
+    @apply text-gray-700 text-xl font-medium transition-colors duration-200;
 }
 
 .specy-nav-link:hover {
@@ -35,42 +36,17 @@
 }
 
 .specy-btn-header {
-    @apply bg-gray-900 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200;
+    @apply bg-gray-900 text-white px-5 py-2.5 rounded-lg text-xl font-medium transition-all duration-200;
 }
 
 .specy-btn-header:hover {
     @apply bg-gray-800 shadow-lg transform -translate-y-0.5;
 }
-
 /* Hero Section */
 .specy-hero {
-    @apply bg-gradient-to-br from-[#FEF8F3] via-[#FDF5EF] to-[#FCF3ED];
+    background: linear-gradient(135deg, rgba(27, 42, 53, 1) 0%, rgba(26, 50, 64, 1) 59%, rgba(38, 73, 94, 1) 100%);
     position: relative;
     overflow: hidden;
-}
-
-.specy-hero::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -10%;
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, rgba(255, 230, 210, 0.3) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
-}
-
-.specy-hero::after {
-    content: '';
-    position: absolute;
-    bottom: -30%;
-    left: -5%;
-    width: 500px;
-    height: 500px;
-    background: radial-gradient(circle, rgba(230, 220, 255, 0.2) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
 }
 
 .specy-hero > div {
@@ -97,69 +73,53 @@
 
 /* Feature Cards */
 .specy-card {
-    @apply p-8 md:p-10 rounded-3xl transition-all duration-300 relative overflow-hidden;
+    @apply p-8 md:p-10 rounded-2xl transition-all duration-300 relative overflow-hidden;
     background: #FFFFFF;
-    border: 1.5px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    border: 1.5px solid rgba(0, 0, 0, 0.2);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .specy-card:hover {
     @apply shadow-2xl transform -translate-y-1;
-    border-color: rgba(0, 0, 0, 0.12);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-}
-
-/* Decorative curves at the top */
-.specy-card::before {
-    content: '';
-    position: absolute;
-    top: -20px;
-    right: 20px;
-    width: 120px;
-    height: 60px;
-    background: transparent;
-    border: 3px solid #FF6B6B;
-    border-radius: 50%;
-    border-bottom: none;
-    border-left: none;
-    opacity: 0.6;
-    transform: rotate(-15deg);
-}
-
-.specy-card::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 60px;
-    width: 100px;
-    height: 50px;
-    background: transparent;
-    border: 3px solid #FF8787;
-    border-radius: 50%;
-    border-bottom: none;
-    border-left: none;
-    opacity: 0.4;
-    transform: rotate(-25deg);
+    border-color: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 .specy-icon-wrapper {
     @apply inline-flex items-center justify-center w-16 h-16 rounded-xl transition-transform duration-300 flex-shrink-0;
-    background: linear-gradient(135deg, #FFE8E8 0%, #FFD6D6 100%);
 }
 
 .specy-card:hover .specy-icon-wrapper {
     @apply transform scale-110;
 }
 
-/* Card title with serif font */
+/* Card title styled as code/command */
 .specy-card-title {
-    font-family: Georgia, 'Times New Roman', Times, serif;
-    @apply text-3xl md:text-4xl font-bold text-gray-900 mb-6 leading-tight;
+    font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    @apply text-4xl md:text-3xl font-bold text-gray-900 mb-6 leading-tight;
+}
+
+.specy-card-title span {
+    @apply bg-gray-300 rounded-md px-3 py-1;
 }
 
 /* Card content structure */
 .specy-card-content {
     @apply relative z-10;
+}
+
+.specy-card-list {
+    @apply mt-2 space-y-2;
+}
+
+.specy-card-list li {
+    @apply flex items-start gap-2 text-lg text-gray-700 leading-relaxed;
+}
+
+.specy-card-list li::before {
+    content: '';
+    @apply flex-shrink-0 w-2 h-2 rounded-full mt-2;
+    background-color: #F65D60;
 }
 
 .specy-card-label {
@@ -172,6 +132,12 @@
 
 .specy-card-underline {
     @apply underline decoration-2 decoration-gray-400 underline-offset-2;
+}
+
+/* Inline code style */
+.specy-code {
+    font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    @apply bg-gray-100 text-gray-800 text-[0.875em] rounded-md px-1 py-1 border border-gray-200;
 }
 
 /* Secondary Section */
