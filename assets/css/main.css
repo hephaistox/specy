@@ -71,6 +71,25 @@
     @apply border-gray-300 shadow-md transform -translate-y-1;
 }
 
+/* Hero CTA buttons */
+.specy-btn-coral {
+    background-color: #E46863;
+    @apply text-white shadow-md;
+}
+
+.specy-btn-coral:hover {
+    background-color: #d45a55;
+    @apply shadow-xl transform -translate-y-1;
+}
+
+.specy-btn-ghost {
+    @apply bg-transparent text-white border border-white/50;
+}
+
+.specy-btn-ghost:hover {
+    @apply bg-white/10 border-white/80 transform -translate-y-1;
+}
+
 /* Feature Cards */
 .specy-card {
     @apply p-8 md:p-10 rounded-2xl transition-all duration-300 relative overflow-hidden;
@@ -96,7 +115,8 @@
 /* Card title styled as code/command */
 .specy-card-title {
     font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    @apply text-4xl md:text-3xl font-bold text-gray-900 mb-6 leading-tight;
+    font-size: 24px;
+    @apply font-bold text-gray-900 mb-6 leading-tight;
 }
 
 .specy-card-title span {
@@ -193,6 +213,10 @@ html {
 h1, h2, h3, h4, h5, h6 {
     @apply tracking-tight;
     font-weight: 700;
+}
+
+h1, h2 {
+    font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
 }
 
 p {
