@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode }}">
+<head>
+    {{ partial "head.html" . }}
+    <style>
+        .ref-concept-layout {
+            display: flex;
+            min-height: calc(100vh - 68px);
+            background: #FDFCFB;
+        }
+
+        /* ── Sidebar ── */
+        .ref-sidebar {
+            width: 260px;
+            flex-shrink: 0;
+            border-right: 1px solid #E8E4E0;
+            background: #FAF8F6;
+            overflow-y: auto;
+            position: sticky;
+            top: 68px;
+            height: calc(100vh - 68px);
+            padding: 2rem 0;
+        }
+        .ref-nav { padding: 0 1rem; }
+        .ref-nav-section { margin-bottom: 2rem; }
+        .ref-nav-label {
+            display: block;
+            font-family: 'IBM Plex Sans Condensed', sans-serif;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #9A8F87;
+            padding: 0 0.5rem;
+            margin-bottom: 0.375rem;
+        }
+        .ref-nav-section ul { list-style: none; margin: 0; padding: 0; }
+        .ref-nav-item {
+            display: block;
+            font-family: 'IBM Plex Sans Condensed', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 400;
+            color: #4A5568;
+            padding: 0.375rem 0.5rem;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: background 0.15s, color 0.15s;
+            line-height: 1.4;
+        }
+        .ref-nav-item:hover { background: #EDE9E5; color: #1B2A35; }
+        .ref-nav-item--active { background: #EDE9E5; color: #1B2A35; font-weight: 500; }
+        .ref-nav-item--active::before {
+            content: '';
+            display: inline-block;
+            width: 2px;
+            height: 12px;
+            background: #E46863;
+            border-radius: 1px;
+            margin-right: 0.5rem;
+            vertical-align: middle;
+            margin-top: -2px;
+        }
+        .ref-nav-item--sub { padding-left: 1rem; font-size: 0.8125rem; color: #6B7280; }
+        .ref-nav-item--sub:hover { color: #1B2A35; }
+        .ref-nav-group { margin: 0; }
+        .ref-nav-group summary { list-style: none; cursor: pointer; user-select: none; }
+        .ref-nav-group summary::-webkit-details-marker { display: none; }
+        .ref-nav-group-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'IBM Plex Sans Condensed', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 400;
+            color: #4A5568;
+            padding: 0.375rem 0.5rem;
+            border-radius: 6px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .ref-nav-group-title:hover { background: #EDE9E5; color: #1B2A35; }
+        .ref-nav-chevron { width: 14px; height: 14px; color: #9A8F87; transition: transform 0.2s; flex-shrink: 0; }
+        .ref-nav-group[open] .ref-nav-chevron { transform: rotate(90deg); }
+        .ref-nav-sublist { padding-left: 0.25rem; margin-top: 0.125rem; margin-bottom: 0.25rem; }
+
+        /* ── Main content area ── */
+        .ref-concept-main {
+            flex: 1;
+            min-width: 0;
+            overflow-y: auto;
+        }
+
+        /* ── Mindmap ── */
+        .mindmap-container {
+            padding: 2rem 3rem 0;
+        }
+        #mindmap {
+            width: 100%;
+            height: 60vh;
+            min-height: 460px;
+            background-color: #f9f7f5;
+            border: 1px solid #d4d2cc;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* ── Article ── */
+        .article-section {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 4rem 3rem 6rem;
+            font-family: 'IBM Plex Sans Condensed', sans-serif;
+        }
+        .article-section > p:first-child {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            color: #4a5568;
+            margin: 0 0 3rem;
+            border-left: 3px solid #E46863;
+            padding-left: 1rem;
+        }
+        .article-section h2 {
+            font-family: 'EB Garamond', 'Times New Roman', serif;
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #0f1f34;
+            margin: 3rem 0 0.5rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid #e0dfda;
+        }
+        .article-section h2:first-of-type { margin-top: 0; }
+        .article-section p { font-size: 0.975rem; line-height: 1.75; color: #2d3746; margin: 0.75rem 0; }
+        .article-section strong { font-weight: 600; color: #0f1f34; }
+        .article-section em { font-style: italic; }
+        .article-section ul { margin: 0.5rem 0 0.75rem 0; padding-left: 1.4rem; }
+        .article-section li { font-size: 0.975rem; line-height: 1.75; color: #2d3746; margin-bottom: 0.35rem; }
+        .article-section code {
+            font-family: 'Fira Code', 'IBM Plex Mono', monospace;
+            font-size: 0.875em;
+            background: #eceae4;
+            color: #0f1f34;
+            padding: 0.1em 0.35em;
+            border-radius: 4px;
+        }
+        .article-section hr { border: none; border-top: 1px solid #e0dfda; margin: 3rem 0; }
+    </style>
+</head>
+<body class="specy-body">
+    {{ partial "header.html" . }}
+
+    <div class="ref-concept-layout">
+
+        <!-- Sidebar -->
+        <aside class="ref-sidebar">
+            <nav class="ref-nav">
+                <div class="ref-nav-section">
+                    <span class="ref-nav-label">Getting Started</span>
+                    <ul>
+                        <li><a href="/reference/" class="ref-nav-item">Overview</a></li>
+                        <li><a href="/reference/installation/" class="ref-nav-item">Installation</a></li>
+                        <li><a href="/reference/quick-start/" class="ref-nav-item">Quick Start</a></li>
+                    </ul>
+                </div>
+                <div class="ref-nav-section">
+                    <span class="ref-nav-label">Skills</span>
+                    <ul>
+                        <li>
+                            <details class="ref-nav-group">
+                                <summary class="ref-nav-group-title">
+                                    <span>/distill</span>
+                                    <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </summary>
+                                <ul class="ref-nav-sublist">
+                                    <li><a href="/reference/distill/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                    <li><a href="/reference/distill/usage/" class="ref-nav-item ref-nav-item--sub">Usage</a></li>
+                                    <li><a href="/reference/distill/output/" class="ref-nav-item ref-nav-item--sub">Output Format</a></li>
+                                </ul>
+                            </details>
+                        </li>
+                        <li>
+                            <details class="ref-nav-group">
+                                <summary class="ref-nav-group-title">
+                                    <span>/dialogue</span>
+                                    <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </summary>
+                                <ul class="ref-nav-sublist">
+                                    <li><a href="/reference/dialogue/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                    <li><a href="/reference/dialogue/modes/" class="ref-nav-item ref-nav-item--sub">Modes</a></li>
+                                </ul>
+                            </details>
+                        </li>
+                        <li>
+                            <details class="ref-nav-group">
+                                <summary class="ref-nav-group-title">
+                                    <span>/spec</span>
+                                    <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </summary>
+                                <ul class="ref-nav-sublist">
+                                    <li><a href="/reference/spec/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                    <li><a href="/reference/spec/output/" class="ref-nav-item ref-nav-item--sub">Spec Files</a></li>
+                                </ul>
+                            </details>
+                        </li>
+                        <li>
+                            <details class="ref-nav-group">
+                                <summary class="ref-nav-group-title">
+                                    <span>/generate</span>
+                                    <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </summary>
+                                <ul class="ref-nav-sublist">
+                                    <li><a href="/reference/generate/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                    <li><a href="/reference/generate/templates/" class="ref-nav-item ref-nav-item--sub">Templates</a></li>
+                                    <li><a href="/reference/generate/standards/" class="ref-nav-item ref-nav-item--sub">Standards</a></li>
+                                </ul>
+                            </details>
+                        </li>
+                    </ul>
+                </div>
+                <div class="ref-nav-section">
+                    <span class="ref-nav-label">Concepts</span>
+                    <ul>
+                        <li><a href="/reference/concepts/domain-concept/" class="ref-nav-item ref-nav-item--active">Domain Concept</a></li>
+                        <li><a href="/reference/concepts/struct-files/" class="ref-nav-item">Struct Files</a></li>
+                        <li><a href="/reference/concepts/flow-files/" class="ref-nav-item">Flow Files</a></li>
+                        <li><a href="/reference/concepts/spec-files/" class="ref-nav-item">Spec Files</a></li>
+                    </ul>
+                </div>
+                <div class="ref-nav-section">
+                    <span class="ref-nav-label">Configuration</span>
+                    <ul>
+                        <li><a href="/reference/configuration/project-setup/" class="ref-nav-item">Project Setup</a></li>
+                        <li><a href="/reference/configuration/claude/" class="ref-nav-item">Claude Integration</a></li>
+                    </ul>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main content -->
+        <div class="ref-concept-main">
+
+            <!-- Mindmap -->
+            <div class="mindmap-container">
+                <div id="mindmap"></div>
+            </div>
+
+            <!-- Mindmap data (inlined) -->
+            <script>
+            (function () {
+                var accentColor = '#E46863';
+                var defaultEdgeStyle = { stroke: accentColor, strokeWidth: 2 };
+
+                var conceptNodes = [
+                  {
+                    id: 'center',
+                    type: 'concept',
+                    position: { x: 22.01, y: 84.18 },
+                    style: { width: 230 },
+                    data: {
+                      title: 'Domain Concept?',
+                      points: [],
+                      variant: 'center',
+                    },
+                  },
+                  {
+                    id: 'name',
+                    type: 'concept',
+                    position: { x: -446.23, y: -199.36 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/name.svg',
+                      iconAlt: 'Name icon',
+                      title: 'Name',
+                      href: '#name',
+                      points: [
+                        'Use a term domain experts already say out loud.',
+                        'Keep it concise, evocative, and free of tech jargon that does not belong to the model.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'definition',
+                    type: 'concept',
+                    position: { x: -88.09, y: -305.40 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/definition.svg',
+                      iconAlt: 'Definition icon',
+                      title: 'Definition & Purpose',
+                      href: '#definition',
+                      points: [
+                        'Explain what the concept is and why it matters from an outside perspective (user, customer, business).',
+                        'State impacts, objectives, and constraints succinctly.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'identity',
+                    type: 'concept',
+                    position: { x: 226.87, y: -306.88 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/identity.svg',
+                      iconAlt: 'Identity icon',
+                      title: 'Identity',
+                      href: '#identity',
+                      points: [
+                        'Describe the identifier that must remain stable as the instance changes state.',
+                        'Call out the uniqueness strategy (domain, surrogate, or composite key) and consistency rules.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'key-attributes',
+                    type: 'concept',
+                    position: { x: 516.69, y: -87.81 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/key-attributes.svg',
+                      iconAlt: 'Key attributes icon',
+                      title: 'Key Attributes',
+                      href: '#key-attributes',
+                      points: [
+                        'List only the attributes that justify the concept\u2019s existence in the domain.',
+                        'Prefer attributes tied to business rules (reservation date, room, customer) over incidental UI data.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'behavior',
+                    type: 'concept',
+                    position: { x: 492.77, y: 247.13 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/gear.svg',
+                      iconAlt: 'Behavior icon',
+                      title: 'Behavior & Lifecycle',
+                      href: '#behavior',
+                      points: [
+                        '<b>How the concept instance gets created?</b>',
+                        'Document how the instance is created, which commands mutate it, and when it is considered complete.',
+                        'If no lifecycle exists, treat the concept as a value object instead.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'scenarios',
+                    type: 'concept',
+                    position: { x: 106.94, y: 348.32 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/scenarios.svg',
+                      iconAlt: 'Scenarios icon',
+                      title: 'Scenarios & Examples',
+                      href: '#scenarios',
+                      points: [
+                        'Walk through real domain scenarios that exercise the concept.',
+                        'Call out triggers, events raised, and interactions with surrounding concepts.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'invariants',
+                    type: 'concept',
+                    position: { x: -176.76, y: 341.81 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/invariants.svg',
+                      iconAlt: 'Invariants icon',
+                      title: 'Invariants & Rules',
+                      href: '#invariants',
+                      points: [
+                        'List the constraints that must always hold true.',
+                        'For example, a reservation cannot be confirmed if the resource is already booked during that time window.',
+                      ],
+                    },
+                  },
+                  {
+                    id: 'relationships',
+                    type: 'concept',
+                    position: { x: -464.29, y: 92.68 },
+                    style: { width: 260 },
+                    data: {
+                      icon: '/assets/icons/relationships.svg',
+                      iconAlt: 'Relationships icon',
+                      title: 'Relationships',
+                      href: '#relationships',
+                      points: [
+                        'Explain how this concept interacts with the rest of the model.',
+                        'Note aggregations, dependencies, and whether other concepts own or reference it.',
+                      ],
+                    },
+                  },
+                ];
+
+                function determineCenterHandle(node) {
+                  var x = node.position.x, y = node.position.y;
+                  if (Math.abs(x) > Math.abs(y)) {
+                    return x >= 0 ? 'source-right' : 'source-left';
+                  }
+                  return y >= 0 ? 'source-bottom' : 'source-top';
+                }
+
+                function determineTargetHandle(node) {
+                  var x = node.position.x, y = node.position.y;
+                  if (Math.abs(x) > Math.abs(y)) {
+                    return x >= 0 ? 'target-left' : 'target-right';
+                  }
+                  return y >= 0 ? 'target-top' : 'target-bottom';
+                }
+
+                var conceptEdges = conceptNodes
+                  .filter(function (node) { return node.id !== 'center'; })
+                  .map(function (node) {
+                    return {
+                      id: 'edge-' + node.id,
+                      source: 'center',
+                      target: node.id,
+                      type: 'bezier',
+                      sourceHandle: determineCenterHandle(node),
+                      targetHandle: determineTargetHandle(node),
+                      markerEnd: 'url(#concept-edge-arrow)',
+                      style: Object.assign({}, defaultEdgeStyle),
+                      selected: false,
+                    };
+                  });
+
+                var savedPositions = localStorage.getItem('mindmap-node-positions');
+                if (savedPositions) {
+                  var positions = JSON.parse(savedPositions);
+                  conceptNodes = conceptNodes.map(function (node) {
+                    return positions[node.id]
+                      ? Object.assign({}, node, { position: positions[node.id] })
+                      : node;
+                  });
+                }
+
+                var savedSizes = localStorage.getItem('mindmap-node-sizes');
+                if (savedSizes) {
+                  var sizes = JSON.parse(savedSizes);
+                  conceptNodes = conceptNodes.map(function (node) {
+                    return sizes[node.id]
+                      ? Object.assign({}, node, { style: Object.assign({}, node.style, sizes[node.id]) })
+                      : node;
+                  });
+                }
+
+                window.MINDMAP = {
+                  nodes: conceptNodes,
+                  edges: conceptEdges,
+                  accentColor: accentColor,
+                  panOnScroll: false,
+                };
+            })();
+            </script>
+            <script>
+                window.process = { env: { NODE_ENV: 'production' }, emit: function () {} };
+                window.$RefreshSig$ = function () { return function (type) { return type; }; };
+                window.$RefreshReg$ = function () {};
+                window.__vite_plugin_react_preamble_installed__ = true;
+            </script>
+            <script src="/js/specy-mindmap.js"></script>
+
+            <!-- Article content from markdown -->
+            <article class="article-section">
+                {{ .Content }}
+            </article>
+
+        </div>
+    </div>
+</body>
+</html>
