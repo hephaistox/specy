@@ -353,6 +353,170 @@
     max-width: 860px;
 }
 
+/* Three Cubes — Vision Section */
+.specy-cubes-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 900px;
+    height: 420px;
+}
+
+.specy-cubes-scene {
+    position: relative;
+    width: 360px;
+    height: 360px;
+    transform-style: preserve-3d;
+    transform: rotateX(-20deg) rotateY(-35deg);
+}
+
+.specy-cube {
+    position: absolute;
+    transform-style: preserve-3d;
+}
+
+.specy-cube-face {
+    position: absolute;
+    backface-visibility: visible;
+}
+
+/* --- Infrastructure (outer) --- */
+.specy-cube-infra {
+    width: 320px;
+    height: 320px;
+    top: 20px;
+    left: 20px;
+}
+.specy-cube-infra .specy-cube-face { border: 1.5px solid rgba(148, 163, 184, 0.6); }
+.specy-cube-infra .face-front  { width: 320px; height: 320px; background: rgba(148, 163, 184, 0.05); transform: translateZ(160px); }
+.specy-cube-infra .face-back   { width: 320px; height: 320px; background: rgba(148, 163, 184, 0.03); transform: translateZ(-160px) rotateY(180deg); }
+.specy-cube-infra .face-left   { width: 320px; height: 320px; background: rgba(148, 163, 184, 0.06); transform: rotateY(-90deg) translateZ(160px); }
+.specy-cube-infra .face-right  { width: 320px; height: 320px; background: rgba(148, 163, 184, 0.04); transform: rotateY(90deg) translateZ(160px); }
+.specy-cube-infra .face-top    { width: 320px; height: 320px; background: rgba(148, 163, 184, 0.08); transform: rotateX(90deg) translateZ(160px); }
+.specy-cube-infra .face-bottom { width: 320px; height: 320px; background: rgba(148, 163, 184, 0.03); transform: rotateX(-90deg) translateZ(160px); }
+
+/* --- Experience (middle) --- */
+.specy-cube-experience {
+    width: 220px;
+    height: 220px;
+    top: 70px;
+    left: 70px;
+}
+.specy-cube-experience .specy-cube-face { border: 1.5px solid rgba(100, 116, 139, 0.7); }
+.specy-cube-experience .face-front  { width: 220px; height: 220px; background: rgba(100, 116, 139, 0.06); transform: translateZ(110px); }
+.specy-cube-experience .face-back   { width: 220px; height: 220px; background: rgba(100, 116, 139, 0.04); transform: translateZ(-110px) rotateY(180deg); }
+.specy-cube-experience .face-left   { width: 220px; height: 220px; background: rgba(100, 116, 139, 0.07); transform: rotateY(-90deg) translateZ(110px); }
+.specy-cube-experience .face-right  { width: 220px; height: 220px; background: rgba(100, 116, 139, 0.05); transform: rotateY(90deg) translateZ(110px); }
+.specy-cube-experience .face-top    { width: 220px; height: 220px; background: rgba(100, 116, 139, 0.10); transform: rotateX(90deg) translateZ(110px); }
+.specy-cube-experience .face-bottom { width: 220px; height: 220px; background: rgba(100, 116, 139, 0.04); transform: rotateX(-90deg) translateZ(110px); }
+
+/* --- Domain (inner/core — solid) --- */
+.specy-cube-domain {
+    width: 120px;
+    height: 120px;
+    top: 120px;
+    left: 120px;
+}
+.specy-cube-domain .specy-cube-face { border: 2px solid rgba(228, 104, 99, 0.9); }
+.specy-cube-domain .face-front  { width: 120px; height: 120px; background: rgba(228, 104, 99, 0.25); transform: translateZ(60px); }
+.specy-cube-domain .face-back   { width: 120px; height: 120px; background: rgba(228, 104, 99, 0.20); transform: translateZ(-60px) rotateY(180deg); }
+.specy-cube-domain .face-left   { width: 120px; height: 120px; background: rgba(228, 104, 99, 0.30); transform: rotateY(-90deg) translateZ(60px); }
+.specy-cube-domain .face-right  { width: 120px; height: 120px; background: rgba(228, 104, 99, 0.18); transform: rotateY(90deg) translateZ(60px); }
+.specy-cube-domain .face-top    { width: 120px; height: 120px; background: rgba(228, 104, 99, 0.35); transform: rotateX(90deg) translateZ(60px); }
+.specy-cube-domain .face-bottom { width: 120px; height: 120px; background: rgba(228, 104, 99, 0.15); transform: rotateX(-90deg) translateZ(60px); }
+
+/* Cube labels — vertical text, aligned with left edge of front face */
+.specy-cube-label {
+    position: absolute;
+    font-family: 'EB Garamond', serif;
+    font-weight: 1000;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    left: -22px;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    letter-spacing: 0.04em;
+}
+
+.specy-cube-label-infra {
+    font-size: 1.2rem;
+    color: #94a3b8;
+    transform: rotate(180deg) translateZ(160px);
+}
+
+.specy-cube-label-experience {
+    font-size: 1rem;
+    color: #1e293b;
+    transform: rotate(180deg) translateZ(110px);
+}
+
+.specy-cube-label-domain {
+    font-size: 1rem;
+    color: #E46863;
+    transform: rotate(180deg) translateZ(60px);
+}
+
+.specy-cube-verb {
+    font-style: italic;
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+/* Responsive cubes */
+@media (max-width: 640px) {
+    .specy-cubes-wrapper {
+        height: 300px;
+    }
+    .specy-cubes-scene {
+        width: 260px;
+        height: 260px;
+        transform: rotateX(-20deg) rotateY(-35deg) scale(0.72);
+    }
+}
+
+/* Vision Cards */
+.specy-circle-card {
+    @apply relative rounded-2xl transition-all duration-300 overflow-hidden;
+    padding: 3rem 2rem 2rem 2rem;
+    background: #FFFFFF;
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.specy-circle-card:hover {
+    @apply shadow-2xl transform -translate-y-1;
+    border-color: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.specy-circle-card-accent {
+    @apply absolute top-0 left-0 right-0;
+    padding: 6px 2rem;
+    color: white;
+    font-family: 'EB Garamond', serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+.specy-circle-card-accent-domain {
+    background: #E46863;
+}
+
+.specy-circle-card-accent-experience {
+    background: #64748b;
+}
+
+.specy-circle-card-accent-infra {
+    background: #94a3b8;
+}
+
 /* Smooth Scrolling */
 html {
     scroll-behavior: smooth;
