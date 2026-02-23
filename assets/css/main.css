@@ -517,6 +517,120 @@
     background: #94a3b8;
 }
 
+/* Use Cases Section */
+.specy-usecases {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 2.5rem;
+    align-items: start;
+}
+
+@media (max-width: 768px) {
+    .specy-usecases {
+        grid-template-columns: 1fr;
+    }
+}
+
+.specy-usecases-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.specy-usecase-item {
+    padding: 1.5rem 1.75rem;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.specy-usecase-item h3 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 0.5rem;
+}
+
+.specy-usecase-item p {
+    font-size: 0.95rem;
+    color: #64748b;
+    line-height: 1.6;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+    margin: 0;
+}
+
+.specy-usecase-item:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.specy-usecase-item.specy-usecase-active {
+    border-left-color: #E46863;
+    background: white;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.specy-usecase-item.specy-usecase-active p {
+    max-height: 200px;
+    opacity: 1;
+    margin-top: 0.5rem;
+}
+
+/* Use case detail panels */
+.specy-usecases-detail {
+    position: relative;
+    min-height: 380px;
+}
+
+.specy-usecase-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+}
+
+.specy-usecase-panel.specy-usecase-panel-active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+    position: relative;
+}
+
+.specy-usecase-panel-inner {
+    background: white;
+    border-radius: 1rem;
+    padding: 2rem 2.25rem;
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.specy-usecase-panel-label {
+    font-family: 'EB Garamond', serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin-bottom: 0.5rem;
+}
+
+.specy-usecase-panel-quote {
+    font-family: 'EB Garamond', serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: #E46863;
+    border-left: 3px solid #E46863;
+    padding-left: 1rem;
+    margin-top: 1rem;
+}
+
 /* Smooth Scrolling */
 html {
     scroll-behavior: smooth;

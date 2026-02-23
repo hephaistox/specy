@@ -117,6 +117,69 @@
     </div>
 </section>
 
+<!-- Use Cases Section -->
+<section id="usecases" class="specy-secondary-section py-24 md:py-32">
+    <div class="container mx-auto px-6">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-gray-900" style="font-family: 'EB Garamond', serif;">
+                When business knowledge matters most
+            </h2>
+            <p class="text-xl text-gray-600 text-center mb-16 max-w-3xl mx-auto">
+                Every team that builds, rewrites, or evolves software faces the same risk: losing what the system knows.
+            </p>
+
+            <div class="specy-usecases">
+                <!-- Left column: use case selectors -->
+                <div class="specy-usecases-nav">
+                    <div class="specy-usecase-item specy-usecase-active" data-usecase="legacy">
+                        <h3 style="font-family: 'EB Garamond', serif;">Legacy modernization</h3>
+                        <p>You're rewriting a system that took years to build. The business rules are buried in the code. If you lose them, the new system is wrong from day one.</p>
+                    </div>
+                    <div class="specy-usecase-item" data-usecase="ai-code">
+                        <h3 style="font-family: 'EB Garamond', serif;">AI-assisted development</h3>
+                        <p>AI generates code fast, but without explicit intent it generates plausible guesses. Specy gives AI a verifiable contract to build against.</p>
+                    </div>
+                    <div class="specy-usecase-item" data-usecase="evolution">
+                        <h3 style="font-family: 'EB Garamond', serif;">Continuous business evolution</h3>
+                        <p>New features, new regulations, new markets. Every change touches rules that nobody documented. Specy keeps the model in sync with the business.</p>
+                    </div>
+                </div>
+
+                <!-- Right column: use case illustrations -->
+                <div class="specy-usecases-detail">
+                    <div class="specy-usecase-panel specy-usecase-panel-active" data-panel="legacy">
+                        <div class="specy-usecase-panel-inner">
+                            <div class="specy-usecase-panel-label">The problem</div>
+                            <p class="text-lg text-gray-700 mb-4">A 15-year-old Java monolith processes 200K transactions daily. Three people who understood the payment rules have left. You need to rewrite it.</p>
+                            <div class="specy-usecase-panel-label">With Specy</div>
+                            <p class="text-lg text-gray-700 mb-4"><span class="specy-code">/distill</span> extracts 47 domain concepts, 23 interactions, and 12 policies from 400K lines of code. The team reviews the model in hours, not months.</p>
+                            <div class="specy-usecase-panel-quote">"Here is what your system does, here is what you risk losing by rewriting."</div>
+                        </div>
+                    </div>
+                    <div class="specy-usecase-panel" data-panel="ai-code">
+                        <div class="specy-usecase-panel-inner">
+                            <div class="specy-usecase-panel-label">The problem</div>
+                            <p class="text-lg text-gray-700 mb-4">Your team uses AI to generate code. It's fast, but every PR requires a senior dev to verify that the business logic is correct. At scale, human review becomes the bottleneck.</p>
+                            <div class="specy-usecase-panel-label">With Specy</div>
+                            <p class="text-lg text-gray-700 mb-4">AI reads the <span class="specy-code">.struct</span> and <span class="specy-code">.flow</span> before generating. An independent checker verifies the output against the specs. Human review focuses only on what requires judgement.</p>
+                            <div class="specy-usecase-panel-quote">"The builder generates, the checker verifies. A system that verifies itself verifies nothing."</div>
+                        </div>
+                    </div>
+                    <div class="specy-usecase-panel" data-panel="evolution">
+                        <div class="specy-usecase-panel-inner">
+                            <div class="specy-usecase-panel-label">The problem</div>
+                            <p class="text-lg text-gray-700 mb-4">A new regulation requires IBAN validation before amount entry. This touches the domain model, three user journeys, and an API contract. Nobody knows all the places it impacts.</p>
+                            <div class="specy-usecase-panel-label">With Specy</div>
+                            <p class="text-lg text-gray-700 mb-4"><span class="specy-code">/spec</span> takes the requirement, anchors it against existing models, and maps every impact. The team sees what changes before writing a single line of code.</p>
+                            <div class="specy-usecase-panel-quote">"Spec the change, see the impact, build, then verify alignment. Not the other way around."</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <!-- Features Section -->
 <section id="features" class="py-24 md:py-32 bg-[#EBEBEB]">
     <div class="container mx-auto px-6">
@@ -195,7 +258,7 @@
 <section id="contact" class="py-24 md:py-32 bg-[#EBEBEB]">
     <div class="container mx-auto px-6">
         <div class="max-w-2xl mx-auto">
-            <h2 class="text-5xl md:text-6xl font-bold text-center mb-8 text-gray-900 scroll-reveal whitespace-nowrap" style="font-family: 'EB Garamond', serif;">Want to see Specy on your codebase?</h2>
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-8 text-gray-900 scroll-reveal" style="font-family: 'EB Garamond', serif;">Want to see Specy on your codebase?</h2>
             <p class="text-xl text-gray-600 text-center mb-12 scroll-reveal stagger-1">
                 Tell us about your project. We'll show you what Specy can extract.
             </p>
@@ -218,19 +281,35 @@
     </div>
 </section>
 <script>
-(function () {
-    const observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('revealed');
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    (function () {
+        const observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('revealed');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 
-    document.querySelectorAll('.scroll-reveal').forEach(function (el) {
-        observer.observe(el);
+        document.querySelectorAll('.scroll-reveal').forEach(function (el) {
+            observer.observe(el);
+        });
+    })();
+document.addEventListener('DOMContentLoaded', function() {
+    const items = document.querySelectorAll('.specy-usecase-item');
+    const panels = document.querySelectorAll('.specy-usecase-panel');
+
+    items.forEach(function(item) {
+        item.addEventListener('mouseenter', function() {
+            var usecase = this.getAttribute('data-usecase');
+
+            items.forEach(function(i) { i.classList.remove('specy-usecase-active'); });
+            panels.forEach(function(p) { p.classList.remove('specy-usecase-panel-active'); });
+
+            this.classList.add('specy-usecase-active');
+            document.querySelector('[data-panel="' + usecase + '"]').classList.add('specy-usecase-panel-active');
+        });
     });
-})();
+});
 </script>
 {{ end }}
