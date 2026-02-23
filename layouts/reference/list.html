@@ -1,0 +1,100 @@
+{{ define "main" }}
+<div class="ref-layout">
+
+    <!-- Left sidebar -->
+    <aside class="ref-sidebar">
+        <nav class="ref-nav">
+
+            <div class="ref-nav-section">
+                <span class="ref-nav-label">Getting Started</span>
+                <ul>
+                    <li><a href="/reference/" class="ref-nav-item ref-nav-item--active">Overview</a></li>
+                    <li><a href="/reference/installation/" class="ref-nav-item">Installation</a></li>
+                    <li><a href="/reference/quick-start/" class="ref-nav-item">Quick Start</a></li>
+                </ul>
+            </div>
+
+            <div class="ref-nav-section">
+                <span class="ref-nav-label">Skills</span>
+                <ul>
+                    <li>
+                        <details class="ref-nav-group" open>
+                            <summary class="ref-nav-group-title">
+                                <span>/distill</span>
+                                <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </summary>
+                            <ul class="ref-nav-sublist">
+                                <li><a href="/reference/distill/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                <li><a href="/reference/distill/usage/" class="ref-nav-item ref-nav-item--sub">Usage</a></li>
+                                <li><a href="/reference/distill/output/" class="ref-nav-item ref-nav-item--sub">Output Format</a></li>
+                            </ul>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="ref-nav-group">
+                            <summary class="ref-nav-group-title">
+                                <span>/dialogue</span>
+                                <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </summary>
+                            <ul class="ref-nav-sublist">
+                                <li><a href="/reference/dialogue/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                <li><a href="/reference/dialogue/modes/" class="ref-nav-item ref-nav-item--sub">Modes</a></li>
+                            </ul>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="ref-nav-group">
+                            <summary class="ref-nav-group-title">
+                                <span>/spec</span>
+                                <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </summary>
+                            <ul class="ref-nav-sublist">
+                                <li><a href="/reference/spec/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                <li><a href="/reference/spec/output/" class="ref-nav-item ref-nav-item--sub">Spec Files</a></li>
+                            </ul>
+                        </details>
+                    </li>
+                    <li>
+                        <details class="ref-nav-group">
+                            <summary class="ref-nav-group-title">
+                                <span>/generate</span>
+                                <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </summary>
+                            <ul class="ref-nav-sublist">
+                                <li><a href="/reference/generate/" class="ref-nav-item ref-nav-item--sub">Overview</a></li>
+                                <li><a href="/reference/generate/templates/" class="ref-nav-item ref-nav-item--sub">Templates</a></li>
+                                <li><a href="/reference/generate/standards/" class="ref-nav-item ref-nav-item--sub">Standards</a></li>
+                            </ul>
+                        </details>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="ref-nav-section">
+                <span class="ref-nav-label">Concepts</span>
+                <ul>
+                    <li><a href="/reference/concepts/domain-models/" class="ref-nav-item">Domain Models</a></li>
+                    <li><a href="/reference/concepts/struct-files/" class="ref-nav-item">Struct Files</a></li>
+                    <li><a href="/reference/concepts/flow-files/" class="ref-nav-item">Flow Files</a></li>
+                    <li><a href="/reference/concepts/spec-files/" class="ref-nav-item">Spec Files</a></li>
+                </ul>
+            </div>
+
+            <div class="ref-nav-section">
+                <span class="ref-nav-label">Configuration</span>
+                <ul>
+                    <li><a href="/reference/configuration/project-setup/" class="ref-nav-item">Project Setup</a></li>
+                    <li><a href="/reference/configuration/claude/" class="ref-nav-item">Claude Integration</a></li>
+                </ul>
+            </div>
+
+        </nav>
+    </aside>
+
+    <!-- Content area -->
+    <div class="ref-content">
+        {{ .Content }}
+    </div>
+
+</div>
+{{ end }}

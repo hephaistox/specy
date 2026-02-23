@@ -8,6 +8,8 @@
     <main>
         {{ block "main" . }}{{ end }}
     </main>
+    {{ if not (in (slice "reference" "blog") .Section) }}
     {{ partial "footer.html" . }}
+    {{ end }}
 </body>
 </html>
