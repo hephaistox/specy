@@ -905,7 +905,7 @@
 /* Use case detail panels */
 .specy-usecases-detail {
     position: relative;
-    min-height: 380px;
+    min-height: 580px;
 }
 
 .specy-usecase-panel {
@@ -923,7 +923,6 @@
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
-    position: relative;
 }
 
 .specy-usecase-panel-inner {
