@@ -272,6 +272,34 @@
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* Mobile: box corners for vertical stacking */
+@media (max-width: 768px) {
+    .specy-box-left {
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+    }
+    .specy-box-right {
+        border-top-left-radius: 0 !important;
+        border-top-right-radius: 0 !important;
+    }
+}
+
+/* Beam container — overlaps adjacent boxes */
+.specy-beam-container {
+    margin-left: -20px;
+    margin-right: -20px;
+    z-index: 10;
+}
+
+@media (max-width: 768px) {
+    .specy-beam-container {
+        margin-left: 0;
+        margin-right: 0;
+        margin-top: -12px;
+        margin-bottom: -12px;
+    }
+}
+
 /* Distill beam — gradient bar crossing the boundary */
 .specy-distill-beam {
     position: relative;
@@ -323,6 +351,34 @@
     text-transform: uppercase;
     white-space: nowrap;
     padding: 0 28px 0 60px;
+}
+
+/* Mobile: vertical beams */
+@media (max-width: 768px) {
+    .specy-beam-container {
+        height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: -8px;
+        margin-bottom: -8px;
+    }
+    .specy-distill-beam,
+    .specy-beam-reverse {
+        transform: rotate(90deg);
+        min-width: 90px;
+        max-width: 90px;
+        height: 28px;
+    }
+    .specy-distill-beam-label {
+        font-size: 0.5rem;
+        letter-spacing: 0.05em;
+        padding: 0 10px !important;
+    }
+    .specy-produce-arrow {
+        transform: rotate(90deg);
+        min-width: 60px;
+    }
 }
 
 /* Reversed beam (right to left) */
@@ -851,6 +907,21 @@
 @media (max-width: 768px) {
     .specy-usecases {
         grid-template-columns: 1fr;
+    }
+    .specy-usecases-detail {
+        min-height: 0;
+    }
+    .specy-usecase-panel {
+        position: static;
+        opacity: 0;
+        max-height: 0;
+        overflow: hidden;
+        transform: none;
+        transition: opacity 0.3s ease, max-height 0.3s ease;
+    }
+    .specy-usecase-panel.specy-usecase-panel-active {
+        opacity: 1;
+        max-height: 2000px;
     }
 }
 

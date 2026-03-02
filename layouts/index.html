@@ -116,7 +116,7 @@
                     <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
 
                         <!-- Left box: Your Code -->
-                        <div class="rounded-2xl rounded-r-none border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
+                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
                             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your code</span>
                             <div class="flex flex-col items-center gap-3 flex-1 justify-center">
                                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
@@ -129,7 +129,7 @@
                         </div>
 
                         <!-- Distill beam — crosses the boundary -->
-                        <div class="flex items-center shrink-0" style="margin-left: -20px; margin-right: -20px; z-index: 10;">
+                        <div class="specy-beam-container flex items-center justify-center shrink-0">
                             <div class="specy-distill-beam">
                                 <div class="specy-distill-beam-bg"></div>
                                 <div class="specy-distill-beam-pulse"></div>
@@ -138,7 +138,7 @@
                         </div>
 
                         <!-- Right box: Specy (artifacts) -->
-                        <div class="rounded-2xl rounded-l-none border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
+                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <!-- Artifact with tabs -->
                             <div class="specy-artifact flex-1 min-w-0">
@@ -203,7 +203,7 @@ policy ActiveCustomer {
                     <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
 
                         <!-- Left box: Specy (artifacts) -->
-                        <div class="rounded-2xl rounded-r-none border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
+                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <div class="specy-artifact flex-1 min-w-0">
                                 <div class="specy-artifact-header">
@@ -257,7 +257,7 @@ policy ActiveCustomer {
                         </div>
 
                         <!-- Dialogue beam — right to left -->
-                        <div class="flex items-center shrink-0" style="margin-left: -20px; margin-right: -20px; z-index: 10;">
+                        <div class="specy-beam-container flex items-center justify-center shrink-0">
                             <div class="specy-distill-beam specy-beam-reverse">
                                 <div class="specy-distill-beam-bg"></div>
                                 <div class="specy-distill-beam-pulse"></div>
@@ -266,7 +266,7 @@ policy ActiveCustomer {
                         </div>
 
                         <!-- Right box: LLMs -->
-                        <div class="rounded-2xl rounded-l-none border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
+                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
                             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your team + LLMs</span>
                             <div class="grid grid-cols-2 gap-3 flex-1 place-content-center">
                                 <!-- ChatGPT -->
@@ -299,7 +299,7 @@ policy ActiveCustomer {
                     <div class="flex flex-col md:flex-row items-center justify-center" style="gap: 0; position: relative;">
 
                         <!-- Left box: User Story (input) -->
-                        <div class="rounded-2xl rounded-r-none border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0 self-center" style="z-index: 1; max-width: 240px;">
+                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0 self-center" style="z-index: 1; max-width: 240px;">
                             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">User story</span>
                             <div class="flex items-center gap-3 mb-3">
                                 <!-- Jira -->
@@ -321,7 +321,7 @@ policy ActiveCustomer {
                         </div>
 
                         <!-- SPEC beam — story enters Specy -->
-                        <div class="flex items-center shrink-0" style="margin-left: -20px; margin-right: -20px; z-index: 10;">
+                        <div class="specy-beam-container flex items-center justify-center shrink-0">
                             <div class="specy-distill-beam">
                                 <div class="specy-distill-beam-bg"></div>
                                 <div class="specy-distill-beam-pulse"></div>
@@ -330,7 +330,7 @@ policy ActiveCustomer {
                         </div>
 
                         <!-- Right box: Specy (model + produced spec) -->
-                        <div class="rounded-2xl rounded-l-none border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
+                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <div class="flex flex-col md:flex-row md:items-stretch gap-4">
                                 <!-- struct/flow model -->
