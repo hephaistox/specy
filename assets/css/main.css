@@ -347,6 +347,71 @@
     padding: 0 60px 0 28px;
 }
 
+/* Dotted produce arrow (inside Specy box) */
+.specy-produce-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    min-width: 80px;
+}
+
+.specy-produce-arrow-line {
+    position: relative;
+    width: 100%;
+    height: 16px;
+    padding-right: 10px;
+}
+
+.specy-produce-arrow-line-dots {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    top: 5px;
+    overflow: hidden;
+}
+
+.specy-produce-arrow-line-dots::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    background-image: radial-gradient(circle 4px at center, #E46863 1.5px, transparent 2px);
+    background-size: 14px 6px;
+    background-repeat: repeat-x;
+    background-position: 0 center;
+    animation: produceDots 0.6s linear infinite;
+}
+
+@keyframes produceDots {
+    0% { transform: translateX(-14px); }
+    100% { transform: translateX(0); }
+}
+
+.specy-produce-arrow-tip {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    border-left: 8px solid #E46863;
+}
+
+.specy-produce-arrow span {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #E46863;
+}
+
 /* Artifact code blocks */
 .specy-artifact {
     @apply rounded-2xl overflow-hidden shadow-lg border border-gray-200;
@@ -391,6 +456,50 @@
     line-height: 1.5;
     color: #e2e8f0;
     background: transparent;
+}
+
+.specy-artifact-spec {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.specy-artifact-spec::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, #1B2A35);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.specy-artifact-spec .specy-artifact-code {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.25) transparent;
+}
+
+.specy-artifact-spec .specy-artifact-code::-webkit-scrollbar {
+    width: 6px;
+}
+
+.specy-artifact-spec .specy-artifact-code::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.specy-artifact-spec .specy-artifact-code::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.25);
+    border-radius: 3px;
+}
+
+.specy-artifact-spec .specy-artifact-code::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.4);
 }
 
 .specy-artifact-code code {
