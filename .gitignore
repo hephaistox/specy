@@ -10,7 +10,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Generated CSS
-/static/css/
+/static/css/styles.css
 /assets/jsconfig.json
 hugo_stats.json
 
