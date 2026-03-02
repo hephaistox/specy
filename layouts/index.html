@@ -83,75 +83,230 @@
     </div>
 </section>
 
-<!-- Features Section -->
-<section id="features" class="py-24 md:py-32 bg-[#EBEBEB]">
+<!-- The Flow Section — Distill → Dialogue → Spec -->
+<section id="flow" class="py-24 md:py-32 bg-[#EBEBEB]">
     <div class="container mx-auto px-6">
-        <div class="max-w-7xl mx-auto">
-            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue scroll-reveal" style="font-family: 'EB Garamond', serif;">From implicit knowledge to verifiable specs</h2>
-            <p class="text-xl text-gray-600 text-center mb-20 max-w-3xl mx-auto scroll-reveal stagger-1">
-                Three AI skills that extract, explore, and formalize the business knowledge hidden in your systems.
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue scroll-reveal" style="font-family: 'EB Garamond', serif;">From buried code to verifiable specs</h2>
+            <p class="text-xl text-gray-600 text-center mb-16 max-w-3xl mx-auto scroll-reveal stagger-1">
+                Specy works in three layers. Each one feeds the next.
             </p>
-            <div class="grid gap-8 md:gap-12" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));">
-                <div class="specy-card group scroll-reveal stagger-1">
-                    <div class="specy-card-content">
-                        <div class="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-6">
-                            <div class="specy-icon-wrapper">
-                                <img src="/img/distillation-1.svg" alt="Distillation" class="w-20 h-20">
+
+            <!-- Phase navigation -->
+            <div class="flex justify-center gap-2 mb-12 scroll-reveal stagger-1">
+                <button class="specy-phase-tab specy-phase-tab-active" data-phase="distill">
+                    <span class="specy-phase-num">1</span> Distill
+                </button>
+                <button class="specy-phase-tab" data-phase="dialogue">
+                    <span class="specy-phase-num">2</span> Dialogue
+                </button>
+                <button class="specy-phase-tab" data-phase="spec">
+                    <span class="specy-phase-num">3</span> Spec
+                </button>
+            </div>
+
+            <!-- Phase panels -->
+            <div class="specy-phase-carousel">
+
+                <!-- Phase 1 — Distill -->
+                <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill">
+                    <p class="text-lg text-gray-700 leading-relaxed mb-8">
+                        Point Specy at your code — from your CI pipeline or on demand. Your system's knowledge, made explicit in minutes.
+                    </p>
+                    <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
+
+                        <!-- Left box: Your Code -->
+                        <div class="rounded-2xl rounded-r-none border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your code</span>
+                            <div class="flex flex-col items-center gap-3 flex-1 justify-center">
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                                    <svg width="36" height="36" viewBox="0 0 98 96" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z" fill="#24292f"/></svg>
+                                </div>
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                                    <svg width="40" height="36" viewBox="0 0 380 360" xmlns="http://www.w3.org/2000/svg"><path d="M190.4 350.2l62.4-192.1H128L190.4 350.2z" fill="#E24329"/><path d="M190.4 350.2L128 158.1H16.2L190.4 350.2z" fill="#FC6D26"/><path d="M16.2 158.1l-14.8 45.5c-1.3 4.1.2 8.6 3.7 11.1L190.4 350.2 16.2 158.1z" fill="#FCA326"/><path d="M16.2 158.1h111.8L81.8 11.5c-1.5-4.5-7.9-4.5-9.4 0L16.2 158.1z" fill="#E24329"/><path d="M190.4 350.2l62.4-192.1h111.8L190.4 350.2z" fill="#FC6D26"/><path d="M364.6 158.1l14.8 45.5c1.3 4.1-.2 8.6-3.7 11.1L190.4 350.2 364.6 158.1z" fill="#FCA326"/><path d="M364.6 158.1H252.8l46.2-146.6c1.5-4.5 7.9-4.5 9.4 0l56.2 146.6z" fill="#E24329"/></svg>
+                                </div>
                             </div>
-                            <h3 class="specy-card-title"><span>/distill</span></h3>
                         </div>
-                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            <span class="specy-card-label">Surface the business rules buried in your code.</span>
-                        </p>
-                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            Point Specy at an existing codebase. It analyzes the source and extracts domain concepts, interactions, constraints, and policies into readable, verifiable specs.
-                        </p>
-                        <p class="text-lg text-gray-700 leading-relaxed">
-                            <span class="specy-card-label">Produces</span> <span class="specy-code">.struct</span> and <span class="specy-code">.flow</span> files.
-                        </p>
+
+                        <!-- Distill beam — crosses the boundary -->
+                        <div class="flex items-center shrink-0" style="margin-left: -20px; margin-right: -20px; z-index: 10;">
+                            <div class="specy-distill-beam">
+                                <div class="specy-distill-beam-bg"></div>
+                                <div class="specy-distill-beam-pulse"></div>
+                                <span class="specy-distill-beam-label">DISTILL</span>
+                            </div>
+                        </div>
+
+                        <!-- Right box: Specy (artifacts) -->
+                        <div class="rounded-2xl rounded-l-none border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
+                            <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
+                            <!-- Artifact with tabs -->
+                            <div class="specy-artifact flex-1 min-w-0">
+                                <div class="specy-artifact-header">
+                                    <button class="specy-artifact-tab specy-artifact-tab-active" data-artifact-tab="struct">orders.struct</button>
+                                    <button class="specy-artifact-tab" data-artifact-tab="flow">order.flow</button>
+                                </div>
+                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active" data-artifact-panel="struct">
+<pre class="specy-artifact-code"><code>domain "OrderManagement"
+
+entity Order {
+    orderId  : uuid required
+    status   : OrderStatus
+    items    : list&lt;OrderItem&gt;
+    total    : Money required
+}
+
+enum OrderStatus {
+    pending, confirmed,
+    shipped, cancelled
+}
+
+value Money {
+    amount   : decimal min(0)
+    currency : string
+}</code></pre>
+                                </div>
+                                <div class="specy-artifact-tab-panel" data-artifact-panel="flow">
+<pre class="specy-artifact-code"><code>domain "OrderManagement"
+uses "orders.struct"
+
+interaction "Cancel an order" {
+  on CancelOrder
+  resolves Order
+    from CancelOrder.orderId
+  fails when {
+    Order.status not in
+      {pending, confirmed}
+  }
+  sets Order.status to cancelled
+  emits OrderCancelled
+}
+
+policy ActiveCustomer {
+  on "Place a new order"
+  must {
+    Customer.status != suspended
+  }
+}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
-                <div class="specy-card group scroll-reveal stagger-2">
-                    <div class="specy-card-content">
-                        <div class="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-6">
-                            <div class="specy-icon-wrapper">
-                                <img src="/img/dialog-1.svg" alt="Dialogue" class="w-20 h-20">
+
+                <!-- Phase 2 — Dialogue -->
+                <div class="specy-phase-panel" data-phase-panel="dialogue">
+                    <div class="grid md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h3 class="text-3xl font-bold text-gray-900 mb-4" style="font-family: 'EB Garamond', serif;">Ask your system anything.</h3>
+                            <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                                Once the model exists, your whole team can talk to it.
+                                Specy answers from the model — not from the code.
+                                If the answer doesn't exist, Specy reveals the gap.
+                            </p>
+                            <div class="bg-white rounded-xl border border-gray-200 p-6 mt-6">
+                                <p class="text-base font-semibold text-gray-900 mb-2" style="font-family: 'EB Garamond', serif;">"Why not just paste code into an LLM?"</p>
+                                <p class="text-base text-gray-600 leading-relaxed mb-2">
+                                    You can. You get a disposable answer nobody maintains.
+                                    The next person who asks starts from zero.
+                                </p>
+                                <p class="text-base text-gray-600 leading-relaxed">
+                                    Specy builds a persistent model your team reads, enriches, and evolves.
+                                    An LLM gives you a conversation. Specy gives you a source of truth.
+                                </p>
                             </div>
-                            <h3 class="specy-card-title"><span>/dialogue</span></h3>
                         </div>
-                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            <span class="specy-card-label">Explore and challenge your domain model in conversation.</span>
-                        </p>
-                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            A DDD facilitator that reads your specs and adapts to your questions:
-                        </p>
-                        <ul class="specy-card-list">
-                            <li><span class="specy-card-label">Synthesizes</span> how a concept works</li>
-                            <li><span class="specy-card-label">Traces</span> a scenario step by step</li>
-                            <li><span class="specy-card-label">Challenges</span> assumptions against</li>
-                            <li><span class="specy-card-label">Audit</span> gaps and missing pieces</li>
-                        </ul>
+                        <div class="specy-artifact">
+                            <div class="specy-artifact-header">
+                                <span class="specy-artifact-filename">orders.flow</span>
+                            </div>
+<pre class="specy-artifact-code"><code>domain "OrderManagement"
+uses "orders.struct"
+
+interaction "Cancel an order" {
+  on CancelOrder
+
+  resolves Order from CancelOrder.orderId
+
+  fails "Order cannot be cancelled" when {
+    Order.status not in {pending, confirmed}
+  }
+
+  sets Order.status to cancelled
+
+  emits OrderCancelled
+}
+
+policy ActiveCustomerRequired {
+  on "Place a new order"
+  must {
+    Customer.status != suspended
+    and Customer.status != closed
+  }
+  message "Suspended or closed customers
+           cannot place new orders"
+}
+
+invariant OrderMustHaveLines {
+  on Order
+  must { isNotEmpty(Order.lines) }
+  message "An order must contain at least one line"
+}</code></pre>
+                        </div>
                     </div>
                 </div>
-                <div class="specy-card group scroll-reveal stagger-3">
-                    <div class="specy-card-content">
-                        <div class="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-6">
-                            <div class="specy-icon-wrapper">
-                                <img src="/img/specification.svg" alt="Specification" class="w-20 h-20">
-                            </div>
-                            <h3 class="specy-card-title"><span>/spec</span></h3>
+
+                <!-- Phase 3 — Spec -->
+                <div class="specy-phase-panel" data-phase-panel="spec">
+                    <div class="grid md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h3 class="text-3xl font-bold text-gray-900 mb-4" style="font-family: 'EB Garamond', serif;">From story to verifiable spec.</h3>
+                            <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                                When your PO is ready to specify a feature, they stay in the dialogue and ask Specy to spec it.
+                            </p>
+                            <p class="text-lg text-gray-700 leading-relaxed mb-4">
+                                Specy anchors the story against the existing model.
+                                It identifies every concept touched, every state transition affected,
+                                every edge case missing.
+                            </p>
+                            <p class="text-lg italic text-gray-600">
+                                "A story describes what the PO wants.
+                                A spec shows what the PO wants, what it impacts, and what they missed."
+                            </p>
                         </div>
-                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            <span class="specy-card-label">Turn a business request into a verifiable specification.</span>
-                        </p>
-                        <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                            Give it a user story, a business rule, or a feature request. Specy anchors it against existing models, detects contradictions and impacts, and projects the changes needed.
-                        </p>
-                        <p class="text-lg text-gray-700 leading-relaxed">
-                            <span class="specy-card-label">Produces</span> <span class="specy-code">.spec</span> files.
-                        </p>
+                        <div class="specy-artifact">
+                            <div class="specy-artifact-header">
+                                <span class="specy-artifact-filename">cancel-order.spec</span>
+                            </div>
+<pre class="specy-artifact-code"><code>spec "As a merchant, I want to cancel
+      a transaction"
+
+story {
+  given Order with status in {pending, confirmed}
+  when CancelOrder is received
+  then Order.status becomes cancelled
+  and OrderCancelled is emitted
+}
+
+impacts {
+  concepts: Order, OrderStatus, Payment
+  transitions: Order.status → cancelled
+  policies: ActiveCustomerRequired
+}
+
+uncovered {
+  - "What happens if cancellation is requested
+     during a payment retry?"
+  - "Should a partial refund be issued if
+     the order was already partially shipped?"
+  - "Who is notified when a confirmed order
+     is cancelled — the warehouse?"
+}</code></pre>
+                        </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
@@ -213,6 +368,50 @@
             observer.observe(el);
         });
     })();
+
+    // Artifact file tabs (.struct / .flow) — lock height to tallest panel
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.specy-artifact').forEach(function(artifact) {
+            var panels = artifact.querySelectorAll('.specy-artifact-tab-panel');
+            var maxH = 0;
+            panels.forEach(function(p) {
+                p.style.display = 'block';
+                if (p.offsetHeight > maxH) maxH = p.offsetHeight;
+            });
+            panels.forEach(function(p) {
+                p.style.display = '';
+                p.style.minHeight = maxH + 'px';
+            });
+        });
+
+        var artifactTabs = document.querySelectorAll('.specy-artifact-tab');
+        artifactTabs.forEach(function(tab) {
+            tab.addEventListener('click', function() {
+                var artifact = this.getAttribute('data-artifact-tab');
+                var container = this.closest('.specy-artifact');
+                container.querySelectorAll('.specy-artifact-tab').forEach(function(t) { t.classList.remove('specy-artifact-tab-active'); });
+                container.querySelectorAll('.specy-artifact-tab-panel').forEach(function(p) { p.classList.remove('specy-artifact-tab-panel-active'); });
+                this.classList.add('specy-artifact-tab-active');
+                container.querySelector('[data-artifact-panel="' + artifact + '"]').classList.add('specy-artifact-tab-panel-active');
+            });
+        });
+    });
+
+    // Phase carousel tabs
+    document.addEventListener('DOMContentLoaded', function() {
+        var phaseTabs = document.querySelectorAll('.specy-phase-tab');
+        var phasePanels = document.querySelectorAll('.specy-phase-panel');
+
+        phaseTabs.forEach(function(tab) {
+            tab.addEventListener('click', function() {
+                var phase = this.getAttribute('data-phase');
+                phaseTabs.forEach(function(t) { t.classList.remove('specy-phase-tab-active'); });
+                phasePanels.forEach(function(p) { p.classList.remove('specy-phase-panel-active'); });
+                this.classList.add('specy-phase-tab-active');
+                document.querySelector('[data-phase-panel="' + phase + '"]').classList.add('specy-phase-panel-active');
+            });
+        });
+    });
 
     // Scenario tabs: hover on desktop, click on mobile
     document.addEventListener('DOMContentLoaded', function() {

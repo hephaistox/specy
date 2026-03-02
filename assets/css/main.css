@@ -230,6 +230,152 @@
     @apply hover:bg-gray-800 hover:shadow-lg hover:transform hover:-translate-y-0.5;
 }
 
+/* Phase Carousel */
+.specy-phase-tab {
+    @apply px-5 py-3 rounded-lg text-base font-medium text-gray-500 transition-all duration-200 cursor-pointer border border-transparent;
+    background: transparent;
+}
+
+.specy-phase-tab:hover {
+    @apply text-gray-700 bg-white/50;
+}
+
+.specy-phase-tab-active {
+    @apply text-gray-900 bg-white border-gray-200 shadow-sm;
+}
+
+.specy-phase-num {
+    @apply inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold mr-1.5;
+    background: #E46863;
+    color: white;
+}
+
+.specy-phase-tab-active .specy-phase-num {
+    background: #E46863;
+}
+
+.specy-phase-carousel {
+    position: relative;
+}
+
+.specy-phase-panel {
+    display: none;
+}
+
+.specy-phase-panel-active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Distill beam — gradient bar crossing the boundary */
+.specy-distill-beam {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    min-width: 160px;
+    z-index: 10;
+    /* Arrow shape: flat left, pointed right */
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+}
+
+.specy-distill-beam-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, #E46863 50%, #E46863 100%);
+}
+
+.specy-distill-beam-pulse {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.specy-distill-beam-pulse::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+    animation: beamPulse 2s linear infinite;
+}
+
+@keyframes beamPulse {
+    0% { left: -60%; }
+    100% { left: 100%; }
+}
+
+.specy-distill-beam-label {
+    position: relative;
+    z-index: 1;
+    color: white;
+    font-family: 'Fira Code', monospace;
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 0 28px 0 60px;
+}
+
+/* Artifact code blocks */
+.specy-artifact {
+    @apply rounded-2xl overflow-hidden shadow-lg border border-gray-200;
+    background: #1B2A35;
+    max-width: 340px;
+}
+
+.specy-artifact-header {
+    @apply px-5 py-3 border-b border-white/10 flex items-center gap-1;
+    background: rgba(255,255,255,0.05);
+}
+
+.specy-artifact-tab {
+    @apply text-sm font-medium px-4 py-1.5 rounded-md cursor-pointer transition-colors duration-200;
+    color: rgba(255,255,255,0.4);
+    font-family: 'Fira Code', monospace;
+    background: transparent;
+    border: none;
+}
+
+.specy-artifact-tab:hover {
+    color: rgba(255,255,255,0.7);
+}
+
+.specy-artifact-tab-active {
+    color: #E46863;
+    background: rgba(255,255,255,0.08);
+}
+
+.specy-artifact-tab-panel {
+    display: none;
+}
+
+.specy-artifact-tab-panel-active {
+    display: block;
+}
+
+.specy-artifact-code {
+    @apply p-4 m-0 overflow-x-auto;
+    font-family: 'Fira Code', monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: #e2e8f0;
+    background: transparent;
+}
+
+.specy-artifact-code code {
+    font-family: inherit;
+    background: transparent;
+}
+
 /* Footer */
 .specy-footer {
     @apply bg-gradient-to-br from-[#FDFCFB] to-[#FEF8F3] border-t border-gray-100;
