@@ -6,6 +6,20 @@ layout: "reference-concept"
 
 A **Domain Concept** is the fundamental building block of a domain model. It represents a meaningful, named thing that domain experts recognize and reason about — not a database table or a service class, but a real-world idea the business depends on.
 
+<nav class="concept-toc" aria-label="On this page">
+  <p class="concept-toc__label">Table of Content</p>
+  <ol class="concept-toc__list">
+    <li><a href="#name"><span class="concept-toc__num">01</span>Name</a></li>
+    <li><a href="#definition"><span class="concept-toc__num">02</span>Definition &amp; Purpose</a></li>
+    <li><a href="#identity"><span class="concept-toc__num">03</span>Identity</a></li>
+    <li><a href="#key-attributes"><span class="concept-toc__num">04</span>Key Attributes</a></li>
+    <li><a href="#behavior"><span class="concept-toc__num">05</span>Behavior &amp; Lifecycle</a></li>
+    <li><a href="#scenarios"><span class="concept-toc__num">06</span>Scenarios &amp; Examples</a></li>
+    <li><a href="#invariants"><span class="concept-toc__num">07</span>Invariants &amp; Rules</a></li>
+    <li><a href="#relationships"><span class="concept-toc__num">08</span>Relationships</a></li>
+  </ol>
+</nav>
+
 ## Name {#name}
 
 **Explanation:**
