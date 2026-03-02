@@ -1,7 +1,7 @@
 ---
 title: "Domain Concept"
 description: "What makes a domain concept, and how to capture it correctly."
-layout: "reference-concept"
+layout: "reference-mindmap"
 ---
 
 A **Domain Concept** is the fundamental building block of a domain model. It represents a meaningful, named thing that domain experts recognize and reason about — not a database table or a service class, but a real-world idea the business depends on.

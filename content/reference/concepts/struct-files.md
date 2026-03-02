@@ -1,7 +1,7 @@
 ---
 title: "Struct Files"
 description: "The .struct file format — a DSL for defining structural domain models in Specy."
-layout: "reference-concept-struct"
+layout: "reference-mindmap"
 ---
 
 A **`.struct` file** is Specy's dedicated DSL for expressing the structural side of a domain model. It captures what entities, value objects, enums, commands, and events exist, what data they carry, and what constraints govern that data — all in a concise, human-readable format that stays close to the language domain experts use.

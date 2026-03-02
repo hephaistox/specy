@@ -1,7 +1,7 @@
 ---
 title: "Flow Files"
 description: "The .flow file format — a DSL for defining behavioral domain models in Specy."
-layout: "reference-concept-flow"
+layout: "reference-mindmap"
 ---
 
 A **`.flow` file** is Specy's DSL for expressing the behavioral side of a domain model. While `.struct` files define *what* exists, `.flow` files define *what happens* — how commands trigger interactions, how state mutates, what policies guard execution, and what invariants must always hold. It is the bridge between structural definitions and living domain logic.

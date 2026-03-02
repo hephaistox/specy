@@ -26,6 +26,7 @@
                  var accentColor = '#E46863';
                  var defaultEdgeStyle = { stroke: accentColor, strokeWidth: 2 };
 
+                //mindmap data 
                  var conceptNodes = JSON.parse({{ index .Site.Data.mindmaps .File.ContentBaseName | jsonify }});
 
                  function determineCenterHandle(node) {
