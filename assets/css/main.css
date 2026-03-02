@@ -587,6 +587,7 @@
 .ref-layout {
     display: flex;
     min-height: calc(100vh - 68px);
+    padding-top: 68px;
     background: #FDFCFB;
 }
 

@@ -21,3 +21,11 @@
         </div>
     </nav>
 </header>
+<script>
+// On pages without a hero, force the header into scrolled (dark) mode immediately
+(function() {
+    if (!document.querySelector('.specy-hero')) {
+        document.querySelector('.specy-header').classList.add('scrolled');
+    }
+})();
+</script>
