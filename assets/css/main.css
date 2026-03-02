@@ -232,22 +232,32 @@
 
 /* Phase Carousel */
 .specy-phase-tab {
-    @apply px-5 py-3 rounded-lg text-base font-medium text-gray-500 transition-all duration-200 cursor-pointer border border-transparent;
-    background: transparent;
+    @apply px-6 py-3 rounded-xl text-base font-medium text-gray-500 transition-all duration-200 cursor-pointer border border-gray-300;
+    background: white;
 }
 
 .specy-phase-tab:hover {
-    @apply text-gray-700 bg-white/50;
+    @apply text-gray-700 border-gray-400 shadow-sm;
+    transform: translateY(-1px);
 }
 
 .specy-phase-tab-active {
-    @apply text-gray-900 bg-white border-gray-200 shadow-sm;
+    @apply text-gray-900 border-gray-200 shadow-md;
+    background: white;
+    border-bottom: 2px solid #E46863;
 }
 
 .specy-phase-num {
     @apply inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold mr-1.5;
-    background: #E46863;
     color: white;
+}
+
+.specy-phase-tab .specy-phase-num {
+    background: #ccc;
+}
+
+.specy-phase-tab:hover .specy-phase-num {
+    background: #E46863;
 }
 
 .specy-phase-tab-active .specy-phase-num {
