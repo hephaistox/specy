@@ -1,0 +1,142 @@
+[
+  {
+    "id": "center",
+    "type": "concept",
+    "position": { "x": 32.01, "y": 92.18 },
+    "style": { "width": 230 },
+    "data": {
+      "title": "Domain Concept?",
+      "points": [],
+      "variant": "center"
+    }
+  },
+  {
+    "id": "name",
+    "type": "concept",
+    "position": { "x": -468.23, "y": -167.37 },
+    "style": { "width": 260 },
+    "data": {
+      "icon": "/assets/icons/name.svg",
+      "iconAlt": "Name icon",
+      "title": "Name",
+      "href": "#name",
+      "points": [
+        "**Use a term domain experts already say out loud.**",
+        "Keep it concise, evocative, and free of tech jargon that does not belong to the model."
+      ]
+    }
+  },
+  {
+    "id": "definition",
+    "type": "concept",
+    "position": { "x": -158.10, "y": -358.37 },
+    "style": { "width": 360 },
+    "data": {
+      "icon": "/assets/icons/definition.svg",
+      "iconAlt": "Definition icon",
+      "title": "Definition & Purpose",
+      "href": "#definition",
+      "points": [
+        "**Define the concept's meaning and purpose from the \"outside\" perspective** (the user, customer, business, etc.).",
+        "Concise, domain-oriented definition. Explain what the concept is and why it matters to the end user and problem space (impacts, objectives and constraints)"
+      ]
+    }
+  },
+  {
+    "id": "identity",
+    "type": "concept",
+    "position": { "x": 248.87, "y": -376.88 },
+    "style": { "width": 465 },
+    "data": {
+      "icon": "/assets/icons/identity.svg",
+      "iconAlt": "Identity icon",
+      "title": "Identity",
+      "href": "#identity",
+      "points": [
+        "**An Entity instance must possess a stable identifier that persists across its entire lifecycle**, regardless of how its state mutates. If the concept does not require lifecycle tracking, model it as a Value Type",
+        "Define Id Strategy: Domain, Surrogate, Composite",
+        "Ensure system consistency by enforcing uniqueness guarantees with duplicate handling at creation and consistency protection mechanisms (idempotency, etc.)"
+      ]
+    }
+  },
+  {
+    "id": "key-attributes",
+    "type": "concept",
+    "position": { "x": 592.43, "y": -4.67 },
+    "style": { "width": 435 },
+    "data": {
+      "icon": "/assets/icons/key-attributes.svg",
+      "iconAlt": "Key attributes icon",
+      "title": "Key Attributes",
+      "href": "#key-attributes",
+      "points": [
+        "**Define only the attributes essential to the concept's behavior within its specific context.**",
+        "Beware of over-modeling: every attribute must reflect a genuine domain concern and be required to enforce the domain's rules or policies (no incidental UI data)."
+      ]
+    }
+  },
+  {
+    "id": "behavior",
+    "type": "concept",
+    "position": { "x": 580.32, "y": 297.76 },
+    "style": { "width": 440 },
+    "data": {
+      "icon": "/assets/icons/gear.svg",
+      "iconAlt": "Behavior icon",
+      "title": "Behavior & Lifecycle",
+      "href": "#behavior",
+      "points": [
+        "**Define how an instance of the concept is created, how it transitions between states, and when it is considered terminated.**",
+        "Clearly outlining these actions demonstrates exactly how the concept functions within real domain scenarios. If a concept lacks a distinct lifecycle or if tracking its state changes is unnecessary for the business, model it as a Value Type instead."
+      ]
+    }
+  },
+  {
+    "id": "scenarios",
+    "type": "concept",
+    "position": { "x": 106.94, "y": 368.90 },
+    "style": { "width": 409 },
+    "data": {
+      "icon": "/assets/icons/scenarios.svg",
+      "iconAlt": "Scenarios icon",
+      "title": "Scenarios & Examples",
+      "href": "#scenarios",
+      "points": [
+        "**Leverage real-world domain scenarios to illustrate the concept in action**. Detail how it interacts with surrounding concepts, the specific commands that trigger its behaviors, and the events raised when its state mutates.",
+        "**Concrete examples** not only foster a shared understanding but also validate that the concept captures a meaningful business requirement."
+      ]
+    }
+  },
+  {
+    "id": "invariants",
+    "type": "concept",
+    "position": { "x": -270.75, "y": 405.79 },
+    "style": { "width": 330 },
+    "data": {
+      "icon": "/assets/icons/invariants.svg",
+      "iconAlt": "Invariants icon",
+      "title": "Invariants & Rules",
+      "href": "#invariants",
+      "points": [
+        "Enumerate the rules and constraints that must always hold true for the concept.",
+        "These invariants act as strict guardrails"
+      ]
+    }
+  },
+  {
+    "id": "relationships",
+    "type": "concept",
+    "position": { "x": -464.29, "y": 92.68 },
+    "style": { "width": 260 },
+    "data": {
+      "icon": "/assets/icons/relationships.svg",
+      "iconAlt": "Relationships icon",
+      "title": "Relationships",
+      "href": "#relationships",
+      "points": [
+        "**Map out how this concept connects and interacts with the rest of the domain model.**",
+        "Document any dependencies, references, or synchronizations with external concepts."
+      ]
+    }
+  }
+]

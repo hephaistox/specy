@@ -1,0 +1,89 @@
+{{- $p := .RelPermalink -}}
+<aside class="ref-sidebar">
+    <nav class="ref-nav">
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Getting Started</span>
+            <ul>
+                <li><a href="/reference/" class="ref-nav-item{{ if eq $p "/reference/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                <li><a href="/reference/installation/" class="ref-nav-item{{ if eq $p "/reference/installation/" }} ref-nav-item--active{{ end }}">Installation</a></li>
+                <li><a href="/reference/quick-start/" class="ref-nav-item{{ if eq $p "/reference/quick-start/" }} ref-nav-item--active{{ end }}">Quick Start</a></li>
+            </ul>
+        </div>
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Skills</span>
+            <ul>
+                <li>
+                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/distill/" }} open{{ end }}>
+                        <summary class="ref-nav-group-title">
+                            <span>/distill</span>
+                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/distill/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/distill/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/distill/usage/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/distill/usage/" }} ref-nav-item--active{{ end }}">Usage</a></li>
+                            <li><a href="/reference/distill/output/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/distill/output/" }} ref-nav-item--active{{ end }}">Output Format</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/dialogue/" }} open{{ end }}>
+                        <summary class="ref-nav-group-title">
+                            <span>/dialogue</span>
+                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/dialogue/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/dialogue/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/dialogue/modes/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/dialogue/modes/" }} ref-nav-item--active{{ end }}">Modes</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/spec/" }} open{{ end }}>
+                        <summary class="ref-nav-group-title">
+                            <span>/spec</span>
+                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/spec/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/spec/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/spec/output/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/spec/output/" }} ref-nav-item--active{{ end }}">Spec Files</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/generate/" }} open{{ end }}>
+                        <summary class="ref-nav-group-title">
+                            <span>/generate</span>
+                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/generate/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/generate/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/generate/templates/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/generate/templates/" }} ref-nav-item--active{{ end }}">Templates</a></li>
+                            <li><a href="/reference/generate/standards/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/generate/standards/" }} ref-nav-item--active{{ end }}">Standards</a></li>
+                        </ul>
+                    </details>
+                </li>
+            </ul>
+        </div>
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Concepts</span>
+            <ul>
+                <li><a href="/reference/concepts/domain-concept/" class="ref-nav-item{{ if eq $p "/reference/concepts/domain-concept/" }} ref-nav-item--active{{ end }}">Domain Concept</a></li>
+                <li><a href="/reference/concepts/struct-files/" class="ref-nav-item{{ if eq $p "/reference/concepts/struct-files/" }} ref-nav-item--active{{ end }}">Struct Files</a></li>
+                <li><a href="/reference/concepts/flow-files/" class="ref-nav-item{{ if eq $p "/reference/concepts/flow-files/" }} ref-nav-item--active{{ end }}">Flow Files</a></li>
+                <li><a href="/reference/concepts/spec-files/" class="ref-nav-item{{ if eq $p "/reference/concepts/spec-files/" }} ref-nav-item--active{{ end }}">Spec Files</a></li>
+            </ul>
+        </div>
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Configuration</span>
+            <ul>
+                <li><a href="/reference/configuration/project-setup/" class="ref-nav-item{{ if eq $p "/reference/configuration/project-setup/" }} ref-nav-item--active{{ end }}">Project Setup</a></li>
+                <li><a href="/reference/configuration/claude/" class="ref-nav-item{{ if eq $p "/reference/configuration/claude/" }} ref-nav-item--active{{ end }}">Claude Integration</a></li>
+            </ul>
+        </div>
+
+    </nav>
+</aside>
