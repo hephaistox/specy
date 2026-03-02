@@ -507,6 +507,13 @@
     background: transparent;
 }
 
+/* Specy syntax highlighting */
+.specy-kw { color: #E46863; }           /* keywords: domain, entity, enum, value, interaction, policy, spec, narrative, etc. */
+.specy-type { color: #7EC8E3; }         /* types & annotations: uuid, string, decimal, required, existing, affected */
+.specy-str { color: #F0C674; }          /* strings: "..." */
+.specy-comment { color: #6B7F8E; font-style: italic; }  /* comments: // ... */
+.specy-punct { color: #8899A6; }        /* braces, brackets */
+
 /* Footer */
 .specy-footer {
     @apply bg-gradient-to-br from-[#FDFCFB] to-[#FEF8F3] border-t border-gray-100;

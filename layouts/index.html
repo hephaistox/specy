@@ -512,6 +512,70 @@ impact {
         });
     })();
 
+    // Specy syntax highlighting
+    function highlightSpecy() {
+        var keywords = [
+            'domain', 'entity', 'enum', 'value',
+            'interaction', 'policy', 'on', 'resolves', 'from',
+            'fails', 'when', 'sets', 'to', 'emits', 'must',
+            'spec', 'against', 'version', 'uses',
+            'narrative', 'concepts', 'confrontation',
+            'contradiction', 'gap', 'changes', 'modify',
+            'impact', 'command', 'event', 'not', 'in'
+        ];
+        var types = [
+            'uuid', 'string', 'decimal', 'list', 'Money',
+            'required', 'min', 'existing', 'affected', 'none'
+        ];
+
+        // Keywords whose following string is a name/identifier (gold)
+        var nameKw = ['domain', 'spec', 'against', 'uses', 'interaction', 'policy', 'on'];
+        var nameKwPattern = new RegExp('\\b(' + nameKw.join('|') + ')(\\s+)"', 'g');
+
+        document.querySelectorAll('.specy-artifact-code code').forEach(function(codeEl) {
+            var html = codeEl.textContent;
+            // Escape HTML
+            html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            // Comments first (// ...)
+            html = html.replace(/(\/\/[^\n]*)/g, '<span class="specy-comment">$1</span>');
+            // Name strings: keyword "name" → keyword highlighted + string gold
+            html = html.replace(nameKwPattern, function(match, kw, space) {
+                return '<span class="specy-kw">' + kw + '</span>' + space + '"';
+            });
+            // Mark name strings (strings that directly follow a highlighted keyword)
+            html = html.replace(/(<\/span>\s*)"([^"]*?)"/g, '$1<span class="specy-str">"$2"</span>');
+            // Wrap remaining untagged strings in a neutral span so keywords inside them won't be colored
+            html = html.replace(/"([^"]*?)"/g, function(match, content, offset) {
+                var before = html.substring(0, offset);
+                var openSpans = (before.match(/<span /g) || []).length;
+                var closeSpans = (before.match(/<\/span>/g) || []).length;
+                if (openSpans > closeSpans) return match;
+                return '<span class="specy-str-desc">"' + content + '"</span>';
+            });
+            // Keywords (whole word match)
+            var kwPattern = new RegExp('\\b(' + keywords.join('|') + ')\\b', 'g');
+            html = html.replace(kwPattern, function(match, kw, offset) {
+                var before = html.substring(0, offset);
+                var openSpans = (before.match(/<span /g) || []).length;
+                var closeSpans = (before.match(/<\/span>/g) || []).length;
+                if (openSpans > closeSpans) return match;
+                return '<span class="specy-kw">' + kw + '</span>';
+            });
+            // Types (whole word match)
+            var typePattern = new RegExp('\\b(' + types.join('|') + ')\\b', 'g');
+            html = html.replace(typePattern, function(match, tp, offset) {
+                var before = html.substring(0, offset);
+                var openSpans = (before.match(/<span /g) || []).length;
+                var closeSpans = (before.match(/<\/span>/g) || []).length;
+                if (openSpans > closeSpans) return match;
+                return '<span class="specy-type">' + tp + '</span>';
+            });
+            codeEl.innerHTML = html;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', highlightSpecy);
+
     // Lock artifact panel heights to the tallest tab
     function lockArtifactHeights(container) {
         container.querySelectorAll('.specy-artifact').forEach(function(artifact) {
