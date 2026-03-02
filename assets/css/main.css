@@ -13,10 +13,17 @@
 
 /* Header */
 .specy-header {
-    @apply bg-white/80 backdrop-blur-md border-b border-gray-100;
-    position: sticky;
+    @apply border-b border-transparent;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 50;
+    transition: background-color 0.3s, border-color 0.3s, backdrop-filter 0.3s;
+}
+
+.specy-header.scrolled {
+    @apply bg-white/80 backdrop-blur-md border-b border-gray-100;
 }
 
 .specy-logo a {
@@ -27,20 +34,52 @@
     @apply opacity-70;
 }
 
+.specy-logo .logo-white {
+    display: block;
+}
+
+.specy-logo .logo-dark {
+    display: none;
+}
+
+.scrolled .specy-logo .logo-white {
+    display: none;
+}
+
+.scrolled .specy-logo .logo-dark {
+    display: block;
+}
+
 .specy-nav-link {
-    @apply text-gray-700 text-xl font-medium transition-colors duration-200;
+    @apply text-white/80 text-xl font-medium transition-colors duration-200;
 }
 
 .specy-nav-link:hover {
+    @apply text-white;
+}
+
+.scrolled .specy-nav-link {
+    @apply text-gray-700;
+}
+
+.scrolled .specy-nav-link:hover {
     @apply text-gray-900;
 }
 
 .specy-btn-header {
-    @apply bg-gray-900 text-white px-5 py-2.5 rounded-lg text-xl font-medium transition-all duration-200;
+    @apply bg-white text-gray-900 px-5 py-2.5 rounded-lg text-xl font-medium transition-all duration-200;
+}
+
+.scrolled .specy-btn-header {
+    @apply bg-gray-900 text-white;
 }
 
 .specy-btn-header:hover {
-    @apply bg-gray-800 shadow-lg transform -translate-y-0.5;
+    @apply shadow-lg transform -translate-y-0.5;
+}
+
+.scrolled .specy-btn-header:hover {
+    @apply bg-gray-800;
 }
 /* Hero Section */
 .specy-hero {
