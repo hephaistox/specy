@@ -110,8 +110,8 @@
 
                 <!-- Phase 1 — Distill -->
                 <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill">
-                    <p class="text-lg text-gray-700 leading-relaxed mb-8">
-                        Point Specy at your code — from your CI pipeline or on demand. Your system's knowledge, made explicit in minutes.
+                    <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
+                        Point Specy at your code, from your CI pipeline or on demand. Your system's knowledge, made explicit in minutes.
                     </p>
                     <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
 
@@ -197,63 +197,97 @@ policy ActiveCustomer {
 
                 <!-- Phase 2 — Dialogue -->
                 <div class="specy-phase-panel" data-phase-panel="dialogue">
-                    <div class="grid md:grid-cols-2 gap-8 items-start">
-                        <div>
-                            <h3 class="text-3xl font-bold text-gray-900 mb-4" style="font-family: 'EB Garamond', serif;">Ask your system anything.</h3>
-                            <p class="text-lg text-gray-700 leading-relaxed mb-4">
-                                Once the model exists, your whole team can talk to it.
-                                Specy answers from the model — not from the code.
-                                If the answer doesn't exist, Specy reveals the gap.
-                            </p>
-                            <div class="bg-white rounded-xl border border-gray-200 p-6 mt-6">
-                                <p class="text-base font-semibold text-gray-900 mb-2" style="font-family: 'EB Garamond', serif;">"Why not just paste code into an LLM?"</p>
-                                <p class="text-base text-gray-600 leading-relaxed mb-2">
-                                    You can. You get a disposable answer nobody maintains.
-                                    The next person who asks starts from zero.
-                                </p>
-                                <p class="text-base text-gray-600 leading-relaxed">
-                                    Specy builds a persistent model your team reads, enriches, and evolves.
-                                    An LLM gives you a conversation. Specy gives you a source of truth.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="specy-artifact">
-                            <div class="specy-artifact-header">
-                                <span class="specy-artifact-filename">orders.flow</span>
-                            </div>
+                    <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
+                        Once the model exists, your whole team can talk to it. Specy answers from the model, not from the code.
+                    </p>
+                    <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
+
+                        <!-- Left box: Specy (artifacts) -->
+                        <div class="rounded-2xl rounded-r-none border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
+                            <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
+                            <div class="specy-artifact flex-1 min-w-0">
+                                <div class="specy-artifact-header">
+                                    <button class="specy-artifact-tab specy-artifact-tab-active" data-artifact-tab="struct2">orders.struct</button>
+                                    <button class="specy-artifact-tab" data-artifact-tab="flow2">order.flow</button>
+                                </div>
+                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active" data-artifact-panel="struct2">
+<pre class="specy-artifact-code"><code>domain "OrderManagement"
+
+entity Order {
+    orderId  : uuid required
+    status   : OrderStatus
+    items    : list&lt;OrderItem&gt;
+    total    : Money required
+}
+
+enum OrderStatus {
+    pending, confirmed,
+    shipped, cancelled
+}
+
+value Money {
+    amount   : decimal min(0)
+    currency : string
+}</code></pre>
+                                </div>
+                                <div class="specy-artifact-tab-panel" data-artifact-panel="flow2">
 <pre class="specy-artifact-code"><code>domain "OrderManagement"
 uses "orders.struct"
 
 interaction "Cancel an order" {
   on CancelOrder
-
-  resolves Order from CancelOrder.orderId
-
-  fails "Order cannot be cancelled" when {
-    Order.status not in {pending, confirmed}
+  resolves Order
+    from CancelOrder.orderId
+  fails when {
+    Order.status not in
+      {pending, confirmed}
   }
-
   sets Order.status to cancelled
-
   emits OrderCancelled
 }
 
-policy ActiveCustomerRequired {
+policy ActiveCustomer {
   on "Place a new order"
   must {
     Customer.status != suspended
-    and Customer.status != closed
   }
-  message "Suspended or closed customers
-           cannot place new orders"
-}
-
-invariant OrderMustHaveLines {
-  on Order
-  must { isNotEmpty(Order.lines) }
-  message "An order must contain at least one line"
 }</code></pre>
+                                </div>
+                            </div>
                         </div>
+
+                        <!-- Dialogue beam — right to left -->
+                        <div class="flex items-center shrink-0" style="margin-left: -20px; margin-right: -20px; z-index: 10;">
+                            <div class="specy-distill-beam specy-beam-reverse">
+                                <div class="specy-distill-beam-bg"></div>
+                                <div class="specy-distill-beam-pulse"></div>
+                                <span class="specy-distill-beam-label">DIALOGUE</span>
+                            </div>
+                        </div>
+
+                        <!-- Right box: LLMs -->
+                        <div class="rounded-2xl rounded-l-none border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your team + LLMs</span>
+                            <div class="grid grid-cols-2 gap-3 flex-1 place-content-center">
+                                <!-- ChatGPT -->
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
+                                    <img src="/img/chatgpt-icon.svg" alt="ChatGPT" width="40" height="28">
+                                </div>
+                                <!-- Claude -->
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
+                                    <img src="/img/claude-ai-icon.svg" alt="Claude" width="40" height="28">
+                                </div>
+                                <!-- Gemini -->
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
+                                    <img src="/img/google-gemini-icon.svg" alt="Gemini" width="40" height="28">
+                                </div>
+                                <!-- Mistral -->
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
+                                    <img src="/img/mistral-ai-icon.svg" alt="Mistral" width="40" height="28">
+                                </div>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
@@ -369,13 +403,14 @@ uncovered {
         });
     })();
 
-    // Artifact file tabs (.struct / .flow) — lock height to tallest panel
-    document.addEventListener('DOMContentLoaded', function() {
-        document.querySelectorAll('.specy-artifact').forEach(function(artifact) {
+    // Lock artifact panel heights to the tallest tab
+    function lockArtifactHeights(container) {
+        container.querySelectorAll('.specy-artifact').forEach(function(artifact) {
             var panels = artifact.querySelectorAll('.specy-artifact-tab-panel');
             var maxH = 0;
             panels.forEach(function(p) {
                 p.style.display = 'block';
+                p.style.minHeight = '';
                 if (p.offsetHeight > maxH) maxH = p.offsetHeight;
             });
             panels.forEach(function(p) {
@@ -383,9 +418,13 @@ uncovered {
                 p.style.minHeight = maxH + 'px';
             });
         });
+    }
 
-        var artifactTabs = document.querySelectorAll('.specy-artifact-tab');
-        artifactTabs.forEach(function(tab) {
+    // Artifact file tabs (.struct / .flow)
+    document.addEventListener('DOMContentLoaded', function() {
+        lockArtifactHeights(document);
+
+        document.querySelectorAll('.specy-artifact-tab').forEach(function(tab) {
             tab.addEventListener('click', function() {
                 var artifact = this.getAttribute('data-artifact-tab');
                 var container = this.closest('.specy-artifact');
@@ -408,7 +447,10 @@ uncovered {
                 phaseTabs.forEach(function(t) { t.classList.remove('specy-phase-tab-active'); });
                 phasePanels.forEach(function(p) { p.classList.remove('specy-phase-panel-active'); });
                 this.classList.add('specy-phase-tab-active');
-                document.querySelector('[data-phase-panel="' + phase + '"]').classList.add('specy-phase-panel-active');
+                var activePanel = document.querySelector('[data-phase-panel="' + phase + '"]');
+                activePanel.classList.add('specy-phase-panel-active');
+                // Recalculate artifact heights now that the panel is visible
+                lockArtifactHeights(activePanel);
             });
         });
     });

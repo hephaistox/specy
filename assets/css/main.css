@@ -325,6 +325,28 @@
     padding: 0 28px 0 60px;
 }
 
+/* Reversed beam (right to left) */
+.specy-beam-reverse {
+    clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%);
+}
+
+.specy-beam-reverse .specy-distill-beam-bg {
+    background: linear-gradient(270deg, transparent 0%, #E46863 50%, #E46863 100%);
+}
+
+.specy-beam-reverse .specy-distill-beam-pulse::after {
+    animation: beamPulseReverse 2s linear infinite;
+}
+
+@keyframes beamPulseReverse {
+    0% { left: 100%; }
+    100% { left: -60%; }
+}
+
+.specy-beam-reverse .specy-distill-beam-label {
+    padding: 0 60px 0 28px;
+}
+
 /* Artifact code blocks */
 .specy-artifact {
     @apply rounded-2xl overflow-hidden shadow-lg border border-gray-200;
