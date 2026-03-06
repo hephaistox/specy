@@ -7,8 +7,8 @@
 /* ── Layout ── */
 .ref-concept-layout {
     display: flex;
-    margin-top: 89px;
-    min-height: calc(100vh - 89px);
+    min-height: calc(100vh - 56px);
+    margin-top: 56px;
     background: #FDFCFB;
 }
 
@@ -20,8 +20,8 @@
     background: #FAF8F6;
     overflow-y: auto;
     position: sticky;
-    top: 89px;
-    height: calc(100vh - 89px);
+    top: 56px;
+    height: calc(100vh - 56px);
     padding: 2rem 0;
 }
 .ref-nav { padding: 0 1rem; }
