@@ -144,6 +144,18 @@
     animation: chevron-pulse 2s ease-in-out infinite;
 }
 
+.specy-scroll-hint--dark {
+    color: rgba(27, 42, 53, 0.5);
+    background: rgba(27, 42, 53, 0.06);
+    border-color: rgba(27, 42, 53, 0.1);
+}
+
+.specy-scroll-hint--dark:hover {
+    color: rgba(27, 42, 53, 0.8);
+    background: rgba(27, 42, 53, 0.1);
+    border-color: rgba(27, 42, 53, 0.18);
+}
+
 /* Buttons */
 .specy-btn-primary {
     @apply bg-gray-900 text-white shadow-md;
