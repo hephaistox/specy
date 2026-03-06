@@ -679,6 +679,12 @@
     margin-top: -2px;
 }
 
+.ref-nav-item--disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+}
+
 .ref-nav-item--sub {
     padding-left: 1rem;
     font-size: 0.8125rem;

@@ -5,13 +5,16 @@
         <div class="ref-nav-section">
             <span class="ref-nav-label">Getting Started</span>
             <ul>
-                <li><a href="/reference/" class="ref-nav-item{{ if eq $p "/reference/" }} ref-nav-item--active{{ end }}">Overview</a></li>
-                <li><a href="/reference/installation/" class="ref-nav-item{{ if eq $p "/reference/installation/" }} ref-nav-item--active{{ end }}">Installation</a></li>
-                <li><a href="/reference/quick-start/" class="ref-nav-item{{ if eq $p "/reference/quick-start/" }} ref-nav-item--active{{ end }}">Quick Start</a></li>
+                <!--<li><a href="/reference/" class="ref-nav-item{{ if eq $p "/reference/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
+                <li><a href="/reference/installation/" class="ref-nav-item{{ if eq $p "/reference/installation/" }} ref-nav-item&#45;&#45;active{{ end }}">Installation</a></li>
+                <li><a href="/reference/quick-start/" class="ref-nav-item{{ if eq $p "/reference/quick-start/" }} ref-nav-item&#45;&#45;active{{ end }}">Quick Start</a></li>-->
+                <li><span class="ref-nav-item ref-nav-item--disabled">Overview</span></li>
+                <li><span class="ref-nav-item ref-nav-item--disabled">Installation</span></li>
+                <li><span class="ref-nav-item ref-nav-item--disabled">Quick Start</span></li>
             </ul>
         </div>
 
-        <div class="ref-nav-section">
+        <!--<div class="ref-nav-section">
             <span class="ref-nav-label">Skills</span>
             <ul>
                 <li>
@@ -21,9 +24,9 @@
                             <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </summary>
                         <ul class="ref-nav-sublist">
-                            <li><a href="/reference/distill/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/distill/" }} ref-nav-item--active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/distill/usage/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/distill/usage/" }} ref-nav-item--active{{ end }}">Usage</a></li>
-                            <li><a href="/reference/distill/output/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/distill/output/" }} ref-nav-item--active{{ end }}">Output Format</a></li>
+                            <li><a href="/reference/distill/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/distill/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/distill/usage/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/distill/usage/" }} ref-nav-item&#45;&#45;active{{ end }}">Usage</a></li>
+                            <li><a href="/reference/distill/output/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/distill/output/" }} ref-nav-item&#45;&#45;active{{ end }}">Output Format</a></li>
                         </ul>
                     </details>
                 </li>
@@ -34,8 +37,8 @@
                             <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </summary>
                         <ul class="ref-nav-sublist">
-                            <li><a href="/reference/dialogue/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/dialogue/" }} ref-nav-item--active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/dialogue/modes/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/dialogue/modes/" }} ref-nav-item--active{{ end }}">Modes</a></li>
+                            <li><a href="/reference/dialogue/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/dialogue/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/dialogue/modes/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/dialogue/modes/" }} ref-nav-item&#45;&#45;active{{ end }}">Modes</a></li>
                         </ul>
                     </details>
                 </li>
@@ -46,8 +49,8 @@
                             <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </summary>
                         <ul class="ref-nav-sublist">
-                            <li><a href="/reference/spec/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/spec/" }} ref-nav-item--active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/spec/output/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/spec/output/" }} ref-nav-item--active{{ end }}">Spec Files</a></li>
+                            <li><a href="/reference/spec/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/spec/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/spec/output/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/spec/output/" }} ref-nav-item&#45;&#45;active{{ end }}">Spec Files</a></li>
                         </ul>
                     </details>
                 </li>
@@ -58,14 +61,14 @@
                             <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </summary>
                         <ul class="ref-nav-sublist">
-                            <li><a href="/reference/generate/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/generate/" }} ref-nav-item--active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/generate/templates/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/generate/templates/" }} ref-nav-item--active{{ end }}">Templates</a></li>
-                            <li><a href="/reference/generate/standards/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/generate/standards/" }} ref-nav-item--active{{ end }}">Standards</a></li>
+                            <li><a href="/reference/generate/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/generate/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
+                            <li><a href="/reference/generate/templates/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/generate/templates/" }} ref-nav-item&#45;&#45;active{{ end }}">Templates</a></li>
+                            <li><a href="/reference/generate/standards/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/generate/standards/" }} ref-nav-item&#45;&#45;active{{ end }}">Standards</a></li>
                         </ul>
                     </details>
                 </li>
             </ul>
-        </div>
+        </div>-->
 
         <div class="ref-nav-section">
             <span class="ref-nav-label">Concepts</span>
@@ -80,8 +83,16 @@
         <div class="ref-nav-section">
             <span class="ref-nav-label">Configuration</span>
             <ul>
-                <li><a href="/reference/configuration/project-setup/" class="ref-nav-item{{ if eq $p "/reference/configuration/project-setup/" }} ref-nav-item--active{{ end }}">Project Setup</a></li>
-                <li><a href="/reference/configuration/claude/" class="ref-nav-item{{ if eq $p "/reference/configuration/claude/" }} ref-nav-item--active{{ end }}">Claude Integration</a></li>
+                <!--<li><a href="/reference/configuration/project-setup/" class="ref-nav-item{{ if eq $p "/reference/configuration/project-setup/" }} ref-nav-item&#45;&#45;active{{ end }}">Project Setup</a></li>
+                <li><a href="/reference/configuration/claude/" class="ref-nav-item{{ if eq $p "/reference/configuration/claude/" }} ref-nav-item&#45;&#45;active{{ end }}">Claude Integration</a></li>
+                <li><a href="/reference/configuration/gemini/" class="ref-nav-item{{ if eq $p "/reference/configuration/gemini/" }} ref-nav-item&#45;&#45;active{{ end }}">Gemini Integration</a></li>
+                <li><a href="/reference/configuration/copilot/" class="ref-nav-item{{ if eq $p "/reference/configuration/copilot/" }} ref-nav-item&#45;&#45;active{{ end }}">Copilot Integration</a></li>
+                <li><a href="/reference/configuration/mistral/" class="ref-nav-item{{ if eq $p "/reference/configuration/mistral/" }} ref-nav-item&#45;&#45;active{{ end }}">Mistral Integration</a></li>-->
+                <li><span class="ref-nav-item ref-nav-item--disabled">Project Setup</span></li>
+                <li><span class="ref-nav-item ref-nav-item--disabled">Claude Integration</span></li>
+                <li><span class="ref-nav-item ref-nav-item--disabled">Gemini Integration</span></li>
+                <li><span class="ref-nav-item ref-nav-item--disabled">Copilot Integration</span></li>
+                <li><span class="ref-nav-item ref-nav-item--disabled">Mistral Integration</span></li>
             </ul>
         </div>
 
