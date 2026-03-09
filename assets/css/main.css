@@ -156,6 +156,12 @@
     border-color: rgba(27, 42, 53, 0.18);
 }
 
+@media (max-width: 767px) {
+    .specy-scroll-hint {
+        display: none;
+    }
+}
+
 /* Buttons */
 .specy-btn-primary {
     @apply bg-gray-900 text-white shadow-md;
