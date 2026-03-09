@@ -1169,3 +1169,315 @@ p {
 .scroll-reveal.stagger-1 { transition-delay: 0.1s; }
 .scroll-reveal.stagger-2 { transition-delay: 0.2s; }
 .scroll-reveal.stagger-3 { transition-delay: 0.3s; }
+
+/* Blog */
+
+/* Blog list layout */
+.blog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.blog-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid #E8E4E0;
+}
+
+.blog-list-item:first-child {
+    border-top: 1px solid #E8E4E0;
+}
+
+.blog-list-item-inline-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    color: #6B7280;
+}
+
+.blog-list-item-author {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.75rem;
+    color: #4A5568;
+}
+
+.blog-list-item-avatar {
+    width: 60px;
+    object-fit: cover;
+    object-position: top;
+    flex-shrink: 0;
+    background: #1D2A34;
+}
+
+.blog-list-item-avatar[src$=".svg"] {
+    object-fit: contain;
+    object-position: center;
+}
+
+.blog-list-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.blog-list-item-content h2 {
+    font-family: 'EB Garamond', Georgia, serif;
+    @apply text-xl md:text-2xl font-bold text-gray-900 leading-tight;
+    margin-bottom: 0.25rem;
+}
+.blog-list-item-content h2 a {
+    color: inherit;
+    text-decoration: none;
+}
+.blog-list-item-content h2 a:hover {
+    color: #E46863;
+}
+
+.blog-list-item-content p {
+    @apply text-gray-500 text-sm leading-relaxed;
+    margin: 0;
+}
+
+.blog-list-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    color: #6B7280;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .blog-list-item {
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: flex-start;
+    }
+}
+
+/* Blog card (used in tag pages) */
+.blog-card {
+    @apply rounded-2xl transition-all duration-300 overflow-hidden;
+    background: #FFFFFF;
+    border: 1.5px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+}
+
+.blog-card:hover {
+    @apply shadow-xl transform -translate-y-1;
+    border-color: rgba(0, 0, 0, 0.2);
+}
+
+.blog-card-cover {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+}
+
+.blog-card-body {
+    @apply p-6 flex flex-col flex-1;
+}
+
+.blog-card-body h2 {
+    font-family: 'EB Garamond', Georgia, serif;
+    @apply text-xl font-bold text-gray-900 mb-2 leading-tight;
+}
+
+.blog-card-body p {
+    @apply text-gray-600 text-sm leading-relaxed mb-4 flex-1;
+}
+
+.blog-tag {
+    display: inline-block;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    background: rgba(228, 104, 99, 0.1);
+    color: #E46863;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+
+.blog-tag:hover {
+    background: rgba(228, 104, 99, 0.2);
+    color: #d45a55;
+}
+
+.blog-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    color: #6B7280;
+}
+
+.blog-reading-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Blog Article */
+.blog-article {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem;
+}
+
+.blog-article-header {
+    margin-bottom: 3rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #E8E4E0;
+}
+
+.blog-article-author-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.blog-article-author-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.blog-article-author-name {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-weight: 600;
+    color: #1B2A35;
+    font-size: 0.95rem;
+}
+
+.blog-article-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.blog-lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.85rem;
+}
+
+.blog-lang-active {
+    font-weight: 600;
+    color: #1B2A35;
+}
+
+.blog-lang-link {
+    color: #9CA3AF;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.blog-lang-link:hover {
+    color: #E46863;
+}
+
+.blog-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.85rem;
+    color: #6B7280;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.blog-back-link:hover {
+    color: #E46863;
+}
+
+.blog-article-header h1 {
+    font-family: 'EB Garamond', Georgia, serif;
+    @apply text-4xl md:text-5xl font-bold text-gray-900 leading-tight mb-4;
+}
+
+.blog-article-content {
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 1.2rem;
+    line-height: 1.8;
+    color: #1B2A35;
+}
+
+.blog-article-content h2 {
+    font-family: 'EB Garamond', Georgia, serif;
+    @apply text-2xl md:text-3xl font-bold text-gray-900 mt-12 mb-4;
+}
+
+.blog-article-content h3 {
+    font-family: 'EB Garamond', Georgia, serif;
+    @apply text-xl md:text-2xl font-bold text-gray-900 mt-8 mb-3;
+}
+
+.blog-article-content a[href^="http"] {
+    color: #E46863;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    transition: color 0.2s;
+}
+.blog-article-content a[href^="http"]:hover {
+    color: #c9504b;
+}
+
+.blog-article-content p {
+    @apply mb-6;
+}
+
+.blog-article-content ul,
+.blog-article-content ol {
+    @apply mb-6 pl-6;
+}
+
+.blog-article-content li {
+    @apply mb-2;
+}
+
+.blog-article-content blockquote {
+    border-left: 3px solid #E46863;
+    padding-left: 1.5rem;
+    margin: 2rem 0;
+    font-style: italic;
+    color: #4A5568;
+}
+
+.blog-article-content code {
+    font-family: 'Fira Code', monospace;
+    @apply bg-gray-100 text-gray-800 text-sm rounded px-1.5 py-0.5;
+}
+
+.blog-article-content pre {
+    @apply rounded-xl overflow-x-auto mb-6;
+    background: #1B2A35;
+    padding: 1.5rem;
+}
+
+.blog-article-content pre code {
+    @apply bg-transparent text-gray-200 p-0;
+}

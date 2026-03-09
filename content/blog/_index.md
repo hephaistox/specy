@@ -1,4 +1,4 @@
 ---
 title: "Blog"
-description: "Specy.ai Blog"
+description: "Insights on domain modeling, specification-driven development and AI practices."
 ---

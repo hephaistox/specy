@@ -1,0 +1,59 @@
+{{ define "main" }}
+<div style="padding-top: 68px; background: #FDFCFB; min-height: 100vh;">
+    <article class="blog-article">
+        <div class="blog-article-top-bar">
+            <a href="/blog/" class="blog-back-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Back to blog
+            </a>
+            {{ if .Translations }}
+            <span class="blog-lang-toggle">
+                {{ range .AllTranslations }}
+                {{ if eq .Lang $.Lang }}
+                <span class="blog-lang-active">{{ .Language.LanguageName }}</span>
+                {{ else }}
+                <a href="{{ .Permalink }}" class="blog-lang-link">{{ .Language.LanguageName }}</a>
+                {{ end }}
+                {{ end }}
+            </span>
+            {{ end }}
+        </div>
+        <header class="blog-article-header">
+            <h1>{{ .Title }}</h1>
+            <div class="blog-article-author-row">
+                {{ with .Params.avatar }}
+                <img src="{{ . }}" alt="{{ $.Params.author }}" class="blog-list-item-avatar">
+                {{ end }}
+                <div class="blog-article-author-meta">
+                    {{ with .Params.author }}<span class="blog-article-author-name">{{ . }}</span>{{ end }}
+                    <div class="blog-meta">
+                        <span>{{ .Date.Format "2 January 2006" }}</span>
+                        <span class="blog-reading-time">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            {{ .ReadingTime }} min read
+                        </span>
+                    </div>
+                    {{ with .Params.tags }}
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                        {{ range . }}<span class="blog-tag">{{ . }}</span>{{ end }}
+                    </div>
+                    {{ end }}
+                </div>
+            </div>
+        </header>
+
+        <div class="blog-article-content">
+            {{ .Content }}
+        </div>
+    </article>
+</div>
+
+<script>
+document.querySelectorAll('.blog-article-content a[href^="http"]').forEach(function(a) {
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+});
+</script>
+
+{{ partial "footer.html" . }}
+{{ end }}

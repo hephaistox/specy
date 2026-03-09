@@ -1,6 +1,17 @@
 baseURL = 'https://specy.ai/'
-languageCode = 'en-us'
 title = 'Specy AI'
+defaultContentLanguage = 'en'
+defaultContentLanguageInSubdir = false
+
+[languages]
+  [languages.en]
+    languageCode = 'en-us'
+    languageName = 'EN'
+    weight = 1
+  [languages.fr]
+    languageCode = 'fr-fr'
+    languageName = 'FR'
+    weight = 2
 
 [params]
   description = 'Make your business knowledge explicit, portable, and verifiable.'

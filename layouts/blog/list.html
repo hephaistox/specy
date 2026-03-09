@@ -1,2 +1,57 @@
 {{ define "main" }}
+<div style="padding-top: 68px; background: #FDFCFB; min-height: 100vh;">
+    <div class="container mx-auto px-6 py-16 md:py-24">
+        <div class="max-w-5xl mx-auto">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-4 scroll-reveal" style="font-family: 'EB Garamond', serif;">
+                {{ .Title }}
+            </h1>
+            {{ with .Description }}
+            <p class="text-xl text-gray-600 mb-12 scroll-reveal stagger-1">{{ . }}</p>
+            {{ end }}
+
+            <div class="blog-list">
+                {{ range .Pages }}
+                <div class="blog-list-item scroll-reveal">
+                    <div class="blog-list-item-content">
+                        <h2><a href="{{ .Permalink }}">{{ .Title }}</a></h2>
+                        <p>{{ .Description }}</p>
+                        <div class="blog-list-item-inline-meta">
+                            <span>{{ .Date.Format "2 Jan 2006" }}</span>
+                            <span class="blog-reading-time">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                {{ .ReadingTime }} min
+                            </span>
+                            {{ with .Params.tags }}
+                            {{ range . }}{{ partial "blog-tag.html" . }}{{ end }}
+                            {{ end }}
+                        </div>
+                    </div>
+                    <div class="blog-list-item-author">
+                        {{ with .Params.avatar }}
+                        <img src="{{ . }}" alt="{{ $.Params.author }}" class="blog-list-item-avatar">
+                        {{ end }}
+                        {{ with .Params.author }}<span>{{ . }}</span>{{ end }}
+                    </div>
+                </div>
+                {{ end }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.scroll-reveal').forEach(function(el) {
+        observer.observe(el);
+    });
+})();
+</script>
 {{ end }}
