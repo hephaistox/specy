@@ -9,13 +9,13 @@ tags: ["AI", "practices"]
 
 Amidst the hype surrounding AI and the era of vibe coding, I have noticed that the myth of the 10x developer often revolves around code production. As if code production were the real bottleneck, I have a strong opinion on the matter, and certain sources reinforce my view (see [The recurring dream of replacing developers](https://www.caimito.net/en/blog/2025/12/07/the-recurring-dream-of-replacing-developers.html)).  Nevertheless, I cannot deny that AI is a powerful accelerator, where execution takes only a few minutes. However, with such power at our disposal, the quality of upstream thinking is paramount.
 
-# The observation
+## The observation
 
 Except that before, execution took time and went through stages of confrontation, which forced maturation. Today, prompt after prompt, we execute at the speed of thought until production. There is no friction, no hindsight, no moment when we make sure we are building the right thing. AI only amplifies in the direction we give it. Before, we thought long and hard to avoid building the wrong thing. Now we think too little and go too far. And the whole experience around consecutive prompting accentuates this corridor of thought. Because yes, our prompts reflect our blind spots: we only question what we already know how to question. What we don't think to ask is precisely what we need to hear, which is the nature of a blind spot!
 
 We believe that by asking AI for more depth (thinking mode, detailed prompts, iterations), we will inevitably get a better answer. At first, perhaps. But at a certain point, a wrong path taken will cause you to drift from prompt to prompt, without anything alerting you. The problem doesn't come from the AI, but from what you ask it. By default, an AI will never tell you that you've asked a bad question. It will simply answer it as best it can.
 
-# A cognitive net
+## A cognitive net
 
 If you're familiar with the rubber duck myth, it's a useful first step: force clarity in the expression of your request. Ask your AI to clarify before executing anything:  `<your request>, is that clear to you?` It's simple, inexpensive, and fast.
 
@@ -23,11 +23,11 @@ Then, since our biases are reflected in our prompts, confronting different persp
 
 It is not a single prompt that generates a plan. It is a panel of personas, each with their own responsibilities, concerns, and acknowledged blind spots. And it is by observing the differences that we derive value. Not from consensus, but from the friction that results. It forces you to think about the pros and cons, to deliberately choose one concern over another, and to accept the compromises.
 
-# Panel setup
+## Panel setup
 
 Here are the essential points for setting up your persona table:
 
-## Define the name and purpose of the table
+### Define the name and purpose of the table
 
 Debate a design, review code, refine or confront a vision. Naming your table allows you to invoke it as needed with a simple `<prompt> What does <table name> think?`. A simple markdown `<table name>.md` is sufficient. Inside, define the purpose of the table and the material it will use.
 
@@ -52,7 +52,7 @@ $ARGUMENTS
 
 ```
 
-## Create a panel of concerns
+### Create a panel of concerns
 
 Rather than talking in pure terms of roles, choose concrete concerns. A provocateur will seek to be disruptive by proposing avenues for profound questioning. A simplifier will challenge the need from the perspective of ease of implementation... each perspective must make sense in relation to the nature of the scope (early maturity or in production, size of the scope, nature of the scope) but also allow for assumed blind spots in order to simulate a credible system of thought. Otherwise, you will only have personas that systematically go in the same direction. The aim here is to maximize friction in order to cover a wide spectrum of perspectives.
 
@@ -156,7 +156,7 @@ Or to compare two different visions, the composition is completely different:
 ...
 ```
 
-## Define the collaboration protocol
+### Define the collaboration protocol
 
 The protocol will be the format for reporting on the collaboration. In concrete terms, it is your interface. Once again, this will depend on your needs and preferences depending on the panel.
 
@@ -221,7 +221,7 @@ The logic is therefore:
 5. Summarize the debate
 6. The verdict with the overall position of the panel
 
-## Maintain your panel
+### Maintain your panel
 
 As the debates progress, the behavior of the personas and, above all, their position will give you clues as to their legitimacy at the table. A persona who is always aligned is of little interest. A persona who is unable to align adds noise. Pay attention to:
 
@@ -231,7 +231,7 @@ As the debates progress, the behavior of the personas and, above all, their posi
 
 Observe the behavior of your personas; this will give you clues as to when the panel needs to evolve.
 
-## Optional - A mini governance system
+### Optional - A mini governance system
 
 Just like the builder/checker concept, this type of practice can easily evolve into a governance system. In the section "Forming a panel of concern," the two panels, CORE_TEAM and VISION_TEAM, reflect a separation between execution and management. The VISION_TEAM challenges management; the CORE_TEAM challenges execution. And when execution needs to drift, it goes back to the VISION_TEAM panel. To set up this system: develop your vision with the dedicated panel in a markdown, then put a guarantor on the execution panels (or any other such as OPS, UX).
 
@@ -252,7 +252,7 @@ Refer any legitimate vision deviation to the VISION_TEAM: `submit the deviation 
 
 In a larger organization, we could therefore imagine panels maintained and made available by other departments (aka "panel-as-a-service"?), thus creating a catalog of perspectives shared across the organization. Obviously, the panel does not replace real interactions and does not presuppose any delegation of responsibility or decision-making. It simply provides access to a first level of confrontation.
 
-# What this changes
+## What this changes
 
 The purpose of a tool is to increase human capabilities. AI is too often positioned as a replacement for a role, when in fact it should be increasing its capabilities. In the same way that GPS is gradually depriving us of our ability to find our way around, AI should not atrophy our ability to reason (see [Avoiding skill atrophy in the age of AI](https://addyo.substack.com/p/avoiding-skill-atrophy-in-the-age)).
 
