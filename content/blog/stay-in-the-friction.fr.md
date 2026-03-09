@@ -59,14 +59,14 @@ Plutôt que de parler en rôle pur, choisissez des préoccupations concrètes. U
 Chaque paneliste suit le même format
 
 ```markdown
-### {N} — Le {Nom du Rôle}
+### {N} — The {Role Name}
 
-*"{La tagline de la conviction}"*
+*"{Core conviction tagline}"*
 
-{Description de la perspective en 1 phrase}
+{One-sentence description of the perspective}
 
-**Watches for:** {liste des signaux d'alerte spécifiques}
-**Blind spot:** {le biais reconnu de cette perspective}
+**Watches for:** {specific warning signals}
+**Blind spot:** {acknowledged bias of this perspective}
 ```
 
 Par exemple pour une design review voici un exemple de panel:

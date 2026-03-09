@@ -59,14 +59,14 @@ Rather than talking in pure terms of roles, choose concrete concerns. A provocat
 Each panelist follows the same format
 
 ```markdown
-### {N} — Le {Nom du Rôle}
+### {N} — The {Role Name}
 
-*"{La tagline de la conviction}"*
+*"{Core conviction tagline}"*
 
-{Description de la perspective en 1 phrase}
+{One-sentence description of the perspective}
 
-**Watches for:** {liste des signaux d'alerte spécifiques}
-**Blind spot:** {le biais reconnu de cette perspective}
+**Watches for:** {specific warning signals}
+**Blind spot:** {acknowledged bias of this perspective}
 ```
 
 For example, for a design review, here is an example of a panel:
