@@ -144,6 +144,23 @@
     padding: 0.1em 0.35em;
     border-radius: 4px;
 }
+.article-section pre {
+    background: #253040;
+    border: 1px solid #3a4a5c;
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    margin: 1.25rem 0;
+    line-height: 1.6;
+}
+.article-section pre code {
+    font-family: 'Fira Code', 'IBM Plex Mono', monospace;
+    font-size: 0.875rem;
+    background: none;
+    color: #e6edf3;
+    padding: 0;
+    border-radius: 0;
+}
 .article-section hr { border: none; border-top: 1px solid #e0dfda; margin: 3rem 0; }
 
 /* ── Table of Contents ── */
