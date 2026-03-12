@@ -1,5 +1,5 @@
 baseURL = 'https://specy.ai/'
-ignoreFiles = ['\\.prompt\\.md$', '\\.draft\\.md$']
+ignoreFiles = ['\\.draft\\.md$']
 title = 'Specy AI'
 defaultContentLanguage = 'en'
 defaultContentLanguageInSubdir = false
