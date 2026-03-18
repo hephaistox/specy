@@ -7,40 +7,36 @@ avatar: "/img/authors/DPA.jpg"
 tags: ["AI", "practices"]
 ---
 
-Amidst the hype surrounding AI and the era of vibe coding, I have noticed that the myth of the 10x developer often revolves around code production. As if code production were the real bottleneck, I have a strong opinion on the matter, and certain sources reinforce my view (see [The recurring dream of replacing developers](https://www.caimito.net/en/blog/2025/12/07/the-recurring-dream-of-replacing-developers.html)).  Nevertheless, I cannot deny that AI is a powerful accelerator, where execution takes only a few minutes. However, with such power at our disposal, the quality of upstream thinking is paramount.
+The 10x developer doesn't think 10 times better. They code 10 times faster. And AI has just given this superpower to everyone, without the guardrail that came with it. So before you prompt, confront every significant decision with a panel of personas. Each with their own concerns, blind spots, and a mandate to disagree. The goal is to produce friction, because friction improves thinking.
 
-## The observation
+Before AI, execution took time. That time brought friction: reviews, debates, dead ends that forced you to reconsider. We thought long and hard because building the wrong thing cost weeks. Today, we build it in minutes. Prompt after prompt, we execute at the speed of thought all the way to production. No more friction. No more stepping back. No more moments to verify we're solving the right problem.
 
-Except that before, execution took time and went through stages of confrontation, which forced maturation. Today, prompt after prompt, we execute at the speed of thought until production. There is no friction, no hindsight, no moment when we make sure we are building the right thing. AI only amplifies in the direction we give it. Before, we thought long and hard to avoid building the wrong thing. Now we think too little and go too far. And the whole experience around consecutive prompting accentuates this corridor of thought. Because yes, our prompts reflect our blind spots: we only question what we already know how to question. What we don't think to ask is precisely what we need to hear, which is the nature of a blind spot!
+AI amplifies in whatever direction you point it. Our prompts reflect our blind spots: we only question what we already know how to question. What we don't think to ask is precisely what we need to hear. And depth won't change that. A bad path deepens. We drift from prompt to prompt, with no alert. An AI will never tell you the question is bad; it will simply answer it.
 
-We believe that by asking AI for more depth (thinking mode, detailed prompts, iterations), we will inevitably get a better answer. At first, perhaps. But at a certain point, a wrong path taken will cause you to drift from prompt to prompt, without anything alerting you. The problem doesn't come from the AI, but from what you ask it. By default, an AI will never tell you that you've asked a bad question. It will simply answer it as best it can.
+## Reintroducing friction
 
-## A cognitive net
+If the practice of rubber duck debugging isn't unfamiliar to you, start there: force clarity before execution. Ask your AI to reformulate before acting: `<your request>, is that clear to you?` Simple. Cheap. Fast.
 
-If you're familiar with the rubber duck myth, it's a useful first step: force clarity in the expression of your request. Ask your AI to clarify before executing anything:  `<your request>, is that clear to you?` It's simple, inexpensive, and fast.
+But clarity alone isn't enough to detect blind spots. Our biases live in our prompts. To reveal them, you need confrontation with different perspectives that stress-test the request. Much like a design or review workshop, we bring together people with different concerns; each looks at the same subject from an angle no one else would have taken alone. De Bono established this principle back in 1985 with his [six thinking hats](https://en.wikipedia.org/wiki/Six_thinking_hats): forcing the adoption of multiple perspectives to break out of unidirectional thinking. What AI changes is that you can practise it alone, on demand, with perspectives calibrated to your own domain.
 
-Then, since our biases are reflected in our prompts, confronting different perspectives puts us to the test. So let's draw on our experience. In a typical refinement or review workshop, we bring together people with different concerns to test our request. What makes the exercise powerful is not the number of participants, but the fact that everyone looks at the same subject from an angle that no one else would have taken on their own. Of course, in this kind of ceremony, consensus can be difficult to achieve, but often the discussions that arise broaden your field of vision. The idea is not new: [Bono's six thinking hats](https://fr.wikipedia.org/wiki/M%C3%A9thode_des_six_chapeaux) established this principle back in 1985: forcing the adoption of multiple perspectives to break out of unidirectional thinking. What AI changes is that you can practice it alone, on demand, with perspectives calibrated to your own field rather than generic ways of thinking.
+## Setting up the panel
 
-It is not a single prompt that generates a plan. It is a panel of personas, each with their own responsibilities, concerns, and acknowledged blind spots. And it is by observing the differences that we derive value. Not from consensus, but from the friction that results. It forces you to think about the pros and cons, to deliberately choose one concern over another, and to accept the compromises.
-
-## Panel setup
-
-Here are the essential points for setting up your persona table:
+Here are the essential points for building your persona table:
 
 ### Define the name and purpose of the table
 
-Debate a design, review code, refine or confront a vision. Naming your table allows you to invoke it as needed with a simple `<prompt> What does <table name> think?`. A simple markdown `<table name>.md` is sufficient. Inside, define the purpose of the table and the material it will use.
+Debate a design, review code, run a refinement or confront a vision. Naming your table allows you to invoke it as needed with a simple `<prompt> What does <table name> think?`. A simple markdown file `<table name>.md` is sufficient. Inside, define the table's purpose and the material it will work with.
 
 ```markdown
 // CORE_TEAM.md
 # Core Team Panel for Specy
 
-This document defines a panel which evaluates all changes to the Specy language (`.struct`, `.flow`, `.spec` grammars) and to the skills that produce and consume it (`distill`, `dialogue`, `spec`).
+This document defines a panel which evaluates all changes to the Specy language and to the skills that produce and consume it.
 
 The panel is a prompt construct: a single reviewer role-plays all eight perspectives in sequence, ensuring every change is stress-tested from angles that a single viewpoint would miss.
 ```
 
-My preference for invocation is to use a command that reflects the ceremony or task to be performed (/design-review <subject>, /debate-vision <subject>, /review-ux, /code-review).
+My preference for invocation is to use a command that reflects the ceremony or task at hand (/design-review <subject>, /debate-vision <subject>, /review-ux, /code-review).
 
 ```markdown
 // .claude/commands/review.md
@@ -52,11 +48,11 @@ $ARGUMENTS
 
 ```
 
-### Create a panel of concerns
+### Build a panel of concerns
 
-Rather than talking in pure terms of roles, choose concrete concerns. A provocateur will seek to be disruptive by proposing avenues for profound questioning. A simplifier will challenge the need from the perspective of ease of implementation... each perspective must make sense in relation to the nature of the scope (early maturity or in production, size of the scope, nature of the scope) but also allow for assumed blind spots in order to simulate a credible system of thought. Otherwise, you will only have personas that systematically go in the same direction. The aim here is to maximize friction in order to cover a wide spectrum of perspectives.
+Rather than thinking in pure roles, choose concrete concerns. A provocateur will challenge the foundations. A simplifier will push back from the angle of implementation ease. Each perspective must make sense relative to the scope, with acknowledged blind spots to simulate a credible system of thought. Otherwise, you'll end up with personas that systematically go in the same direction. The aim is to maximise friction to cover a wide spectrum of perspectives.
 
-Each panelist follows the same format
+Each panellist follows the same format.
 
 ```markdown
 ### {N} — The {Role Name}
@@ -69,11 +65,11 @@ Each panelist follows the same format
 **Blind spot:** {acknowledged bias of this perspective}
 ```
 
-For example, for a design review, here is an example of a panel:
+For a design review, here is an example panel:
 
 ```markdown
 // CORE_TEAM.md
-## The eight panellists
+## The ten panellists
 
 ### 1 — The Simplicity Advocate
 
@@ -85,157 +81,59 @@ Guards against construct proliferation. Blocks additions expressible with existi
 **Blind spot:** may resist additions that improve learnability.
 
 ### 2 — The DDD Fidelity Advocate
-
-*"Specy models domains — its abstractions must map to established DDD building blocks, not invent new ones."*
-...
 ### 3 — The Domain Readability Advocate
-
-*"Could a product owner read this file and confirm it matches their understanding of the business?"*
-...
-
 ### 4 — The Machine Reasoning Advocate
-
-*"Regularity over expressiveness when the two conflict."*
-...
 ### 5 — The Cross-File Coherence Advocate
-
-*"A name introduced in .struct must resolve unambiguously when referenced in .flow and projected in .spec."*
-...
 ### 6 — The Skill Experience Advocate
-
-*"The skill is the user interface to the language — if distill produces confusing output, the grammar is partly to blame."*
-...
-### 7 — The Vision Guardian
-
-*"Every grammar decision either brings Specy closer to being a validation oracle or pushes it back towards documentation that rots. Which is this?"*
-...
-### 8 — The Provocateur
-
-*"Are we patching a symptom? What would the design look like if we started from the real problem?"*
-...
+### 7 — The Domain Expert
+### 8 — The Product Manager
+### 9 — The Vision Guardian
+### 10 — The Provocateur
 ```
 
-Or to compare two different visions, the composition is completely different:
+Or to confront a vision, the composition is different:
 
 ```markdown
 // VISION_TEAM.md
 ## The eight panellists
 
 ### 1 — The Knowledge Economist
-
-*"If it's really an asset, it must be valued, protected, transferred, and amortised. Show me the balance sheet."*
-...
-
 ### 2 — The DDD Strategist
-
-*"The domain is the competitive advantage — everything else is plumbing."*
-...
 ### 3 — The Enterprise Archaeologist
-
-*"I've seen dozens of 'let's document the business rules' projects. They all died. Why would this one survive?"*
-...
 ### 4 — The Legacy Rewrite Veteran
-
-*"Every successful rewrite I've seen started by understanding what we had. Every failure started with 'let's start from scratch'."*
-...
 ### 5 — The AI Futurist
-
-*"AI doesn't just change who writes code — it changes what 'understanding software' means."*
-...
 ### 6 — The Epistemologist
-
-*"All formalisation betrays. The question is: which betrayal is acceptable?"*
-...
 ### 7 — The Product Strategist
-
-*"Who is in enough pain to pay for this, and what do they need to see in the first 30 minutes to believe it works?"*
-...
 ### 8 — The Provocateur
-
-*"What if code already IS the best representation of business knowledge? What if extracting degrades it?"*
-...
 ```
 
 ### Define the collaboration protocol
 
-The protocol will be the format for reporting on the collaboration. In concrete terms, it is your interface. Once again, this will depend on your needs and preferences depending on the panel.
+This is the format for the collaboration's output. In practical terms, it's your interface. It will depend on your needs and preferences for the panel.
 
-For example, for the CORE_TEAM:
-
-```markdown
-## Debate protocol
-
-Every debate follows six stages. All eight perspectives must speak on every item.
-
-### Stage 1 — Clarify
-
-The proposer states:
-1. **What** (changes to do) 
-2. **Why** (describing the rough edge, user pain, or new requirement that motivates it)
-3. **Where** (exact file and line references)
-4. **Scope** (what is intentionally out of scope)
-
-The panel then asks clarifying questions. Each panellist may ask **one question** if the proposal is ambiguous from their perspective. The proposer answers. This loops until:
-- All panellists confirm **"clear"**, or
-- The proposer explicitly narrows the scope to resolve remaining ambiguity
-
-**Output gate:** Once the panel considers the proposal well-framed, the full Stage 1 output (What, Why, Where, Scope, and any clarifying Q&A) is presented to the user for explicit approval. The debate does **not** advance to Stage 2 until the user confirms. If the user requests changes, the proposer revises and re-presents Stage 1.
-
-### Stage 2 — Present
-
-The proposer presents the proposed change now that scope is clear:
-1. The concrete diff
-2. Examples showing before/after behaviour
-3. Impact on existing artefacts (breaking changes, migration)
-
-### Stage 3 — Respond
-
-Each panellist gives a position in **1-2 sentences**. Must state **support**, **concern**, or **block**, with a concrete reason.
-
-### Stage 4 — Rebut
-
-The proposer addresses each concern directly. One round only — this prevents infinite loops.
-
-### Stage 5 — Synthesise
-
-A neutral summary of:
-- Points of agreement
-- Remaining disagreements, stated as specific questions
-- Any conditions under which a concern would be withdrawn
-
-### Stage 6 — Verdict
-
-One of four outcomes (**Verdict**: Meaning):
-1. **Consensus: adopt**: No substantive objection remains. Change is accepted.
-2. **Consensus: reject**: The problem is real but the proposed solution is inadequate. The rejection must state what a better solution would need to satisfy.
-3. **Refine**: The proposal has merit but needs specific modifications. The synthesis lists exact changes required before a second review.
-4. **Split**: Substantive disagreement persists. The item is escalated to the language author for a design decision. The split must record both positions clearly.
-```
-
-The logic is therefore:
-
+Example protocol:
 1. Clarify your request
-2. Present the request for discussion
-3. Round table discussion among panelists
-4. The confrontation between panelists (limiting the rounds, otherwise it will never end)
-5. Summarize the debate
-6. The verdict with the overall position of the panel
+2. Present the request for debate
+3. Round-table discussion among panellists
+4. Confrontation between panellists (limiting the rounds, otherwise it never ends)
+5. Synthesis of the debate
+6. Verdict with the panel's overall position
 
 ### Maintain your panel
 
-As the debates progress, the behavior of the personas and, above all, their position will give you clues as to their legitimacy at the table. A persona who is always aligned is of little interest. A persona who is unable to align adds noise. Pay attention to:
+As debates progress, the behaviour of the personas — and above all their positions — will give you clues about their legitimacy at the table. A persona that always aligns is of little interest. A persona unable to align adds noise. Pay attention to:
 
-1. Usable material: an early-stage project does not have the same issues as a project in production. The material to be used will be completely different and does not require the same level of rigor. For example, the CORE_TEAM is not made up of ops or testers because the project is still very early.
-2. Priority: I set up the table according to the current objective. In an early phase, I try to explore broadly and diversely. For example, a provocateur will give you very structured insights and push for radical changes. In the early phases, it doesn't cost much to pivot, much less when the project is in production.
-3. The balance of the table: always have more down-to-earth personas to anchor the discussions. In the CORE_TEAM, the persona who will maintain and refocus on the overall vision will often be in opposition to the provocateur. The persona of simplicity will often be in opposition to the dogmatism of the DDD evangelist. Creating opposition will make the friction interesting. And without friction, you will derive little value.
+1. **Material.** An exploratory project doesn't face the same issues as one in production. The material to work with will be different and doesn't demand the same level of rigour. For example, the CORE_TEAM doesn't include ops or testers, because the project is still exploratory.
+2. **Priority.** I build the table according to the current objective. In an exploratory phase, I explore broadly and diversely. For example, a provocateur will give you structuring insights and push for radical changes. Pivoting costs little at this stage. Once in production, that cost explodes.
+3. **Balance.** Always have more grounded personas to anchor the debates. In the CORE_TEAM, the persona that maintains and refocuses on the overall vision will often oppose the provocateur. The simplicity persona will oppose the dogmatism of the DDD evangelist. Opposition makes friction interesting. And without friction, you'll derive little value.
 
-Observe the behavior of your personas; this will give you clues as to when the panel needs to evolve.
+Observe the behaviour of your personas; it will give you clues about when the panel needs to evolve.
 
-### Optional - A mini governance system
+### Optional — A mini governance system
 
-Just like the builder/checker concept, this type of practice can easily evolve into a governance system. In the section "Forming a panel of concern," the two panels, CORE_TEAM and VISION_TEAM, reflect a separation between execution and management. The VISION_TEAM challenges management; the CORE_TEAM challenges execution. And when execution needs to drift, it goes back to the VISION_TEAM panel. To set up this system: develop your vision with the dedicated panel in a markdown, then put a guarantor on the execution panels (or any other such as OPS, UX).
+Much like the builder/checker concept, this kind of practice can evolve into a governance system. In the section "Build a panel of concerns", the two panels CORE_TEAM and VISION_TEAM reflect a separation between execution and steering. The VISION_TEAM challenges the direction; the CORE_TEAM challenges the execution. And when execution needs to drift, it escalates to the VISION_TEAM panel. To set up this system: elaborate your vision with the dedicated panel in a markdown file, then place a guardian on the execution panels (or any other such as OPS, UX).
 
-In the example of the CORE_TEAM
+In the CORE_TEAM example:
 
 ```markdown
 ### 7 — The Vision Guardian
@@ -250,17 +148,17 @@ Guards the strategic vision from `VISION.md`. Every construct must answer: *Can 
 
 Refer any legitimate vision deviation to the VISION_TEAM: `submit the deviation to the VISION_TEAM`.
 
-In a larger organization, we could therefore imagine panels maintained and made available by other departments (aka "panel-as-a-service"?), thus creating a catalog of perspectives shared across the organization. Obviously, the panel does not replace real interactions and does not presuppose any delegation of responsibility or decision-making. It simply provides access to a first level of confrontation.
+In a larger organisation, we could imagine panels maintained and made available by other departments (a "panel-as-a-service"), creating a catalogue of shared perspectives across the organisation. The panel doesn't replace human interactions and doesn't presuppose any delegation of responsibility or decision-making. It simply makes a first level of confrontation accessible.
 
 ## What this changes
 
-The purpose of a tool is to increase human capabilities. AI is too often positioned as a replacement for a role, when in fact it should be increasing its capabilities. In the same way that GPS is gradually depriving us of our ability to find our way around, AI should not atrophy our ability to reason (see [Avoiding skill atrophy in the age of AI](https://addyo.substack.com/p/avoiding-skill-atrophy-in-the-age)).
+The purpose of a tool is to amplify human capabilities. AI is too often positioned as a replacement. In the same way that GPS is gradually stripping us of our ability to navigate, AI shouldn't atrophy our ability to reason (see [Avoiding skill atrophy in the age of AI](https://addyo.substack.com/p/avoiding-skill-atrophy-in-the-age)).
 
-This practice ultimately allowed me to reject many of the prompts I was making. Sometimes due to a lack of clarity, or sometimes when my mind was racing too fast and too far. In my case, I was able to improve my prompts overall and, de facto, master the execution that results from them. So I had few surprises at the end. And in the era of vibe coding, that's no small thing! But the most significant gain, in my opinion, is making decisions with full awareness of the trade-offs.
+This practice pushed me to reject many of my prompts. Sometimes for lack of clarity, or when I was going too fast and too far. I improved my prompts and, de facto, mastered the execution that follows. I had few surprises at the end. In the era of vibe coding, that's no small thing. But the most significant gain, in my view, is making decisions with full awareness of the trade-offs.
 
-This practice changes our attitude towards AI: moving from "generating" to "confronting." It maintains a constant challenge and broadens our field of vision. We sometimes show inconsistency (just like AI, for that matter). And maintaining the same level of excellence at all times is virtually impossible for us. The panel reflects our perspectives. We only use AI to make these perspectives consistent; a kind of guardrail on our biases.
+This practice changes your stance towards AI: from "generating" to "confronting". It forces a permanent challenge and broadens the field of vision. Like AI, we're inconsistent. And maintaining the same level of rigour at all times is virtually impossible. The panel reflects our perspectives. We simply use AI to make those perspectives constant — a guardrail on our biases.
 
-What would have required a structure and available personnel, AI makes more accessible, without replacing it. And arbitration will always remain human.
+What would have required a structure and available people, AI makes more accessible, without replacing it. Friction has become optional. That's precisely why you should choose it.
 
 ### Panel creation prompt
 
