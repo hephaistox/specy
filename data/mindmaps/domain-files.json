@@ -53,7 +53,7 @@
       "title": "Value Object",
       "href": "#value",
       "points": [
-        "Immutable, no identity — equality by attributes.",
+        "Immutable, no identity. Equality defined by attributes.",
         "Supports invariants for structural validation."
       ]
     }

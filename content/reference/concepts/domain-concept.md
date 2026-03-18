@@ -4,7 +4,7 @@ description: "What makes a domain concept, and how to capture it correctly."
 layout: "reference-mindmap"
 ---
 
-A **Domain Concept** is the fundamental building block of a domain model. It represents a meaningful, named thing that domain experts recognize and reason about — not a database table or a service class, but a real-world idea the business depends on.
+A **Domain Concept** is the fundamental building block of a domain model. It represents a meaningful, named thing that domain experts recognize and reason about -not a database table or a service class, but a real-world idea the business depends on.
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
@@ -53,7 +53,7 @@ Identity dictates how we distinguish one instance of a concept from another over
 ## Key Attributes {#key-attributes}
 
 **Explanation:**
-Key attributes represent the *State* of the concept — the memory it requires to function. A concept's data model should be localized and contain only what is strictly necessary to support its behavior. If an attribute does not participate in a business rule or a concept action, it likely does not belong in the domain model and is merely UI-level metadata.
+Key attributes represent the *State* of the concept -the memory it requires to function. A concept's data model should be localized and contain only what is strictly necessary to support its behavior. If an attribute does not participate in a business rule or a concept action, it likely does not belong in the domain model and is merely UI-level metadata.
 
 **Example:**
 
@@ -72,7 +72,7 @@ Behavior defines the *Actions* that mutate the concept's state. A concept is fun
 ## Scenarios & Examples {#scenarios}
 
 **Explanation:**
-Scenarios describe the "Operational Principle" of the concept — an archetypal sequence of actions demonstrating exactly how the concept fulfills its purpose. Instead of just listing features, an operational principle acts as a narrative or a theorem that users and developers can rely on to understand the intended workflow.
+Scenarios describe the "Operational Principle" of the concept -an archetypal sequence of actions demonstrating exactly how the concept fulfills its purpose. Instead of just listing features, an operational principle acts as a narrative or a theorem that users and developers can rely on to understand the intended workflow.
 
 **Example:**
 

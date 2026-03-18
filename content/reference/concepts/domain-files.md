@@ -1,15 +1,15 @@
 ---
 title: "Domain Files"
-description: "The .domain.specy file format — a unified DSL for expressing complete domain models in Specy."
+description: "The .domain.specy file format -a unified DSL for expressing complete domain models in Specy."
 layout: "reference-mindmap"
 ---
 
-A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model — structure and behavior — in a single file per module. Entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
+A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model -structure and behavior -in a single file per module. Entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
 
 ## Module & Imports {#module}
 
 **Explanation:**
-Every `.domain.specy` file begins with a `module` declaration that names the module — a physical separation of domain definitions into distinct files. An optional `uses module` declaration imports types from another module, enabling cross-module references without duplicating definitions.
+Every `.domain.specy` file begins with a `module` declaration that names the module -a physical separation of domain definitions into distinct files. An optional `uses module` declaration imports types from another module, enabling cross-module references without duplicating definitions.
 
 **Syntax:**
 
@@ -27,7 +27,7 @@ module Order
 uses module Shipping
 ```
 
-Here, the `Order` module can reference types defined in the `Shipping` module — for instance, triggering `Shipping.PrepareShipment` from an operation.
+Here, the `Order` module can reference types defined in the `Shipping` module -for instance, triggering `Shipping.PrepareShipment` from an operation.
 
 **Key points:**
 
@@ -38,7 +38,7 @@ Here, the `Order` module can reference types defined in the `Shipping` module �
 ## Entity {#entity}
 
 **Explanation:**
-An entity is a domain object with a **unique identity** that persists throughout its lifecycle. Entities are the primary organizing unit — they contain not just fields, but also references, policies, invariants, operations, and transitions. This makes each entity a self-contained aggregate root that declares both its structure and its behavior.
+An entity is a domain object with a **unique identity** that persists throughout its lifecycle. Entities are the primary organizing unit -they contain not just fields, but also references, policies, invariants, operations, and transitions. This makes each entity a self-contained aggregate root that declares both its structure and its behavior.
 
 **Syntax:**
 
@@ -114,16 +114,16 @@ entity Order :: "A customer order" {
 
 **Key points:**
 
-- `identifier id: UUID` explicitly declares the identity field — every entity must have one.
+- `identifier id: UUID` explicitly declares the identity field -every entity must have one.
 - `fields { }` wraps all data fields with their constraints.
 - `references { }` declares relationships with explicit cardinality (`1..1`, `1..N`, `0..1`, `0..N`).
-- Policies, invariants, operations, and transitions are scoped to the entity — they operate on its data directly.
+- Policies, invariants, operations, and transitions are scoped to the entity -they operate on its data directly.
 - The justification operator `::` on the entity declaration carries the *why* behind the entity's existence.
 
 ## Value Object {#value}
 
 **Explanation:**
-A value object is **immutable** and has **no identity** — it is defined entirely by its attributes. Two value objects with the same field values are considered equal. Value objects support an `invariants` block, allowing self-consistency rules to be expressed directly on the value.
+A value object is **immutable** and has **no identity** -it is defined entirely by its attributes. Two value objects with the same field values are considered equal. Value objects support an `invariants` block, allowing self-consistency rules to be expressed directly on the value.
 
 **Syntax:**
 
@@ -170,7 +170,7 @@ value OrderLine {
 ## Enum {#enum}
 
 **Explanation:**
-An enum defines a **closed set of named values** representing a fixed domain classification. Enums carry no fields — just `camelCase` identifiers. They are used for statuses, categories, payment methods, and any concept where the set of valid options is known and finite.
+An enum defines a **closed set of named values** representing a fixed domain classification. Enums carry no fields -just `camelCase` identifiers. They are used for statuses, categories, payment methods, and any concept where the set of valid options is known and finite.
 
 **Syntax:**
 
@@ -202,9 +202,9 @@ enum PaymentMethod {
 
 **Key points:**
 
-- Values use `camelCase` — `creditCard`, not `CreditCard` or `CREDIT_CARD`.
+- Values use `camelCase` -`creditCard`, not `CreditCard` or `CREDIT_CARD`.
 - Enum values have no associated data; if a concept needs fields, use a value object instead.
-- All valid values must be listed exhaustively — the set is closed.
+- All valid values must be listed exhaustively -the set is closed.
 
 ## Command {#command}
 
@@ -243,13 +243,13 @@ command CancelOrder {
 **Key points:**
 
 - Each command maps to exactly one entity operation (`"Label" on CommandType`).
-- Commands are pure data — behavior lives in the entity operation that handles them.
+- Commands are pure data -behavior lives in the entity operation that handles them.
 - The `fields { }` block wraps all field declarations, consistent with entities and events.
 
 ## Event {#event}
 
 **Explanation:**
-An event is a **past-tense record** of something that happened in the domain. Events are immutable facts — once emitted, they cannot be changed. They are named using past-tense convention (`OrderPlaced`, `OrderCancelled`) and carry enough data for downstream consumers to react without querying back to the source. Event fields are wrapped in a `fields { }` block.
+An event is a **past-tense record** of something that happened in the domain. Events are immutable facts -once emitted, they cannot be changed. They are named using past-tense convention (`OrderPlaced`, `OrderCancelled`) and carry enough data for downstream consumers to react without querying back to the source. Event fields are wrapped in a `fields { }` block.
 
 **Syntax:**
 
@@ -316,11 +316,11 @@ fields {
 
 **Collection types:**
 
-- `list<T>` — ordered collection (e.g., `list<OrderLine>`)
-- `set<T>` — unordered, unique collection (e.g., `set<string>`)
+- `list<T>` -ordered collection (e.g., `list<OrderLine>`)
+- `set<T>` -unordered, unique collection (e.g., `set<string>`)
 
 **Type references:**
-Any `PascalCase` name that is not a primitive or collection is treated as a reference to another definition — an entity, value object, or enum (e.g., `Money`, `Address`, `OrderStatus`).
+Any `PascalCase` name that is not a primitive or collection is treated as a reference to another definition -an entity, value object, or enum (e.g., `Money`, `Address`, `OrderStatus`).
 
 **Constraints:**
 
@@ -354,7 +354,7 @@ entity Customer :: "A customer who places orders" {
 ## Service {#service}
 
 **Explanation:**
-A service models a **stateless operation** — domain logic that does not belong to any single entity. Services encapsulate computations, integrations, and cross-entity orchestration. Services wrap their operations in an `operations { }` block, and operation signatures use typed parameters directly in parentheses with an optional return type.
+A service models a **stateless operation** -domain logic that does not belong to any single entity. Services encapsulate computations, integrations, and cross-entity orchestration. Services wrap their operations in an `operations { }` block, and operation signatures use typed parameters directly in parentheses with an optional return type.
 
 **Syntax:**
 
@@ -397,14 +397,14 @@ service StockService {
 
 - Parameters and return type are declared directly in the operation signature.
 - Service operations are called from entity operations via dot-path syntax: `PricingCalculator.computeTotal(placeOrder.lines)`.
-- Do not create services for pure infrastructure (password hashing, logging, caching) — use `// NOTE` instead.
+- Do not create services for pure infrastructure (password hashing, logging, caching) -use `// NOTE` instead.
 
 ## Policy {#policy}
 
 **Explanation:**
 A policy is a **precondition** that must hold true *before* an operation can proceed. Policies are named, reusable constraints called inline from operations via `policy name(args)`. They exist at two scopes.
 
-**File-level** — cross-entity concerns, uses the `policy` keyword:
+**File-level** -cross-entity concerns, uses the `policy` keyword:
 
 ```
 policy name(params) :: "justification" {
@@ -412,7 +412,7 @@ policy name(params) :: "justification" {
 }
 ```
 
-**Entity-scoped** — inside an entity's `policies { }` block, NO `policy` keyword:
+**Entity-scoped** -inside an entity's `policies { }` block, NO `policy` keyword:
 
 ```
 policies {
@@ -422,9 +422,9 @@ policies {
 }
 ```
 
-The expression body is the precondition directly — no `must { }` or `message` wrappers. The justification `:: "justification"` describes the business reason.
+The expression body is the precondition directly -no `must { }` or `message` wrappers. The justification `:: "justification"` describes the business reason.
 
-**Example — file-level:**
+**Example -file-level:**
 
 ```
 policy customerMustBeActive(customer: Customer) :: "Customer should be active" {
@@ -444,7 +444,7 @@ policy bankTransferMinimum(order: Order, payment: Payment) :: "Bank transfers re
 }
 ```
 
-**Example — entity-scoped (inside Order):**
+**Example -entity-scoped (inside Order):**
 
 ```
 policies {
@@ -462,7 +462,7 @@ policies {
 
 **Key points:**
 
-- Policies have explicit typed parameters — they receive the data they need.
+- Policies have explicit typed parameters -they receive the data they need.
 - Use `if condition { expression }` for conditional validation (logical implication: holds when condition is false, or when both condition and body are true).
 - Use `every TypeName in collection { expression }` for universal quantification over collections.
 - File-level policies are for cross-entity concerns shared across multiple entities. Entity-scoped policies are for rules specific to one entity.
@@ -472,7 +472,7 @@ policies {
 **Explanation:**
 An invariant is a property that must **always be true** after any successful mutation. While policies guard *before* execution, invariants verify *after*. Invariants can be placed on both entities and value objects, allowing values to enforce self-consistency rules. Like policies, invariants exist at two scopes.
 
-**File-level** — uses the `invariant` keyword:
+**File-level** -uses the `invariant` keyword:
 
 ```
 invariant name :: "justification" {
@@ -480,7 +480,7 @@ invariant name :: "justification" {
 }
 ```
 
-**Entity/value-scoped** — inside an `invariants { }` block, NO `invariant` keyword:
+**Entity/value-scoped** -inside an `invariants { }` block, NO `invariant` keyword:
 
 ```
 invariants {
@@ -490,9 +490,9 @@ invariants {
 }
 ```
 
-The expression body is the condition directly — no `must { }` or `message` wrappers. Invariants have no parameters; they reference fields of their enclosing entity or value directly.
+The expression body is the condition directly -no `must { }` or `message` wrappers. Invariants have no parameters; they reference fields of their enclosing entity or value directly.
 
-**Example — entity-scoped (inside Order):**
+**Example -entity-scoped (inside Order):**
 
 ```
 invariants {
@@ -505,7 +505,7 @@ invariants {
 }
 ```
 
-**Example — value-scoped (inside OrderLine):**
+**Example -value-scoped (inside OrderLine):**
 
 ```
 invariants {
@@ -521,16 +521,16 @@ invariants {
 **Key points:**
 
 - Invariants apply to both entities and value objects.
-- No parameters — invariants reference fields of their enclosing type directly.
-- Scope is determined by placement — invariants inside an entity apply to that entity, invariants inside a value apply to that value.
-- Never place invariants on commands or events — only on entities and values.
+- No parameters -invariants reference fields of their enclosing type directly.
+- Scope is determined by placement -invariants inside an entity apply to that entity, invariants inside a value apply to that value.
+- Never place invariants on commands or events -only on entities and values.
 
 ## Operations {#operations}
 
 **Explanation:**
 Operations are defined inside an entity's `operations { }` block. They model how commands are handled, how events trigger reactions, and how internal behaviors are encapsulated. There are three forms.
 
-**Form 1 — Command-triggered:**
+**Form 1 -Command-triggered:**
 
 ```
 "Business intent label" on CommandType {
@@ -540,7 +540,7 @@ Operations are defined inside an entity's `operations { }` block. They model how
 
 Exactly one operation per command. The label is a human-readable description of the business intent.
 
-**Form 2 — Event-triggered:**
+**Form 2 -Event-triggered:**
 
 ```
 "Business intent label" when EventType then InternalCommandType {
@@ -550,7 +550,7 @@ Exactly one operation per command. The label is a human-readable description of 
 
 The `then CommandType` names the internal command that carries the event data. Zero or more operations may react to the same event.
 
-**Form 3 — Internal:**
+**Form 3 -Internal:**
 
 ```
 name(params) :: "justification" {
@@ -574,14 +574,14 @@ A named operation callable from other operations or services. Not directly trigg
 
 **Resolution patterns:**
 
-*Direct* — from a command or event field:
+*Direct* -from a command or event field:
 
 ```
 resolves Customer from placeOrder.customerId
 resolves Order from cancelOrder.orderId
 ```
 
-*Indirect* — from an already-resolved entity:
+*Indirect* -from an already-resolved entity:
 
 ```
 resolves Payment from Order
@@ -644,7 +644,7 @@ Shipping.PrepareShipment(orderId = Order.id) :: "Launch shipping process"
 **Key points:**
 
 - Every entity you `sets` or reference must be resolved or created first.
-- Policies can be called both before and after `creates` — pre-creation policies validate input; post-creation policies validate the resulting state.
+- Policies can be called both before and after `creates` -pre-creation policies validate input; post-creation policies validate the resulting state.
 - Resolution is direct via dot-path: `resolves Customer from placeOrder.customerId`.
 - Preconditions are enforced via named `policy` calls, not inline guards.
 
@@ -690,7 +690,7 @@ Expressions appear inside policy bodies, invariant bodies, `sets` value assignme
 
 **Boolean operators:**
 
-- `and`, `or`, `not` — standard logical connectives.
+- `and`, `or`, `not` -standard logical connectives.
 
 **Comparison operators:**
 
@@ -702,18 +702,18 @@ Expressions appear inside policy bodies, invariant bodies, `sets` value assignme
 
 **Field tests:**
 
-- `field is defined` — checks that a value is present.
-- `field is not defined` — checks that a value is absent.
+- `field is defined` -checks that a value is present.
+- `field is not defined` -checks that a value is absent.
 
 **Set membership:**
 
-- `field in { value1, value2 }` — value is in the set.
-- `field not in { value1, value2 }` — value is not in the set.
+- `field in { value1, value2 }` -value is in the set.
+- `field not in { value1, value2 }` -value is not in the set.
 
 **Dot-path traversal:**
 
-- `Order.totalAmount.amount` — navigates from entity to value object to field.
-- `Payment.order.customer.id` — follows references across entities.
+- `Order.totalAmount.amount` -navigates from entity to value object to field.
+- `Payment.order.customer.id` -follows references across entities.
 
 **Collection functions:**
 
@@ -750,7 +750,7 @@ every TypeName in collection {
 }
 ```
 
-Universal quantification — the expression must hold for every item in the collection.
+Universal quantification -the expression must hold for every item in the collection.
 
 ```
 exists TypeName where {
@@ -758,7 +758,7 @@ exists TypeName where {
 }
 ```
 
-Existential quantification — at least one instance of `TypeName` must satisfy the expression. Acts as a reverse-lookup query. Can be negated with `not exists`.
+Existential quantification -at least one instance of `TypeName` must satisfy the expression. Acts as a reverse-lookup query. Can be negated with `not exists`.
 
 **Example combining multiple features:**
 
@@ -779,7 +779,7 @@ invariants {
 ## Comments & Annotations {#comments}
 
 **Explanation:**
-Specy uses line comments for structured annotations that carry domain-relevant metadata. These are not arbitrary comments — each prefix has a specific semantic purpose.
+Specy uses line comments for structured annotations that carry domain-relevant metadata. These are not arbitrary comments -each prefix has a specific semantic purpose.
 
 **Syntax:**
 
@@ -789,11 +789,11 @@ Specy uses line comments for structured annotations that carry domain-relevant m
 // UNCLEAR: <question or ambiguity>
 ```
 
-**`// source:`** — links a construct to its origin in source code, documentation, or conversation. Provides traceability.
+**`// source:`** -links a construct to its origin in source code, documentation, or conversation. Provides traceability.
 
-**`// NOTE:`** — marks infrastructure concerns or implementation details that the DSL does not model (e.g., retry mechanisms, caching, logging). Used when a concept exists but is intentionally omitted from the domain model.
+**`// NOTE:`** -marks infrastructure concerns or implementation details that the DSL does not model (e.g., retry mechanisms, caching, logging). Used when a concept exists but is intentionally omitted from the domain model.
 
-**`// UNCLEAR:`** — flags an ambiguity or open question in the domain. Used when a business rule exists but cannot be expressed faithfully in the current grammar. This signals that the rule needs further discussion with domain experts.
+**`// UNCLEAR:`** -flags an ambiguity or open question in the domain. Used when a business rule exists but cannot be expressed faithfully in the current grammar. This signals that the rule needs further discussion with domain experts.
 
 **Example:**
 
