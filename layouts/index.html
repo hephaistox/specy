@@ -152,50 +152,41 @@
                             <!-- Artifact with tabs -->
                             <div class="specy-artifact flex-1 min-w-0">
                                 <div class="specy-artifact-header">
-                                    <button class="specy-artifact-tab specy-artifact-tab-active" data-artifact-tab="struct">orders.struct</button>
-                                    <button class="specy-artifact-tab" data-artifact-tab="flow">order.flow</button>
+                                    <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
                                 </div>
-                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active" data-artifact-panel="struct">
-<pre class="specy-artifact-code"><code>domain "OrderManagement"
+                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
+<pre class="specy-artifact-code"><code>module Order
 
-entity Order {
-    orderId  : uuid required
-    status   : OrderStatus
-    items    : list&lt;OrderItem&gt;
-    total    : Money required
+entity Order :: "A customer order" {
+    identifier id : uuid
+    fields {
+        status : OrderStatus
+        items  : list&lt;OrderItem&gt;
+        total  : Money required
+    }
+
+    operations {
+        "Cancel an order" on CancelOrder {
+            sets Order {
+                status = cancelled
+            }
+            emits OrderCancelled
+        }
+    }
 }
 
 enum OrderStatus {
-    pending, confirmed,
-    shipped, cancelled
+    pending
+    confirmed
+    shipped
+    cancelled
 }
 
 value Money {
-    amount   : decimal min(0)
-    currency : string
-}</code></pre>
-                                </div>
-                                <div class="specy-artifact-tab-panel" data-artifact-panel="flow">
-<pre class="specy-artifact-code"><code>domain "OrderManagement"
-uses "orders.struct"
-
-interaction "Cancel an order" {
-  on CancelOrder
-  resolves Order
-    from CancelOrder.orderId
-  fails when {
-    Order.status not in
-      {pending, confirmed}
-  }
-  sets Order.status to cancelled
-  emits OrderCancelled
-}
-
-policy ActiveCustomer {
-  on "Place a new order"
-  must {
-    Customer.status != suspended
-  }
+    fields {
+        amount   : decimal min(0)
+        currency : string
+    }
 }</code></pre>
                                 </div>
                             </div>
@@ -216,50 +207,41 @@ policy ActiveCustomer {
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <div class="specy-artifact flex-1 min-w-0">
                                 <div class="specy-artifact-header">
-                                    <button class="specy-artifact-tab specy-artifact-tab-active" data-artifact-tab="struct2">orders.struct</button>
-                                    <button class="specy-artifact-tab" data-artifact-tab="flow2">order.flow</button>
+                                    <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
                                 </div>
-                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active" data-artifact-panel="struct2">
-<pre class="specy-artifact-code"><code>domain "OrderManagement"
+                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
+<pre class="specy-artifact-code"><code>module Order
 
-entity Order {
-    orderId  : uuid required
-    status   : OrderStatus
-    items    : list&lt;OrderItem&gt;
-    total    : Money required
+entity Order :: "A customer order" {
+    identifier id : uuid
+    fields {
+        status : OrderStatus
+        items  : list&lt;OrderItem&gt;
+        total  : Money required
+    }
+
+    operations {
+        "Cancel an order" on CancelOrder {
+            sets Order {
+                status = cancelled
+            }
+            emits OrderCancelled
+        }
+    }
 }
 
 enum OrderStatus {
-    pending, confirmed,
-    shipped, cancelled
+    pending
+    confirmed
+    shipped
+    cancelled
 }
 
 value Money {
-    amount   : decimal min(0)
-    currency : string
-}</code></pre>
-                                </div>
-                                <div class="specy-artifact-tab-panel" data-artifact-panel="flow2">
-<pre class="specy-artifact-code"><code>domain "OrderManagement"
-uses "orders.struct"
-
-interaction "Cancel an order" {
-  on CancelOrder
-  resolves Order
-    from CancelOrder.orderId
-  fails when {
-    Order.status not in
-      {pending, confirmed}
-  }
-  sets Order.status to cancelled
-  emits OrderCancelled
-}
-
-policy ActiveCustomer {
-  on "Place a new order"
-  must {
-    Customer.status != suspended
-  }
+    fields {
+        amount   : decimal min(0)
+        currency : string
+    }
 }</code></pre>
                                 </div>
                             </div>
@@ -342,53 +324,44 @@ policy ActiveCustomer {
                         <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <div class="flex flex-col md:flex-row md:items-stretch gap-4">
-                                <!-- struct/flow model -->
+                                <!-- domain model -->
                                 <div class="specy-artifact min-w-0">
                                     <div class="specy-artifact-header">
-                                        <button class="specy-artifact-tab specy-artifact-tab-active" data-artifact-tab="struct3">orders.struct</button>
-                                        <button class="specy-artifact-tab" data-artifact-tab="flow3">order.flow</button>
+                                        <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
                                     </div>
-                                    <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active" data-artifact-panel="struct3">
-<pre class="specy-artifact-code"><code>domain "OrderManagement"
+                                    <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
+<pre class="specy-artifact-code"><code>module Order
 
-entity Order {
-    orderId  : uuid required
-    status   : OrderStatus
-    items    : list&lt;OrderItem&gt;
-    total    : Money required
+entity Order :: "A customer order" {
+    identifier id : uuid
+    fields {
+        status : OrderStatus
+        items  : list&lt;OrderItem&gt;
+        total  : Money required
+    }
+
+    operations {
+        "Cancel an order" on CancelOrder {
+            sets Order {
+                status = cancelled
+            }
+            emits OrderCancelled
+        }
+    }
 }
 
 enum OrderStatus {
-    pending, confirmed,
-    shipped, cancelled
+    pending
+    confirmed
+    shipped
+    cancelled
 }
 
 value Money {
-    amount   : decimal min(0)
-    currency : string
-}</code></pre>
-                                    </div>
-                                    <div class="specy-artifact-tab-panel" data-artifact-panel="flow3">
-<pre class="specy-artifact-code"><code>domain "OrderManagement"
-uses "orders.struct"
-
-interaction "Cancel an order" {
-  on CancelOrder
-  resolves Order
-    from CancelOrder.orderId
-  fails when {
-    Order.status not in
-      {pending, confirmed}
-  }
-  sets Order.status to cancelled
-  emits OrderCancelled
-}
-
-policy ActiveCustomer {
-  on "Place a new order"
-  must {
-    Customer.status != suspended
-  }
+    fields {
+        amount   : decimal min(0)
+        currency : string
+    }
 }</code></pre>
                                     </div>
                                 </div>
@@ -411,8 +384,7 @@ policy ActiveCustomer {
                                     </div>
 <pre class="specy-artifact-code"><code>spec "Cancel after shipping"
 against "orders" version "a1b2c3d"
-uses "orders.struct"
-uses "orders.flow"
+uses "order.domain.specy"
 
 narrative {
   "A merchant should be able to
@@ -428,8 +400,8 @@ concepts {
 confrontation {
   contradiction "CancelOrder blocks
     shipped orders" {
-    "fails clause restricts to
-     {draft, confirmed}."
+    "Policy restricts cancellation
+     to {pending, confirmed}."
   }
   gap "No return process" {
     "Shipped products need
@@ -437,20 +409,20 @@ confrontation {
   }
 }
 
-changes "orders.flow" {
-  modify interaction CancelOrder {
-    fails when {
-      Order.status not in
-        {draft, confirmed, shipped}
-        // was: {draft, confirmed}
+changes "order.domain.specy" {
+  modify operation "Cancel an order" {
+    policy orderCanBeCancelled(Order)
+    sets Order {
+      status = cancelled
     }
+    emits OrderCancelled
   }
 }
 
 impact {
-  interaction CancelOrder -> affected
-  interaction RefundPayment -> affected
-  policy MaxOrderAmount -> none
+  operation "Cancel an order" -> affected
+  operation "Refund payment" -> affected
+  policy maxOrderAmount -> none
 }</code></pre>
                                 </div>
                             </div>
@@ -533,9 +505,9 @@ impact {
     // Specy syntax highlighting
     function highlightSpecy() {
         var keywords = [
-            'domain', 'entity', 'enum', 'value',
-            'interaction', 'policy', 'on', 'resolves', 'from',
-            'fails', 'when', 'sets', 'to', 'emits', 'must',
+            'module', 'entity', 'enum', 'value',
+            'identifier', 'fields', 'operations', 'operation',
+            'policy', 'on', 'sets', 'emits',
             'spec', 'against', 'version', 'uses',
             'narrative', 'concepts', 'confrontation',
             'contradiction', 'gap', 'changes', 'modify',
@@ -547,7 +519,7 @@ impact {
         ];
 
         // Keywords whose following string is a name/identifier (gold)
-        var nameKw = ['domain', 'spec', 'against', 'uses', 'interaction', 'policy', 'on'];
+        var nameKw = ['module', 'spec', 'against', 'uses', 'operation', 'policy', 'on'];
         var nameKwPattern = new RegExp('\\b(' + nameKw.join('|') + ')(\\s+)"', 'g');
 
         document.querySelectorAll('.specy-artifact-code code').forEach(function(codeEl) {
@@ -611,7 +583,7 @@ impact {
         });
     }
 
-    // Sync .spec artifact height to struct/flow artifact in Phase 3
+    // Sync .spec artifact height to domain model artifact in Phase 3
     // Must be called AFTER lockArtifactHeights and only when phase 3 is visible
     function syncSpecHeight() {
         var phase3 = document.querySelector('[data-phase-panel="spec"]');
@@ -632,7 +604,7 @@ impact {
     }
 
 
-    // Artifact file tabs (.struct / .flow)
+    // Artifact file tabs
     document.addEventListener('DOMContentLoaded', function() {
         lockArtifactHeights(document);
         syncSpecHeight();
