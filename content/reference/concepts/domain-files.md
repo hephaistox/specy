@@ -4,7 +4,7 @@ description: "The .domain.specy file format — a unified DSL for expressing com
 layout: "reference-mindmap"
 ---
 
-A **`.domain.specy` file** is Specy's unified DSL for expressing a complete domain model — structure and behavior — in a single file per bounded context. Where v1 split definitions across `.struct` and `.flow` files, v2 collapses everything into one cohesive artifact: entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
+A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model — structure and behavior — in a single file per bounded context. Entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
 
 ## Module & Imports {#module}
 
@@ -38,7 +38,7 @@ Here, the `Order` module can reference types defined in the `Shipping` module �
 ## Entity {#entity}
 
 **Explanation:**
-An entity is a domain object with a **unique identity** that persists throughout its lifecycle. In v2, entities are the primary organizing unit — they contain not just fields, but also references, policies, invariants, operations, and transitions. This makes each entity a self-contained aggregate root that declares both its structure and its behavior.
+An entity is a domain object with a **unique identity** that persists throughout its lifecycle. Entities are the primary organizing unit — they contain not just fields, but also references, policies, invariants, operations, and transitions. This makes each entity a self-contained aggregate root that declares both its structure and its behavior.
 
 **Syntax:**
 
@@ -69,7 +69,7 @@ entity Name :: "justification" {
 }
 ```
 
-The `:: "justification"` after the entity name is optional and describes the entity's purpose. The `identifier` declaration replaces the v1 convention of `id : uuid unique immutable`. Sub-blocks `references`, `policies`, `invariants`, `operations`, and `transitions` are all optional; `identifier` and `fields` are required.
+The `:: "justification"` after the entity name is optional and describes the entity's purpose. The `identifier` declaration provides a dedicated slot for the entity's unique key. Sub-blocks `references`, `policies`, `invariants`, `operations`, and `transitions` are all optional; `identifier` and `fields` are required.
 
 **Example:**
 
@@ -123,7 +123,7 @@ entity Order :: "A customer order" {
 ## Value Object {#value}
 
 **Explanation:**
-A value object is **immutable** and has **no identity** — it is defined entirely by its attributes. Two value objects with the same field values are considered equal. In v2, value objects gain an `invariants` block, allowing self-consistency rules to be expressed directly on the value.
+A value object is **immutable** and has **no identity** — it is defined entirely by its attributes. Two value objects with the same field values are considered equal. Value objects support an `invariants` block, allowing self-consistency rules to be expressed directly on the value.
 
 **Syntax:**
 
@@ -163,7 +163,7 @@ value OrderLine {
 **Key points:**
 
 - Fields are wrapped in a `fields { }` block, just like entities.
-- The `invariants { }` block is a v2 addition — v1 value objects could not carry self-consistency rules.
+- The `invariants { }` block lets value objects enforce self-consistency rules (e.g., a line total matching unit price times quantity).
 - All fields are implicitly immutable; do not add an `identifier` (that would make it an entity).
 - Values can be embedded inside entities, other values, commands, and events.
 
@@ -209,7 +209,7 @@ enum PaymentMethod {
 ## Command {#command}
 
 **Explanation:**
-A command represents an **intent to change state** in the domain. It carries the data payload needed to execute a specific action. Commands are named in verb-noun form using the imperative mood (`PlaceOrder`, `CancelOrder`) because they express what the caller *wants* to happen. In v2, command fields are wrapped in a `fields { }` block.
+A command represents an **intent to change state** in the domain. It carries the data payload needed to execute a specific action. Commands are named in verb-noun form using the imperative mood (`PlaceOrder`, `CancelOrder`) because they express what the caller *wants* to happen. Command fields are wrapped in a `fields { }` block.
 
 **Syntax:**
 
@@ -249,7 +249,7 @@ command CancelOrder {
 ## Event {#event}
 
 **Explanation:**
-An event is a **past-tense record** of something that happened in the domain. Events are immutable facts — once emitted, they cannot be changed. They are named using past-tense convention (`OrderPlaced`, `OrderCancelled`) and carry enough data for downstream consumers to react without querying back to the source. In v2, event fields are wrapped in a `fields { }` block.
+An event is a **past-tense record** of something that happened in the domain. Events are immutable facts — once emitted, they cannot be changed. They are named using past-tense convention (`OrderPlaced`, `OrderCancelled`) and carry enough data for downstream consumers to react without querying back to the source. Event fields are wrapped in a `fields { }` block.
 
 **Syntax:**
 
@@ -354,7 +354,7 @@ entity Customer :: "A customer who places orders" {
 ## Service {#service}
 
 **Explanation:**
-A service models a **stateless operation** — domain logic that does not belong to any single entity. Services encapsulate computations, integrations, and cross-entity orchestration. In v2, services wrap their operations in an `operations { }` block, and operation signatures use typed parameters directly in parentheses with an optional return type.
+A service models a **stateless operation** — domain logic that does not belong to any single entity. Services encapsulate computations, integrations, and cross-entity orchestration. Services wrap their operations in an `operations { }` block, and operation signatures use typed parameters directly in parentheses with an optional return type.
 
 **Syntax:**
 
@@ -395,14 +395,14 @@ service StockService {
 
 **Key points:**
 
-- No more separate `accepts` / `returns` declarations — parameters and return type are in the signature.
+- Parameters and return type are declared directly in the operation signature.
 - Service operations are called from entity operations via dot-path syntax: `PricingCalculator.computeTotal(placeOrder.lines)`.
 - Do not create services for pure infrastructure (password hashing, logging, caching) — use `// NOTE` instead.
 
 ## Policy {#policy}
 
 **Explanation:**
-A policy is a **precondition** that must hold true *before* an operation can proceed. Policies are called inline from operations via `policy name(args)`, replacing v1's `fails when { }` and `on "interaction label"` patterns. Policies exist at two scopes.
+A policy is a **precondition** that must hold true *before* an operation can proceed. Policies are named, reusable constraints called inline from operations via `policy name(args)`. They exist at two scopes.
 
 **File-level** — cross-entity concerns, uses the `policy` keyword:
 
@@ -470,7 +470,7 @@ policies {
 ## Invariant {#invariant}
 
 **Explanation:**
-An invariant is a property that must **always be true** after any successful mutation. While policies guard *before* execution, invariants verify *after*. In v2, invariants can be placed on both entities and value objects — a new capability that allows values to enforce self-consistency rules. Like policies, invariants exist at two scopes.
+An invariant is a property that must **always be true** after any successful mutation. While policies guard *before* execution, invariants verify *after*. Invariants can be placed on both entities and value objects, allowing values to enforce self-consistency rules. Like policies, invariants exist at two scopes.
 
 **File-level** — uses the `invariant` keyword:
 
@@ -520,9 +520,9 @@ invariants {
 
 **Key points:**
 
-- Invariants on value objects are a v2 addition — v1 only supported entity-scoped invariants.
+- Invariants apply to both entities and value objects.
 - No parameters — invariants reference fields of their enclosing type directly.
-- Scope is determined by placement, not by an `on Entity` clause (v1 pattern removed).
+- Scope is determined by placement — invariants inside an entity apply to that entity, invariants inside a value apply to that value.
 - Never place invariants on commands or events — only on entities and values.
 
 ## Operations {#operations}
@@ -645,8 +645,8 @@ Shipping.PrepareShipment(orderId = Order.id) :: "Launch shipping process"
 
 - Every entity you `sets` or reference must be resolved or created first.
 - Policies can be called both before and after `creates` — pre-creation policies validate input; post-creation policies validate the resulting state.
-- The `resolves` clause replaces v1's `resolves ... via Repository.op` — resolution is now direct.
-- `fails when { }` is replaced by named `policy` calls.
+- Resolution is direct via dot-path: `resolves Customer from placeOrder.customerId`.
+- Preconditions are enforced via named `policy` calls, not inline guards.
 
 ## Transitions {#transitions}
 
