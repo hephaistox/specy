@@ -21,7 +21,7 @@
       "title": "Module & Imports",
       "href": "#module",
       "points": [
-        "Declares the bounded context with the module keyword.",
+        "Declares the module with the module keyword.",
         "Imports types from other modules with uses module."
       ]
     }

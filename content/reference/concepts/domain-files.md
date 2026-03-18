@@ -4,12 +4,12 @@ description: "The .domain.specy file format — a unified DSL for expressing com
 layout: "reference-mindmap"
 ---
 
-A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model — structure and behavior — in a single file per bounded context. Entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
+A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model — structure and behavior — in a single file per module. Entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
 
 ## Module & Imports {#module}
 
 **Explanation:**
-Every `.domain.specy` file begins with a `module` declaration that names the bounded context. An optional `uses module` declaration imports types from another module, enabling cross-context references without duplicating definitions.
+Every `.domain.specy` file begins with a `module` declaration that names the module — a physical separation of domain definitions into distinct files. An optional `uses module` declaration imports types from another module, enabling cross-module references without duplicating definitions.
 
 **Syntax:**
 
@@ -18,7 +18,7 @@ module Name
 uses module OtherModule
 ```
 
-The module name is a `PascalCase` identifier — typically matching the bounded context name. `uses module` makes all exported types from the target module available for references, service calls, and cross-module command triggers.
+The module name is a `PascalCase` identifier. `uses module` makes all exported types from the target module available for references, service calls, and cross-module command triggers.
 
 **Example:**
 
