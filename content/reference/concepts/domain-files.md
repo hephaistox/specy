@@ -29,7 +29,7 @@ uses module Shipping
 
 Here, the `Order` module can reference types defined in the `Shipping` module — for instance, triggering `Shipping.PrepareShipment` from an operation.
 
-Key points:
+**Key points:**
 
 - A file has exactly one `module` declaration, appearing as the first line.
 - `uses module` declarations appear immediately after the module name.
@@ -112,7 +112,7 @@ entity Order :: "A customer order" {
 }
 ```
 
-Key points:
+**Key points:**
 
 - `identifier id: UUID` explicitly declares the identity field — every entity must have one.
 - `fields { }` wraps all data fields with their constraints.
@@ -160,7 +160,7 @@ value OrderLine {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Fields are wrapped in a `fields { }` block, just like entities.
 - The `invariants { }` block is a v2 addition — v1 value objects could not carry self-consistency rules.
@@ -200,7 +200,7 @@ enum PaymentMethod {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Values use `camelCase` — `creditCard`, not `CreditCard` or `CREDIT_CARD`.
 - Enum values have no associated data; if a concept needs fields, use a value object instead.
@@ -240,7 +240,7 @@ command CancelOrder {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Each command maps to exactly one entity operation (`"Label" on CommandType`).
 - Commands are pure data — behavior lives in the entity operation that handles them.
@@ -283,7 +283,7 @@ event OrderCancelled {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Events complement commands: a `CancelOrder` command, when successful, produces an `OrderCancelled` event.
 - Zero or more operations may declare `when` this event as a reactive trigger.
@@ -393,7 +393,7 @@ service StockService {
 }
 ```
 
-Key points:
+**Key points:**
 
 - No more separate `accepts` / `returns` declarations — parameters and return type are in the signature.
 - Service operations are called from entity operations via dot-path syntax: `PricingCalculator.computeTotal(placeOrder.lines)`.
@@ -460,7 +460,7 @@ policies {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Policies have explicit typed parameters — they receive the data they need.
 - Use `if condition { expression }` for conditional validation (logical implication: holds when condition is false, or when both condition and body are true).
@@ -518,7 +518,7 @@ invariants {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Invariants on value objects are a v2 addition — v1 only supported entity-scoped invariants.
 - No parameters — invariants reference fields of their enclosing type directly.
@@ -641,7 +641,7 @@ Shipping.PrepareShipment(orderId = Order.id) :: "Launch shipping process"
 }
 ```
 
-Key points:
+**Key points:**
 
 - Every entity you `sets` or reference must be resolved or created first.
 - Policies can be called both before and after `creates` — pre-creation policies validate input; post-creation policies validate the resulting state.
@@ -677,7 +677,7 @@ transitions {
 }
 ```
 
-Key points:
+**Key points:**
 
 - Labels must exactly match the `"Label"` strings in the entity's `operations` block.
 - Every operation that mutates the status field should have a corresponding transition.
@@ -752,6 +752,14 @@ every TypeName in collection {
 
 Universal quantification — the expression must hold for every item in the collection.
 
+```
+exists TypeName where {
+    expression
+}
+```
+
+Existential quantification — at least one instance of `TypeName` must satisfy the expression. Acts as a reverse-lookup query. Can be negated with `not exists`.
+
 **Example combining multiple features:**
 
 ```
@@ -790,24 +798,26 @@ Specy uses line comments for structured annotations that carry domain-relevant m
 **Example:**
 
 ```
-operations {
-    "Handle payment failure" when PaymentFailed then HandlePaymentFailure {
-        resolves Payment from handlePaymentFailure.paymentId
+// source: OrderService.java:45
+entity Order :: "A customer order" {
+    // ...
 
-        sets Payment {
-            status = failed
+    operations {
+        "Handle payment failure" when PaymentFailed then HandlePaymentFailure {
+            resolves Payment from handlePaymentFailure.paymentId
+
+            sets Payment {
+                status = failed
+            }
+            // NOTE: retry mechanism (infrastructure)
+
+            // UNCLEAR: admin role authorization (cannot express role checks in grammar)
         }
-        // NOTE: retry mechanism (infrastructure)
     }
-}
-
-references {
-    office : Office 1..1           // cross-module — requires `uses module Office`
-    // NOTE: staff : Staff 0..1 (not modelled)
 }
 ```
 
-Key points:
+****Key points:****
 
 - `// NOTE` is appropriate for infrastructure that the domain model intentionally excludes.
 - `// UNCLEAR` should be used instead of writing a tautological or incorrect expression when the business rule cannot be faithfully captured.
