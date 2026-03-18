@@ -157,28 +157,71 @@
                                 <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
+policy customerMustBeActive(c: Customer)
+  :: "Only active customers" {
+    c.status = active
+}
+
 entity Order :: "A customer order" {
     identifier id : uuid
     fields {
-        status : OrderStatus
-        items  : list&lt;OrderItem&gt;
-        total  : Money required
+        status  : OrderStatus
+        items   : list&lt;OrderItem&gt;
+        total   : Money required
+    }
+    references {
+        customer : Customer 1..1
+    }
+
+    invariants {
+        hasLines :: "At least one item" {
+            isNotEmpty(items)
+        }
     }
 
     operations {
+        "Place a new order" on PlaceOrder {
+            resolves Customer
+              from placeOrder.customerId
+            policy customerMustBeActive(Customer)
+            creates Order {
+                status = draft
+                customer = Customer
+                items = placeOrder.items
+                total = PricingCalculator
+                  .computeTotal(placeOrder.items)
+            }
+            emits OrderPlaced
+        }
+
         "Cancel an order" on CancelOrder {
+            resolves Order
+              from cancelOrder.orderId
             sets Order {
                 status = cancelled
             }
             emits OrderCancelled
         }
     }
+
+    transitions {
+        [*] --> draft on "Place a new order"
+        draft --> confirmed
+          on "Confirm after payment"
+        draft --> cancelled
+          on "Cancel an order"
+        confirmed --> shipped
+          on "Ship a confirmed order"
+        shipped --> delivered
+          on "Deliver a shipped order"
+    }
 }
 
 enum OrderStatus {
-    pending
+    draft
     confirmed
     shipped
+    delivered
     cancelled
 }
 
@@ -212,28 +255,71 @@ value Money {
                                 <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
+policy customerMustBeActive(c: Customer)
+  :: "Only active customers" {
+    c.status = active
+}
+
 entity Order :: "A customer order" {
     identifier id : uuid
     fields {
-        status : OrderStatus
-        items  : list&lt;OrderItem&gt;
-        total  : Money required
+        status  : OrderStatus
+        items   : list&lt;OrderItem&gt;
+        total   : Money required
+    }
+    references {
+        customer : Customer 1..1
+    }
+
+    invariants {
+        hasLines :: "At least one item" {
+            isNotEmpty(items)
+        }
     }
 
     operations {
+        "Place a new order" on PlaceOrder {
+            resolves Customer
+              from placeOrder.customerId
+            policy customerMustBeActive(Customer)
+            creates Order {
+                status = draft
+                customer = Customer
+                items = placeOrder.items
+                total = PricingCalculator
+                  .computeTotal(placeOrder.items)
+            }
+            emits OrderPlaced
+        }
+
         "Cancel an order" on CancelOrder {
+            resolves Order
+              from cancelOrder.orderId
             sets Order {
                 status = cancelled
             }
             emits OrderCancelled
         }
     }
+
+    transitions {
+        [*] --> draft on "Place a new order"
+        draft --> confirmed
+          on "Confirm after payment"
+        draft --> cancelled
+          on "Cancel an order"
+        confirmed --> shipped
+          on "Ship a confirmed order"
+        shipped --> delivered
+          on "Deliver a shipped order"
+    }
 }
 
 enum OrderStatus {
-    pending
+    draft
     confirmed
     shipped
+    delivered
     cancelled
 }
 
@@ -332,28 +418,71 @@ value Money {
                                     <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
+policy customerMustBeActive(c: Customer)
+  :: "Only active customers" {
+    c.status = active
+}
+
 entity Order :: "A customer order" {
     identifier id : uuid
     fields {
-        status : OrderStatus
-        items  : list&lt;OrderItem&gt;
-        total  : Money required
+        status  : OrderStatus
+        items   : list&lt;OrderItem&gt;
+        total   : Money required
+    }
+    references {
+        customer : Customer 1..1
+    }
+
+    invariants {
+        hasLines :: "At least one item" {
+            isNotEmpty(items)
+        }
     }
 
     operations {
+        "Place a new order" on PlaceOrder {
+            resolves Customer
+              from placeOrder.customerId
+            policy customerMustBeActive(Customer)
+            creates Order {
+                status = draft
+                customer = Customer
+                items = placeOrder.items
+                total = PricingCalculator
+                  .computeTotal(placeOrder.items)
+            }
+            emits OrderPlaced
+        }
+
         "Cancel an order" on CancelOrder {
+            resolves Order
+              from cancelOrder.orderId
             sets Order {
                 status = cancelled
             }
             emits OrderCancelled
         }
     }
+
+    transitions {
+        [*] --> draft on "Place a new order"
+        draft --> confirmed
+          on "Confirm after payment"
+        draft --> cancelled
+          on "Cancel an order"
+        confirmed --> shipped
+          on "Ship a confirmed order"
+        shipped --> delivered
+          on "Deliver a shipped order"
+    }
 }
 
 enum OrderStatus {
-    pending
+    draft
     confirmed
     shipped
+    delivered
     cancelled
 }
 
