@@ -817,7 +817,7 @@ entity Order :: "A customer order" {
 }
 ```
 
-****Key points:****
+**Key points:**
 
 - `// NOTE` is appropriate for infrastructure that the domain model intentionally excludes.
 - `// UNCLEAR` should be used instead of writing a tautological or incorrect expression when the business rule cannot be faithfully captured.
