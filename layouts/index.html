@@ -510,10 +510,11 @@ value Money {
                                 </div>
 
                                 <!-- Produced .spec -->
-                                <div class="specy-artifact specy-artifact-spec min-w-0">
+                                <div class="specy-artifact specy-artifact-spec specy-artifact-expandable min-w-0" data-expand-artifact data-expand-title="cancel-after-shipping.spec">
                                     <div class="specy-artifact-header">
                                         <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">cancel-after-shipping.spec</span>
                                     </div>
+                                    <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
 <pre class="specy-artifact-code"><code>spec "Cancel after shipping"
 against "orders" version "a1b2c3d"
 uses "order.domain.specy"
@@ -721,10 +722,14 @@ impact {
         var overlayBody = document.getElementById('codeOverlayBody');
         var overlayClose = document.getElementById('codeOverlayClose');
 
+        var overlayTitle = overlay.querySelector('.specy-code-overlay-header span');
+
         document.querySelectorAll('[data-expand-artifact]').forEach(function(artifact) {
             artifact.addEventListener('click', function() {
                 var code = artifact.querySelector('.specy-artifact-code');
                 if (!code) return;
+                var title = artifact.getAttribute('data-expand-title') || 'order.domain.specy';
+                overlayTitle.textContent = title;
                 overlayBody.innerHTML = code.innerHTML;
                 overlay.classList.add('active');
                 document.body.style.overflow = 'hidden';
