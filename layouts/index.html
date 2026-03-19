@@ -150,10 +150,11 @@
                         <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <!-- Artifact with tabs -->
-                            <div class="specy-artifact flex-1 min-w-0">
+                            <div class="specy-artifact specy-artifact-expandable flex-1 min-w-0" data-expand-artifact>
                                 <div class="specy-artifact-header">
                                     <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
                                 </div>
+                                <span class="specy-artifact-expand-hint">Click to expand</span>
                                 <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
@@ -248,10 +249,11 @@ value Money {
                         <!-- Left box: Specy (artifacts) -->
                         <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
-                            <div class="specy-artifact flex-1 min-w-0">
+                            <div class="specy-artifact specy-artifact-expandable flex-1 min-w-0" data-expand-artifact>
                                 <div class="specy-artifact-header">
                                     <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
                                 </div>
+                                <span class="specy-artifact-expand-hint">Click to expand</span>
                                 <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
@@ -411,10 +413,11 @@ value Money {
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <div class="flex flex-col md:flex-row md:items-stretch gap-4">
                                 <!-- domain model -->
-                                <div class="specy-artifact min-w-0">
+                                <div class="specy-artifact specy-artifact-expandable min-w-0" data-expand-artifact>
                                     <div class="specy-artifact-header">
                                         <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
                                     </div>
+                                    <span class="specy-artifact-expand-hint">Click to expand</span>
                                     <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
@@ -563,6 +566,23 @@ impact {
             </div>
         </div>
     </div>
+    <!-- Code overlay modal -->
+    <div class="specy-code-overlay" id="codeOverlay">
+        <div class="specy-code-overlay-content">
+            <div class="specy-code-overlay-header">
+                <span>order.domain.specy</span>
+                <button class="specy-code-overlay-close" id="codeOverlayClose" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6L6 18"/><path d="M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="specy-code-overlay-body">
+                <pre class="specy-artifact-code" id="codeOverlayBody"></pre>
+            </div>
+        </div>
+    </div>
+
     <a href="#contact" class="specy-scroll-hint specy-scroll-hint--dark" aria-label="Scroll to contact">
         <span class="specy-scroll-hint__label">Get a demo</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -694,6 +714,36 @@ impact {
     }
 
     document.addEventListener('DOMContentLoaded', highlightSpecy);
+
+    // Expandable artifact overlay
+    document.addEventListener('DOMContentLoaded', function() {
+        var overlay = document.getElementById('codeOverlay');
+        var overlayBody = document.getElementById('codeOverlayBody');
+        var overlayClose = document.getElementById('codeOverlayClose');
+
+        document.querySelectorAll('[data-expand-artifact]').forEach(function(artifact) {
+            artifact.addEventListener('click', function() {
+                var code = artifact.querySelector('.specy-artifact-code');
+                if (!code) return;
+                overlayBody.innerHTML = code.innerHTML;
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+
+        function closeOverlay() {
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        overlayClose.addEventListener('click', closeOverlay);
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) closeOverlay();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && overlay.classList.contains('active')) closeOverlay();
+        });
+    });
 
     // Lock artifact panel heights to the tallest tab
     function lockArtifactHeights(container) {
