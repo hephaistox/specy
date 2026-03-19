@@ -481,8 +481,8 @@ against "orders" version "a1b2c3d"
 uses "order.domain.specy"
 
 narrative {
-  "A merchant should be able to
-   cancel an order after shipping."
+  "As a merchant, I want to cancel
+   an order after it shipped."
 }
 
 concepts {
@@ -492,20 +492,18 @@ concepts {
 }
 
 confrontation {
-  contradiction "CancelOrder blocks
-    shipped orders" {
-    "Policy restricts cancellation
-     to {pending, confirmed}."
+  contradiction "Blocks shipped" {
+    "Policy restricts to
+     {pending, confirmed}."
   }
   gap "No return process" {
-    "Shipped products need
-     interception or return."
+    "Shipped items need return."
   }
 }
 
 changes "order.domain.specy" {
-  modify operation "Cancel an order" {
-    policy orderCanBeCancelled(Order)
+  modify operation "Cancel" {
+    policy canBeCancelled(Order)
     sets Order {
       status = cancelled
     }
@@ -514,8 +512,8 @@ changes "order.domain.specy" {
 }
 
 impact {
-  operation "Cancel an order" -> affected
-  operation "Refund payment" -> affected
+  operation "Cancel" -> affected
+  operation "Refund" -> affected
   policy maxOrderAmount -> none
 }</code></pre>
                                 </div>
