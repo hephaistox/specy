@@ -158,79 +158,66 @@
                                 <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
-policy customerMustBeActive(c: Customer)
+policy mustBeActive(c: Customer)
   :: "Only active customers" {
-    c.status = active
+  c.status = active
 }
 
 entity Order :: "A customer order" {
-    identifier id : uuid
-    fields {
-        status  : OrderStatus
-        items   : list&lt;OrderItem&gt;
-        total   : Money required
+  identifier id : uuid
+  fields {
+    status : OrderStatus
+    items  : list&lt;OrderItem&gt;
+    total  : Money required
+  }
+  references {
+    customer : Customer 1..1
+  }
+
+  invariants {
+    hasLines :: "At least one item" {
+      isNotEmpty(items)
     }
-    references {
-        customer : Customer 1..1
+  }
+
+  operations {
+    "Place an order" on PlaceOrder {
+      resolves Customer from cmd.customerId
+      policy mustBeActive(Customer)
+      creates Order {
+        status = draft
+        customer = Customer
+        items = cmd.items
+      }
+      emits OrderPlaced
     }
 
-    invariants {
-        hasLines :: "At least one item" {
-            isNotEmpty(items)
-        }
+    "Cancel" on CancelOrder {
+      resolves Order from cmd.orderId
+      sets Order { status = cancelled }
+      emits OrderCancelled
     }
+  }
 
-    operations {
-        "Place a new order" on PlaceOrder {
-            resolves Customer
-              from placeOrder.customerId
-            policy customerMustBeActive(Customer)
-            creates Order {
-                status = draft
-                customer = Customer
-                items = placeOrder.items
-                total = PricingCalculator
-                  .computeTotal(placeOrder.items)
-            }
-            emits OrderPlaced
-        }
-
-        "Cancel an order" on CancelOrder {
-            resolves Order
-              from cancelOrder.orderId
-            sets Order {
-                status = cancelled
-            }
-            emits OrderCancelled
-        }
-    }
-
-    transitions {
-        [*] --> draft on "Place a new order"
-        draft --> confirmed
-          on "Confirm after payment"
-        draft --> cancelled
-          on "Cancel an order"
-        confirmed --> shipped
-          on "Ship a confirmed order"
-        shipped --> delivered
-          on "Deliver a shipped order"
-    }
+  transitions {
+    [*] --> draft on "Place an order"
+    draft --> confirmed on "Confirm"
+    draft --> cancelled on "Cancel"
+    confirmed --> shipped on "Ship"
+    shipped --> delivered on "Deliver"
+  }
 }
 
 enum OrderStatus {
-    draft
-    confirmed
-    shipped
-    delivered
-    cancelled
+  draft, confirmed, shipped,
+  delivered, cancelled
 }
 
 value Money {
-    fields {
-        amount   : decimal min(0)
-        currency : string
-    }
+  fields {
+    amount   : decimal min(0)
+    currency : string
+  }
 }</code></pre>
                                 </div>
                             </div>
@@ -257,79 +244,66 @@ value Money {
                                 <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
-policy customerMustBeActive(c: Customer)
+policy mustBeActive(c: Customer)
   :: "Only active customers" {
-    c.status = active
+  c.status = active
 }
 
 entity Order :: "A customer order" {
-    identifier id : uuid
-    fields {
-        status  : OrderStatus
-        items   : list&lt;OrderItem&gt;
-        total   : Money required
+  identifier id : uuid
+  fields {
+    status : OrderStatus
+    items  : list&lt;OrderItem&gt;
+    total  : Money required
+  }
+  references {
+    customer : Customer 1..1
+  }
+
+  invariants {
+    hasLines :: "At least one item" {
+      isNotEmpty(items)
     }
-    references {
-        customer : Customer 1..1
+  }
+
+  operations {
+    "Place an order" on PlaceOrder {
+      resolves Customer from cmd.customerId
+      policy mustBeActive(Customer)
+      creates Order {
+        status = draft
+        customer = Customer
+        items = cmd.items
+      }
+      emits OrderPlaced
     }
 
-    invariants {
-        hasLines :: "At least one item" {
-            isNotEmpty(items)
-        }
+    "Cancel" on CancelOrder {
+      resolves Order from cmd.orderId
+      sets Order { status = cancelled }
+      emits OrderCancelled
     }
+  }
 
-    operations {
-        "Place a new order" on PlaceOrder {
-            resolves Customer
-              from placeOrder.customerId
-            policy customerMustBeActive(Customer)
-            creates Order {
-                status = draft
-                customer = Customer
-                items = placeOrder.items
-                total = PricingCalculator
-                  .computeTotal(placeOrder.items)
-            }
-            emits OrderPlaced
-        }
-
-        "Cancel an order" on CancelOrder {
-            resolves Order
-              from cancelOrder.orderId
-            sets Order {
-                status = cancelled
-            }
-            emits OrderCancelled
-        }
-    }
-
-    transitions {
-        [*] --> draft on "Place a new order"
-        draft --> confirmed
-          on "Confirm after payment"
-        draft --> cancelled
-          on "Cancel an order"
-        confirmed --> shipped
-          on "Ship a confirmed order"
-        shipped --> delivered
-          on "Deliver a shipped order"
-    }
+  transitions {
+    [*] --> draft on "Place an order"
+    draft --> confirmed on "Confirm"
+    draft --> cancelled on "Cancel"
+    confirmed --> shipped on "Ship"
+    shipped --> delivered on "Deliver"
+  }
 }
 
 enum OrderStatus {
-    draft
-    confirmed
-    shipped
-    delivered
-    cancelled
+  draft, confirmed, shipped,
+  delivered, cancelled
 }
 
 value Money {
-    fields {
-        amount   : decimal min(0)
-        currency : string
-    }
+  fields {
+    amount   : decimal min(0)
+    currency : string
+  }
 }</code></pre>
                                 </div>
                             </div>
@@ -421,79 +395,66 @@ value Money {
                                     <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
 <pre class="specy-artifact-code"><code>module Order
 
-policy customerMustBeActive(c: Customer)
+policy mustBeActive(c: Customer)
   :: "Only active customers" {
-    c.status = active
+  c.status = active
 }
 
 entity Order :: "A customer order" {
-    identifier id : uuid
-    fields {
-        status  : OrderStatus
-        items   : list&lt;OrderItem&gt;
-        total   : Money required
+  identifier id : uuid
+  fields {
+    status : OrderStatus
+    items  : list&lt;OrderItem&gt;
+    total  : Money required
+  }
+  references {
+    customer : Customer 1..1
+  }
+
+  invariants {
+    hasLines :: "At least one item" {
+      isNotEmpty(items)
     }
-    references {
-        customer : Customer 1..1
+  }
+
+  operations {
+    "Place an order" on PlaceOrder {
+      resolves Customer from cmd.customerId
+      policy mustBeActive(Customer)
+      creates Order {
+        status = draft
+        customer = Customer
+        items = cmd.items
+      }
+      emits OrderPlaced
     }
 
-    invariants {
-        hasLines :: "At least one item" {
-            isNotEmpty(items)
-        }
+    "Cancel" on CancelOrder {
+      resolves Order from cmd.orderId
+      sets Order { status = cancelled }
+      emits OrderCancelled
     }
+  }
 
-    operations {
-        "Place a new order" on PlaceOrder {
-            resolves Customer
-              from placeOrder.customerId
-            policy customerMustBeActive(Customer)
-            creates Order {
-                status = draft
-                customer = Customer
-                items = placeOrder.items
-                total = PricingCalculator
-                  .computeTotal(placeOrder.items)
-            }
-            emits OrderPlaced
-        }
-
-        "Cancel an order" on CancelOrder {
-            resolves Order
-              from cancelOrder.orderId
-            sets Order {
-                status = cancelled
-            }
-            emits OrderCancelled
-        }
-    }
-
-    transitions {
-        [*] --> draft on "Place a new order"
-        draft --> confirmed
-          on "Confirm after payment"
-        draft --> cancelled
-          on "Cancel an order"
-        confirmed --> shipped
-          on "Ship a confirmed order"
-        shipped --> delivered
-          on "Deliver a shipped order"
-    }
+  transitions {
+    [*] --> draft on "Place an order"
+    draft --> confirmed on "Confirm"
+    draft --> cancelled on "Cancel"
+    confirmed --> shipped on "Ship"
+    shipped --> delivered on "Deliver"
+  }
 }
 
 enum OrderStatus {
-    draft
-    confirmed
-    shipped
-    delivered
-    cancelled
+  draft, confirmed, shipped,
+  delivered, cancelled
 }
 
 value Money {
-    fields {
-        amount   : decimal min(0)
-        currency : string
-    }
+  fields {
+    amount   : decimal min(0)
+    currency : string
+  }
 }</code></pre>
                                     </div>
                                 </div>
@@ -655,21 +616,31 @@ impact {
     // Specy syntax highlighting
     function highlightSpecy() {
         var keywords = [
-            'module', 'entity', 'enum', 'value',
-            'identifier', 'fields', 'operations', 'operation',
-            'policy', 'on', 'sets', 'emits',
+            // domain model
+            'module', 'entity', 'enum', 'value', 'command', 'event', 'service',
+            'identifier', 'fields', 'references', 'operations', 'transitions',
+            'invariants', 'policies',
+            // behavior
+            'policy', 'on', 'when', 'then', 'resolves', 'from', 'creates',
+            'sets', 'emits', 'foreach', 'as', 'returns',
+            'every', 'exists', 'where', 'not', 'in', 'and', 'or',
+            // spec
             'spec', 'against', 'version', 'uses',
             'narrative', 'concepts', 'confrontation',
-            'contradiction', 'gap', 'changes', 'modify',
-            'impact', 'command', 'event', 'not', 'in'
+            'contradiction', 'gap', 'changes', 'modify', 'add', 'remove',
+            'impact', 'operation'
         ];
         var types = [
-            'uuid', 'string', 'decimal', 'list', 'Money',
-            'required', 'min', 'existing', 'affected', 'none'
+            'uuid', 'string', 'decimal', 'int', 'boolean', 'date', 'datetime',
+            'list', 'set', 'void', 'Money', 'Customer', 'Order',
+            'required', 'optional', 'unique', 'immutable',
+            'min', 'max', 'range', 'minLength', 'maxLength', 'pattern',
+            'past', 'future', 'pastOrPresent', 'futureOrPresent', 'default',
+            'existing', 'new', 'ambiguous', 'affected', 'none'
         ];
 
         // Keywords whose following string is a name/identifier (gold)
-        var nameKw = ['module', 'spec', 'against', 'uses', 'operation', 'policy', 'on'];
+        var nameKw = ['module', 'spec', 'against', 'uses', 'operation', 'policy', 'on', 'from'];
         var nameKwPattern = new RegExp('\\b(' + nameKw.join('|') + ')(\\s+)"', 'g');
 
         document.querySelectorAll('.specy-artifact-code code').forEach(function(codeEl) {
