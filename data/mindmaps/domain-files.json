@@ -1,0 +1,157 @@
+[
+  {
+    "id": "center",
+    "type": "concept",
+    "position": { "x": 32, "y": 120 },
+    "style": { "width": 260 },
+    "data": {
+      "title": ".domain.specy File",
+      "points": [],
+      "variant": "center"
+    }
+  },
+  {
+    "id": "module",
+    "type": "concept",
+    "position": { "x": -500, "y": -200 },
+    "style": { "width": 320 },
+    "data": {
+      "icon": "/assets/icons/name.svg",
+      "iconAlt": "Module icon",
+      "title": "Module & Imports",
+      "href": "#module",
+      "points": [
+        "Declares the module with the module keyword.",
+        "Imports types from other modules with uses module."
+      ]
+    }
+  },
+  {
+    "id": "entity",
+    "type": "concept",
+    "position": { "x": -180, "y": -380 },
+    "style": { "width": 380 },
+    "data": {
+      "icon": "/assets/icons/identity.svg",
+      "iconAlt": "Entity icon",
+      "title": "Entity",
+      "href": "#entity",
+      "points": [
+        "Aggregate root with identity, fields, references, and inline behavior.",
+        "Contains policies, invariants, operations, and transitions."
+      ]
+    }
+  },
+  {
+    "id": "value",
+    "type": "concept",
+    "position": { "x": 260, "y": -400 },
+    "style": { "width": 380 },
+    "data": {
+      "icon": "/assets/icons/definition.svg",
+      "iconAlt": "Value Object icon",
+      "title": "Value Object",
+      "href": "#value",
+      "points": [
+        "Immutable, no identity. Equality defined by attributes.",
+        "Supports invariants for structural validation."
+      ]
+    }
+  },
+  {
+    "id": "enum",
+    "type": "concept",
+    "position": { "x": 620, "y": -160 },
+    "style": { "width": 320 },
+    "data": {
+      "icon": "/assets/icons/key-attributes.svg",
+      "iconAlt": "Enum icon",
+      "title": "Enum",
+      "href": "#enum",
+      "points": [
+        "Closed set of camelCase named values.",
+        "For statuses, types, and fixed categories."
+      ]
+    }
+  },
+  {
+    "id": "command-event",
+    "type": "concept",
+    "position": { "x": 620, "y": 120 },
+    "style": { "width": 380 },
+    "data": {
+      "icon": "/assets/icons/gear.svg",
+      "iconAlt": "Command & Event icon",
+      "title": "Command & Event",
+      "href": "#command",
+      "points": [
+        "Commands express intent to change state; events record what happened.",
+        "Both wrap their data in a fields {} block."
+      ]
+    }
+  },
+  {
+    "id": "operations",
+    "type": "concept",
+    "position": { "x": 400, "y": 380 },
+    "style": { "width": 400 },
+    "data": {
+      "icon": "/assets/icons/behavior.svg",
+      "iconAlt": "Operations icon",
+      "title": "Operations",
+      "href": "#operations",
+      "points": [
+        "Three forms: command-triggered, event-triggered, and internal.",
+        "Uses resolves, creates, sets, emits, policy calls, and service calls."
+      ]
+    }
+  },
+  {
+    "id": "policy-invariant",
+    "type": "concept",
+    "position": { "x": -100, "y": 420 },
+    "style": { "width": 400 },
+    "data": {
+      "icon": "/assets/icons/invariants.svg",
+      "iconAlt": "Policy & Invariant icon",
+      "title": "Policy & Invariant",
+      "href": "#policy",
+      "points": [
+        "Policies are named preconditions; invariants are postconditions.",
+        "Both can be file-level or scoped inside entities."
+      ]
+    }
+  },
+  {
+    "id": "service",
+    "type": "concept",
+    "position": { "x": -520, "y": 300 },
+    "style": { "width": 360 },
+    "data": {
+      "icon": "/assets/icons/scenarios.svg",
+      "iconAlt": "Service icon",
+      "title": "Service",
+      "href": "#service",
+      "points": [
+        "Stateless domain logic with typed operations.",
+        "Called directly from entity operations or other services."
+      ]
+    }
+  },
+  {
+    "id": "transitions",
+    "type": "concept",
+    "position": { "x": -540, "y": 60 },
+    "style": { "width": 360 },
+    "data": {
+      "icon": "/assets/icons/scenarios.svg",
+      "iconAlt": "Transitions icon",
+      "title": "Transitions",
+      "href": "#transitions",
+      "points": [
+        "State machine tied to operation labels.",
+        "Defines allowed state changes with [*] as initial state."
+      ]
+    }
+  }
+]

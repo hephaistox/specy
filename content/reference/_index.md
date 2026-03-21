@@ -1,7 +1,7 @@
 ---
 title: "Reference"
 description: "Specy.ai Reference Documentation"
-redirect: "/reference/concepts/struct-files/"
+redirect: "/reference/concepts/domain-files/"
 ---
-<meta http-equiv="refresh" content="0; url=/reference/concepts/struct-files/" />
-<script>window.location.href = "/reference/concepts/struct-files/";</script>
+<meta http-equiv="refresh" content="0; url=/reference/concepts/domain-files/" />
+<script>window.location.href = "/reference/concepts/domain-files/";</script>
