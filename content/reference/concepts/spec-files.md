@@ -15,29 +15,30 @@ Every `.spec` file begins with a header that identifies the specification, pins 
 
 ```
 spec "Name of the specification"
-against "domainName" version "gitSha" at "ISO 8601 timestamp"
-uses "domain.domain.specy"
+against module Name version "gitSha" at "ISO 8601 timestamp"
+uses module Name
+uses module OtherModule
 ```
 
 - `spec`: a short, descriptive name for the specification.
-- `against`: the domain name, model version (`gitSha` from `.meta.json`), and extraction timestamp (`lastRun`). This pins the spec to the exact model snapshot it was analyzed against.
-- `uses`: the `.domain.specy` file this spec references. Multiple `uses` directives are allowed for cross-context specs.
+- `against module`: the primary module, model version (`gitSha` from `specy/.meta.json`), and extraction timestamp (`lastRun`). This pins the spec to a specific model version for staleness detection.
+- `uses module`: all modules this spec was validated against. Multiple `uses module` directives are allowed for cross-module specs.
 
 **Example:**
 
 ```
 spec "Deliver an order"
-against "orders" version "a1b2c3d" at "2025-01-15T10:30:00Z"
-uses "orders.domain.specy"
+against module Order version "a1b2c3d" at "2025-01-15T10:30:00Z"
+uses module Order
 ```
 
 When a spec is fully realized (all projected changes are present in the model), a `realized` line is added:
 
 ```
 spec "Deliver an order"
-against "orders" version "a1b2c3d" at "2025-01-15T10:30:00Z"
+against module Order version "a1b2c3d" at "2025-01-15T10:30:00Z"
 realized version "f4e5d6c" at "2025-02-01T14:00:00Z"
-uses "orders.domain.specy"
+uses module Order
 ```
 
 ## Narrative {#narrative}
@@ -166,38 +167,59 @@ The `changes` block contains the projected modifications to a `.domain.specy` fi
 | Operator | Meaning |
 |----------|---------|
 | `add` | New definition. The full block follows in native Specy syntax. |
-| `modify` | Existing definition changed. The **complete** block as it should be after modification. Changed lines are annotated with `// was: ...` or `// added by this spec`. |
+| `modify` | Existing definition changed. Two forms: **top-level** (full construct replacement for non-entity constructs like enums, values, services) and **dotPath** (targeted sub-block of an entity, value, or service). Changed lines are annotated with `// was: ...` or `// added by this spec`. |
 | `remove` | Existing definition deleted. Only the type and name, no block body. |
+
+Note: `uses module` references modules by name, while `changes "file.domain.specy"` references physical files. This asymmetry is intentional: `uses` targets semantic modules, `changes` targets files. To map between them, read the `module` declaration at the top of each `.domain.specy` file.
 
 The content inside `add` and `modify` is **native Specy syntax**, the same grammar as `.domain.specy` files. No new syntax is invented for projected modifications.
 
 **Syntax:**
 
 ```
-changes "domain.domain.specy" {
+changes "orders.domain.specy" {
   add command DeliverOrder {
     fields {
       orderId : uuid required
     }
   }
 
-  modify entity Order {
-    identifier id : uuid
-    fields {
-      // ... full entity with the added field
-      deliveredAt : datetime optional pastOrPresent  // added by this spec
+  modify Order.fields {
+    deliveredAt : datetime optional pastOrPresent  // added by this spec
+  }
+
+  modify Order.operations {
+    add "Deliver an order" on DeliverOrder {
+      resolves Order from deliverOrder.orderId
+      sets Order { status = delivered }
+      emits OrderDelivered
     }
   }
 
-  remove command DeprecatedCommand
-
-  add "Deliver an order" on DeliverOrder {
-    resolves Order from DeliverOrder.orderId
-    sets Order { status = delivered }
-    emits OrderDelivered
+  modify Order.transitions {
+    add shipped --> delivered on "Deliver an order"
   }
+
+  remove command DeprecatedCommand
 }
 ```
+
+**DotPath modify** targets a specific sub-block of an entity (or value/service):
+
+- `modify Entity.fields { ... }` — only added/modified fields, with `// was:` or `// added by this spec`
+- `modify Entity.operations { add/remove ... }` — add or remove operations
+- `modify Entity.operations."Label" { ... }` — full operation as it should be after modification
+- `modify Entity.transitions { add/remove ... }` — add or remove transitions
+- `modify Entity.policies { ... }` — adds/modifies entity policies
+- `modify Entity.references { ... }` — adds/modifies references
+- `modify Entity.invariants { ... }` — adds/modifies invariants
+
+**Top-level modify** replaces the entire construct (for non-entity types):
+
+- `modify enum OrderStatus { ... }` — full enum with all values (annotate new ones `// added by this spec`)
+- `modify value Money { ... }` — full value object
+- `modify policy name(...) { ... }` — file-level policy
+- `modify service X { ... }` — full service
 
 **Example:**
 
@@ -217,38 +239,35 @@ changes "orders.domain.specy" {
     }
   }
 
-  modify entity Order {
-    identifier orderId : uuid
-    fields {
-      customerId  : uuid required
-      status      : OrderStatus
-      items       : list<OrderItem> required
-      total       : Money required
-      placedAt    : datetime required past
-      notes       : string optional maxLength(500)
-      deliveredAt : datetime optional pastOrPresent  // added by this spec
+  modify Order.fields {
+    deliveredAt : datetime optional pastOrPresent  // added by this spec
+  }
+
+  modify Order.operations {
+    add "Deliver an order" on DeliverOrder {
+      resolves Order from deliverOrder.orderId
+
+      policy orderMustBeShipped(Order.status) :: "Order is not shipped" {
+        Order.status != shipped
+      }
+
+      sets Order { status = delivered, deliveredAt = now() }
+
+      emits OrderDelivered { orderId = Order.id, deliveredAt = Order.deliveredAt }
     }
   }
 
-  add "Deliver an order" on DeliverOrder {
-    resolves Order from DeliverOrder.orderId
-
-    policy orderMustBeShipped(Order.status) :: "Order is not shipped" {
-      Order.status != shipped
-    }
-
-    sets Order { status = delivered, deliveredAt = now() }
-
-    emits OrderDelivered
-  }
-
-  modify "Cancel an order" on CancelOrder {
-    resolves Order from CancelOrder.orderId
+  modify Order.operations."Cancel an order" {
+    resolves Order from cancelOrder.orderId
     policy orderCancellable(Order.status) :: "Order cannot be cancelled" {
       Order.status not in {draft, confirmed, shipped}  // was: {draft, confirmed}
     }
     sets Order { status = cancelled, cancelledAt = now() }
     emits OrderCancelled
+  }
+
+  modify Order.transitions {
+    add shipped --> delivered on "Deliver an order"
   }
 }
 ```
@@ -256,21 +275,25 @@ changes "orders.domain.specy" {
 Key points:
 
 - Every model change must have a corresponding `impact` block (see below).
-- `modify` shows the complete block as it should be after the change, not a partial diff.
-- Changed lines are annotated with `// was: ...` comments so the reader can see what changed.
+- DotPath `modify` shows only the targeted sub-block, not the complete construct. Annotate changes with `// was: ...` or `// added by this spec` comments.
+- Top-level `modify` (enums, values, services) shows the complete construct after modification.
 
 ## Impact {#impact}
 
 **Explanation:**
-The `impact` block traces how model changes affect existing operations, policies, and invariants. Every operation, policy, and invariant that references a modified construct must be listed with either `none` (no impact) or `affected` (impacted by the changes), followed by a quoted explanation.
+The `impact` block traces how model changes affect existing operations, policies, and invariants. Every operation, policy, and invariant that references a modified construct must be listed with either `none` (no impact) or `affected` (impacted by the changes), followed by a quoted explanation on the next line.
+
+Each entry follows the pattern: `{kind} {dotPath} -> {none|affected}` where kind is `operation`, `policy`, `invariant`, `service`, `event`, `entity`, `value`, or `enum`. Operations use the `Entity."Label"` form for command/event-triggered operations and `Entity.name` for internal operations.
+
+The impact block only covers **existing** constructs. New constructs proposed by the spec do not appear here (they are in the `changes` block).
 
 **Syntax:**
 
 ```
 impact {
-  operation CancelOrder -> none
+  operation Order."Cancel an order" -> none
     "delivered already excluded from not in {draft, confirmed}"
-  operation ShipOrder -> none
+  operation Order."Ship a confirmed order" -> none
     "unrelated, transitions confirmed to shipped"
   invariant OrderMustHaveLines -> none
     "references Order.lines, not Order.status"
@@ -281,13 +304,13 @@ impact {
 
 ```
 impact {
-  operation "Place a new order" -> none
+  operation Order."Place a new order" -> none
     "creates orders in draft status, unrelated to delivery"
-  operation "Cancel an order" -> affected
+  operation Order."Cancel an order" -> affected
     "must now handle the delivered status, policy updated in changes"
-  operation "Confirm an order after payment" -> none
+  operation Order."Confirm an order after payment" -> none
     "transitions confirmed status only, no delivery dependency"
-  policy MaxOrderAmount -> none
+  policy maxOrderAmount -> none
     "references Order.totalAmount, not Order.status or deliveredAt"
   invariant OrderMustHaveLines -> none
     "references Order.lines, not affected by delivery changes"

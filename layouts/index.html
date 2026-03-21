@@ -477,8 +477,8 @@ value Money {
                                     </div>
                                     <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
 <pre class="specy-artifact-code"><code>spec "Cancel after shipping"
-against "orders" version "a1b2c3d"
-uses "order.domain.specy"
+against module Order version "a1b2c3d"
+uses module Order
 
 narrative {
   "As a merchant, I want to cancel
@@ -489,12 +489,13 @@ concepts {
   entity Order [existing]
   command CancelOrder [existing]
   event OrderCancelled [existing]
+  transition shipped --> cancelled [new]
 }
 
 confrontation {
   contradiction "Blocks shipped" {
     "Policy restricts to
-     {pending, confirmed}."
+     {draft, confirmed}."
   }
   gap "No return process" {
     "Shipped items need return."
@@ -502,18 +503,17 @@ confrontation {
 }
 
 changes "order.domain.specy" {
-  modify operation "Cancel" {
-    policy canBeCancelled(Order)
-    sets Order {
-      status = cancelled
-    }
-    emits OrderCancelled
+  modify Order.transitions {
+    add shipped --> cancelled
+      on "Cancel an order"
   }
 }
 
 impact {
-  operation "Cancel" -> affected
-  operation "Refund" -> affected
+  operation Order."Cancel an order"
+    -> affected
+  operation Order."Deliver a shipped order"
+    -> affected
   policy maxOrderAmount -> none
 }</code></pre>
                                 </div>
