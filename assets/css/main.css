@@ -1616,3 +1616,33 @@ p {
 .specy-about-principle-desc {
     @apply leading-relaxed text-lg;
 }
+
+/* Founder rows */
+.specy-about-founder {
+    @apply flex items-start gap-8 py-10;
+}
+
+.specy-about-founder-photo {
+    @apply rounded-2xl flex-shrink-0;
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+}
+
+.specy-about-founder-name {
+    font-family: 'EB Garamond', serif;
+    @apply text-2xl md:text-3xl font-bold text-gray-900 leading-snug;
+}
+
+.specy-about-founder-role {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: #E46863;
+    @apply mt-1 mb-3 uppercase;
+}
+
+.specy-about-founder-bio {
+    @apply text-gray-600 leading-relaxed text-lg;
+}
