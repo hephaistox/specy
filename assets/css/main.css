@@ -1580,3 +1580,39 @@ p {
 .blog-article-content pre code {
     @apply bg-transparent text-gray-200 p-0;
 }
+
+/* ─── About Page ─────────────────────────────────────────────────── */
+
+.specy-about-hero {
+    background: linear-gradient(135deg, rgba(27, 42, 53, 1) 0%, rgba(26, 50, 64, 1) 59%, rgba(38, 73, 94, 1) 100%);
+    position: relative;
+}
+
+.specy-about-grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+}
+
+/* Identity section (dark background) */
+.specy-about-identity {
+    background: linear-gradient(135deg, rgba(27, 42, 53, 1) 0%, rgba(26, 50, 64, 1) 59%, rgba(38, 73, 94, 1) 100%);
+}
+
+/* Vertical principle rows — used in both Guiding Principles and Identity */
+.specy-about-principle {
+    @apply py-10;
+}
+
+.specy-about-principle-title {
+    font-family: 'EB Garamond', serif;
+    @apply text-2xl md:text-3xl font-bold mb-2 leading-snug;
+}
+
+.specy-about-principle-desc {
+    @apply leading-relaxed text-lg;
+}
