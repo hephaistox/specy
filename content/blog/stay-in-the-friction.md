@@ -121,7 +121,7 @@ Example protocol:
 
 ### Maintain your panel
 
-As debates progress, the behaviour of the personas — and above all their positions — will give you clues about their legitimacy at the table. A persona that always aligns is of little interest. A persona unable to align adds noise. Pay attention to:
+As debates progress, the behaviour of the personas will give you clues about their legitimacy at the table. A persona that always agrees is dead weight. One that never agrees is noise. Three signals to watch:
 
 1. **Material.** An exploratory project doesn't face the same issues as one in production. The material to work with will be different and doesn't demand the same level of rigour. For example, the CORE_TEAM doesn't include ops or testers, because the project is still exploratory.
 2. **Priority.** I build the table according to the current objective. In an exploratory phase, I explore broadly and diversely. For example, a provocateur will give you structuring insights and push for radical changes. Pivoting costs little at this stage. Once in production, that cost explodes.
@@ -156,7 +156,7 @@ The purpose of a tool is to amplify human capabilities. AI is too often position
 
 This practice pushed me to reject many of my prompts. Sometimes for lack of clarity, or when I was going too fast and too far. I improved my prompts and, de facto, mastered the execution that follows. I had few surprises at the end. In the era of vibe coding, that's no small thing. But the most significant gain, in my view, is making decisions with full awareness of the trade-offs.
 
-This practice changes your stance towards AI: from "generating" to "confronting". It forces a permanent challenge and broadens the field of vision. Like AI, we're inconsistent. And maintaining the same level of rigour at all times is virtually impossible. The panel reflects our perspectives. We simply use AI to make those perspectives constant — a guardrail on our biases.
+This practice changes your stance towards AI: from "generating" to "confronting". It forces a permanent challenge and broadens the field of vision. Like AI, we're inconsistent. And maintaining the same level of rigour at all times is impossible. The panel reflects our perspectives. We simply use AI to make those perspectives constant, as a guardrail on our biases.
 
 What would have required a structure and available people, AI makes more accessible, without replacing it. Friction has become optional. That's precisely why you should choose it.
 
