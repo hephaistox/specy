@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode }}">
+<head>
+    {{ partial "head.html" . }}
+    <link rel="stylesheet" href="/css/reference.css">
+</head>
+<body class="specy-body">
+    {{ partial "header.html" . }}
+
+    <div class="ref-concept-layout">
+
+        <!-- Sidebar -->
+        {{ partial "reference-nav.html" . }}
+
+        <!-- Main content -->
+        <div class="ref-concept-main">
+
+            <!-- Article content from markdown -->
+            <article class="article-section">
+                {{ .Content }}
+            </article>
+
+        </div>
+    </div>
+</body>
+</html>

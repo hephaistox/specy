@@ -4,11 +4,11 @@
     <div class="container mx-auto px-6">
         <div class="max-w-5xl mx-auto text-center">
             <h1 class="text-5xl md:text-6xl lg:text-7xl font-bold mb-8 text-white leading-tight animate-fade-in-up delay-100">
-                Code is how your software <span style="color: #E46863;">runs</span>.<br>
-                Specy is how your software <span style="color: #E46863;">thinks</span>.
+		We make business knowledge a first-class <span style="color: #E46863;">engineering artifact.</span>
             </h1>
-            <p class="text-xl md:text-2xl mb-12 text-gray-300 max-w-2xl mx-auto leading-relaxed animate-fade-in-up delay-200">
-                Specy extracts what your system knows and turns it into specs your whole team can read, challenge, and build on.
+            <p class="text-xl md:text-2xl mb-12 text-gray-300 max-w-xl mx-auto leading-relaxed animate-fade-in-up delay-200">
+	    Business knowledge is trapped in code, heads, and scattered docs. <br/>
+	    Specy is a <b>structured specification layer</b> that connects product intent to system behavior:<br> traceable, verifiable, and usable by humans and machines.
             </p>
             <div class="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in-up delay-300">
                 <a href="#contact" class="specy-btn-coral px-8 py-4 rounded-xl text-lg font-medium transition-all inline-block">
@@ -92,457 +92,40 @@
     </a>
 </section>
 
-<!-- The Flow Section — Distill → Dialogue → Spec -->
+<!-- The Flow Section — Extract → Design → Simulate → Run -->
 <section id="features" class="py-24 md:py-32 bg-[#EBEBEB] min-h-screen flex flex-col justify-center relative">
     <div class="container mx-auto px-6">
         <div class="max-w-6xl mx-auto">
-            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue scroll-reveal" style="font-family: 'EB Garamond', serif;">From buried code to verifiable specs</h2>
+            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue scroll-reveal" style="font-family: 'EB Garamond', serif;">From structured spec to verified and runnable software system</h2>
             <p class="text-xl text-gray-600 text-center mb-8 max-w-3xl mx-auto scroll-reveal stagger-1">
-                Specy works in three layers. Each one feeds the next.
+                Specy works in four layers. Each one feeds the next.
             </p>
 
             <!-- Phase navigation -->
             <div class="flex justify-center gap-2 mb-12 scroll-reveal stagger-1">
                 <button class="specy-phase-tab specy-phase-tab-active" data-phase="distill">
-                    <span class="specy-phase-num">1</span> Distill
+                    <span class="specy-phase-num">1</span> Extract
                 </button>
-                <button class="specy-phase-tab" data-phase="dialogue">
-                    <span class="specy-phase-num">2</span> Dialogue
+                <button class="specy-phase-tab" data-phase="design">
+                    <span class="specy-phase-num">2</span> Design
                 </button>
-                <button class="specy-phase-tab" data-phase="spec">
-                    <span class="specy-phase-num">3</span> Spec
+                <button class="specy-phase-tab" data-phase="simulate">
+                    <span class="specy-phase-num">3</span> Simulate
+                </button>
+                <button class="specy-phase-tab" data-phase="run">
+                    <span class="specy-phase-num">4</span> Run
                 </button>
             </div>
 
-            <!-- Phase panels -->
+            <!-- Phase panels — to be reworked -->
             <div class="specy-phase-carousel">
-
-                <!-- Phase 1 — Distill -->
-                <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill">
-                    <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
-                        Point Specy at your code, from your CI pipeline or on demand. Your system's knowledge, made explicit in minutes.
-                    </p>
-                    <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
-
-                        <!-- Left box: Your Code -->
-                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your code</span>
-                            <div class="flex flex-col items-center gap-3 flex-1 justify-center">
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-                                    <img src="/img/icon-github.svg" alt="GitHub" width="32" height="32">
-                                </div>
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
-                                    <img src="/img/icon-gitlab.svg" alt="GitLab" width="32" height="32">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Distill beam — crosses the boundary -->
-                        <div class="specy-beam-container flex items-center justify-center shrink-0">
-                            <div class="specy-distill-beam">
-                                <div class="specy-distill-beam-bg"></div>
-                                <div class="specy-distill-beam-pulse"></div>
-                                <span class="specy-distill-beam-label">DISTILL</span>
-                            </div>
-                        </div>
-
-                        <!-- Right box: Specy (artifacts) -->
-                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
-                            <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
-                            <!-- Artifact with tabs -->
-                            <div class="specy-artifact specy-artifact-expandable flex-1 min-w-0" data-expand-artifact>
-                                <div class="specy-artifact-header">
-                                    <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
-                                </div>
-                                <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
-                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
-<pre class="specy-artifact-code"><code>module Order
-
-policy mustBeActive(c: Customer)
-  :: "Only active customers" {
-  c.status = active
-}
-
-entity Order :: "A customer order" {
-  identifier id : uuid
-  fields {
-    status : OrderStatus
-    items  : list&lt;OrderItem&gt;
-    total  : Money required
-  }
-  references {
-    customer : Customer 1..1
-  }
-
-  invariants {
-    hasLines :: "At least one item" {
-      isNotEmpty(items)
-    }
-  }
-
-  operations {
-    "Place an order" on PlaceOrder {
-      resolves Customer from cmd.customerId
-      policy mustBeActive(Customer)
-      creates Order {
-        status = draft
-        customer = Customer
-        items = cmd.items
-      }
-      emits OrderPlaced
-    }
-
-    "Cancel" on CancelOrder {
-      resolves Order from cmd.orderId
-      sets Order { status = cancelled }
-      emits OrderCancelled
-    }
-  }
-
-  transitions {
-    [*] --> draft on "Place an order"
-    draft --> confirmed on "Confirm"
-    draft --> cancelled on "Cancel"
-    confirmed --> shipped on "Ship"
-    shipped --> delivered on "Deliver"
-  }
-}
-
-enum OrderStatus {
-  draft, confirmed, shipped,
-  delivered, cancelled
-}
-
-value Money {
-  fields {
-    amount   : decimal min(0)
-    currency : string
-  }
-}</code></pre>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- Phase 2 — Dialogue -->
-                <div class="specy-phase-panel" data-phase-panel="dialogue">
-                    <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
-                        Once the model exists, your whole team can talk to it. Specy answers from the model, not from the code.
-                    </p>
-                    <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
-
-                        <!-- Left box: Specy (artifacts) -->
-                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
-                            <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
-                            <div class="specy-artifact specy-artifact-expandable flex-1 min-w-0" data-expand-artifact>
-                                <div class="specy-artifact-header">
-                                    <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
-                                </div>
-                                <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
-                                <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
-<pre class="specy-artifact-code"><code>module Order
-
-policy mustBeActive(c: Customer)
-  :: "Only active customers" {
-  c.status = active
-}
-
-entity Order :: "A customer order" {
-  identifier id : uuid
-  fields {
-    status : OrderStatus
-    items  : list&lt;OrderItem&gt;
-    total  : Money required
-  }
-  references {
-    customer : Customer 1..1
-  }
-
-  invariants {
-    hasLines :: "At least one item" {
-      isNotEmpty(items)
-    }
-  }
-
-  operations {
-    "Place an order" on PlaceOrder {
-      resolves Customer from cmd.customerId
-      policy mustBeActive(Customer)
-      creates Order {
-        status = draft
-        customer = Customer
-        items = cmd.items
-      }
-      emits OrderPlaced
-    }
-
-    "Cancel" on CancelOrder {
-      resolves Order from cmd.orderId
-      sets Order { status = cancelled }
-      emits OrderCancelled
-    }
-  }
-
-  transitions {
-    [*] --> draft on "Place an order"
-    draft --> confirmed on "Confirm"
-    draft --> cancelled on "Cancel"
-    confirmed --> shipped on "Ship"
-    shipped --> delivered on "Deliver"
-  }
-}
-
-enum OrderStatus {
-  draft, confirmed, shipped,
-  delivered, cancelled
-}
-
-value Money {
-  fields {
-    amount   : decimal min(0)
-    currency : string
-  }
-}</code></pre>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Dialogue beam — right to left -->
-                        <div class="specy-beam-container flex items-center justify-center shrink-0">
-                            <div class="specy-distill-beam specy-beam-reverse">
-                                <div class="specy-distill-beam-bg"></div>
-                                <div class="specy-distill-beam-pulse"></div>
-                                <span class="specy-distill-beam-label">DIALOGUE</span>
-                            </div>
-                        </div>
-
-                        <!-- Right box: LLMs -->
-                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your team + LLMs</span>
-                            <div class="grid grid-cols-2 gap-3 flex-1 place-content-center">
-                                <!-- ChatGPT -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/chatgpt-icon.svg" alt="ChatGPT" width="32" height="32">
-                                </div>
-                                <!-- Claude -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/claude-ai-icon.svg" alt="Claude" width="32" height="32">
-                                </div>
-                                <!-- Gemini -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/google-gemini-icon.svg" alt="Gemini" width="32" height="32">
-                                </div>
-                                <!-- Mistral -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/mistral-ai-icon.svg" alt="Mistral" width="32" height="32">
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- Phase 3 — Spec -->
-                <div class="specy-phase-panel" data-phase-panel="spec">
-                    <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
-                        Specy anchors the story against the existing model. It identifies every concept touched, every impact, every edge case missing.
-                    </p>
-                    <div class="flex flex-col md:flex-row items-center justify-center" style="gap: 0; position: relative;">
-
-                        <!-- Left box: User Story (input) -->
-                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0 self-center" style="z-index: 1; max-width: 240px;">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">User story</span>
-                            <div class="flex items-center gap-3 mb-3">
-                                <!-- Jira -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-center">
-                                    <img src="/img/icon-jira.svg" alt="Jira" width="32" height="32">
-                                </div>
-                                <!-- GitLab -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-center">
-                                    <img src="/img/icon-gitlab.svg" alt="GitLab" width="32" height="32">
-                                </div>
-                                <!-- GitHub -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-center">
-                                    <img src="/img/icon-github.svg" alt="GitHub" width="32" height="32">
-                                </div>
-                            </div>
-                            <div class="rounded-xl border border-gray-200 bg-white p-4">
-                                <p class="text-sm text-gray-700 italic leading-relaxed" style="font-family: 'IBM Plex Sans Condensed', sans-serif;">"As a merchant, I want to cancel a transaction after it has been shipped."</p>
-                            </div>
-                        </div>
-
-                        <!-- SPEC beam — story enters Specy -->
-                        <div class="specy-beam-container flex items-center justify-center shrink-0">
-                            <div class="specy-distill-beam">
-                                <div class="specy-distill-beam-bg"></div>
-                                <div class="specy-distill-beam-pulse"></div>
-                                <span class="specy-distill-beam-label specy-beam-short">SPEC</span>
-                            </div>
-                        </div>
-
-                        <!-- Right box: Specy (model + produced spec) -->
-                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
-                            <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
-                            <div class="flex flex-col md:flex-row md:items-stretch gap-4">
-                                <!-- domain model -->
-                                <div class="specy-artifact specy-artifact-expandable min-w-0" data-expand-artifact>
-                                    <div class="specy-artifact-header">
-                                        <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
-                                    </div>
-                                    <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
-                                    <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
-<pre class="specy-artifact-code"><code>module Order
-
-policy mustBeActive(c: Customer)
-  :: "Only active customers" {
-  c.status = active
-}
-
-entity Order :: "A customer order" {
-  identifier id : uuid
-  fields {
-    status : OrderStatus
-    items  : list&lt;OrderItem&gt;
-    total  : Money required
-  }
-  references {
-    customer : Customer 1..1
-  }
-
-  invariants {
-    hasLines :: "At least one item" {
-      isNotEmpty(items)
-    }
-  }
-
-  operations {
-    "Place an order" on PlaceOrder {
-      resolves Customer from cmd.customerId
-      policy mustBeActive(Customer)
-      creates Order {
-        status = draft
-        customer = Customer
-        items = cmd.items
-      }
-      emits OrderPlaced
-    }
-
-    "Cancel" on CancelOrder {
-      resolves Order from cmd.orderId
-      sets Order { status = cancelled }
-      emits OrderCancelled
-    }
-  }
-
-  transitions {
-    [*] --> draft on "Place an order"
-    draft --> confirmed on "Confirm"
-    draft --> cancelled on "Cancel"
-    confirmed --> shipped on "Ship"
-    shipped --> delivered on "Deliver"
-  }
-}
-
-enum OrderStatus {
-  draft, confirmed, shipped,
-  delivered, cancelled
-}
-
-value Money {
-  fields {
-    amount   : decimal min(0)
-    currency : string
-  }
-}</code></pre>
-                                    </div>
-                                </div>
-
-                                <!-- Dotted produce arrow -->
-                                <div class="flex items-center shrink-0 py-4">
-                                    <div class="specy-produce-arrow">
-                                        <div class="specy-produce-arrow-line">
-                                            <div class="specy-produce-arrow-line-dots"></div>
-                                            <div class="specy-produce-arrow-tip"></div>
-                                        </div>
-                                        <span>PRODUCE</span>
-                                    </div>
-                                </div>
-
-                                <!-- Produced .spec -->
-                                <div class="specy-artifact specy-artifact-spec specy-artifact-expandable min-w-0" data-expand-artifact data-expand-title="cancel-after-shipping.spec">
-                                    <div class="specy-artifact-header">
-                                        <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">cancel-after-shipping.spec</span>
-                                    </div>
-                                    <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
-<pre class="specy-artifact-code"><code>spec "Cancel after shipping"
-against module Order version "a1b2c3d"
-uses module Order
-
-narrative {
-  "As a merchant, I want to cancel
-   an order after it shipped."
-}
-
-concepts {
-  entity Order [existing]
-  command CancelOrder [existing]
-  event OrderCancelled [existing]
-  transition shipped --> cancelled [new]
-}
-
-confrontation {
-  contradiction "Blocks shipped" {
-    "Policy restricts to
-     {draft, confirmed}."
-  }
-  gap "No return process" {
-    "Shipped items need return."
-  }
-}
-
-changes "order.domain.specy" {
-  modify Order.transitions {
-    add shipped --> cancelled
-      on "Cancel an order"
-  }
-}
-
-impact {
-  operation Order."Cancel an order"
-    -> affected
-  operation Order."Deliver a shipped order"
-    -> affected
-  policy maxOrderAmount -> none
-}</code></pre>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
+                <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill"></div>
+                <div class="specy-phase-panel" data-phase-panel="design"></div>
+                <div class="specy-phase-panel" data-phase-panel="simulate"></div>
+                <div class="specy-phase-panel" data-phase-panel="run"></div>
             </div>
         </div>
     </div>
-    <!-- Code overlay modal -->
-    <div class="specy-code-overlay" id="codeOverlay">
-        <div class="specy-code-overlay-content">
-            <div class="specy-code-overlay-header">
-                <span>order.domain.specy</span>
-                <button class="specy-code-overlay-close" id="codeOverlayClose" aria-label="Close">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M18 6L6 18"/><path d="M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-            <div class="specy-code-overlay-body">
-                <pre class="specy-artifact-code" id="codeOverlayBody"></pre>
-            </div>
-        </div>
-    </div>
-
     <a href="#contact" class="specy-scroll-hint specy-scroll-hint--dark" aria-label="Scroll to contact">
         <span class="specy-scroll-hint__label">Get a demo</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -611,169 +194,6 @@ impact {
         });
     })();
 
-    // Specy syntax highlighting
-    function highlightSpecy() {
-        var keywords = [
-            // domain model
-            'module', 'entity', 'enum', 'value', 'command', 'event', 'service',
-            'identifier', 'fields', 'references', 'operations', 'transitions',
-            'invariants', 'policies',
-            // behavior
-            'policy', 'on', 'when', 'then', 'resolves', 'from', 'creates',
-            'sets', 'emits', 'foreach', 'as', 'returns',
-            'every', 'exists', 'where', 'not', 'in', 'and', 'or',
-            // spec
-            'spec', 'against', 'version', 'uses',
-            'narrative', 'concepts', 'confrontation',
-            'contradiction', 'gap', 'changes', 'modify', 'add', 'remove',
-            'impact', 'operation'
-        ];
-        var types = [
-            'uuid', 'string', 'decimal', 'int', 'boolean', 'date', 'datetime',
-            'list', 'set', 'void', 'Money', 'Customer', 'Order',
-            'required', 'optional', 'unique', 'immutable',
-            'min', 'max', 'range', 'minLength', 'maxLength', 'pattern',
-            'past', 'future', 'pastOrPresent', 'futureOrPresent', 'default',
-            'existing', 'new', 'ambiguous', 'affected', 'none'
-        ];
-
-        // Keywords whose following string is a name/identifier (gold)
-        var nameKw = ['module', 'spec', 'against', 'uses', 'operation', 'policy', 'on', 'from'];
-        var nameKwPattern = new RegExp('\\b(' + nameKw.join('|') + ')(\\s+)"', 'g');
-
-        document.querySelectorAll('.specy-artifact-code code').forEach(function(codeEl) {
-            var html = codeEl.textContent;
-            // Escape HTML
-            html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            // Comments first (// ...)
-            html = html.replace(/(\/\/[^\n]*)/g, '<span class="specy-comment">$1</span>');
-            // Name strings: keyword "name" → keyword highlighted + string gold
-            html = html.replace(nameKwPattern, function(match, kw, space) {
-                return '<span class="specy-kw">' + kw + '</span>' + space + '"';
-            });
-            // Mark name strings (strings that directly follow a highlighted keyword)
-            html = html.replace(/(<\/span>\s*)"([^"]*?)"/g, '$1<span class="specy-str">"$2"</span>');
-            // Wrap remaining untagged strings in a neutral span so keywords inside them won't be colored
-            html = html.replace(/"([^"]*?)"/g, function(match, content, offset) {
-                var before = html.substring(0, offset);
-                var openSpans = (before.match(/<span /g) || []).length;
-                var closeSpans = (before.match(/<\/span>/g) || []).length;
-                if (openSpans > closeSpans) return match;
-                return '<span class="specy-str-desc">"' + content + '"</span>';
-            });
-            // Keywords (whole word match)
-            var kwPattern = new RegExp('\\b(' + keywords.join('|') + ')\\b', 'g');
-            html = html.replace(kwPattern, function(match, kw, offset) {
-                var before = html.substring(0, offset);
-                var openSpans = (before.match(/<span /g) || []).length;
-                var closeSpans = (before.match(/<\/span>/g) || []).length;
-                if (openSpans > closeSpans) return match;
-                return '<span class="specy-kw">' + kw + '</span>';
-            });
-            // Types (whole word match)
-            var typePattern = new RegExp('\\b(' + types.join('|') + ')\\b', 'g');
-            html = html.replace(typePattern, function(match, tp, offset) {
-                var before = html.substring(0, offset);
-                var openSpans = (before.match(/<span /g) || []).length;
-                var closeSpans = (before.match(/<\/span>/g) || []).length;
-                if (openSpans > closeSpans) return match;
-                return '<span class="specy-type">' + tp + '</span>';
-            });
-            codeEl.innerHTML = html;
-        });
-    }
-
-    document.addEventListener('DOMContentLoaded', highlightSpecy);
-
-    // Expandable artifact overlay
-    document.addEventListener('DOMContentLoaded', function() {
-        var overlay = document.getElementById('codeOverlay');
-        var overlayBody = document.getElementById('codeOverlayBody');
-        var overlayClose = document.getElementById('codeOverlayClose');
-
-        var overlayTitle = overlay.querySelector('.specy-code-overlay-header span');
-
-        document.querySelectorAll('[data-expand-artifact]').forEach(function(artifact) {
-            artifact.addEventListener('click', function() {
-                var code = artifact.querySelector('.specy-artifact-code');
-                if (!code) return;
-                var title = artifact.getAttribute('data-expand-title') || 'order.domain.specy';
-                overlayTitle.textContent = title;
-                overlayBody.innerHTML = code.innerHTML;
-                overlay.classList.add('active');
-                document.body.style.overflow = 'hidden';
-            });
-        });
-
-        function closeOverlay() {
-            overlay.classList.remove('active');
-            document.body.style.overflow = '';
-        }
-
-        overlayClose.addEventListener('click', closeOverlay);
-        overlay.addEventListener('click', function(e) {
-            if (e.target === overlay) closeOverlay();
-        });
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && overlay.classList.contains('active')) closeOverlay();
-        });
-    });
-
-    // Lock artifact panel heights to the tallest tab
-    function lockArtifactHeights(container) {
-        container.querySelectorAll('.specy-artifact').forEach(function(artifact) {
-            var panels = artifact.querySelectorAll('.specy-artifact-tab-panel');
-            var maxH = 0;
-            panels.forEach(function(p) {
-                p.style.display = 'block';
-                p.style.minHeight = '';
-                if (p.offsetHeight > maxH) maxH = p.offsetHeight;
-            });
-            panels.forEach(function(p) {
-                p.style.display = '';
-                p.style.minHeight = maxH + 'px';
-            });
-        });
-    }
-
-    // Sync .spec artifact height to domain model artifact in Phase 3
-    // Must be called AFTER lockArtifactHeights and only when phase 3 is visible
-    function syncSpecHeight() {
-        var phase3 = document.querySelector('[data-phase-panel="spec"]');
-        if (!phase3 || !phase3.classList.contains('specy-phase-panel-active')) return;
-        var specArtifact = phase3.querySelector('.specy-artifact-spec');
-        if (!specArtifact) return;
-        var modelArtifact = phase3.querySelector('.specy-artifact:not(.specy-artifact-spec)');
-        if (!modelArtifact) return;
-
-        // Reset spec height and temporarily collapse model to its natural height
-        specArtifact.style.height = '0';
-        modelArtifact.style.alignSelf = 'flex-start';
-        var modelHeight = modelArtifact.offsetHeight;
-        modelArtifact.style.alignSelf = '';
-        if (modelHeight > 0) {
-            specArtifact.style.height = modelHeight + 'px';
-        }
-    }
-
-
-    // Artifact file tabs
-    document.addEventListener('DOMContentLoaded', function() {
-        lockArtifactHeights(document);
-        syncSpecHeight();
-
-        document.querySelectorAll('.specy-artifact-tab').forEach(function(tab) {
-            tab.addEventListener('click', function() {
-                var artifact = this.getAttribute('data-artifact-tab');
-                var container = this.closest('.specy-artifact');
-                container.querySelectorAll('.specy-artifact-tab').forEach(function(t) { t.classList.remove('specy-artifact-tab-active'); });
-                container.querySelectorAll('.specy-artifact-tab-panel').forEach(function(p) { p.classList.remove('specy-artifact-tab-panel-active'); });
-                this.classList.add('specy-artifact-tab-active');
-                container.querySelector('[data-artifact-panel="' + artifact + '"]').classList.add('specy-artifact-tab-panel-active');
-            });
-        });
-    });
-
     // Phase carousel tabs
     document.addEventListener('DOMContentLoaded', function() {
         var phaseTabs = document.querySelectorAll('.specy-phase-tab');
@@ -787,9 +207,6 @@ impact {
                 this.classList.add('specy-phase-tab-active');
                 var activePanel = document.querySelector('[data-phase-panel="' + phase + '"]');
                 activePanel.classList.add('specy-phase-panel-active');
-                // Recalculate artifact heights now that the panel is visible
-                lockArtifactHeights(activePanel);
-                syncSpecHeight();
             });
         });
     });
