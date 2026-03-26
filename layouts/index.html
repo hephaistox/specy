@@ -84,83 +84,88 @@
             </div>
         </div>
     </div>
+    <!--
     <a href="#features" class="specy-scroll-hint specy-scroll-hint--dark" aria-label="Scroll to how it works">
         <span class="specy-scroll-hint__label">How it works</span>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M7 10l5 5 5-5"/>
         </svg>
     </a>
+    -->
 </section>
 
 <!-- The Flow Section — Extract → Design → Simulate → Run -->
-<section id="features" class="py-24 md:py-32 bg-[#EBEBEB] min-h-screen flex flex-col justify-center relative">
-    <div class="container mx-auto px-6">
-        <div class="max-w-6xl mx-auto">
-            <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue scroll-reveal" style="font-family: 'EB Garamond', serif;">From structured spec to verified and runnable software system</h2>
-            <p class="text-xl text-gray-600 text-center mb-8 max-w-3xl mx-auto scroll-reveal stagger-1">
-                Specy works in four layers. Each one feeds the next.
-            </p>
-
+<!-- <section id="features" class="py-24 md:py-32 bg-[#EBEBEB] min-h-screen flex flex-col justify-center relative"> -->
+<!--     <div class="container mx-auto px-6"> -->
+<!--         <div class="max-w-6xl mx-auto"> -->
+<!--             <h2 class="text-5xl md:text-6xl font-bold text-center mb-6 text-specy-dark-blue scroll-reveal" style="font-family: 'EB Garamond', serif;">From structured spec to verified and runnable software system</h2> -->
+<!--             <p class="text-xl text-gray-600 text-center mb-8 max-w-3xl mx-auto scroll-reveal stagger-1"> -->
+<!--                 Specy works in four layers. Each one feeds the next. -->
+<!--             </p> -->
+<!---->
             <!-- Phase navigation -->
-            <div class="flex justify-center gap-2 mb-12 scroll-reveal stagger-1">
-                <button class="specy-phase-tab specy-phase-tab-active" data-phase="distill">
-                    <span class="specy-phase-num">1</span> Extract
-                </button>
-                <button class="specy-phase-tab" data-phase="design">
-                    <span class="specy-phase-num">2</span> Design
-                </button>
-                <button class="specy-phase-tab" data-phase="simulate">
-                    <span class="specy-phase-num">3</span> Simulate
-                </button>
-                <button class="specy-phase-tab" data-phase="run">
-                    <span class="specy-phase-num">4</span> Run
-                </button>
-            </div>
-
+<!--             <div class="flex justify-center gap-2 mb-12 scroll-reveal stagger-1"> -->
+<!--                 <button class="specy-phase-tab specy-phase-tab-active" data-phase="distill"> -->
+<!--                     <span class="specy-phase-num">1</span> Extract -->
+<!--                 </button> -->
+<!--                 <button class="specy-phase-tab" data-phase="design"> -->
+<!--                     <span class="specy-phase-num">2</span> Design -->
+<!--                 </button> -->
+<!--                 <button class="specy-phase-tab" data-phase="simulate"> -->
+<!--                     <span class="specy-phase-num">3</span> Simulate -->
+<!--                 </button> -->
+<!--                 <button class="specy-phase-tab" data-phase="run"> -->
+<!--                     <span class="specy-phase-num">4</span> Run -->
+<!--                 </button> -->
+<!--             </div> -->
+<!---->
             <!-- Phase panels — to be reworked -->
-            <div class="specy-phase-carousel">
-                <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill"></div>
-                <div class="specy-phase-panel" data-phase-panel="design"></div>
-                <div class="specy-phase-panel" data-phase-panel="simulate"></div>
-                <div class="specy-phase-panel" data-phase-panel="run"></div>
-            </div>
-        </div>
-    </div>
-    <a href="#contact" class="specy-scroll-hint specy-scroll-hint--dark" aria-label="Scroll to contact">
-        <span class="specy-scroll-hint__label">Get a demo</span>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 10l5 5 5-5"/>
-        </svg>
-    </a>
-</section>
+<!--             <div class="specy-phase-carousel"> -->
+<!--                 <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill"></div> -->
+<!--                 <div class="specy-phase-panel" data-phase-panel="design"></div> -->
+<!--                 <div class="specy-phase-panel" data-phase-panel="simulate"></div> -->
+<!--                 <div class="specy-phase-panel" data-phase-panel="run"></div> -->
+<!--             </div> -->
+<!--         </div> -->
+<!--     </div> -->
+<!--     <a href="#contact" class="specy-scroll-hint specy-scroll-hint--dark" aria-label="Scroll to contact"> -->
+<!--         <span class="specy-scroll-hint__label">Get a demo</span> -->
+<!--         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> -->
+<!--             <path d="M7 10l5 5 5-5"/> -->
+<!--         </svg> -->
+<!--     </a> -->
+<!-- </section> -->
 
 <!-- Contact Section -->
-<section id="contact" class="py-24 md:py-32 bg-[#EBEBEB]">
-    <div class="container mx-auto px-6">
-        <div class="max-w-2xl mx-auto">
-            <h2 class="text-5xl md:text-6xl font-bold text-center mb-8 text-gray-900 scroll-reveal" style="font-family: 'EB Garamond', serif;">See what your system knows.</h2>
-            <p class="text-xl text-gray-600 text-center mb-12 scroll-reveal stagger-1">
-                We'll run Specy on one of your modules.<br>
-                One hour. No commitment. You keep the model.
-            </p>
-            <form class="specy-form scroll-reveal stagger-2">
-                <div class="mb-6">
-                    <label for="name" class="block text-gray-900 font-medium mb-3 text-base">Name</label>
-                    <input type="text" id="name" name="name" class="specy-input" placeholder="Enter your name" required>
-                </div>
-                <div class="mb-6">
-                    <label for="email" class="block text-gray-900 font-medium mb-3 text-base">Email</label>
-                    <input type="email" id="email" name="email" class="specy-input" placeholder="name@company.com" required>
-                </div>
-                <div class="mb-8">
-                    <label for="message" class="block text-gray-900 font-medium mb-3 text-base">Message</label>
-                    <textarea id="message" name="message" rows="5" class="specy-input resize-none" placeholder="Tell us about your project..."></textarea>
-                </div>
-                <button type="submit" class="specy-btn-submit">Get your model</button>
-            </form>
-        </div>
-    </div>
-</section>
+<!-- <section id="contact" class="py-24 md:py-32 bg-[#EBEBEB]"> -->
+<!--     <div class="container mx-auto px-6"> -->
+<!--         <div class="max-w-2xl mx-auto"> -->
+<!--             <h2 class="text-5xl md:text-6xl font-bold text-center mb-8 text-gray-900 scroll-reveal" style="font-family: 'EB Garamond', serif;">See what your system knows.</h2> -->
+<!--             <p class="text-xl text-gray-600 text-center mb-12 scroll-reveal stagger-1"> -->
+<!--                 We'll run Specy on one of your modules.<br> -->
+<!--                 One hour. No commitment. You keep the model. -->
+<!--             </p> -->
+<!--             <form class="specy-form scroll-reveal stagger-2"> -->
+<!--                 <div class="mb-6"> -->
+<!--                     <label for="name" class="block text-gray-900 font-medium mb-3 text-base">Name</label> -->
+<!--                     <input type="text" id="name" name="name" class="specy-input" placeholder="Enter your name" required> -->
+<!--                 </div> -->
+<!--                 <div class="mb-6"> -->
+<!--                     <label for="email" class="block text-gray-900 font-medium mb-3 text-base">Email</label> -->
+<!--                     <input type="email" id="email" name="email" class="specy-input" placeholder="name@company.com" required> -->
+<!--                 </div> -->
+<!--                 <div class="mb-8"> -->
+<!--                     <label for="message" class="block text-gray-900 font-medium mb-3 text-base">Message</label> -->
+<!--                     <textarea id="message" name="message" rows="5" class="specy-input resize-none" placeholder="Tell us about your project..."></textarea> -->
+<!--                 </div> -->
+<!--                 <button type="submit" class="specy-btn-submit">Get your model</button> -->
+<!--             </form> -->
+<!--         </div> -->
+<!--     </div> -->
+<!-- </section> -->
+
+
+
 <script>
     (function () {
         // Header scroll effect — switch to scrolled mode once past half the hero
