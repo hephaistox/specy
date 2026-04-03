@@ -822,6 +822,42 @@
     color: #E46863;
 }
 
+.specy-chat-label {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 1px 5px;
+    border-radius: 3px;
+    vertical-align: middle;
+    margin-right: 2px;
+}
+
+.specy-chat-label-existing {
+    background: #E0F2FE;
+    color: #0369A1;
+}
+
+.specy-chat-label-new {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.specy-chat-label-contradiction {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.specy-chat-label-impact {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.specy-chat-label-gap {
+    background: #F3E8FF;
+    color: #7E22CE;
+}
+
 /* Footer */
 .specy-footer {
     @apply bg-gradient-to-br from-[#FDFCFB] to-[#FEF8F3] border-t border-gray-100;

@@ -320,7 +320,15 @@ value Money {
 
                         <!-- Right box: Chat exchange -->
                         <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-dashed border-gray-300 px-5 py-5 flex flex-col shrink-0" style="z-index: 1;">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your team talks to the model</span>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Your team talks to the model</span>
+                                <div class="flex items-center gap-2">
+                                    <img src="/img/chatgpt-icon.svg" alt="ChatGPT" width="22" height="22">
+                                    <img src="/img/claude-ai-icon.svg" alt="Claude" width="22" height="22">
+                                    <img src="/img/google-gemini-icon.svg" alt="Gemini" width="22" height="22">
+                                    <img src="/img/mistral-ai-icon.svg" alt="Mistral" width="22" height="22">
+                                </div>
+                            </div>
                             <div class="specy-chat flex flex-col gap-3 flex-1">
                                 <!-- User message -->
                                 <div class="specy-chat-msg specy-chat-user">
@@ -352,33 +360,49 @@ value Money {
                 <!-- Phase 3 — Spec -->
                 <div class="specy-phase-panel" data-phase-panel="spec">
                     <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
-                        Specy anchors the story against the existing model. It identifies every concept touched, every impact, every edge case missing.
+                        Feed a user story to Specy. It confronts the story against the model, surfaces contradictions and gaps, and produces a formal spec.
                     </p>
-                    <div class="flex flex-col md:flex-row items-center justify-center" style="gap: 0; position: relative;">
+                    <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
 
-                        <!-- Left box: User Story (input) -->
-                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0 self-center" style="z-index: 1; max-width: 240px;">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">User story</span>
-                            <div class="flex items-center gap-3 mb-3">
-                                <!-- Jira -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-center">
-                                    <img src="/img/icon-jira.svg" alt="Jira" width="32" height="32">
-                                </div>
-                                <!-- GitLab -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-center">
-                                    <img src="/img/icon-gitlab.svg" alt="GitLab" width="32" height="32">
-                                </div>
-                                <!-- GitHub -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex items-center justify-center">
-                                    <img src="/img/icon-github.svg" alt="GitHub" width="32" height="32">
+                        <!-- Left box: Chat exchange -->
+                        <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-dashed border-gray-300 px-5 py-5 flex flex-col shrink-0" style="z-index: 1;">
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">User story &rarr; confrontation</span>
+                                <div class="flex items-center gap-2">
+                                    <img src="/img/chatgpt-icon.svg" alt="ChatGPT" width="22" height="22">
+                                    <img src="/img/claude-ai-icon.svg" alt="Claude" width="22" height="22">
+                                    <img src="/img/google-gemini-icon.svg" alt="Gemini" width="22" height="22">
+                                    <img src="/img/mistral-ai-icon.svg" alt="Mistral" width="22" height="22">
                                 </div>
                             </div>
-                            <div class="rounded-xl border border-gray-200 bg-white p-4">
-                                <p class="text-sm text-gray-700 italic leading-relaxed" style="font-family: 'IBM Plex Sans Condensed', sans-serif;">"As a merchant, I want to cancel a transaction after it has been shipped."</p>
+                            <div class="specy-chat flex flex-col gap-3 flex-1">
+                                <!-- User story input -->
+                                <div class="specy-chat-msg specy-chat-user">
+                                    <span class="specy-chat-role">PO</span>
+                                    <p>A customer should be able to cancel an order after it has been shipped.</p>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        <img src="/img/icon-jira.svg" alt="Jira" width="16" height="16" style="opacity: 0.5;">
+                                        <span style="font-size: 0.7rem; color: #9CA3AF;">SHOP-1247</span>
+                                    </div>
+                                </div>
+                                <!-- Specy decomposition & anchoring -->
+                                <div class="specy-chat-msg specy-chat-specy">
+                                    <span class="specy-chat-role">Specy /spec</span>
+                                    <p><strong>Decomposition</strong> against <code>order.domain.specy</code>:</p>
+                                    <p>Order <span class="specy-chat-label specy-chat-label-existing">[EXISTING]</span> CancelOrder <span class="specy-chat-label specy-chat-label-existing">[EXISTING]</span> OrderCancelled <span class="specy-chat-label specy-chat-label-existing">[EXISTING]</span></p>
+                                    <p>Order.transitions { shipped &rarr; cancelled } <span class="specy-chat-label specy-chat-label-new">[NEW]</span></p>
+                                </div>
+                                <!-- Specy confrontation -->
+                                <div class="specy-chat-msg specy-chat-specy">
+                                    <span class="specy-chat-role">Specy /spec</span>
+                                    <p><span class="specy-chat-label specy-chat-label-contradiction">[CONTRADICTION]</span> Transitions restrict cancellation to <em>draft</em> and <em>confirmed</em>. No path from <em>shipped</em> to <em>cancelled</em>.</p>
+                                    <p><span class="specy-chat-label specy-chat-label-impact">[IMPACT]</span> <code>StockService.restock</code> assumes products in warehouse. Shipped items need a return flow.</p>
+                                    <p><span class="specy-chat-label specy-chat-label-gap">[GAP]</span> No return process modeled. Refund sequencing with physical return not addressed.</p>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- SPEC beam — story enters Specy -->
+                        <!-- SPEC beam -->
                         <div class="specy-beam-container flex items-center justify-center shrink-0">
                             <div class="specy-distill-beam">
                                 <div class="specy-distill-beam-bg"></div>
@@ -387,100 +411,14 @@ value Money {
                             </div>
                         </div>
 
-                        <!-- Right box: Specy (model + produced spec) -->
+                        <!-- Right box: Produced .spec -->
                         <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
-                            <div class="flex flex-col md:flex-row md:items-stretch gap-4">
-                                <!-- domain model -->
-                                <div class="specy-artifact specy-artifact-expandable min-w-0" data-expand-artifact>
-                                    <div class="specy-artifact-header">
-                                        <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.domain.specy</span>
-                                    </div>
-                                    <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
-                                    <div class="specy-artifact-tab-panel specy-artifact-tab-panel-active">
-<pre class="specy-artifact-code"><code>module Order
-
-policy mustBeActive(c: Customer)
-  :: "Only active customers" {
-  c.status = active
-}
-
-entity Order :: "A customer order" {
-  identifier id : uuid
-  fields {
-    status : OrderStatus
-    items  : list&lt;OrderItem&gt;
-    total  : Money required
-  }
-  references {
-    customer : Customer 1..1
-  }
-
-  invariants {
-    hasLines :: "At least one item" {
-      isNotEmpty(items)
-    }
-  }
-
-  operations {
-    "Place an order" on PlaceOrder {
-      resolves Customer from cmd.customerId
-      policy mustBeActive(Customer)
-      creates Order {
-        status = draft
-        customer = Customer
-        items = cmd.items
-      }
-      emits OrderPlaced
-    }
-
-    "Cancel" on CancelOrder {
-      resolves Order from cmd.orderId
-      sets Order { status = cancelled }
-      emits OrderCancelled
-    }
-  }
-
-  transitions {
-    [*] --> draft on "Place an order"
-    draft --> confirmed on "Confirm"
-    draft --> cancelled on "Cancel"
-    confirmed --> shipped on "Ship"
-    shipped --> delivered on "Deliver"
-  }
-}
-
-enum OrderStatus {
-  draft, confirmed, shipped,
-  delivered, cancelled
-}
-
-value Money {
-  fields {
-    amount   : decimal min(0)
-    currency : string
-  }
-}</code></pre>
-                                    </div>
+                            <div class="specy-artifact specy-artifact-spec specy-artifact-expandable flex-1 min-w-0" data-expand-artifact data-expand-title="cancel-after-shipping.spec">
+                                <div class="specy-artifact-header">
+                                    <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">cancel-after-shipping.spec</span>
                                 </div>
-
-                                <!-- Dotted produce arrow -->
-                                <div class="flex items-center shrink-0 py-4">
-                                    <div class="specy-produce-arrow">
-                                        <div class="specy-produce-arrow-line">
-                                            <div class="specy-produce-arrow-line-dots"></div>
-                                            <div class="specy-produce-arrow-tip"></div>
-                                        </div>
-                                        <span>PRODUCE</span>
-                                    </div>
-                                </div>
-
-                                <!-- Produced .spec -->
-                                <div class="specy-artifact specy-artifact-spec specy-artifact-expandable min-w-0" data-expand-artifact data-expand-title="cancel-after-shipping.spec">
-                                    <div class="specy-artifact-header">
-                                        <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">cancel-after-shipping.spec</span>
-                                    </div>
-                                    <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
+                                <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
 <pre class="specy-artifact-code"><code>spec "Cancel after shipping"
 against module Order version "a1b2c3d"
 uses module Order
@@ -521,7 +459,6 @@ impact {
     -> affected
   policy maxOrderAmount -> none
 }</code></pre>
-                                </div>
                             </div>
                         </div>
 
