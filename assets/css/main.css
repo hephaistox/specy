@@ -88,7 +88,7 @@
     overflow: hidden;
 }
 
-.specy-hero > div {
+.specy-hero > .container {
     position: relative;
     z-index: 1;
 }
@@ -150,6 +150,10 @@
     border-color: rgba(27, 42, 53, 0.1);
 }
 
+.specy-scroll-hint--inline {
+    position: static;
+}
+
 .specy-scroll-hint--dark:hover {
     color: rgba(27, 42, 53, 0.8);
     background: rgba(27, 42, 53, 0.1);
@@ -158,6 +162,54 @@
 
 @media (max-width: 767px) {
     .specy-scroll-hint {
+        display: none;
+    }
+}
+
+/* Scroll chevrons — animated, non-clickable */
+.specy-scroll-chevrons {
+    position: absolute;
+    bottom: 2rem;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    color: rgba(255, 255, 255, 0.4);
+    pointer-events: none;
+}
+
+.specy-scroll-chevrons--inline {
+    position: static;
+    margin: 2rem auto 0;
+}
+
+.specy-scroll-chevrons svg:first-child {
+    animation: chevronBounce1 2s ease-in-out infinite;
+}
+
+.specy-scroll-chevrons svg:last-child {
+    margin-top: -10px;
+    animation: chevronBounce2 2s ease-in-out infinite;
+}
+
+@keyframes chevronBounce1 {
+    0%, 100% { opacity: 0.3; transform: translateY(0); }
+    50% { opacity: 0.8; transform: translateY(4px); }
+}
+
+@keyframes chevronBounce2 {
+    0%, 100% { opacity: 0.15; transform: translateY(0); }
+    50% { opacity: 0.5; transform: translateY(6px); }
+}
+
+.specy-scroll-chevrons--dark {
+    color: rgba(27, 42, 53, 0.3);
+}
+
+@media (max-width: 767px) {
+    .specy-scroll-chevrons {
         display: none;
     }
 }
