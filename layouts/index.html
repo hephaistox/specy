@@ -113,6 +113,12 @@
                     <span class="specy-phase-num">3</span> Spec
                 </button>
             </div>
+            <!-- Progress bar -->
+            <div class="specy-phase-player">
+                <div class="specy-phase-progress-track">
+                    <div class="specy-phase-progress-fill" id="phaseProgressFill"></div>
+                </div>
+            </div>
 
             <!-- Phase panels -->
             <div class="specy-phase-carousel">
@@ -716,24 +722,112 @@ impact {
         });
     });
 
-    // Phase carousel tabs
+    // Phase carousel with unified progress bar and pause button
     document.addEventListener('DOMContentLoaded', function() {
         var phaseTabs = document.querySelectorAll('.specy-phase-tab');
         var phasePanels = document.querySelectorAll('.specy-phase-panel');
+        var progressFill = document.getElementById('phaseProgressFill');
+        var phases = ['distill', 'dialogue', 'spec'];
+        var currentIndex = 0;
+        var autoplayTimer = null;
+        var PHASE_DURATION = 5000;
+        var isVisible = false;
+        var userTookControl = false;
+        var playerEl = document.querySelector('.specy-phase-player');
 
+        function switchToPhase(index) {
+            currentIndex = index;
+            var phase = phases[currentIndex];
+            phaseTabs.forEach(function(t) { t.classList.remove('specy-phase-tab-active'); });
+            phasePanels.forEach(function(p) { p.classList.remove('specy-phase-panel-active'); });
+
+            var activeTab = document.querySelector('.specy-phase-tab[data-phase="' + phase + '"]');
+            activeTab.classList.add('specy-phase-tab-active');
+            var activePanel = document.querySelector('[data-phase-panel="' + phase + '"]');
+            activePanel.classList.add('specy-phase-panel-active');
+
+            lockArtifactHeights(activePanel);
+            syncSpecHeight();
+            if (!userTookControl) {
+                animateProgress();
+            }
+        }
+
+        function animateProgress() {
+            var startPct = (currentIndex / phases.length) * 100;
+            var endPct = ((currentIndex + 1) / phases.length) * 100;
+            progressFill.style.transition = 'none';
+            progressFill.style.width = startPct + '%';
+            void progressFill.offsetWidth;
+            progressFill.style.transition = 'width ' + PHASE_DURATION + 'ms linear';
+            progressFill.style.width = endPct + '%';
+        }
+
+        function nextPhase() {
+            if (currentIndex === phases.length - 1) {
+                progressFill.style.transition = 'none';
+                progressFill.style.width = '0%';
+                void progressFill.offsetWidth;
+            }
+            switchToPhase((currentIndex + 1) % phases.length);
+        }
+
+        function startAutoplay() {
+            stopAutoplay();
+            autoplayTimer = setInterval(nextPhase, PHASE_DURATION);
+            animateProgress();
+        }
+
+        function stopAutoplay() {
+            if (autoplayTimer) {
+                clearInterval(autoplayTimer);
+                autoplayTimer = null;
+            }
+        }
+
+        function hidePlayer() {
+            playerEl.style.transition = 'opacity 0.3s';
+            playerEl.style.opacity = '0';
+            setTimeout(function() { playerEl.style.display = 'none'; }, 300);
+        }
+
+        function killAutoplay() {
+            userTookControl = true;
+            stopAutoplay();
+            hidePlayer();
+        }
+
+        // Manual click on tab: user takes control, kill autoplay permanently
         phaseTabs.forEach(function(tab) {
             tab.addEventListener('click', function() {
                 var phase = this.getAttribute('data-phase');
-                phaseTabs.forEach(function(t) { t.classList.remove('specy-phase-tab-active'); });
-                phasePanels.forEach(function(p) { p.classList.remove('specy-phase-panel-active'); });
-                this.classList.add('specy-phase-tab-active');
-                var activePanel = document.querySelector('[data-phase-panel="' + phase + '"]');
-                activePanel.classList.add('specy-phase-panel-active');
-                // Recalculate artifact heights now that the panel is visible
-                lockArtifactHeights(activePanel);
-                syncSpecHeight();
+                var index = phases.indexOf(phase);
+                if (index !== -1) {
+                    killAutoplay();
+                    switchToPhase(index);
+                }
             });
         });
+
+        // Start autoplay only when section is visible
+        var featuresSection = document.getElementById('features');
+        var featuresObserver = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                isVisible = entry.isIntersecting;
+                if (isVisible && !userTookControl) {
+                    startAutoplay();
+                } else if (!isVisible) {
+                    stopAutoplay();
+                }
+            });
+        }, { threshold: 0.2 });
+
+        if (featuresSection) {
+            featuresObserver.observe(featuresSection);
+        }
+
+        // Init progress
+        animateProgress();
     });
 
     // Scenario tabs: hover on desktop, click on mobile

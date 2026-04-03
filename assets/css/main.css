@@ -333,6 +333,30 @@
     background: #E46863;
 }
 
+.specy-phase-player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 480px;
+    margin: 0 auto 12px;
+}
+
+.specy-phase-progress-track {
+    flex: 1;
+    height: 3px;
+    background: #E0E0E0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.specy-phase-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #E46863;
+    border-radius: 3px;
+}
+
+
 .specy-phase-carousel {
     position: relative;
 }
@@ -856,6 +880,28 @@
 .specy-chat-label-gap {
     background: #F3E8FF;
     color: #7E22CE;
+}
+
+/* Mobile: chat adjustments */
+@media (max-width: 768px) {
+    .specy-chat-user,
+    .specy-chat-specy {
+        max-width: 100%;
+    }
+
+    .specy-chat {
+        font-size: 0.82rem;
+    }
+
+    .specy-chat-label {
+        font-size: 0.6rem;
+        padding: 1px 4px;
+    }
+
+    .specy-phase-player {
+        max-width: 100%;
+        padding: 0 16px;
+    }
 }
 
 /* Footer */
