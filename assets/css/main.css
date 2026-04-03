@@ -361,6 +361,32 @@
     position: relative;
 }
 
+.specy-phase-mobile-title {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+    font-family: 'EB Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1B2A35;
+}
+
+.specy-phase-mobile-title .specy-phase-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #E46863;
+    color: white;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
 .specy-phase-panel {
     display: none;
 }
@@ -882,7 +908,7 @@
     color: #7E22CE;
 }
 
-/* Mobile: chat adjustments */
+/* Mobile adjustments */
 @media (max-width: 768px) {
     .specy-chat-user,
     .specy-chat-specy {
@@ -901,6 +927,40 @@
     .specy-phase-player {
         max-width: 100%;
         padding: 0 16px;
+    }
+
+    /* Hide tabs and progress bar on mobile */
+    .specy-phase-tab {
+        display: none;
+    }
+
+    .specy-phase-player {
+        display: none;
+    }
+
+    /* Show all panels stacked */
+    .specy-phase-panel {
+        display: block;
+        margin-bottom: 3rem;
+    }
+
+    .specy-phase-panel-active {
+        animation: none;
+    }
+
+    /* Show mobile phase titles */
+    .specy-phase-mobile-title {
+        display: flex;
+    }
+
+    /* Remove min-height constraint */
+    #features {
+        min-height: auto !important;
+    }
+
+    /* Intro paragraph: left-align on mobile */
+    .specy-phase-panel > p.text-center {
+        text-align: left;
     }
 }
 

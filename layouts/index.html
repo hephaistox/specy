@@ -125,6 +125,7 @@
 
                 <!-- Phase 1 — Distill -->
                 <div class="specy-phase-panel specy-phase-panel-active" data-phase-panel="distill">
+                    <div class="specy-phase-mobile-title"><span class="specy-phase-num">1</span> Distill</div>
                     <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
                         Point Specy at your code, from your CI pipeline or on demand. Your system's knowledge, made explicit in minutes.
                     </p>
@@ -234,6 +235,7 @@ value Money {
 
                 <!-- Phase 2 — Dialogue -->
                 <div class="specy-phase-panel" data-phase-panel="dialogue">
+                    <div class="specy-phase-mobile-title"><span class="specy-phase-num">2</span> Dialogue</div>
                     <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
                         Once the model exists, your whole team can talk to it. Specy answers from the model, not from the code.
                     </p>
@@ -365,6 +367,7 @@ value Money {
 
                 <!-- Phase 3 — Spec -->
                 <div class="specy-phase-panel" data-phase-panel="spec">
+                    <div class="specy-phase-mobile-title"><span class="specy-phase-num">3</span> Spec</div>
                     <p class="text-lg text-gray-700 leading-relaxed mb-8 text-center">
                         Feed a user story to Specy. It confronts the story against the model, surfaces contradictions and gaps, and produces a formal spec.
                     </p>
@@ -722,8 +725,11 @@ impact {
         });
     });
 
-    // Phase carousel with unified progress bar and pause button
+    // Phase carousel with unified progress bar (desktop only)
     document.addEventListener('DOMContentLoaded', function() {
+        // Skip carousel logic on mobile — all panels are visible and scrollable
+        if (window.matchMedia('(max-width: 768px)').matches) return;
+
         var phaseTabs = document.querySelectorAll('.specy-phase-tab');
         var phasePanels = document.querySelectorAll('.specy-phase-panel');
         var progressFill = document.getElementById('phaseProgressFill');
