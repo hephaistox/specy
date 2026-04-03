@@ -752,6 +752,76 @@
 .specy-comment { color: #6B7F8E; font-style: italic; }  /* comments: // ... */
 .specy-punct { color: #8899A6; }        /* braces, brackets */
 
+/* Dialogue chat */
+.specy-chat {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.specy-chat-msg {
+    border-radius: 12px;
+    padding: 10px 14px;
+    position: relative;
+}
+
+.specy-chat-msg p {
+    margin: 0 0 4px 0;
+}
+
+.specy-chat-msg p:last-child {
+    margin-bottom: 0;
+}
+
+.specy-chat-role {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    padding: 1px 6px;
+}
+
+.specy-chat-user {
+    background: #F3F4F6;
+    align-self: flex-start;
+    max-width: 88%;
+}
+
+.specy-chat-user .specy-chat-role {
+    background: #E5E7EB;
+    color: #4B5563;
+}
+
+.specy-chat-specy {
+    background: #FEF2F1;
+    border: 1px solid #F5D0CE;
+    align-self: flex-end;
+    max-width: 88%;
+}
+
+.specy-chat-specy .specy-chat-role {
+    background: #E46863;
+    color: white;
+}
+
+.specy-chat-ref {
+    font-size: 0.75rem;
+    color: #9CA3AF;
+    font-style: italic;
+}
+
+.specy-chat-specy code {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.8rem;
+    background: rgba(228, 104, 99, 0.1);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #E46863;
+}
+
 /* Footer */
 .specy-footer {
     @apply bg-gradient-to-br from-[#FDFCFB] to-[#FEF8F3] border-t border-gray-100;

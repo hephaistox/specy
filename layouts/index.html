@@ -233,7 +233,7 @@ value Money {
                     </p>
                     <div class="flex flex-col md:flex-row items-stretch justify-center" style="gap: 0; position: relative;">
 
-                        <!-- Left box: Specy (artifacts) -->
+                        <!-- Left box: Specy model (compact) -->
                         <div class="rounded-2xl md:rounded-r-none specy-box-left border-2 border-solid p-6 flex flex-col shrink-0" style="border-color: #E46863; z-index: 1;">
                             <img src="/img/specy-logo-blue-on-white.svg" alt="Specy" class="h-6 w-auto mb-4">
                             <div class="specy-artifact specy-artifact-expandable flex-1 min-w-0" data-expand-artifact>
@@ -309,7 +309,7 @@ value Money {
                             </div>
                         </div>
 
-                        <!-- Dialogue beam — right to left -->
+                        <!-- Dialogue beam -->
                         <div class="specy-beam-container flex items-center justify-center shrink-0">
                             <div class="specy-distill-beam specy-beam-reverse">
                                 <div class="specy-distill-beam-bg"></div>
@@ -318,25 +318,30 @@ value Money {
                             </div>
                         </div>
 
-                        <!-- Right box: LLMs -->
-                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-dashed border-gray-300 px-6 py-6 flex flex-col shrink-0" style="z-index: 1;">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your team + LLMs</span>
-                            <div class="grid grid-cols-2 gap-3 flex-1 place-content-center">
-                                <!-- ChatGPT -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/chatgpt-icon.svg" alt="ChatGPT" width="32" height="32">
+                        <!-- Right box: Chat exchange -->
+                        <div class="rounded-2xl md:rounded-l-none specy-box-right border-2 border-dashed border-gray-300 px-5 py-5 flex flex-col shrink-0" style="z-index: 1;">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4">Your team talks to the model</span>
+                            <div class="specy-chat flex flex-col gap-3 flex-1">
+                                <!-- User message -->
+                                <div class="specy-chat-msg specy-chat-user">
+                                    <span class="specy-chat-role">PO</span>
+                                    <p>Can a customer cancel an order after it has been shipped?</p>
                                 </div>
-                                <!-- Claude -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/claude-ai-icon.svg" alt="Claude" width="32" height="32">
+                                <!-- Specy response -->
+                                <div class="specy-chat-msg specy-chat-specy">
+                                    <span class="specy-chat-role">Specy</span>
+                                    <p><strong>No.</strong> The model only allows cancellation from <em>draft</em> or <em>confirmed</em>. Once an order reaches <em>shipped</em>, the only transition is to <em>delivered</em>.</p>
+                                    <p class="specy-chat-ref">(Order.transitions, "Cancel" operation)</p>
                                 </div>
-                                <!-- Gemini -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/google-gemini-icon.svg" alt="Gemini" width="32" height="32">
+                                <!-- Follow-up -->
+                                <div class="specy-chat-msg specy-chat-user">
+                                    <span class="specy-chat-role">PO</span>
+                                    <p>What if we need to allow it?</p>
                                 </div>
-                                <!-- Mistral -->
-                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-3 flex items-center justify-center">
-                                    <img src="/img/mistral-ai-icon.svg" alt="Mistral" width="32" height="32">
+                                <!-- Specy confrontation -->
+                                <div class="specy-chat-msg specy-chat-specy">
+                                    <span class="specy-chat-role">Specy</span>
+                                    <p><strong>Contradiction:</strong> shipped items need a return flow that doesn't exist in the model. Use <code>/spec</code> to formalize this change.</p>
                                 </div>
                             </div>
                         </div>
