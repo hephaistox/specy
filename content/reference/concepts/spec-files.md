@@ -6,6 +6,19 @@ layout: "reference-mindmap"
 
 A **`.spec` file** is Specy's format for formalizing business specifications and validating them against existing `.domain.specy` models. It captures a business requirement in prose, confronts it with the current domain model to detect contradictions, gaps, and impacts, and produces a structured projection of what should change. The `.spec` file is a specification artifact: it describes what *should* change, not what *has* changed.
 
+<nav class="concept-toc" aria-label="On this page">
+  <p class="concept-toc__label">Table of Content</p>
+  <ol class="concept-toc__list">
+    <li><a href="#header"><span class="concept-toc__num">01</span>Header</a></li>
+    <li><a href="#narrative"><span class="concept-toc__num">02</span>Narrative</a></li>
+    <li><a href="#concepts"><span class="concept-toc__num">03</span>Concepts</a></li>
+    <li><a href="#confrontation"><span class="concept-toc__num">04</span>Confrontation</a></li>
+    <li><a href="#changes"><span class="concept-toc__num">05</span>Changes</a></li>
+    <li><a href="#impact"><span class="concept-toc__num">06</span>Impact</a></li>
+    <li><a href="#lifecycle"><span class="concept-toc__num">07</span>Lifecycle</a></li>
+  </ol>
+</nav>
+
 ## Header {#header}
 
 **Explanation:**

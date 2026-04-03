@@ -6,6 +6,26 @@ layout: "reference-mindmap"
 
 A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model -structure and behavior -in a single file per module. Entities with their fields, references, policies, invariants, operations, and transitions all live together, alongside the commands, events, value objects, enums, and services they interact with.
 
+<nav class="concept-toc" aria-label="On this page">
+  <p class="concept-toc__label">Table of Content</p>
+  <ol class="concept-toc__list">
+    <li><a href="#module"><span class="concept-toc__num">01</span>Module & Imports</a></li>
+    <li><a href="#entity"><span class="concept-toc__num">02</span>Entity</a></li>
+    <li><a href="#value"><span class="concept-toc__num">03</span>Value Object</a></li>
+    <li><a href="#enum"><span class="concept-toc__num">04</span>Enum</a></li>
+    <li><a href="#command"><span class="concept-toc__num">05</span>Command</a></li>
+    <li><a href="#event"><span class="concept-toc__num">06</span>Event</a></li>
+    <li><a href="#fields"><span class="concept-toc__num">07</span>Fields & Types</a></li>
+    <li><a href="#service"><span class="concept-toc__num">08</span>Service</a></li>
+    <li><a href="#policy"><span class="concept-toc__num">09</span>Policy</a></li>
+    <li><a href="#invariant"><span class="concept-toc__num">10</span>Invariant</a></li>
+    <li><a href="#operations"><span class="concept-toc__num">11</span>Operations</a></li>
+    <li><a href="#transitions"><span class="concept-toc__num">12</span>Transitions</a></li>
+    <li><a href="#expressions"><span class="concept-toc__num">13</span>Expressions</a></li>
+    <li><a href="#comments"><span class="concept-toc__num">14</span>Comments & Annotations</a></li>
+  </ol>
+</nav>
+
 ## Module & Imports {#module}
 
 **Explanation:**
