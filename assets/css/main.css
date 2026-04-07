@@ -698,6 +698,13 @@
     background: transparent;
 }
 
+/* Prevent phase boxes from overflowing on medium screens */
+.specy-phase-panel .specy-box-left,
+.specy-phase-panel .specy-box-right {
+    min-width: 0;
+    overflow: hidden;
+}
+
 /* Expandable artifact: fixed preview with fade + hover hint + click to expand */
 .specy-artifact-expandable {
     position: relative;
