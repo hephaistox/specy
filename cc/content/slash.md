@@ -20,7 +20,7 @@ context_tags:
 | `/resume` | Resume/switch session |
 | `/rename [name]` | Name current session |
 | `/branch [name]` | Branch conversation (`/fork` alias) |
-| `/cost` | Token usage (per-model + cache breakdown) *(NEW)* |
+| `/cost` | Token usage (per-model + cache breakdown) |
 | `/context` | [Visualize context (grid)](https://code.claude.com/docs/en/context-window) |
 | `/diff` | Interactive diff viewer |
 | `/copy [N]` | Copy last (or Nth) response |
@@ -50,7 +50,7 @@ context_tags:
 | `/mcp` | [Manage MCP servers](https://code.claude.com/docs/en/mcp) |
 | `/hooks` | [Manage hooks](https://code.claude.com/docs/en/hooks-guide) |
 | `/skills` | [List available skills](https://code.claude.com/docs/en/skills) |
-| `/agents` | [Manage agent configurations](https://code.claude.com/docs/en/sub-agents) *(NEW)* |
+| `/agents` | [Manage agent configurations](https://code.claude.com/docs/en/sub-agents) |
 | `/chrome` | [Chrome integration](https://code.claude.com/docs/en/chrome) |
 | `/reload-plugins` | [Hot-reload plugins](https://code.claude.com/docs/en/plugins) |
 | `/add-dir <path>` | Add working directory |
@@ -59,7 +59,7 @@ context_tags:
 
 | Command | Action |
 |---------|--------|
-| `/powerup` | Interactive feature lessons *(NEW)* |
+| `/powerup` | Interactive feature lessons |
 | `/btw <question>` | Ask a side question without adding to the conversation |
 | `/plan [desc]` | Plan mode (+ auto-start) |
 | `/loop [interval]` | [Schedule recurring task](https://code.claude.com/docs/en/scheduled-tasks) |
@@ -71,9 +71,9 @@ context_tags:
 | `/remote-control` | [Bridge to claude.ai/code](https://code.claude.com/docs/en/remote-control) (`/rc`) |
 | `/usage` | Plan limits & rate status |
 | `/schedule` | [Cloud scheduled tasks](https://code.claude.com/docs/en/web-scheduled-tasks) |
-| `/ultraplan <prompt>` | [Draft a plan in a browser session](https://code.claude.com/docs/en/ultraplan); auto-creates a default cloud environment if needed *(NEW)* |
+| `/ultraplan <prompt>` | [Draft a plan in a browser session](https://code.claude.com/docs/en/ultraplan); auto-creates a default cloud environment if needed |
 | `/security-review` | Security analysis of changes |
 | `/help` | Show help + commands |
 | `/feedback` | Submit feedback (alias: `/bug`) |
-| `/release-notes` | [Interactive version changelog](https://code.claude.com/docs/en/changelog) *(NEW)* |
+| `/release-notes` | [Interactive version changelog](https://code.claude.com/docs/en/changelog) |
 | `/stickers` | Order stickers! |

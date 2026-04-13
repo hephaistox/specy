@@ -17,7 +17,7 @@ context_tags:
 | `Ctrl C` | Cancel input/generation |
 | `Ctrl D` | Exit session |
 | `Ctrl L` | Clear prompt input |
-| `Ctrl O` | Toggle transcript viewer / focus view *(NEW)* |
+| `Ctrl O` | Toggle transcript viewer / focus view |
 | `Ctrl R` | Reverse search history |
 | `Ctrl G` | Open prompt in editor |
 | `Ctrl X` `Ctrl E` | Open in editor (alias) |
@@ -34,7 +34,7 @@ context_tags:
 | `⇧Tab` | [Cycle permission modes](https://code.claude.com/docs/en/permission-modes) |
 | `⌥P` | Switch model |
 | `⌥T` | Toggle thinking |
-| `⌥O` | [Toggle fast mode](https://code.claude.com/docs/en/fast-mode) *(NEW)* |
+| `⌥O` | [Toggle fast mode](https://code.claude.com/docs/en/fast-mode) |
 
 ## Input
 

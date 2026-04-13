@@ -31,4 +31,4 @@ context_tags:
 | `maxTurns` | Limit agentic turns |
 | `initialPrompt` | Auto-submit first turn |
 | `SendMessage` | Resume agents (replaces resume) |
-| `@agent-name` | Mention named subagents *(NEW)* |
+| `@agent-name` | Mention named subagents |

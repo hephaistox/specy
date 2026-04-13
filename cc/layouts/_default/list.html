@@ -283,23 +283,6 @@
             padding: 0.1rem 0.35rem;
         }
 
-        /* ── NEW badge (from rendered *NEW* emphasis) ── */
-        .cc-new {
-            display: inline-block;
-            font-family: var(--specy-body-font);
-            font-size: 0.55rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: white;
-            background: var(--specy-coral);
-            border-radius: 3px;
-            padding: 0.1rem 0.3rem;
-            margin-left: 0.3rem;
-            vertical-align: middle;
-            line-height: 1;
-            font-style: normal;
-        }
 
         /* ── Doc links in content ── */
         .cc-section-content a {
@@ -545,16 +528,6 @@
 </div>
 
 <script>
-// ── Transform *(NEW)* emphasis into badge spans ──
-document.querySelectorAll('.cc-section-content em').forEach(function(el) {
-    var text = el.textContent.trim();
-    if (text === '(NEW)' || text === 'NEW') {
-        var span = document.createElement('span');
-        span.className = 'cc-new';
-        span.textContent = 'NEW';
-        el.replaceWith(span);
-    }
-});
 
 // ── Sticky nav active state ──
 var sections = document.querySelectorAll('.cc-section[id]');

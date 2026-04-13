@@ -40,4 +40,4 @@ context_tags:
 |---------|--------|
 | Elicitation | Servers can request user input mid-task |
 | 2KB each | Tool descriptions and server instructions are each truncated at 2KB |
-| `maxResultSizeChars` | `_meta["anthropic/maxResultSizeChars"]` raises per-tool text threshold (up to 500K chars) *(NEW)* |
+| `maxResultSizeChars` | `_meta["anthropic/maxResultSizeChars"]` raises per-tool text threshold (up to 500K chars) |

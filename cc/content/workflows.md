@@ -30,7 +30,7 @@ context_tags:
 
 | Action | Detail |
 |--------|--------|
-| `/permissions` → Recent | Retry denied with `R` *(NEW)* |
+| `/permissions` → Recent | Retry denied with `R` |
 
 ## Git Worktrees
 
@@ -39,7 +39,7 @@ context_tags:
 | `--worktree name` | Isolated branch per feature |
 | `isolation: worktree` | Agent in own worktree |
 | `sparsePaths` | Checkout only needed dirs |
-| `workspace.git_worktree` | Status line JSON: linked worktree path *(NEW)* |
+| `workspace.git_worktree` | Status line JSON: linked worktree path |
 | `/batch` | Auto-creates worktrees |
 
 ## [Voice Mode](https://code.claude.com/docs/en/voice-dictation)
@@ -56,7 +56,7 @@ context_tags:
 |--------|--------|
 | `/context` | Usage + optimization tips |
 | `/compact [focus]` | Compress with focus |
-| Auto-compact | ~95% capacity (thrash detection: 3x) *(NEW)* |
+| Auto-compact | ~95% capacity (thrash detection: 3x) |
 | 1M context | Opus 4.6 (Max/Team/Ent) |
 | `CLAUDE.md` | Survives compaction! |
 
@@ -82,6 +82,6 @@ context_tags:
 | Command | Action |
 |---------|--------|
 | `/loop 5m msg` | Recurring task |
-| `/rc` | Remote control (hostname prefix default) *(NEW)* |
-| `/ultraplan` | Draft plan in browser, auto-create default cloud env if needed *(NEW)* |
+| `/rc` | Remote control (hostname prefix default) |
+| `/ultraplan` | Draft plan in browser, auto-create default cloud env if needed |
 | `--remote` | Web session on claude.ai |

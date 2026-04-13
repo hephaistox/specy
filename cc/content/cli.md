@@ -36,7 +36,7 @@ context_tags:
 | `--json-schema` | Structured |
 | `--max-turns` | Limit turns |
 | `--max-budget-usd` | Cost cap |
-| `--exclude-dynamic-system-prompt-sections` | Print mode: improve cross-user prompt caching *(NEW)* |
+| `--exclude-dynamic-system-prompt-sections` | Print mode: improve cross-user prompt caching |
 | `--verbose` | Verbose |
 | `--bare` | Minimal mode (skips hooks/skills/plugins/MCP/auto-memory/CLAUDE.md) |
 | `--channels` | [Permission relay / MCP push](https://code.claude.com/docs/en/channels) |

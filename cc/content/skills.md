@@ -36,9 +36,9 @@ context_tags:
 | `allowed-tools` | Skip permission prompts |
 | `model` | Override model for skill |
 | `effort` | Override effort level |
-| `paths: [globs]` | Path-specific (YAML list) *(NEW)* |
+| `paths: [globs]` | Path-specific (YAML list) |
 | `context: fork` | Run in subagent (fresh context) |
 | `$ARGUMENTS` | User input placeholder |
 | `${CLAUDE_SKILL_DIR}` | Skill's own directory |
 | `` !`cmd` `` | Dynamic context injection |
-| `plugin bin/` | [Ship executables for Bash tool](https://code.claude.com/docs/en/plugins) *(NEW)* |
+| `plugin bin/` | [Ship executables for Bash tool](https://code.claude.com/docs/en/plugins) |
