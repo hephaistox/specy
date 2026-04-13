@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code Cheat Sheet — Specy.ai</title>
+    <link rel="icon" type="image/svg+xml" href="/img/specy-ai-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Fira+Code:wght@300;400;500;600;700&family=IBM+Plex+Sans+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --specy-coral: #E46863;
+            --specy-coral-hover: #d45a55;
+            --specy-dark-blue: #1B2A35;
+            --specy-cream-from: #FDFCFB;
+            --specy-cream-via: #FEFAF6;
+            --specy-cream-to: #FEF8F3;
+            --specy-body-font: 'IBM Plex Sans Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --specy-heading-font: 'EB Garamond', Georgia, serif;
+            --specy-mono-font: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --section-gap: 2rem;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--specy-body-font);
+            color: var(--specy-dark-blue);
+            background: linear-gradient(135deg, var(--specy-cream-from), var(--specy-cream-via), var(--specy-cream-to));
+            min-height: 100vh;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Print ── */
+        @media print {
+            body { background: white; font-size: 9pt; }
+            .cc-hero, .cc-nav-bar, .cc-footer, .cc-print-btn { display: none !important; }
+            .cc-grid { column-count: 2 !important; column-gap: 12pt !important; }
+            .cc-section { break-inside: avoid; page-break-inside: avoid; padding: 10pt !important; }
+            .cc-row { padding: 2pt 0 !important; }
+        }
+
+        /* ── Hero ── */
+        .cc-hero {
+            background: linear-gradient(135deg, rgba(27,42,53,1) 0%, rgba(26,50,64,1) 59%, rgba(38,73,94,1) 100%);
+            padding: 5rem 2rem 3rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cc-hero h1 {
+            font-family: var(--specy-heading-font);
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+            position: relative;
+        }
+
+        .cc-hero h1 span {
+            color: var(--specy-coral);
+        }
+
+        .cc-hero .cc-subtitle {
+            font-size: 1.15rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .cc-hero .cc-version {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: var(--specy-mono-font);
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.4);
+            position: relative;
+        }
+
+        .cc-hero .cc-version span {
+            color: rgba(255,255,255,0.4);
+        }
+
+        .cc-print-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 1.2rem;
+            padding: 0.5rem 1.2rem;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            color: rgba(255,255,255,0.7);
+            font-family: var(--specy-body-font);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .cc-print-btn:hover {
+            background: rgba(255,255,255,0.14);
+            color: white;
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        /* ── Sticky Nav ── */
+        .cc-nav-bar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            padding: 0.6rem 1.5rem;
+            overflow-x: auto;
+            display: flex;
+            gap: 0.4rem;
+            justify-content: center;
+            flex-wrap: nowrap;
+        }
+
+        .cc-nav-link {
+            font-family: var(--specy-body-font);
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--specy-dark-blue);
+            opacity: 0.55;
+            text-decoration: none;
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .cc-nav-link:hover {
+            opacity: 1;
+            background: rgba(228,104,99,0.08);
+        }
+
+        .cc-nav-link.active {
+            opacity: 1;
+            background: var(--specy-coral);
+            color: white;
+        }
+
+        /* ── Grid Layout ── */
+        .cc-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--section-gap) 1.5rem 4rem;
+        }
+
+        .cc-grid {
+            column-count: 3;
+            column-gap: var(--section-gap);
+        }
+
+        /* ── Section Card ── */
+        .cc-section {
+            background: #FFFFFF;
+            border: 1.5px solid rgba(0,0,0,0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            break-inside: avoid;
+            margin-bottom: var(--section-gap);
+        }
+
+        .cc-section:hover {
+            border-color: rgba(0,0,0,0.15);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+
+        .cc-section-header {
+            font-family: var(--specy-heading-font);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--specy-coral);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .cc-section-header .emoji {
+            font-size: 1.3rem;
+        }
+
+        /* ── Sub-headers ── */
+        .cc-sub-header {
+            font-family: var(--specy-body-font);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--specy-coral);
+            margin: 1rem 0 0.4rem;
+            padding-left: 0.25rem;
+        }
+
+        .cc-sub-header:first-child {
+            margin-top: 0;
+        }
+
+        /* ── Row ── */
+        .cc-row {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            padding: 0.3rem 0.4rem;
+            border-radius: 6px;
+            transition: background 0.15s;
+            min-height: 1.8rem;
+        }
+
+        .cc-row:hover {
+            background: rgba(228,104,99,0.04);
+        }
+
+        .cc-key {
+            font-family: var(--specy-mono-font);
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--specy-dark-blue);
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-width: 140px;
+        }
+
+        .cc-val {
+            font-size: 0.85rem;
+            color: #4A5568;
+            flex: 1;
+            line-height: 1.5;
+        }
+
+        /* ── Kbd tag ── */
+        kbd {
+            display: inline-block;
+            font-family: var(--specy-mono-font);
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: var(--specy-dark-blue);
+            background: linear-gradient(180deg, #f8f8f8, #ececec);
+            border: 1px solid #d0d0d0;
+            border-bottom-width: 2px;
+            border-radius: 4px;
+            padding: 0.1rem 0.4rem;
+            line-height: 1.4;
+            white-space: nowrap;
+        }
+
+        /* ── NEW badge ── */
+        .cc-new {
+            display: inline-block;
+            font-family: var(--specy-body-font);
+            font-size: 0.55rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: white;
+            background: var(--specy-coral);
+            border-radius: 3px;
+            padding: 0.1rem 0.3rem;
+            margin-left: 0.3rem;
+            vertical-align: middle;
+            line-height: 1;
+        }
+
+        /* ── Code inline ── */
+        code {
+            font-family: var(--specy-mono-font);
+            font-size: 0.8em;
+            background: #f4f1ee;
+            color: var(--specy-dark-blue);
+            border: 1px solid rgba(0,0,0,0.06);
+            border-radius: 4px;
+            padding: 0.1rem 0.35rem;
+        }
+
+        /* ── Footer ── */
+        .cc-footer {
+            text-align: center;
+            padding: 2rem 1.5rem 3rem;
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        .cc-footer a {
+            color: var(--specy-coral);
+            text-decoration: none;
+        }
+
+        .cc-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ── Logo ── */
+        .cc-hero-logo {
+            display: block;
+            height: 28px;
+            margin: 0 auto 1.5rem;
+            opacity: 0.85;
+        }
+
+        /* ── When to use ── */
+        .cc-when {
+            margin: -0.25rem 0 0.75rem;
+            padding: 0.6rem 0.75rem;
+            background: linear-gradient(135deg, rgba(228,104,99,0.04), rgba(228,104,99,0.08));
+            border-left: 3px solid var(--specy-coral);
+            border-radius: 0 6px 6px 0;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            color: #4A5568;
+        }
+
+        .cc-when strong {
+            color: var(--specy-dark-blue);
+            font-weight: 600;
+        }
+
+        .cc-when code {
+            font-size: 0.72rem;
+            padding: 0.05rem 0.25rem;
+        }
+
+        .cc-when-meta {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .cc-when-tag {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.25rem;
+            font-size: 0.7rem;
+            line-height: 1.3;
+            background: rgba(27,42,53,0.05);
+            border: 1px solid rgba(27,42,53,0.08);
+            border-radius: 4px;
+            padding: 0.2rem 0.45rem;
+            white-space: nowrap;
+        }
+
+        .cc-when-tag-label {
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            text-transform: uppercase;
+            font-size: 0.58rem;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Doc links ── */
+        .cc-section-header a,
+        a.cc-title-link {
+            color: inherit;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .cc-section-header a:hover,
+        a.cc-title-link:hover {
+            color: var(--specy-coral);
+            text-decoration: underline;
+            text-decoration-color: var(--specy-coral);
+            text-underline-offset: 3px;
+        }
+
+        .cc-section-header a::after,
+        a.cc-title-link::after {
+            content: ' \2197';
+            font-size: 0.7em;
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+
+        .cc-section-header a:hover::after,
+        a.cc-title-link:hover::after {
+            opacity: 0.7;
+        }
+
+        .cc-doc-link {
+            color: var(--specy-dark-blue);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(228,104,99,0.3);
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .cc-doc-link:hover {
+            color: var(--specy-coral);
+            border-bottom-color: var(--specy-coral);
+        }
+
+        /* ── Glossary ── */
+        .cc-glossary {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 1.5rem 0;
+        }
+
+        .cc-glossary-title {
+            font-family: var(--specy-heading-font);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin-bottom: 0.75rem;
+        }
+
+        .cc-glossary-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+        }
+
+        .cc-glossary-item {
+            font-size: 0.72rem;
+            line-height: 1.45;
+            color: #4A5568;
+            flex: 0 0 calc(33.333% - 0.67rem);
+        }
+
+        .cc-glossary-term {
+            font-family: var(--specy-mono-font);
+            font-weight: 600;
+            font-size: 0.72rem;
+            color: var(--specy-dark-blue);
+        }
+
+        @media (max-width: 840px) {
+            .cc-glossary-item {
+                flex: 0 0 100%;
+            }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 840px) {
+            .cc-grid {
+                column-count: 1;
+            }
+            .cc-hero { padding: 3rem 1.5rem 2rem; }
+            .cc-key { min-width: 110px; }
+        }
+
+        /* ── Scroll reveal ── */
+        .cc-reveal {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .cc-reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+<div class="cc-hero">
+    <a href="https://specy.ai"><img src="/img/specy-ai-logo-white.svg" alt="Specy.ai" class="cc-hero-logo"></a>
+    <h1>Claude Code <span>Cheat Sheet</span></h1>
+    <div class="cc-subtitle">Every shortcut, command, and config — on one page.</div>
+    <div class="cc-version">
+        <span>v2.1.101</span>
+        <span>&middot;</span>
+        <span>Updated April 2026</span>
+    </div>
+    <br>
+    <button class="cc-print-btn" onclick="window.print()">&#x1F5A8;&#xFE0F; Print</button>
+</div>
+
+<!-- ══════════════════ NAV ══════════════════ -->
+<nav class="cc-nav-bar" id="ccNav">
+    <a href="#keyboard" class="cc-nav-link">Keyboard</a>
+    <a href="#mcp" class="cc-nav-link">MCP</a>
+    <a href="#slash" class="cc-nav-link">Commands</a>
+    <a href="#memory" class="cc-nav-link">Memory</a>
+    <a href="#workflows" class="cc-nav-link">Workflows</a>
+    <a href="#config" class="cc-nav-link">Config</a>
+    <a href="#skills" class="cc-nav-link">Skills</a>
+    <a href="#subagents" class="cc-nav-link">Subagents</a>
+    <a href="#teams" class="cc-nav-link">Teams</a>
+    <a href="#cli" class="cc-nav-link">CLI</a>
+</nav>
+
+<!-- ══════════════════ GLOSSARY ══════════════════ -->
+<div class="cc-glossary">
+    <div class="cc-glossary-title">Glossary</div>
+    <div class="cc-glossary-grid">
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Session</span> &mdash; One run of <code>claude</code> in a directory, from launch to exit. Each session has its own conversation history; project memory persists across sessions.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Context window</span> &mdash; The total text the model can hold in mind at once. When it fills up, older content is compacted or dropped.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Token</span> &mdash; The unit models use to measure text (~&thinsp;&frac34; of a word). Usage limits and billing are counted in tokens.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">CLAUDE.md</span> &mdash; A markdown file Claude reads at every session start. Holds your project&rsquo;s conventions, commands, and constraints.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Plan Mode</span> &mdash; Read-only mode: Claude explores and proposes but won&rsquo;t edit files or run commands.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Accept Edits</span> &mdash; Auto-approves file edits for the session; shell commands still prompt for approval.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Permissions</span> &mdash; Rules governing which actions Claude can take without asking. By default it asks for everything. With "accept edits on" only the file can be changed by Claude without approbation, every tools use needs user approval (unless approved in /permissions)</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Tool</span> &mdash; A capability Claude can invoke: reading a file, editing, running bash, searching the web. Each call appears in the transcript.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">MCP</span> &mdash; Model Context Protocol &mdash; an open standard for plugging external systems (GitHub, Jira, databases) into Claude as tools.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Subagent</span> &mdash; A secondary Claude instance spawned for a focused subtask (tests, search, review) in its own isolated context.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Hook</span> &mdash; A shell command that runs automatically at a defined point in Claude&rsquo;s lifecycle (before a tool, after an edit, on session start).</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Skill</span> &mdash; Packaged instructions that teach Claude a specific workflow. Loaded on demand, not always in context.</div>
+        <div class="cc-glossary-item"><span class="cc-glossary-term">Slash command</span> &mdash; Any input starting with <code>/</code>. Built-in ones control the session; custom ones are prompt templates in <code>.claude/skills/</code>.</div>
+    </div>
+</div>
+
+<!-- ══════════════════ CONTENT ══════════════════ -->
+<div class="cc-container">
+<div class="cc-grid">
+
+<!-- ───────── KEYBOARD SHORTCUTS ───────── -->
+<div class="cc-section cc-reveal" id="keyboard">
+    <div class="cc-section-header"><span class="emoji">&#x2328;&#xFE0F;</span> <a href="https://code.claude.com/docs/en/keybindings" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Keyboard Shortcuts</a></div>
+    <div class="cc-when"><strong>When to use?</strong> Stay in flow without lifting hands from the keyboard. Learn <kbd>&#x21E7;Tab</kbd>, <kbd>&#x2325;T</kbd>, and <kbd>Ctrl</kbd><kbd>O</kbd> first &mdash; they save the most time.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Main chat</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Fast, muscle-memory driven</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header">General Controls</div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>C</kbd></span><span class="cc-val">Cancel input/generation</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>D</kbd></span><span class="cc-val">Exit session</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>L</kbd></span><span class="cc-val">Clear prompt input</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>O</kbd></span><span class="cc-val">Toggle transcript viewer / focus view <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>R</kbd></span><span class="cc-val">Reverse search history</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>G</kbd></span><span class="cc-val">Open prompt in editor</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>X</kbd> <kbd>Ctrl</kbd><kbd>E</kbd></span><span class="cc-val">Open in editor (alias)</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>B</kbd></span><span class="cc-val">Background running task</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>T</kbd></span><span class="cc-val">Toggle task list</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>V</kbd></span><span class="cc-val">Paste image ([Image #N] chip)</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>X</kbd> <kbd>Ctrl</kbd><kbd>K</kbd></span><span class="cc-val">Kill background agents</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Esc</kbd><kbd>Esc</kbd></span><span class="cc-val">Rewind or summarize</span></div>
+
+    <div class="cc-sub-header">Mode Switching</div>
+    <div class="cc-row"><span class="cc-key"><kbd>&#x21E7;Tab</kbd></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Cycle permission modes</a></span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>&#x2325;P</kbd></span><span class="cc-val">Switch model</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>&#x2325;T</kbd></span><span class="cc-val">Toggle thinking</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>&#x2325;O</kbd></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/fast-mode" target="_blank" rel="noopener">Toggle fast mode</a> <span class="cc-new">NEW</span></span></div>
+
+    <div class="cc-sub-header">Input</div>
+    <div class="cc-row"><span class="cc-key"><kbd>\\</kbd><kbd>Enter</kbd></span><span class="cc-val">Newline (quick)</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>J</kbd></span><span class="cc-val">Newline (control seq)</span></div>
+
+    <div class="cc-sub-header">Prefixes</div>
+    <div class="cc-row"><span class="cc-key"><code>/</code></span><span class="cc-val">Slash command</span></div>
+    <div class="cc-row"><span class="cc-key"><code>!</code></span><span class="cc-val">Direct bash</span></div>
+    <div class="cc-row"><span class="cc-key"><code>@</code></span><span class="cc-val">File mention + autocomplete</span></div>
+
+    <div class="cc-sub-header">Transcript / Focus View (<kbd>Ctrl</kbd><kbd>O</kbd>)</div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>E</kbd></span><span class="cc-val">Toggle show all</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Q</kbd> / <kbd>Ctrl</kbd><kbd>C</kbd> / <kbd>Esc</kbd></span><span class="cc-val">Exit transcript</span></div>
+</div>
+
+<!-- ───────── MCP SERVERS ───────── -->
+<div class="cc-section cc-reveal" id="mcp">
+    <div class="cc-section-header"><span class="emoji">&#x1F50C;</span> <a href="https://code.claude.com/docs/en/mcp" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">MCP Servers</a></div>
+    <div class="cc-when"><strong>When to use?</strong> When Claude needs to connect to external systems &mdash; databases, APIs, Jira, Slack, Google Drive. Project scope (<code>.mcp.json</code>) shares with team; local scope is personal only.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Injects external data</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Standardized integration protocol</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header">Add Servers</div>
+    <div class="cc-row"><span class="cc-key"><code>--transport http</code></span><span class="cc-val">Remote HTTP (recommended)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--transport stdio</code></span><span class="cc-val">Local process</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--transport sse</code></span><span class="cc-val">Remote SSE</span></div>
+
+    <div class="cc-sub-header">Scopes</div>
+    <div class="cc-row"><span class="cc-key">Local</span><span class="cc-val"><code>~/.claude.json</code> (you only)</span></div>
+    <div class="cc-row"><span class="cc-key">Project</span><span class="cc-val"><code>.mcp.json</code> (shared/VCS)</span></div>
+    <div class="cc-row"><span class="cc-key">User</span><span class="cc-val"><code>~/.claude.json</code> (global)</span></div>
+
+    <div class="cc-sub-header">Manage</div>
+    <div class="cc-row"><span class="cc-key"><code>/mcp</code></span><span class="cc-val">Interactive UI</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude mcp list</code></span><span class="cc-val">List all servers</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude mcp serve</code></span><span class="cc-val">Run Claude Code itself as a stdio MCP server</span></div>
+
+    <div class="cc-sub-header">Limits &amp; Features</div>
+    <div class="cc-row"><span class="cc-key">Elicitation</span><span class="cc-val">Servers can request user input mid-task</span></div>
+    <div class="cc-row"><span class="cc-key">2KB each</span><span class="cc-val">Tool descriptions and server instructions are each truncated at 2KB</span></div>
+    <div class="cc-row"><span class="cc-key"><code>maxResultSizeChars</code></span><span class="cc-val"><code>_meta["anthropic/maxResultSizeChars"]</code> raises per-tool text threshold (up to 500K chars) <span class="cc-new">NEW</span></span></div>
+</div>
+
+<!-- ───────── SLASH COMMANDS ───────── -->
+<div class="cc-section cc-reveal" id="slash">
+    <div class="cc-section-header"><span class="emoji">&#x26A1;</span> <a href="https://code.claude.com/docs/en/commands" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Slash Commands</a></div>
+    <div class="cc-when"><strong>When to use?</strong> Specialized commands you invoke manually when you need quick, parameterized shortcuts. Use them when you specifically know you&rsquo;ll want to trigger something at certain moments. Top 3: <code>/compact</code>, <code>/context</code>, <code>/plan</code>.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Trigger:</span> Manual <code>/command</code></span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Shared with main chat</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Fast, user-controlled</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header">Session</div>
+    <div class="cc-row"><span class="cc-key"><code>/clear</code></span><span class="cc-val">Clear conversation</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/compact [focus]</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Compact context</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/resume</code></span><span class="cc-val">Resume/switch session</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/rename [name]</code></span><span class="cc-val">Name current session</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/branch [name]</code></span><span class="cc-val">Branch conversation (<code>/fork</code> alias)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/cost</code></span><span class="cc-val">Token usage (per-model + cache breakdown) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/context</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Visualize context (grid)</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/diff</code></span><span class="cc-val">Interactive diff viewer</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/copy [N]</code></span><span class="cc-val">Copy last (or Nth) response</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/rewind</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/checkpointing" target="_blank" rel="noopener">Rewind conv / code checkpoint</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/export</code></span><span class="cc-val">Export conversation</span></div>
+
+    <div class="cc-sub-header">Config</div>
+    <div class="cc-row"><span class="cc-key"><code>/config</code></span><span class="cc-val">Open settings</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/model [model]</code></span><span class="cc-val">Switch model</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/fast [on|off]</code></span><span class="cc-val">Toggle fast mode</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/theme</code></span><span class="cc-val">Change color theme</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/permissions</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">View/update permissions</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/effort [level]</code></span><span class="cc-val">Set effort (low/medium/high/max/auto)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/color [color]</code></span><span class="cc-val">Set prompt-bar color</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/keybindings</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/keybindings" target="_blank" rel="noopener">Customize keyboard shortcuts</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/terminal-setup</code></span><span class="cc-val">Configure terminal keybindings</span></div>
+
+    <div class="cc-sub-header">Tools</div>
+    <div class="cc-row"><span class="cc-key"><code>/init</code></span><span class="cc-val">Create CLAUDE.md</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/memory</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Edit CLAUDE.md files, toggle auto memory, view entries</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/mcp</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Manage MCP servers</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/hooks</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/hooks-guide" target="_blank" rel="noopener">Manage hooks</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/skills</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener">List available skills</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/agents</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Manage agent configurations</a> <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/chrome</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/chrome" target="_blank" rel="noopener">Chrome integration</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/reload-plugins</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/plugins" target="_blank" rel="noopener">Hot-reload plugins</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/add-dir &lt;path&gt;</code></span><span class="cc-val">Add working directory</span></div>
+
+    <div class="cc-sub-header">Special</div>
+    <div class="cc-row"><span class="cc-key"><code>/powerup</code></span><span class="cc-val">Interactive feature lessons <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/btw &lt;question&gt;</code></span><span class="cc-val">Ask a side question without adding to the conversation</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/plan [desc]</code></span><span class="cc-val">Plan mode (+ auto-start)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/loop [interval]</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/scheduled-tasks" target="_blank" rel="noopener">Schedule recurring task</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/voice</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/voice-dictation" target="_blank" rel="noopener">Toggle push-to-talk voice dictation</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/doctor</code></span><span class="cc-val">Diagnose installation</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/stats</code></span><span class="cc-val">Usage streaks &amp; prefs</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/insights</code></span><span class="cc-val">Analyze sessions report</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/desktop</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Continue in Desktop app</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/remote-control</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/remote-control" target="_blank" rel="noopener">Bridge to claude.ai/code</a> (<code>/rc</code>)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/usage</code></span><span class="cc-val">Plan limits &amp; rate status</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/schedule</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/web-scheduled-tasks" target="_blank" rel="noopener">Cloud scheduled tasks</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/ultraplan &lt;prompt&gt;</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/ultraplan" target="_blank" rel="noopener">Draft a plan in a browser session</a>; auto-creates a default cloud environment if needed <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/security-review</code></span><span class="cc-val">Security analysis of changes</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/help</code></span><span class="cc-val">Show help + commands</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/feedback</code></span><span class="cc-val">Submit feedback (alias: <code>/bug</code>)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/release-notes</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener">Interactive version changelog</a> <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/stickers</code></span><span class="cc-val">Order stickers!</span></div>
+</div>
+
+<!-- ───────── MEMORY & FILES ───────── -->
+<div class="cc-section cc-reveal" id="memory">
+    <div class="cc-section-header"><span class="emoji">&#x1F4C1;</span> <a href="https://code.claude.com/docs/en/memory" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Memory &amp; Files</a></div>
+    <div class="cc-when"><strong>When to use?</strong> To give Claude persistent instructions across sessions. <code>CLAUDE.md</code> is your &ldquo;project brain&rdquo; &mdash; it <strong>survives compaction</strong> and is loaded every session. Use rules for filetype-specific memory.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Always in context, survives compaction</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Persistent project knowledge</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">CLAUDE.md</a> Locations</div>
+    <div class="cc-row"><span class="cc-key"><code>./CLAUDE.md</code></span><span class="cc-val">Project (team-shared)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>./CLAUDE.local.md</code></span><span class="cc-val">Local personal project notes (gitignored)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>~/.claude/CLAUDE.md</code></span><span class="cc-val">Personal (all projects)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/etc/claude-code/CLAUDE.md</code></span><span class="cc-val">Managed policy (Linux/WSL, org-wide)</span></div>
+
+    <div class="cc-sub-header"><a class="cc-title-link" href="https://code.claude.com/docs/en/memory#organize-rules-with-claude/rules/" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Rules &amp; Import</a></div>
+    <div class="cc-row"><span class="cc-key"><code>.claude/rules/*.md</code></span><span class="cc-val">Project rules</span></div>
+    <div class="cc-row"><span class="cc-key"><code>~/.claude/rules/*.md</code></span><span class="cc-val">User rules</span></div>
+    <div class="cc-row"><span class="cc-key"><code>paths:</code> frontmatter</span><span class="cc-val">Path-specific rules</span></div>
+    <div class="cc-row"><span class="cc-key"><code>@path/to/file</code></span><span class="cc-val">Import in CLAUDE.md</span></div>
+
+    <div class="cc-sub-header">Auto Memory</div>
+    <div class="cc-row"><span class="cc-key"><code>~/.claude/projects/&lt;proj&gt;/memory/</code></span><span class="cc-val"><code>MEMORY.md</code> auto-loads at startup (first 25KB or 200 lines); topic files load on demand</span></div>
+</div>
+
+<!-- ───────── WORKFLOWS & TIPS ───────── -->
+<div class="cc-section cc-reveal" id="workflows">
+    <div class="cc-section-header"><span class="emoji">&#x1F9E0;</span> <a href="https://code.claude.com/docs/en/common-workflows" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Workflows &amp; Tips</a></div>
+    <div class="cc-when"><strong>When to use?</strong> When looking for the best pattern for a specific task. Plan mode for safe analysis, worktrees for parallel features, headless for CI.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Varies per workflow</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Patterns for common tasks</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Plan Mode</a></div>
+    <div class="cc-row"><span class="cc-key"><kbd>&#x21E7;Tab</kbd></span><span class="cc-val">Normal &rarr; Auto-Accept &rarr; Plan</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--permission-mode plan</code></span><span class="cc-val">Start in plan mode</span></div>
+
+    <div class="cc-sub-header">Thinking &amp; Effort</div>
+    <div class="cc-row"><span class="cc-key"><kbd>&#x2325;T</kbd></span><span class="cc-val">Toggle thinking on/off</span></div>
+    <div class="cc-row"><span class="cc-key"><code>"ultrathink"</code></span><span class="cc-val">Max effort for turn</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Ctrl</kbd><kbd>O</kbd></span><span class="cc-val">See thinking (verbose)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/effort</code></span><span class="cc-val">&#x25CB; low &middot; &#x25D0; medium &middot; &#x25CF; high &middot; &#x2605; max</span></div>
+
+    <div class="cc-sub-header">Auto Mode Denied</div>
+    <div class="cc-row"><span class="cc-key"><code>/permissions</code> &rarr; Recent</span><span class="cc-val">Retry denied with <kbd>R</kbd> <span class="cc-new">NEW</span></span></div>
+
+    <div class="cc-sub-header">Git Worktrees</div>
+    <div class="cc-row"><span class="cc-key"><code>--worktree name</code></span><span class="cc-val">Isolated branch per feature</span></div>
+    <div class="cc-row"><span class="cc-key"><code>isolation: worktree</code></span><span class="cc-val">Agent in own worktree</span></div>
+    <div class="cc-row"><span class="cc-key"><code>sparsePaths</code></span><span class="cc-val">Checkout only needed dirs</span></div>
+    <div class="cc-row"><span class="cc-key"><code>workspace.git_worktree</code></span><span class="cc-val">Status line JSON: linked worktree path <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/batch</code></span><span class="cc-val">Auto-creates worktrees</span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/voice-dictation" target="_blank" rel="noopener">Voice Mode</a></div>
+    <div class="cc-row"><span class="cc-key"><code>/voice</code></span><span class="cc-val">Enable push-to-talk</span></div>
+    <div class="cc-row"><span class="cc-key"><kbd>Space</kbd> (hold)</span><span class="cc-val">Record, release to send</span></div>
+    <div class="cc-row"><span class="cc-key">20 languages</span><span class="cc-val">EN, ES, FR, DE, CZ, PL&hellip;</span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Context Management</a></div>
+    <div class="cc-row"><span class="cc-key"><code>/context</code></span><span class="cc-val">Usage + optimization tips</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/compact [focus]</code></span><span class="cc-val">Compress with focus</span></div>
+    <div class="cc-row"><span class="cc-key">Auto-compact</span><span class="cc-val">~95% capacity (thrash detection: 3x) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key">1M context</span><span class="cc-val">Opus 4.6 (Max/Team/Ent)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE.md</code></span><span class="cc-val">Survives compaction!</span></div>
+
+    <div class="cc-sub-header">Session Power Moves</div>
+    <div class="cc-row"><span class="cc-key"><code>claude -c</code></span><span class="cc-val">Continue last conv</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude -r "name"</code></span><span class="cc-val">Resume by name</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/btw question</code></span><span class="cc-val">Side Q, no context cost</span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/headless" target="_blank" rel="noopener">SDK / Headless</a></div>
+    <div class="cc-row"><span class="cc-key"><code>claude -p "query"</code></span><span class="cc-val">Non-interactive</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--output-format json</code></span><span class="cc-val">Structured output</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--max-budget-usd 5</code></span><span class="cc-val">Cost cap</span></div>
+    <div class="cc-row"><span class="cc-key"><code>cat file | claude -p</code></span><span class="cc-val">Pipe input</span></div>
+
+    <div class="cc-sub-header">Scheduling &amp; Remote</div>
+    <div class="cc-row"><span class="cc-key"><code>/loop 5m msg</code></span><span class="cc-val">Recurring task</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/rc</code></span><span class="cc-val">Remote control (hostname prefix default) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>/ultraplan</code></span><span class="cc-val">Draft plan in browser, auto-create default cloud env if needed <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>--remote</code></span><span class="cc-val">Web session on claude.ai</span></div>
+</div>
+
+<!-- ───────── CONFIG & ENV ───────── -->
+<div class="cc-section cc-reveal" id="config">
+    <div class="cc-section-header"><span class="emoji">&#x2699;&#xFE0F;</span> <a href="https://code.claude.com/docs/en/settings" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Config &amp; Env</a></div>
+    <div class="cc-when"><strong>When to use?</strong> To customize Claude Code&rsquo;s behavior globally or per-project. Settings cascade: managed &gt; user &gt; project &gt; local. Env vars override everything.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Loaded at startup</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Cascading settings hierarchy</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/claude-directory" target="_blank" rel="noopener">Config Files</a></div>
+    <div class="cc-row"><span class="cc-key"><code>~/.claude/settings.json</code></span><span class="cc-val">User settings</span></div>
+    <div class="cc-row"><span class="cc-key"><code>.claude/settings.json</code></span><span class="cc-val">Project (shared)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>.claude/settings.local.json</code></span><span class="cc-val">Local only</span></div>
+    <div class="cc-row"><span class="cc-key"><code>~/.claude.json</code></span><span class="cc-val">OAuth, MCP, state</span></div>
+    <div class="cc-row"><span class="cc-key"><code>.mcp.json</code></span><span class="cc-val">Project MCP servers</span></div>
+    <div class="cc-row"><span class="cc-key"><code>managed-settings.d/</code></span><span class="cc-val">Drop-in policy fragments</span></div>
+
+    <div class="cc-sub-header">Key Settings</div>
+    <div class="cc-row"><span class="cc-key"><code>modelOverrides</code></span><span class="cc-val">Map model picker &rarr; custom IDs</span></div>
+    <div class="cc-row"><span class="cc-key"><code>autoMemoryDirectory</code></span><span class="cc-val">Custom memory dir</span></div>
+    <div class="cc-row"><span class="cc-key"><code>worktree.sparsePaths</code></span><span class="cc-val">Sparse checkout dirs</span></div>
+    <div class="cc-row"><span class="cc-key"><code>sandbox.failIfUnavailable</code></span><span class="cc-val">Exit if sandbox fails</span></div>
+    <div class="cc-row"><span class="cc-key"><code>hooks: if</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/hooks-guide" target="_blank" rel="noopener">Conditional hooks</a> (permission rule syntax)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>Monitor</code> tool</span><span class="cc-val">Stream events from background scripts <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>PermissionDenied</code></span><span class="cc-val">Hook: auto-mode denial <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>showThinkingSummaries</code></span><span class="cc-val">Opt-in (off by default now) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>allowedChannelPlugins</code></span><span class="cc-val">Admin channel plugin allowlist</span></div>
+    <div class="cc-row"><span class="cc-key"><code>hooks: "defer"</code></span><span class="cc-val">Pause headless &rarr; resume later</span></div>
+    <div class="cc-row"><span class="cc-key"><code>disableSkillShellExec</code></span><span class="cc-val">Block <code>!`cmd`</code> in skills/plugins <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>forceRemoteSettingsRefresh</code></span><span class="cc-val">Fail-closed: block startup until fresh <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>refreshInterval</code></span><span class="cc-val">Re-run custom status line every N sec <span class="cc-new">NEW</span></span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/env-vars" target="_blank" rel="noopener">Key Env Vars</a></div>
+    <div class="cc-row"><span class="cc-key"><code>ANTHROPIC_API_KEY</code></span><span class="cc-val">API key</span></div>
+    <div class="cc-row"><span class="cc-key"><code>ANTHROPIC_MODEL</code></span><span class="cc-val">Model override</span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_EFFORT_LEVEL</code></span><span class="cc-val">low/medium/high/max/auto</span></div>
+    <div class="cc-row"><span class="cc-key"><code>MAX_THINKING_TOKENS</code></span><span class="cc-val">0=off</span></div>
+    <div class="cc-row"><span class="cc-key"><code>ANTHROPIC_CUSTOM_MODEL_OPTION</code></span><span class="cc-val">Custom <code>/model</code> entry</span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_SUBPROCESS_ENV_SCRUB</code></span><span class="cc-val">Strip creds from Bash, hooks, MCP subprocesses; Linux isolates PID namespace <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_SCRIPT_CAPS</code></span><span class="cc-val">JSON caps for specific script invocations when env scrubbing is enabled <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_PERFORCE_MODE</code></span><span class="cc-val">Enable Perforce-aware write protection with <code>p4 edit</code> hint <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_STREAM_IDLE_TIMEOUT_MS</code></span><span class="cc-val">Streaming watchdog (def 90s)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_NO_FLICKER</code></span><span class="cc-val">Alt-screen rendering (=1) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>MCP_CONNECTION_NONBLOCKING</code></span><span class="cc-val">Skip MCP wait in <code>-p</code> <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_USE_MANTLE</code></span><span class="cc-val">Use Mantle for Bedrock (=1) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_CERT_STORE</code></span><span class="cc-val">Comma-separated TLS CA sources: <code>bundled</code>, <code>system</code> (default: both) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDECODE</code></span><span class="cc-val">Detect CC shell (=1)</span></div>
+</div>
+
+<!-- ───────── SKILLS ───────── -->
+<div class="cc-section cc-reveal" id="skills">
+    <div class="cc-section-header"><span class="emoji">&#x1F527;</span> <a href="https://code.claude.com/docs/en/skills" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Skills</a></div>
+    <div class="cc-when"><strong>When to use?</strong> Skills are specialized instructions that may not always be relevant. Use them when you want to <strong>sometimes provide your primary agent with a relevant skillset</strong> &mdash; repeatable SOPs to apply across sessions. Description always loaded; full body loads only when invoked. Survives compaction (5K tokens each, 25K combined).
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Trigger:</span> Auto-triggered by AI or manual</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Shared, progressively loaded</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Token-efficient, automatic activation</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header">Built-in Skills</div>
+    <div class="cc-row"><span class="cc-key"><code>/simplify</code></span><span class="cc-val">Code review (3 parallel agents)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/batch</code></span><span class="cc-val">Large parallel changes (5-30 worktrees)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/debug [desc]</code></span><span class="cc-val">Troubleshoot from debug log</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/loop [interval]</code></span><span class="cc-val">Recurring scheduled task</span></div>
+    <div class="cc-row"><span class="cc-key"><code>/claude-api</code></span><span class="cc-val">Load API + SDK reference</span></div>
+
+    <div class="cc-sub-header">Custom Skill Locations</div>
+    <div class="cc-row"><span class="cc-key"><code>.claude/skills/&lt;name&gt;/</code></span><span class="cc-val">Project skills</span></div>
+    <div class="cc-row"><span class="cc-key"><code>~/.claude/skills/&lt;name&gt;/</code></span><span class="cc-val">Personal skills</span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/skills#frontmatter-reference" target="_blank" rel="noopener">Skill Frontmatter</a></div>
+    <div class="cc-row"><span class="cc-key"><code>description</code></span><span class="cc-val">Auto-invocation trigger</span></div>
+    <div class="cc-row"><span class="cc-key"><code>allowed-tools</code></span><span class="cc-val">Skip permission prompts</span></div>
+    <div class="cc-row"><span class="cc-key"><code>model</code></span><span class="cc-val">Override model for skill</span></div>
+    <div class="cc-row"><span class="cc-key"><code>effort</code></span><span class="cc-val">Override effort level</span></div>
+    <div class="cc-row"><span class="cc-key"><code>paths: [globs]</code></span><span class="cc-val">Path-specific (YAML list) <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>context: fork</code></span><span class="cc-val">Run in subagent (fresh context)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>$ARGUMENTS</code></span><span class="cc-val">User input placeholder</span></div>
+    <div class="cc-row"><span class="cc-key"><code>${CLAUDE_SKILL_DIR}</code></span><span class="cc-val">Skill's own directory</span></div>
+    <div class="cc-row"><span class="cc-key"><code>!`cmd`</code></span><span class="cc-val">Dynamic context injection</span></div>
+    <div class="cc-row"><span class="cc-key"><code>plugin bin/</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/plugins" target="_blank" rel="noopener">Ship executables for Bash tool</a> <span class="cc-new">NEW</span></span></div>
+</div>
+
+<!-- ───────── SUBAGENTS ───────── -->
+<div class="cc-section cc-reveal" id="subagents">
+    <div class="cc-section-header"><span class="emoji">&#x1F916;</span> <a href="https://code.claude.com/docs/en/sub-agents" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Subagents</a></div>
+    <div class="cc-when"><strong>When to use?</strong> Subagents are specialized personas you offload work to &mdash; code reviewer, skeptic, testing specialist, architect. Use them to <strong>keep your context clean</strong> for isolated tasks that don&rsquo;t need context from others: &ldquo;run tests on this file&rdquo;, &ldquo;refactor this function&rdquo;. Results summarized back one-way; subagents cannot talk to each other. &#x26A0; Can burn tokens going down rabbit holes unchecked.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Trigger:</span> Dispatched by user/AI</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Isolated context (fresh)</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Independent execution, no context pollution</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Built-in Agents</a></div>
+    <div class="cc-row"><span class="cc-key">Explore</span><span class="cc-val">Fast read-only (Haiku)</span></div>
+    <div class="cc-row"><span class="cc-key">Plan</span><span class="cc-val">Research for plan mode</span></div>
+    <div class="cc-row"><span class="cc-key">General</span><span class="cc-val">Full tools, complex tasks</span></div>
+    <div class="cc-row"><span class="cc-key">Bash</span><span class="cc-val">Terminal separate context</span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Agent Frontmatter</a></div>
+    <div class="cc-row"><span class="cc-key"><code>permissionMode</code></span><span class="cc-val">default / acceptEdits / plan / dontAsk / bypassPermissions</span></div>
+    <div class="cc-row"><span class="cc-key"><code>isolation: worktree</code></span><span class="cc-val">Run in git worktree</span></div>
+    <div class="cc-row"><span class="cc-key"><code>memory: user|project|local</code></span><span class="cc-val">Persistent memory</span></div>
+    <div class="cc-row"><span class="cc-key"><code>background: true</code></span><span class="cc-val">Background task</span></div>
+    <div class="cc-row"><span class="cc-key"><code>maxTurns</code></span><span class="cc-val">Limit agentic turns</span></div>
+    <div class="cc-row"><span class="cc-key"><code>initialPrompt</code></span><span class="cc-val">Auto-submit first turn</span></div>
+    <div class="cc-row"><span class="cc-key"><code>SendMessage</code></span><span class="cc-val">Resume agents (replaces resume)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>@agent-name</code></span><span class="cc-val">Mention named subagents <span class="cc-new">NEW</span></span></div>
+</div>
+
+<!-- ───────── AGENT TEAMS ───────── -->
+<div class="cc-section cc-reveal" id="teams">
+    <div class="cc-section-header"><span class="emoji">&#x1F465;</span> <a href="https://code.claude.com/docs/en/agent-teams" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">Agent Teams</a></div>
+    <div class="cc-when"><strong>When to use?</strong> When you need a <strong>coordination layer</strong> &mdash; a lead reviewing output from code agents and deciding what to merge. Teams shine for parallel exploration, competing hypotheses, cross-layer changes. The lead&rsquo;s context acts as a <strong>natural check on scope creep</strong> &mdash; unlike subagents, teammates don&rsquo;t go unchecked. Experimental.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Trigger:</span> User requests team creation</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> Independent + peer-to-peer messaging</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Coordinated parallel work, shared task list</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header">Setup</div>
+    <div class="cc-row"><span class="cc-key"><code>CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS</code></span><span class="cc-val">Enable in env or settings.json (=1)</span></div>
+
+    <div class="cc-sub-header">Architecture</div>
+    <div class="cc-row"><span class="cc-key">Team lead</span><span class="cc-val">Main session: spawns teammates, coordinates work</span></div>
+    <div class="cc-row"><span class="cc-key">Teammates</span><span class="cc-val">Separate Claude instances, each with own context</span></div>
+    <div class="cc-row"><span class="cc-key">Task list</span><span class="cc-val">Shared across team; teammates self-claim pending tasks</span></div>
+    <div class="cc-row"><span class="cc-key">Mailbox</span><span class="cc-val">Direct messaging between any teammates</span></div>
+
+    <div class="cc-sub-header">Display Modes</div>
+    <div class="cc-row"><span class="cc-key">in-process</span><span class="cc-val">All in one terminal; <kbd>&#x21E7;&#x2193;</kbd> to cycle teammates</span></div>
+    <div class="cc-row"><span class="cc-key">tmux / iTerm2</span><span class="cc-val">Split panes, one per teammate</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--teammate-mode</code></span><span class="cc-val">Override per-session</span></div>
+
+    <div class="cc-sub-header">Coordination</div>
+    <div class="cc-row"><span class="cc-key">message</span><span class="cc-val">Send to one specific teammate by name</span></div>
+    <div class="cc-row"><span class="cc-key">broadcast</span><span class="cc-val">Send to all teammates (costly &mdash; use sparingly)</span></div>
+    <div class="cc-row"><span class="cc-key">Plan approval</span><span class="cc-val">Require teammates to plan before implementing</span></div>
+
+    <div class="cc-sub-header"><a class="cc-doc-link" href="https://code.claude.com/docs/en/hooks-guide" target="_blank" rel="noopener">Quality Hooks</a></div>
+    <div class="cc-row"><span class="cc-key"><code>TeammateIdle</code></span><span class="cc-val">Runs when teammate about to go idle; exit 2 to keep working</span></div>
+    <div class="cc-row"><span class="cc-key"><code>TaskCreated</code></span><span class="cc-val">Runs on task creation; exit 2 to prevent</span></div>
+    <div class="cc-row"><span class="cc-key"><code>TaskCompleted</code></span><span class="cc-val">Runs on task completion; exit 2 to block</span></div>
+</div>
+
+<!-- ───────── CLI & FLAGS ───────── -->
+<div class="cc-section cc-reveal" id="cli">
+    <div class="cc-section-header"><span class="emoji">&#x1F5A5;&#xFE0F;</span> <a href="https://code.claude.com/docs/en/cli-reference" title="Go to Claude Code&#x27;s Doc" target="_blank" rel="noopener">CLI &amp; Flags</a></div>
+    <div class="cc-when"><strong>When to use?</strong> For launching, scripting, and composing Claude Code. Key patterns: <code>-p</code> for headless/CI, <code>-c</code> to continue, <code>--remote</code> for web, <code>--max-budget-usd</code> to cap costs.
+        <div class="cc-when-meta">
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Context:</span> New or resumed session</span>
+            <span class="cc-when-tag"><span class="cc-when-tag-label">Key:</span> Unix-composable, scriptable</span>
+        </div>
+    </div>
+
+    <div class="cc-sub-header">Core Commands</div>
+    <div class="cc-row"><span class="cc-key"><code>claude</code></span><span class="cc-val">Interactive</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude "q"</code></span><span class="cc-val">With prompt</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude -p "q"</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/headless" target="_blank" rel="noopener">Headless</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude -c</code></span><span class="cc-val">Continue last</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude -r "n"</code></span><span class="cc-val">Resume</span></div>
+    <div class="cc-row"><span class="cc-key"><code>claude update</code></span><span class="cc-val">Update</span></div>
+
+    <div class="cc-sub-header">Key Flags</div>
+    <div class="cc-row"><span class="cc-key"><code>--model</code></span><span class="cc-val">Set model</span></div>
+    <div class="cc-row"><span class="cc-key"><code>-w</code></span><span class="cc-val">Git worktree</span></div>
+    <div class="cc-row"><span class="cc-key"><code>-n / --name</code></span><span class="cc-val">Session name</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--add-dir</code></span><span class="cc-val">Add dir</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--agent</code></span><span class="cc-val">Use agent</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--allowedTools</code></span><span class="cc-val">Pre-approve</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--allow-dangerously-skip-permissions</code></span><span class="cc-val">Add bypassPermissions to <kbd>&#x21E7;Tab</kbd> cycle</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--output-format</code></span><span class="cc-val">text/json/stream-json</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--json-schema</code></span><span class="cc-val">Structured</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--max-turns</code></span><span class="cc-val">Limit turns</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--max-budget-usd</code></span><span class="cc-val">Cost cap</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--exclude-dynamic-system-prompt-sections</code></span><span class="cc-val">Print mode: improve cross-user prompt caching <span class="cc-new">NEW</span></span></div>
+    <div class="cc-row"><span class="cc-key"><code>--verbose</code></span><span class="cc-val">Verbose</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--bare</code></span><span class="cc-val">Minimal mode (skips hooks/skills/plugins/MCP/auto-memory/CLAUDE.md)</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--channels</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/channels" target="_blank" rel="noopener">Permission relay / MCP push</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>--remote</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/claude-code-on-the-web" target="_blank" rel="noopener">Create web session on claude.ai</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>--remote-control / --rc</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/remote-control" target="_blank" rel="noopener">Interactive session with Remote Control enabled</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>--effort</code></span><span class="cc-val">low/medium/high/max</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--permission-mode</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">plan/default/&hellip;</a></span></div>
+    <div class="cc-row"><span class="cc-key"><code>--dangerously-skip-permissions</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener">Skip all prompts</a> &#x26A0;&#xFE0F;</span></div>
+    <div class="cc-row"><span class="cc-key"><code>--chrome</code></span><span class="cc-val"><a class="cc-doc-link" href="https://code.claude.com/docs/en/chrome" target="_blank" rel="noopener">Chrome</a></span></div>
+</div>
+
+</div><!-- /cc-grid -->
+</div><!-- /cc-container -->
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<div class="cc-footer">
+    <p>Content from <a href="https://cc.storyfox.cz/" target="_blank" rel="noopener">cc.storyfox.cz</a> by <a href="https://x.com/phasE89" target="_blank" rel="noopener">@phasE89</a> &middot; Styled with <a href="https://specy.ai">Specy.ai</a> design system</p>
+</div>
+
+<script>
+// ── Scroll reveal ──
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('.cc-reveal').forEach(el => observer.observe(el));
+
+// ── Sticky nav active state ──
+const sections = document.querySelectorAll('.cc-section[id]');
+const navLinks = document.querySelectorAll('.cc-nav-link');
+const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            navLinks.forEach(l => l.classList.remove('active'));
+            const link = document.querySelector(`.cc-nav-link[href="#${entry.target.id}"]`);
+            if (link) link.classList.add('active');
+        }
+    });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => navObserver.observe(s));
+</script>
+
+</body>
+</html>

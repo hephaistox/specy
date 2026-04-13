@@ -1,0 +1,8 @@
+{"name": "ccspecyai",
+ "compatibility_date": "2026-02-19",
+ "assets": {
+     "directory": "./public",
+     "not_found_handling": "404-page"
+ }
+}
+
