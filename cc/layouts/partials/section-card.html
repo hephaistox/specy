@@ -1,0 +1,29 @@
+<div class="cc-section cc-reveal" id="{{ .File.ContentBaseName }}">
+    <div class="cc-section-header">
+        <span class="emoji">{{ .Params.emoji }}</span>
+        {{ with .Params.doc_url -}}
+        <a href="{{ . }}" title="Go to Claude Code's Doc" target="_blank" rel="noopener">{{ $.Title }}</a>
+        {{- else -}}
+        {{ .Title }}
+        {{- end }}
+    </div>
+
+    {{ with .Params.when_to_use }}
+    <div class="cc-when">
+        <strong>When to use?</strong> {{ . | markdownify }}
+        {{ with $.Params.context_tags }}
+        <div class="cc-when-meta">
+            {{ range . }}
+            <span class="cc-when-tag">
+                <span class="cc-when-tag-label">{{ .label }}:</span> {{ .value }}
+            </span>
+            {{ end }}
+        </div>
+        {{ end }}
+    </div>
+    {{ end }}
+
+    <div class="cc-section-content">
+        {{ .Content }}
+    </div>
+</div>
