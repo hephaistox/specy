@@ -20,7 +20,7 @@ context_tags:
 | General | Full tools, complex tasks |
 | Bash | Terminal separate context |
 
-## [Agent Frontmatter](https://code.claude.com/docs/en/sub-agents)
+## [Agent Frontmatter Fields](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields)
 
 | Key | Values / Effect |
 |-----|----------------|
