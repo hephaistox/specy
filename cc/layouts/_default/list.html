@@ -442,6 +442,82 @@
             }
         }
 
+        /* ── References Section ── */
+        .cc-references {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1.5rem 2rem;
+        }
+
+        .cc-references-header {
+            font-family: var(--specy-heading-font);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin-bottom: 0.25rem;
+        }
+
+        .cc-references-subtitle {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 1.5rem;
+        }
+
+        .cc-references-content h2 {
+            font-family: var(--specy-heading-font);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin: 1.5rem 0 0.5rem;
+            padding-bottom: 0.35rem;
+            border-bottom: 1px solid rgba(228,104,99,0.2);
+        }
+
+        .cc-references-content h2:first-child {
+            margin-top: 0;
+        }
+
+        .cc-references-content h3 {
+            font-family: var(--specy-body-font);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--specy-coral);
+            margin: 1rem 0 0.3rem;
+        }
+
+        .cc-references-content ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            column-count: 3;
+            column-gap: 2rem;
+        }
+
+        .cc-references-content li {
+            font-size: 0.82rem;
+            line-height: 1.5;
+            padding: 0.2rem 0;
+            break-inside: avoid;
+        }
+
+        .cc-references-content li a {
+            color: var(--specy-dark-blue);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(228,104,99,0.3);
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .cc-references-content li a:hover {
+            color: var(--specy-coral);
+            border-bottom-color: var(--specy-coral);
+        }
+
+        @media print {
+            .cc-references-content ul { column-count: 3 !important; }
+        }
+
         /* ── Responsive ── */
         @media (max-width: 840px) {
             .cc-grid {
@@ -449,6 +525,7 @@
             }
             .cc-hero { padding: 3rem 1.5rem 2rem; }
             .cc-section-content tbody td:first-child { min-width: 110px; }
+            .cc-references-content ul { column-count: 1; }
         }
 
         /* ── Reveal animation ── */
@@ -515,6 +592,17 @@
 
 </div><!-- /cc-grid -->
 </div><!-- /cc-container -->
+
+<!-- ══════════════════ REFERENCES ══════════════════ -->
+{{ $refs := .GetPage "food-for-thoughts" }}
+{{ if $refs }}
+<div class="cc-references">
+    <div class="cc-references-header">{{ $refs.Title }}</div>
+    <div class="cc-references-content">
+        {{ $refs.Content }}
+    </div>
+</div>
+{{ end }}
 
 <!-- ══════════════════ FOOTER ══════════════════ -->
 <div class="cc-footer">
