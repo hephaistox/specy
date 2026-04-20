@@ -4,7 +4,7 @@ nav_label: "Workflows"
 emoji: "🧠"
 weight: 50
 doc_url: "https://code.claude.com/docs/en/common-workflows"
-when_to_use: "When looking for the best pattern for a specific task. Plan mode for safe analysis, worktrees for parallel features, headless for CI."
+when_to_use: "Plan mode for safe analysis, worktrees for parallel features, headless for CI."
 context_tags:
   - { label: "Context", value: "Varies per workflow" }
   - { label: "Key", value: "Patterns for common tasks" }

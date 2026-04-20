@@ -10,7 +10,7 @@
 
     {{ with .Params.when_to_use }}
     <div class="cc-when">
-        <strong>When to use?</strong> {{ . | markdownify }}
+        <strong>When and what to use?</strong> {{ . | markdownify }}
         {{ with $.Params.context_tags }}
         <div class="cc-when-meta">
             {{ range . }}

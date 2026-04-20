@@ -4,7 +4,7 @@ nav_label: "Keyboard"
 emoji: "⌨️"
 weight: 10
 doc_url: "https://code.claude.com/docs/en/keybindings"
-when_to_use: "Stay in flow without lifting hands from the keyboard. Learn `⇧Tab`, `⌥T`, and `Ctrl O` first — they save the most time."
+when_to_use: "Learn `⇧Tab`, `⌥P`, `⌥T`, and `Ctrl O` first — they save the most time."
 context_tags:
   - { label: "Context", value: "Main chat" }
   - { label: "Key", value: "Fast, muscle-memory driven" }
