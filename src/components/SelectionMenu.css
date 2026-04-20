@@ -1,0 +1,70 @@
+.selection-menu {
+  position: absolute;
+  pointer-events: all;
+  z-index: 1001;
+}
+
+.selection-menu__trigger {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid #c8c5bf;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #3a3f46;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(22, 32, 44, 0.12);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.selection-menu__trigger:hover {
+  background: #f5f4f1;
+  border-color: #F65D60;
+  color: #F65D60;
+}
+
+.selection-menu__dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  background: #ffffff;
+  border: 1px solid #e0dfda;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(22, 32, 44, 0.14);
+  min-width: 180px;
+  overflow: hidden;
+  z-index: 1000;
+}
+
+.selection-menu__item {
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #f0eeea;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  color: #0f1f34;
+  transition: background 0.1s ease;
+}
+
+.selection-menu__item:last-child {
+  border-bottom: none;
+}
+
+.selection-menu__item:hover:not(:disabled) {
+  background: #f5f4f1;
+}
+
+.selection-menu__item:disabled {
+  color: #b0ada8;
+  cursor: default;
+}

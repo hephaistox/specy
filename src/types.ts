@@ -1,0 +1,191 @@
+import type React from 'react';
+import type { Node, Edge } from '@xyflow/react';
+
+// ---------------------------------------------------------------------------
+// Metamodel -- defines the vocabulary of element and relation types
+// ---------------------------------------------------------------------------
+
+export type MetamodelElementType = {
+  name: string;
+  /** Informal description of what data this element type carries. */
+  description?: string;
+};
+
+export type MetamodelRelationType = {
+  name: string;
+  description?: string;
+  /** If set, constrains which element types can appear as source/target. */
+  sourceElementType?: string;
+  targetElementType?: string;
+};
+
+export type Metamodel = {
+  name: string;
+  elementTypes: MetamodelElementType[];
+  relationTypes: MetamodelRelationType[];
+};
+
+// ---------------------------------------------------------------------------
+// Model -- domain content, no visual concerns
+// ---------------------------------------------------------------------------
+
+export type ModelElement = {
+  id: string;
+  /** Must match a MetamodelElementType.name in the model's metamodel. */
+  type: string;
+  /** Arbitrary domain data for this element. Shape depends on the metamodel. */
+  data: Record<string, unknown>;
+};
+
+export type ModelRelation = {
+  id: string;
+  /** Must match a MetamodelRelationType.name in the model's metamodel. */
+  type: string;
+  sourceElementId: string;
+  targetElementId: string;
+  data?: Record<string, unknown>;
+};
+
+export type Model = {
+  id: string;
+  name: string;
+  /** Name of the metamodel that governs this model's types. */
+  metamodel: string;
+  elements: ModelElement[];
+  relations: ModelRelation[];
+};
+
+// ---------------------------------------------------------------------------
+// Diagram -- visual representation, references into models
+// ---------------------------------------------------------------------------
+
+/** Points a diagram node to its backing model element. */
+export type ElementRef = {
+  modelId: string;
+  elementId: string;
+};
+
+/** Points a diagram edge to its backing model relation. */
+export type RelationRef = {
+  modelId: string;
+  relationId: string;
+};
+
+/**
+ * The `data` payload carried by every diagram node.
+ * modelRef is optional so purely decorative/annotation nodes are allowed.
+ * Additional visual/display properties live alongside modelRef.
+ */
+export type DiagramNodeData = {
+  modelRef?: ElementRef;
+  [key: string]: unknown;
+};
+
+/**
+ * The `data` payload carried by every diagram edge.
+ * modelRef is optional for decorative edges (e.g. annotation connectors).
+ */
+export type DiagramEdgeData = {
+  modelRef?: RelationRef;
+  [key: string]: unknown;
+};
+
+/** A diagram node is a React Flow Node whose data includes an optional model ref. */
+export type DiagramNode = Node<DiagramNodeData>;
+
+/** A diagram edge is a React Flow Edge whose data includes an optional model ref. */
+export type DiagramEdge = Edge<DiagramEdgeData>;
+
+export type Diagram = {
+  id: string;
+  name: string;
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+};
+
+// ---------------------------------------------------------------------------
+// AppState -- root state for unidirectional architecture
+// ---------------------------------------------------------------------------
+
+export type AppState = {
+  metamodels: Metamodel[];
+  models: Model[];
+  diagrams: Diagram[];
+};
+
+// ---------------------------------------------------------------------------
+// JSON Canvas (https://jsoncanvas.org/spec/1.0/) compatible types
+// ---------------------------------------------------------------------------
+
+export type CanvasSide = 'top' | 'right' | 'bottom' | 'left';
+export type CanvasEnd = 'none' | 'arrow';
+
+export type CanvasNode = {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color?: string;
+  /** Custom data payload (extensions beyond the JSON Canvas spec). */
+  data?: Record<string, unknown>;
+};
+
+export type CanvasEdge = {
+  id: string;
+  fromNode: string;
+  toNode: string;
+  fromSide?: CanvasSide;
+  toSide?: CanvasSide;
+  fromEnd?: CanvasEnd;
+  toEnd?: CanvasEnd;
+  color?: string;
+  label?: string;
+  /** Custom data payload (extensions beyond the JSON Canvas spec). */
+  data?: Record<string, unknown>;
+};
+
+export type CanvasDiagram = {
+  id: string;
+  name: string;
+  nodes: CanvasNode[];
+  edges: CanvasEdge[];
+};
+
+// ---------------------------------------------------------------------------
+// Canvas → ReactFlow conversion
+// ---------------------------------------------------------------------------
+
+/** Convert a CanvasDiagram to a ReactFlow-compatible Diagram. */
+export function canvasDiagramToReactFlow(canvas: CanvasDiagram): Diagram {
+  return {
+    id: canvas.id,
+    name: canvas.name,
+    nodes: canvas.nodes.map((n) => ({
+      id: n.id,
+      type: n.type,
+      position: { x: n.x, y: n.y },
+      style: { width: n.width, height: n.height },
+      data: n.data ?? {},
+      ...(n.data?.selectable === false ? { selectable: false } : {}),
+      ...(n.data?.draggable === false ? { draggable: false } : {}),
+      ...(typeof n.data?.zIndex === 'number' ? { zIndex: n.data.zIndex as number } : {}),
+    })),
+    edges: canvas.edges.map((e) => ({
+      id: e.id,
+      type: e.data?.edgeType as string | undefined,
+      source: e.fromNode,
+      target: e.toNode,
+      sourceHandle: e.fromSide ? `source-${e.fromSide}` : undefined,
+      targetHandle: e.toSide ? `target-${e.toSide}` : undefined,
+      markerEnd: e.toEnd === 'arrow' ? (e.data?.markerEnd as string) : undefined,
+      style: e.data?.style as React.CSSProperties | undefined,
+      data: {
+        ...(e.data ?? {}),
+        label: e.label,
+        points: e.data?.points ?? [],
+      },
+    })),
+  };
+}

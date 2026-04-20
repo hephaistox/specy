@@ -1,0 +1,142 @@
+.diagram-wrapper {
+  width: 100%;
+  height: 100%;
+  background-color: #f3f1ed;
+}
+
+.react-flow__pane {
+  cursor: grab;
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+.concept-node {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid #e0dfda;
+  outline: 1px solid #3a3f46;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(22, 32, 44, 0.12);
+  font-family: 'IBM Plex Sans Condensed', 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  font-size: 14pt;
+  color: #142235;
+}
+
+
+.concept-node--center {
+  text-align: center;
+  background: #fffdf8;
+  border-color: #f2d8c6;
+}
+
+.concept-node__header {
+  margin-bottom: 0.75rem;
+}
+
+.concept-node__header--with-icon {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  column-gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.concept-node__header--with-icon h3 {
+  grid-column: 2;
+}
+
+.concept-node__header:not(.concept-node__header--with-icon) {
+  display: flex;
+  justify-content: center;
+}
+
+.concept-node__icon {
+  width: 58px;
+  height: 58px;
+}
+
+.concept-node__icon__img {
+    color: green;
+}
+
+.concept-node__icon img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  color: green;
+}
+
+.concept-node__body {
+  text-align: left;
+}
+
+.root-node h1 {
+  margin: 0;
+  font-family: 'Century Old Style Std', 'Cormorant Garamond', 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 28pt;
+  text-align: center;
+  color: #0f1f34;
+  line-height: 1.2;
+}
+
+.concept-node h3 {
+  margin: 0 0 0.35rem;
+  font-family: 'Century Old Style Std', 'Cormorant Garamond', 'Times New Roman', serif;
+  font-weight: 900;
+  text-align: center;
+  font-size: 18pt;
+  color: #0f1f34;
+}
+
+.concept-node h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.concept-node h3 a:hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(15, 31, 52, 0.3);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.concept-node p,
+.concept-node li {
+  margin: 0 0 0.5rem;
+  font-size: 13pt;
+  line-height: 1.45;
+  color: #2d3746;
+}
+
+.concept-node ul,
+.concept-node ol {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.concept-node strong {
+  font-weight: 700;
+  color: #0f1f34;
+}
+
+.concept-node em {
+  font-style: italic;
+}
+
+.concept-node__body > * {
+  font-family: inherit;
+}
+
+.concept-node__body > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Handles and resize controls are now in NodeShell.css */

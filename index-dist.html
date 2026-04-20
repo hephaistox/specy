@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/logo/specy-logo-mini-white-blue-bg.svg" />
+    <title>Specy Mindmap – dist preview</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap');
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background-color: #ffffff;
+        color: #142235;
+        font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+      }
+
+      /* ── Mindmap widget area ── */
+      .mindmap-container {
+        max-width: 1100px;
+        margin: 2rem auto;
+        padding: 0 2rem;
+      }
+
+      #mindmap {
+        width: 100%;
+        background-color: #f5f5f5;
+        border: 1px solid #d4d2cc;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      /* ── Article below the map ── */
+      .article-section {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 4rem 2rem 6rem;
+      }
+
+      .article-section > p:first-child {
+        font-size: 1.05rem;
+        line-height: 1.7;
+        color: #4a5568;
+        margin: 0 0 3rem;
+        border-left: 3px solid #F65D60;
+        padding-left: 1rem;
+      }
+
+      .article-section h2 {
+        font-family: 'EB Garamond', 'Times New Roman', serif;
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: #0f1f34;
+        margin: 3rem 0 0.5rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid #e0dfda;
+      }
+
+      .article-section h2:first-of-type {
+        margin-top: 0;
+      }
+
+      .article-section p {
+        font-size: 0.975rem;
+        line-height: 1.75;
+        color: #2d3746;
+        margin: 0.75rem 0;
+      }
+
+      .article-section strong {
+        font-weight: 600;
+        color: #0f1f34;
+      }
+
+      .article-section em {
+        font-style: italic;
+      }
+
+      .article-section ul {
+        margin: 0.5rem 0 0.75rem 0;
+        padding-left: 1.4rem;
+      }
+
+      .article-section li {
+        font-size: 0.975rem;
+        line-height: 1.75;
+        color: #2d3746;
+        margin-bottom: 0.35rem;
+      }
+
+      .article-section code {
+        font-family: 'IBM Plex Mono', 'Fira Code', monospace;
+        font-size: 0.875em;
+        background: #eceae4;
+        color: #0f1f34;
+        padding: 0.1em 0.35em;
+        border-radius: 4px;
+      }
+
+      .article-section hr {
+        border: none;
+        border-top: 1px solid #e0dfda;
+        margin: 3rem 0;
+      }
+
+      .article-section .closing {
+        font-style: italic;
+        color: #4a5568;
+        margin-top: 2.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mindmap-container">
+      <div id="mindmap"></div>
+    </div>
+
+    <script>
+      (function () {
+        var accentColor = '#F65D60';
+        var defaultEdgeStyle = { stroke: accentColor, strokeWidth: 2 };
+
+        var conceptNodes = [
+          {
+            id: 'center',
+            type: 'concept',
+            position: { x: 22.01, y: 84.18 },
+            style: { width: 230 },
+            data: {
+              title: 'Domain Concept?',
+              points: [],
+              variant: 'center',
+            },
+          },
+          {
+            id: 'name',
+            type: 'concept',
+            position: { x: -459.24, y: -150.59 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/name.svg',
+              iconAlt: 'Name icon',
+              title: 'Name',
+              href: '#name',
+              points: [
+                'Use a term domain experts already say out loud.',
+                'Keep it concise, evocative, and free of tech jargon that does not belong to the model.',
+              ],
+            },
+          },
+          {
+            id: 'definition',
+            type: 'concept',
+            position: { x: -66.96, y: -302.15 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/definition.svg',
+              iconAlt: 'Definition icon',
+              title: 'Definition & Purpose',
+              href: '#definition',
+              points: [
+                'Explain what the concept is and why it matters from an outside perspective (user, customer, business).',
+                'State impacts, objectives, and constraints succinctly.',
+              ],
+            },
+          },
+          {
+            id: 'identity',
+            type: 'concept',
+            position: { x: 225.24, y: -280.87 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/identity.svg',
+              iconAlt: 'Identity icon',
+              title: 'Identity',
+              href: '#identity',
+              points: [
+                'Describe the identifier that must remain stable as the instance changes state.',
+                'Call out the uniqueness strategy (domain, surrogate, or composite key) and consistency rules.',
+              ],
+            },
+          },
+          {
+            id: 'key-attributes',
+            type: 'concept',
+            position: { x: 415.90, y: -8.15 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/key-attributes.svg',
+              iconAlt: 'Key attributes icon',
+              title: 'Key Attributes',
+              href: '#key-attributes',
+              points: [
+                'List only the attributes that justify the concept\u2019s existence in the domain.',
+                'Prefer attributes tied to business rules (reservation date, room, customer) over incidental UI data.',
+              ],
+            },
+          },
+          {
+            id: 'behavior',
+            type: 'concept',
+            position: { x: 417.99, y: 258.51 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/gear.svg',
+              iconAlt: 'Behavior icon',
+              title: 'Behavior & Lifecycle',
+              href: '#behavior',
+              points: [
+                '<b>How the concept instance gets created?</b>',
+                'Document how the instance is created, which commands mutate it, and when it is considered complete.',
+                'If no lifecycle exists, treat the concept as a value object instead.',
+              ],
+            },
+          },
+          {
+            id: 'scenarios',
+            type: 'concept',
+            position: { x: 97.19, y: 340.19 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/scenarios.svg',
+              iconAlt: 'Scenarios icon',
+              title: 'Scenarios & Examples',
+              href: '#scenarios',
+              points: [
+                'Walk through real domain scenarios that exercise the concept.',
+                'Call out triggers, events raised, and interactions with surrounding concepts.',
+              ],
+            },
+          },
+          {
+            id: 'invariants',
+            type: 'concept',
+            position: { x: -176.76, y: 341.81 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/invariants.svg',
+              iconAlt: 'Invariants icon',
+              title: 'Invariants & Rules',
+              href: '#invariants',
+              points: [
+                'List the constraints that must always hold true.',
+                'For example, a reservation cannot be confirmed if the resource is already booked during that time window.',
+              ],
+            },
+          },
+          {
+            id: 'relationships',
+            type: 'concept',
+            position: { x: -464.29, y: 92.68 },
+            style: { width: 260 },
+            data: {
+              icon: '/assets/icons/relationships.svg',
+              iconAlt: 'Relationships icon',
+              title: 'Relationships',
+              href: '#relationships',
+              points: [
+                'Explain how this concept interacts with the rest of the model.',
+                'Note aggregations, dependencies, and whether other concepts own or reference it.',
+              ],
+            },
+          },
+        ];
+
+        function determineCenterHandle(node) {
+          var x = node.position.x, y = node.position.y;
+          if (Math.abs(x) > Math.abs(y)) {
+            return x >= 0 ? 'source-right' : 'source-left';
+          }
+          return y >= 0 ? 'source-bottom' : 'source-top';
+        }
+
+        function determineTargetHandle(node) {
+          var x = node.position.x, y = node.position.y;
+          if (Math.abs(x) > Math.abs(y)) {
+            return x >= 0 ? 'target-left' : 'target-right';
+          }
+          return y >= 0 ? 'target-top' : 'target-bottom';
+        }
+
+        var conceptEdges = conceptNodes
+          .filter(function (node) { return node.id !== 'center'; })
+          .map(function (node) {
+            return {
+              id: 'edge-' + node.id,
+              source: 'center',
+              target: node.id,
+              type: 'bezier',
+              sourceHandle: determineCenterHandle(node),
+              targetHandle: determineTargetHandle(node),
+              markerEnd: 'url(#concept-edge-arrow)',
+              style: Object.assign({}, defaultEdgeStyle),
+              selected: false,
+            };
+          });
+
+        var savedPositions = localStorage.getItem('mindmap-node-positions');
+        if (savedPositions) {
+          var positions = JSON.parse(savedPositions);
+          conceptNodes = conceptNodes.map(function (node) {
+            return positions[node.id]
+              ? Object.assign({}, node, { position: positions[node.id] })
+              : node;
+          });
+        }
+
+        var savedSizes = localStorage.getItem('mindmap-node-sizes');
+        if (savedSizes) {
+          var sizes = JSON.parse(savedSizes);
+          conceptNodes = conceptNodes.map(function (node) {
+            return sizes[node.id]
+              ? Object.assign({}, node, { style: Object.assign({}, node.style, sizes[node.id]) })
+              : node;
+          });
+        }
+
+        window.MINDMAP = {
+          nodes: conceptNodes,
+          edges: conceptEdges,
+          accentColor: accentColor,
+          height: '60vh',
+          minHeight: '460px',
+          panOnScroll: false,
+          fitView: true,
+        };
+      })();
+    </script>
+
+    <!-- Shims required when loading the built IIFE through the Vite dev server:
+         1. React Refresh globals injected by Vite's React plugin
+         2. Node.js `process` object used by React / bundled deps -->
+    <script>
+      window.process = { env: { NODE_ENV: 'production' }, emit: function () {} };
+      window.$RefreshSig$ = function () { return function (type) { return type; }; };
+      window.$RefreshReg$ = function () {};
+      window.__vite_plugin_react_preamble_installed__ = true;
+    </script>
+    <script src="./dist/specy-diagram-engine.js"></script>
+
+    <article class="article-section">
+
+      <h2 id="name">Name</h2>
+      <p><strong>Explanation:</strong><br>
+      The name of a concept is its primary handle. It must be a ubiquitous term that domain experts naturally use in conversation. According to concept design principles, names are essential because they allow teams to refer to known patterns without having to constantly explain them. A good name should be generic enough to capture the essence of the concept without getting bogged down in application-specific jargon.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Good:</strong> <code>Trash</code> or <code>Reservation</code>. These are immediately recognizable and evoke a clear mental model.</li>
+        <li><strong>Bad:</strong> <code>DeletedItemsTemporaryStorage</code> or <code>ResourceBookingManager</code>. These are tech-heavy, implementation-focused, and not how real people speak.</li>
+      </ul>
+
+      <h2 id="definition">Definition &amp; Purpose</h2>
+      <p><strong>Explanation:</strong><br>
+      The purpose explains <em>why</em> the concept exists and what fundamental human or business need it fulfills. A well-defined purpose justifies the cost of designing and implementing the concept. The purpose must be cogent, need-focused, specific, and evaluable. It should not just describe <em>how</em> a feature works, but the overarching objective it achieves. If you cannot identify a compelling purpose, the concept might be a redundant technical mechanism rather than a true domain concept.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Reservation:</strong> The purpose is to &ldquo;manage efficient use of resources&rdquo;.</li>
+        <li><strong>Trash:</strong> The purpose is &ldquo;to allow undoing of deletions&rdquo; (not simply &ldquo;to delete files&rdquo;, which is an action, not the underlying need).</li>
+      </ul>
+
+      <h2 id="identity">Identity</h2>
+      <p><strong>Explanation:</strong><br>
+      Identity dictates how we distinguish one instance of a concept from another over time, regardless of how its internal data changes. In DDD terms, this determines whether a concept is an <em>Entity</em> (has a persistent identity) or a <em>Value Object</em> (identified only by its attributes). Identity is crucial for tracking the lifecycle of an object as it mutates.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>User:</strong> Identified by an immutable, unique <code>EmailAddress</code> or a system-generated <code>UUID</code>. Even if the user changes their display name or password, their identity remains the same.</li>
+        <li><strong>Color Theme (Value Object):</strong> A style setting like &ldquo;Dark Mode&rdquo; has no lifecycle or unique ID. If its attributes are the same as another &ldquo;Dark Mode&rdquo;, they are completely interchangeable.</li>
+      </ul>
+
+      <h2 id="key-attributes">Key Attributes</h2>
+      <p><strong>Explanation:</strong><br>
+      Key attributes represent the <em>State</em> of the concept&mdash;the memory it requires to function. A concept&rsquo;s data model should be localized and contain only what is strictly necessary to support its behavior. If an attribute does not participate in a business rule or a concept action, it likely does not belong in the domain model and is merely UI-level metadata.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Reservation State:</strong> Needs to remember <code>available</code> resources (a set of unbooked resources) and <code>reservations</code> (a mapping linking a specific User to a specific Resource).</li>
+        <li>Incidental data like the user&rsquo;s UI theme preference or the timestamp of when they clicked the button are excluded because they do not drive the domain logic.</li>
+      </ul>
+
+      <h2 id="behavior">Behavior &amp; Lifecycle</h2>
+      <p><strong>Explanation:</strong><br>
+      Behavior defines the <em>Actions</em> that mutate the concept&rsquo;s state. A concept is fundamentally defined by its dynamics; as a rule of thumb, if there is no behavior, there is no concept. Actions are instantaneous events that take inputs, apply business rules, and transition the concept into a new state. Documenting the lifecycle means defining how an instance is created, how it mutates, and how it is ultimately resolved or destroyed.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Reservation Actions:</strong> The lifecycle includes <code>provide</code> (adding a resource to the available pool), <code>reserve</code> (associating a user with a resource and removing it from availability), <code>use</code> (consuming the reserved resource), and <code>cancel</code> (freeing the resource back to the available pool).</li>
+      </ul>
+
+      <h2 id="scenarios">Scenarios &amp; Examples</h2>
+      <p><strong>Explanation:</strong><br>
+      Scenarios describe the &ldquo;Operational Principle&rdquo; of the concept&mdash;an archetypal sequence of actions demonstrating exactly how the concept fulfills its purpose. Instead of just listing features, an operational principle acts as a narrative or a theorem that users and developers can rely on to understand the intended workflow.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Trash Scenario:</strong> &ldquo;After you delete an item, you can restore it, and then the item is accessible again&rdquo;.</li>
+        <li><strong>Style Scenario:</strong> &ldquo;If you define a style, assign it to multiple paragraphs, and then redefine the style&rsquo;s formatting, all assigned paragraphs automatically update to the new format&rdquo;.</li>
+      </ul>
+
+      <h2 id="invariants">Invariants &amp; Rules</h2>
+      <p><strong>Explanation:</strong><br>
+      Invariants are the constraints and preconditions that protect the integrity of the concept. A precondition dictates the strict state requirements that must be true before an action can execute. An invariant is a property that is always guaranteed to be true after an action completes successfully.</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Precondition:</strong> A <code>reserve</code> action can only execute <em>when</em> the requested resource is currently in the <code>available</code> set.</li>
+        <li><strong>Invariant:</strong> A single physical resource cannot be mapped to two different users for the exact same time slot.</li>
+      </ul>
+
+      <h2 id="relationships">Relationships</h2>
+      <p><strong>Explanation:</strong><br>
+      Concepts are ideally freestanding and understandable in isolation. However, in a real application, they must interact. Relationships define how concepts <em>compose</em> and <em>synchronize</em> with one another. Sometimes one concept logically depends on another to exist in a specific product. Compositions range from loose (running in parallel) to synergistic (where one concept amplifies the other).</p>
+      <p><strong>Example:</strong></p>
+      <ul>
+        <li><strong>Synchronization:</strong> Composing a <code>Todo</code> concept with a <code>Label</code> concept. We establish a rule: when the <code>Todo.delete(task)</code> action is triggered, it automatically forces the <code>Label.clear(task)</code> action to execute, ensuring no orphaned labels remain.</li>
+        <li><strong>Synergy:</strong> Composing the generic <code>Trash</code> concept with the <code>Folder</code> concept in an OS. Because the trash is represented <em>as</em> a folder, it inherits all folder behaviors natively (sorting, searching, viewing) without needing custom UI built just for the trash.</li>
+      </ul>
+
+      <hr>
+
+    </article>
+  </body>
+</html>

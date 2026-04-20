@@ -1,0 +1,143 @@
+/* ── Wrapper ────────────────────────────────────────────────────── */
+.sm-wrapper {
+  width: 100%;
+  height: 100%;
+  background-color: #f3f1ed;
+}
+
+/* ── State node ─────────────────────────────────────────────────── */
+.state-node {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1.25rem 1.25rem 1rem 1.25rem;
+  border-radius: 16px;
+  border: 1px solid #c8c6c0;
+  outline: 1px solid #1a2a3a;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(22, 32, 44, 0.12);
+  font-family: 'IBM Plex Sans Condensed', 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #142235;
+  overflow: visible;
+  transition: outline-width 0.2s ease;
+}
+
+.state-node:hover {
+  outline-width: 3px;
+}
+
+/* Centered bold title */
+.state-node__title {
+  font-family: 'Cormorant Garamond', 'Century Old Style Std', 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 17pt;
+  text-align: center;
+  margin-bottom: 12px;
+  color: #0f1f34;
+  line-height: 1.2;
+}
+
+/* Properties list */
+.state-node__properties {
+  margin: 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.state-node__properties li {
+  font-size: 11pt;
+  line-height: 1.5;
+  color: #2d3746;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+/* ── Initial state node ──────────────────────────────────────────── */
+.sm-initial-node {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #1a2a3a;
+  position: relative;
+}
+
+/* ── Handles (hidden) ────────────────────────────────────────────── */
+.sm-handle {
+  width: 8px !important;
+  height: 8px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ── Transition edge label ───────────────────────────────────────── */
+.sm-edge-label {
+  position: absolute;
+  background: #ffffff;
+  border: 1px solid #c8c6c0;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-family: 'IBM Plex Sans Condensed', sans-serif;
+  font-size: 10pt;
+  color: #142235;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(22, 32, 44, 0.10);
+}
+
+.sm-edge-label strong {
+  color: #0f1f34;
+}
+
+/* ── Title panel ─────────────────────────────────────────────────── */
+.sm-title {
+  margin: 0;
+  padding: 6px 18px;
+  background: #ffffff;
+  border-radius: 20px;
+  font-family: 'Cormorant Garamond', 'Century Old Style Std', 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 26pt;
+  color: #0f1f34;
+  box-shadow: 0 4px 16px rgba(22, 32, 44, 0.12);
+}
+
+/* ── Timeline bar ────────────────────────────────────────────────── */
+.sm-timeline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: rgba(26, 42, 58, 0.12);
+  border-radius: 12px;
+}
+
+.sm-timeline__label {
+  font-family: 'IBM Plex Sans Condensed', sans-serif;
+  font-size: 10pt;
+  color: #1a2a3a;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sm-timeline::after {
+  content: '';
+  display: block;
+  width: 120px;
+  height: 2px;
+  background: rgba(26, 42, 58, 0.4);
+  position: relative;
+}
+
+.sm-timeline::before {
+  content: '';
+  display: block;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 10px solid rgba(26, 42, 58, 0.4);
+  margin-left: -2px;
+}
