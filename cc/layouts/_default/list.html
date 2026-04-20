@@ -593,8 +593,8 @@
 </div><!-- /cc-grid -->
 </div><!-- /cc-container -->
 
-<!-- ══════════════════ REFERENCES ══════════════════ -->
-{{ $refs := .GetPage "links-and-references" }}
+<!-- ══════════════════ SKILLS and TOOLS ══════════════════ -->
+{{ $refs := .GetPage "skills-and-tools" }}
 {{ if $refs }}
 <div class="cc-references">
     <div class="cc-references-header">{{ $refs.Title }}</div>
@@ -604,8 +604,8 @@
 </div>
 {{ end }}
 
-<!-- ══════════════════ SKILLS and TOOLS ══════════════════ -->
-{{ $refs := .GetPage "skills-and-tools" }}
+<!-- ══════════════════ REFERENCES ══════════════════ -->
+{{ $refs := .GetPage "links-and-references" }}
 {{ if $refs }}
 <div class="cc-references">
     <div class="cc-references-header">{{ $refs.Title }}</div>
