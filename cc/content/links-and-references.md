@@ -1,8 +1,8 @@
 ---
-title: "Links & References about LLMs and Agentic AI"
+title: "About LLMs and Agentic AI"
 ---
 
-## The Basics
+## The Foundations
 
 ### Embeddings & Tokenizers
 
@@ -14,8 +14,8 @@ title: "Links & References about LLMs and Agentic AI"
 
 - [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)
 - [The Q, K, V Matrices](https://arpitbhayani.me/blogs/qkv-matrices/)
-- [Let's build GPT from Scratch — Andrej Karpathy [VIDEO]](https://www.youtube.com/watch?v=kCc8FmEb1nY)
-- [Deep dive into LLMs — Andrej Karpathy [VIDEO]](https://www.youtube.com/watch?v=7xTGNNLPyMI)
+- [Let's build GPT from Scratch - Andrej Karpathy [VIDEO]](https://www.youtube.com/watch?v=kCc8FmEb1nY)
+- [Deep dive into LLMs - Andrej Karpathy [VIDEO]](https://www.youtube.com/watch?v=7xTGNNLPyMI)
 
 ### RAG
 
@@ -38,9 +38,9 @@ title: "Links & References about LLMs and Agentic AI"
 - [Programming with Agents](https://crawshaw.io/blog/programming-with-agents)
 - [Agentic Coding](https://lucumr.pocoo.org/2025/6/12/agentic-coding/)
 
-## Claude Code Experience Reports
 
-- [Agentic AI Security](https://martinfowler.com/articles/agentic-ai-security.html)
+## Claude Code - Reports & Courses
+
 - [Claude Code Best Practices](https://www.anthropic.com/engineering/claude-code-best-practices)
 - [Everyone, Write an Agent](https://fly.io/blog/everyone-write-an-agent/)
 - [Just Talk To It](https://steipete.me/posts/just-talk-to-it)
