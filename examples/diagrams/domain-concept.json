@@ -1,0 +1,577 @@
+{
+  "metamodel": {
+    "name": "mindmap",
+    "elementTypes": [
+      {
+        "name": "concept",
+        "description": "A concept node with title, optional icon, and markdown content."
+      }
+    ],
+    "relationTypes": [
+      {
+        "name": "conceptRelation",
+        "description": "A directed link between two concepts.",
+        "sourceElementType": "concept",
+        "targetElementType": "concept"
+      }
+    ]
+  },
+  "model": {
+    "id": "mindmap-domain-concept",
+    "name": "Domain Concept Mindmap",
+    "metamodel": "mindmap",
+    "elements": [
+      {
+        "id": "center",
+        "type": "concept",
+        "data": {
+          "title": "Domain Concept?",
+          "variant": "center"
+        }
+      },
+      {
+        "id": "name",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/name.svg",
+          "iconAlt": "Name icon",
+          "title": "Name",
+          "points": [
+            "Use a term domain experts already say out loud.",
+            "Keep it concise, evocative, and free of tech jargon that does not belong to the model."
+          ]
+        }
+      },
+      {
+        "id": "definition",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/definition.svg",
+          "iconAlt": "Definition icon",
+          "title": "Definition & Purpose",
+          "points": [
+            "Explain what the concept is and why it matters from an outside perspective (user, customer, business).",
+            "State impacts, objectives, and constraints succinctly."
+          ]
+        }
+      },
+      {
+        "id": "identity",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/identity.svg",
+          "iconAlt": "Identity icon",
+          "title": "Identity",
+          "points": [
+            "Describe the identifier that must remain stable as the instance changes state.",
+            "Call out the uniqueness strategy (domain, surrogate, or composite key) and consistency rules."
+          ]
+        }
+      },
+      {
+        "id": "key-attributes",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/key-attributes.svg",
+          "iconAlt": "Key attributes icon",
+          "title": "Key Attributes",
+          "points": [
+            "List only the attributes that justify the concept’s existence in the domain.",
+            "Prefer attributes tied to business rules (reservation date, room, customer) over incidental UI data."
+          ]
+        }
+      },
+      {
+        "id": "behavior",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/gear.svg",
+          "iconAlt": "Behavior icon",
+          "title": "Behavior & Lifecycle",
+          "points": [
+            "<b>How the concept instance gets created?</b>",
+            "Document how the instance is created, which commands mutate it, and when it is considered complete.",
+            "If no lifecycle exists, treat the concept as a value object instead."
+          ]
+        }
+      },
+      {
+        "id": "scenarios",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/scenarios.svg",
+          "iconAlt": "Scenarios icon",
+          "title": "Scenarios & Examples",
+          "points": [
+            "Walk through real domain scenarios that exercise the concept.",
+            "Call out triggers, events raised, and interactions with surrounding concepts."
+          ]
+        }
+      },
+      {
+        "id": "invariants",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/invariants.svg",
+          "iconAlt": "Invariants icon",
+          "title": "Invariants & Rules",
+          "points": [
+            "List the constraints that must always hold true.",
+            "For example, a reservation cannot be confirmed if the resource is already booked during that time window."
+          ]
+        }
+      },
+      {
+        "id": "relationships",
+        "type": "concept",
+        "data": {
+          "icon": "/assets/icons/relationships.svg",
+          "iconAlt": "Relationships icon",
+          "title": "Relationships",
+          "points": [
+            "Explain how this concept interacts with the rest of the model.",
+            "Note aggregations, dependencies, and whether other concepts own or reference it."
+          ]
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "rel-name",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "name"
+      },
+      {
+        "id": "rel-definition",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "definition"
+      },
+      {
+        "id": "rel-identity",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "identity"
+      },
+      {
+        "id": "rel-key-attributes",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "key-attributes"
+      },
+      {
+        "id": "rel-behavior",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "behavior"
+      },
+      {
+        "id": "rel-scenarios",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "scenarios"
+      },
+      {
+        "id": "rel-invariants",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "invariants"
+      },
+      {
+        "id": "rel-relationships",
+        "type": "conceptRelation",
+        "sourceElementId": "center",
+        "targetElementId": "relationships"
+      }
+    ]
+  },
+  "diagram": {
+    "id": "diagram-domain-concept",
+    "name": "Domain Concept Mindmap",
+    "nodes": [
+      {
+        "id": "node-center",
+        "type": "concept",
+        "position": {
+          "x": 22.01,
+          "y": 84.18
+        },
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "center"
+          },
+          "title": "Domain Concept?",
+          "variant": "center"
+        }
+      },
+      {
+        "id": "node-name",
+        "type": "concept",
+        "position": {
+          "x": -459.24,
+          "y": -150.59
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "name"
+          },
+          "icon": "/assets/icons/name.svg",
+          "iconAlt": "Name icon",
+          "title": "Name",
+          "points": [
+            "Use a term domain experts already say out loud.",
+            "Keep it concise, evocative, and free of tech jargon that does not belong to the model."
+          ]
+        }
+      },
+      {
+        "id": "node-definition",
+        "type": "concept",
+        "position": {
+          "x": -66.96,
+          "y": -302.15
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "definition"
+          },
+          "icon": "/assets/icons/definition.svg",
+          "iconAlt": "Definition icon",
+          "title": "Definition & Purpose",
+          "points": [
+            "Explain what the concept is and why it matters from an outside perspective (user, customer, business).",
+            "State impacts, objectives, and constraints succinctly."
+          ]
+        }
+      },
+      {
+        "id": "node-identity",
+        "type": "concept",
+        "position": {
+          "x": 225.24,
+          "y": -280.87
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "identity"
+          },
+          "icon": "/assets/icons/identity.svg",
+          "iconAlt": "Identity icon",
+          "title": "Identity",
+          "points": [
+            "Describe the identifier that must remain stable as the instance changes state.",
+            "Call out the uniqueness strategy (domain, surrogate, or composite key) and consistency rules."
+          ]
+        }
+      },
+      {
+        "id": "node-key-attributes",
+        "type": "concept",
+        "position": {
+          "x": 415.9,
+          "y": -8.15
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "key-attributes"
+          },
+          "icon": "/assets/icons/key-attributes.svg",
+          "iconAlt": "Key attributes icon",
+          "title": "Key Attributes",
+          "points": [
+            "List only the attributes that justify the concept’s existence in the domain.",
+            "Prefer attributes tied to business rules (reservation date, room, customer) over incidental UI data."
+          ]
+        }
+      },
+      {
+        "id": "node-behavior",
+        "type": "concept",
+        "position": {
+          "x": 417.99,
+          "y": 258.51
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "behavior"
+          },
+          "icon": "/assets/icons/gear.svg",
+          "iconAlt": "Behavior icon",
+          "title": "Behavior & Lifecycle",
+          "points": [
+            "<b>How the concept instance gets created?</b>",
+            "Document how the instance is created, which commands mutate it, and when it is considered complete.",
+            "If no lifecycle exists, treat the concept as a value object instead."
+          ]
+        }
+      },
+      {
+        "id": "node-scenarios",
+        "type": "concept",
+        "position": {
+          "x": 97.19,
+          "y": 340.19
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "scenarios"
+          },
+          "icon": "/assets/icons/scenarios.svg",
+          "iconAlt": "Scenarios icon",
+          "title": "Scenarios & Examples",
+          "points": [
+            "Walk through real domain scenarios that exercise the concept.",
+            "Call out triggers, events raised, and interactions with surrounding concepts."
+          ]
+        }
+      },
+      {
+        "id": "node-invariants",
+        "type": "concept",
+        "position": {
+          "x": -176.76,
+          "y": 341.81
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "invariants"
+          },
+          "icon": "/assets/icons/invariants.svg",
+          "iconAlt": "Invariants icon",
+          "title": "Invariants & Rules",
+          "points": [
+            "List the constraints that must always hold true.",
+            "For example, a reservation cannot be confirmed if the resource is already booked during that time window."
+          ]
+        }
+      },
+      {
+        "id": "node-relationships",
+        "type": "concept",
+        "position": {
+          "x": -464.29,
+          "y": 92.68
+        },
+        "style": {
+          "width": 260
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "elementId": "relationships"
+          },
+          "icon": "/assets/icons/relationships.svg",
+          "iconAlt": "Relationships icon",
+          "title": "Relationships",
+          "points": [
+            "Explain how this concept interacts with the rest of the model.",
+            "Note aggregations, dependencies, and whether other concepts own or reference it."
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-rel-name",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-name",
+        "sourceHandle": "source-left",
+        "targetHandle": "target-right",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-name"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-definition",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-definition",
+        "sourceHandle": "source-top",
+        "targetHandle": "target-bottom",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-definition"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-identity",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-identity",
+        "sourceHandle": "source-top",
+        "targetHandle": "target-bottom",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-identity"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-key-attributes",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-key-attributes",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-key-attributes"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-behavior",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-behavior",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-behavior"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-scenarios",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-scenarios",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-scenarios"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-invariants",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-invariants",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-invariants"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-rel-relationships",
+        "type": "bezier",
+        "source": "node-center",
+        "target": "node-relationships",
+        "sourceHandle": "source-left",
+        "targetHandle": "target-right",
+        "markerEnd": "url(#concept-edge-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "selected": false,
+        "data": {
+          "modelRef": {
+            "modelId": "mindmap-domain-concept",
+            "relationId": "rel-relationships"
+          },
+          "points": []
+        }
+      }
+    ]
+  }
+}

@@ -3,18 +3,18 @@ import type { NodeTypes, EdgeTypes } from '@xyflow/react';
 import DiagramRenderer from './components/DiagramRenderer';
 import ConceptNode from './components/ConceptNode';
 import MindmapEdge from './components/MindmapEdge';
-import { mindmapAppState } from './mindmap-data';
+import type { Diagram } from './types';
 import './MindmapApp.css';
 
 const ACCENT = '#F65D60';
 
 type MindmapAppProps = {
+  diagram: Diagram;
   containerId?: string;
   fitView?: boolean;
 };
 
-export default function MindmapApp({ containerId = 'mindmap', fitView = true }: MindmapAppProps) {
-  const diagram = mindmapAppState.diagrams[0];
+export default function MindmapApp({ diagram, containerId = 'mindmap', fitView = true }: MindmapAppProps) {
 
   const nodeTypes: NodeTypes = useMemo(
     () => ({ concept: ConceptNode }),
