@@ -15,17 +15,28 @@
 {{- if not $data -}}
   {{- errorf "[diagram shortcode] no data found at site.Data.diagrams.%s — did you put the JSON in data/diagrams/%s.json?" $name $name -}}
 {{- end -}}
-{{- $id     := printf "mindmap-%s" $name -}}
+{{- $id     := printf "diagram-%s" $name -}}
 {{- $dataId := printf "%s-data" $id -}}
 
 <div id="{{ $id }}" style="width: 100%; height: {{ $height }};"></div>
 <script type="application/json" id="{{ $dataId }}">
-{{ $data | jsonify }}
+{{ $data | jsonify | safeJS }}
 </script>
 <script>
-  window.MINDMAP = {
-    containerId: {{ $id | jsonify }},
-    dataElementId: {{ $dataId | jsonify }},
+  // crypto.randomUUID is only available in secure contexts (https/localhost).
+  // This site is served over plain HTTP on the LAN, so polyfill it.
+  if (!window.crypto || typeof window.crypto.randomUUID !== 'function') {
+    var _crypto = window.crypto || {};
+    _crypto.randomUUID = function () {
+      return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, function (c) {
+        return (c ^ (Math.random()*16) >> c/4).toString(16);
+      });
+    };
+    try { window.crypto = _crypto; } catch (_) {}
+  }
+  window.SPECY_DIAGRAM = {
+    containerId: {{ $id }},
+    dataElementId: {{ $dataId }},
     fitView: true
   };
 </script>
