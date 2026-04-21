@@ -1,0 +1,1843 @@
+{
+  "version": 1,
+  "exportedAt": "2026-04-18T21:51:25.100Z",
+  "model": {
+    "id": "domain-metamodel",
+    "name": "Domain Metamodel",
+    "metamodel": "entity-relation",
+    "elements": [
+      {
+        "id": "organization",
+        "type": "concept",
+        "data": {
+          "name": "Organization"
+        }
+      },
+      {
+        "id": "bounded-context",
+        "type": "concept",
+        "data": {
+          "name": "Bounded Context"
+        }
+      },
+      {
+        "id": "module",
+        "type": "concept",
+        "data": {
+          "name": "Module"
+        }
+      },
+      {
+        "id": "interface",
+        "type": "concept",
+        "data": {
+          "name": "Interface API",
+          "subtitle": "as set of exposed operations",
+          "url": "#"
+        }
+      },
+      {
+        "id": "entity-aggregate",
+        "type": "concept",
+        "data": {
+          "name": "Entity / Aggregate"
+        }
+      },
+      {
+        "id": "value-type",
+        "type": "concept",
+        "data": {
+          "name": "Value Type"
+        }
+      },
+      {
+        "id": "domain-service",
+        "type": "concept",
+        "data": {
+          "name": "Domain Service"
+        }
+      },
+      {
+        "id": "operation",
+        "type": "concept",
+        "data": {
+          "name": "Operation",
+          "subtitle": "Name(Arguments...): Return\nPre & Post-Conditions"
+        }
+      },
+      {
+        "id": "command",
+        "type": "concept",
+        "data": {
+          "name": "Command"
+        }
+      },
+      {
+        "id": "query",
+        "type": "concept",
+        "data": {
+          "name": "Query"
+        }
+      },
+      {
+        "id": "event",
+        "type": "concept",
+        "data": {
+          "name": "Event"
+        }
+      },
+      {
+        "id": "internal-event",
+        "type": "concept",
+        "data": {
+          "name": "Internal Event"
+        }
+      },
+      {
+        "id": "error-event",
+        "type": "concept",
+        "data": {
+          "name": "Error Event"
+        }
+      },
+      {
+        "id": "external-event",
+        "type": "concept",
+        "data": {
+          "name": "External Event"
+        }
+      },
+      {
+        "id": "temporal-event",
+        "type": "concept",
+        "data": {
+          "name": "Temporal Event"
+        }
+      },
+      {
+        "id": "state-machine",
+        "type": "concept",
+        "data": {
+          "name": "State Machine"
+        }
+      },
+      {
+        "id": "state",
+        "type": "concept",
+        "data": {
+          "name": "State"
+        }
+      },
+      {
+        "id": "transition",
+        "type": "concept",
+        "data": {
+          "name": "Transition",
+          "subtitle": "Operation"
+        }
+      },
+      {
+        "id": "invariant",
+        "type": "concept",
+        "data": {
+          "name": "Invariant",
+          "subtitle": "Always or state-related"
+        }
+      },
+      {
+        "id": "reaction",
+        "type": "concept",
+        "data": {
+          "name": "Reaction"
+        }
+      },
+      {
+        "id": "agreement",
+        "type": "concept",
+        "data": {
+          "name": "Agreement"
+        }
+      },
+      {
+        "id": "reconciliation",
+        "type": "concept",
+        "data": {
+          "name": "Reconciliation"
+        }
+      },
+      {
+        "id": "escalation-chain",
+        "type": "concept",
+        "data": {
+          "name": "Escalation"
+        }
+      },
+      {
+        "id": "identifier",
+        "type": "concept",
+        "data": {
+          "name": "Identifier"
+        }
+      },
+      {
+        "id": "field",
+        "type": "concept",
+        "data": {
+          "name": "Field"
+        }
+      },
+      {
+        "id": "relationship",
+        "type": "concept",
+        "data": {
+          "name": "Relationship"
+        }
+      },
+      {
+        "id": "vt-field",
+        "type": "concept",
+        "data": {
+          "name": "Field"
+        }
+      },
+      {
+        "id": "vt-operation",
+        "type": "concept",
+        "data": {
+          "name": "Operation"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "r01",
+        "type": "composition",
+        "sourceElementId": "organization",
+        "targetElementId": "bounded-context",
+        "data": {}
+      },
+      {
+        "id": "r03",
+        "type": "composition",
+        "sourceElementId": "bounded-context",
+        "targetElementId": "module",
+        "data": {}
+      },
+      {
+        "id": "r05",
+        "type": "composition",
+        "sourceElementId": "module",
+        "targetElementId": "interface",
+        "data": {}
+      },
+      {
+        "id": "r07",
+        "type": "dependency",
+        "sourceElementId": "interface",
+        "targetElementId": "entity-aggregate",
+        "data": {}
+      },
+      {
+        "id": "r43",
+        "type": "dependency",
+        "sourceElementId": "interface",
+        "targetElementId": "domain-service",
+        "data": {}
+      },
+      {
+        "id": "r46",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "identifier",
+        "data": {}
+      },
+      {
+        "id": "r47",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "field",
+        "data": {}
+      },
+      {
+        "id": "r48",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "relationship",
+        "data": {}
+      },
+      {
+        "id": "r08",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "operation",
+        "data": {}
+      },
+      {
+        "id": "r09",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "command",
+        "data": {}
+      },
+      {
+        "id": "r10",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "event",
+        "data": {}
+      },
+      {
+        "id": "r40",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "query",
+        "data": {}
+      },
+      {
+        "id": "r11",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "state-machine",
+        "data": {}
+      },
+      {
+        "id": "r13",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "invariant",
+        "data": {}
+      },
+      {
+        "id": "r14",
+        "type": "composition",
+        "sourceElementId": "entity-aggregate",
+        "targetElementId": "agreement",
+        "data": {}
+      },
+      {
+        "id": "r16",
+        "type": "composition",
+        "sourceElementId": "field",
+        "targetElementId": "value-type",
+        "data": {}
+      },
+      {
+        "id": "r18",
+        "type": "composition",
+        "sourceElementId": "state-machine",
+        "targetElementId": "state",
+        "data": {}
+      },
+      {
+        "id": "r19",
+        "type": "association",
+        "sourceElementId": "state",
+        "targetElementId": "transition",
+        "data": {}
+      },
+      {
+        "id": "r21",
+        "type": "generalization",
+        "sourceElementId": "event",
+        "targetElementId": "internal-event",
+        "data": {}
+      },
+      {
+        "id": "r22",
+        "type": "generalization",
+        "sourceElementId": "event",
+        "targetElementId": "error-event",
+        "data": {}
+      },
+      {
+        "id": "r23",
+        "type": "generalization",
+        "sourceElementId": "event",
+        "targetElementId": "external-event",
+        "data": {}
+      },
+      {
+        "id": "r29",
+        "type": "association",
+        "sourceElementId": "internal-event",
+        "targetElementId": "reaction",
+        "data": {}
+      },
+      {
+        "id": "r31",
+        "type": "association",
+        "sourceElementId": "error-event",
+        "targetElementId": "reaction",
+        "data": {}
+      },
+      {
+        "id": "r34",
+        "type": "dependency",
+        "sourceElementId": "reaction",
+        "targetElementId": "temporal-event",
+        "data": {}
+      },
+      {
+        "id": "r33",
+        "type": "association",
+        "sourceElementId": "agreement",
+        "targetElementId": "reconciliation",
+        "data": {}
+      },
+      {
+        "id": "r51",
+        "type": "association",
+        "sourceElementId": "reconciliation",
+        "targetElementId": "escalation-chain",
+        "data": {}
+      },
+      {
+        "id": "r49",
+        "type": "composition",
+        "sourceElementId": "value-type",
+        "targetElementId": "vt-operation",
+        "data": {}
+      },
+      {
+        "id": "r50",
+        "type": "composition",
+        "sourceElementId": "value-type",
+        "targetElementId": "vt-field",
+        "data": {}
+      },
+      {
+        "id": "r39",
+        "type": "composition",
+        "sourceElementId": "domain-service",
+        "targetElementId": "operation",
+        "data": {}
+      }
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "id": "node-frame",
+        "type": "er-frame",
+        "position": {
+          "x": 12,
+          "y": 12
+        },
+        "style": {
+          "width": 1226,
+          "height": 488
+        },
+        "data": {
+          "name": "Domain-Driven Design\nMetamodel",
+          "selectable": false,
+          "draggable": false,
+          "zIndex": -1
+        },
+        "selectable": false,
+        "draggable": false,
+        "zIndex": -1,
+        "measured": {
+          "width": 1226,
+          "height": 488
+        }
+      },
+      {
+        "id": "node-organization",
+        "type": "er-concept",
+        "position": {
+          "x": 101.06103217291775,
+          "y": 100.16899404958815
+        },
+        "style": {
+          "width": 128,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "organization"
+          },
+          "name": "Organization"
+        },
+        "measured": {
+          "width": 128,
+          "height": 32
+        }
+      },
+      {
+        "id": "node-bounded-context",
+        "type": "er-concept",
+        "position": {
+          "x": 115.97737481504456,
+          "y": 166.5603167324363
+        },
+        "style": {
+          "width": 128,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "bounded-context"
+          },
+          "name": "Bounded Context"
+        },
+        "measured": {
+          "width": 128,
+          "height": 32
+        }
+      },
+      {
+        "id": "node-module",
+        "type": "er-concept",
+        "position": {
+          "x": 138.09787078650913,
+          "y": 235.63302695886756
+        },
+        "style": {
+          "width": 128,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "module"
+          },
+          "name": "Module"
+        },
+        "measured": {
+          "width": 128,
+          "height": 32
+        }
+      },
+      {
+        "id": "node-interface",
+        "type": "er-concept",
+        "position": {
+          "x": 146.31558306658724,
+          "y": 317.55244043138697
+        },
+        "style": {
+          "width": 162,
+          "height": 47
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "interface"
+          },
+          "name": "Interface API",
+          "subtitle": "as set of exposed operations",
+          "url": "#"
+        },
+        "measured": {
+          "width": 162,
+          "height": 47
+        }
+      },
+      {
+        "id": "node-entity-aggregate",
+        "type": "er-concept",
+        "position": {
+          "x": 352.27159164174054,
+          "y": 325.06847474846745
+        },
+        "style": {
+          "width": 144,
+          "height": 55
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "entity-aggregate"
+          },
+          "name": "Entity / Aggregate"
+        },
+        "measured": {
+          "width": 144,
+          "height": 55
+        }
+      },
+      {
+        "id": "node-value-type",
+        "type": "er-concept",
+        "position": {
+          "x": 745.983783485339,
+          "y": 55.08733073013934
+        },
+        "style": {
+          "width": 145,
+          "height": 45
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "value-type"
+          },
+          "name": "Value Type"
+        },
+        "measured": {
+          "width": 145,
+          "height": 45
+        }
+      },
+      {
+        "id": "node-domain-service",
+        "type": "er-concept",
+        "position": {
+          "x": 352.27159164174054,
+          "y": 413.3021295802875
+        },
+        "style": {
+          "width": 144,
+          "height": 55
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "domain-service"
+          },
+          "name": "Domain Service"
+        },
+        "measured": {
+          "width": 144,
+          "height": 55
+        }
+      },
+      {
+        "id": "node-operation",
+        "type": "er-concept",
+        "position": {
+          "x": 551.8167331283883,
+          "y": 377.46359369441825
+        },
+        "style": {
+          "width": 154,
+          "height": 60
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "operation"
+          },
+          "name": "Operation",
+          "subtitle": "Name(Arguments...): Return\nPre & Post-Conditions"
+        },
+        "measured": {
+          "width": 154,
+          "height": 60
+        }
+      },
+      {
+        "id": "node-command",
+        "type": "er-concept",
+        "position": {
+          "x": 554.0130385856319,
+          "y": 231.8448701551756
+        },
+        "style": {
+          "width": 95,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "command"
+          },
+          "name": "Command"
+        },
+        "measured": {
+          "width": 95,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-query",
+        "type": "er-concept",
+        "position": {
+          "x": 675.777542141981,
+          "y": 231.8448701551756
+        },
+        "style": {
+          "width": 68,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "query"
+          },
+          "name": "Query"
+        },
+        "measured": {
+          "width": 68,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-event",
+        "type": "er-concept",
+        "position": {
+          "x": 776.5415349649376,
+          "y": 231.8448701551756
+        },
+        "style": {
+          "width": 65,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "event"
+          },
+          "name": "Event"
+        },
+        "measured": {
+          "width": 65,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-internal-event",
+        "type": "er-concept",
+        "position": {
+          "x": 798.3390327410289,
+          "y": 297.67640502173197
+        },
+        "style": {
+          "width": 122,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "internal-event"
+          },
+          "name": "Internal Event"
+        },
+        "measured": {
+          "width": 122,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-error-event",
+        "type": "er-concept",
+        "position": {
+          "x": 1084.9345755938905,
+          "y": 297.67640502173197
+        },
+        "style": {
+          "width": 108,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "error-event"
+          },
+          "name": "Error Event"
+        },
+        "measured": {
+          "width": 108,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-external-event",
+        "type": "er-concept",
+        "position": {
+          "x": 665.0170438314112,
+          "y": 297.67640502173197
+        },
+        "style": {
+          "width": 122,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "external-event"
+          },
+          "name": "External Event"
+        },
+        "measured": {
+          "width": 122,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-temporal-event",
+        "type": "er-concept",
+        "position": {
+          "x": 936.9099483907381,
+          "y": 297.67640502173197
+        },
+        "style": {
+          "width": 132,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "temporal-event"
+          },
+          "name": "Temporal Event"
+        },
+        "measured": {
+          "width": 132,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-state-machine",
+        "type": "er-concept",
+        "position": {
+          "x": 554.0130385856319,
+          "y": 145.79592564961078
+        },
+        "style": {
+          "width": 132,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "state-machine"
+          },
+          "name": "State Machine"
+        },
+        "measured": {
+          "width": 132,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-state",
+        "type": "er-concept",
+        "position": {
+          "x": 746.8339452281698,
+          "y": 147.39139811395833
+        },
+        "style": {
+          "width": 62,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "state"
+          },
+          "name": "State"
+        },
+        "measured": {
+          "width": 62,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-transition",
+        "type": "er-concept",
+        "position": {
+          "x": 849.878805833785,
+          "y": 143.90012325471235
+        },
+        "style": {
+          "width": 95,
+          "height": 38
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "transition"
+          },
+          "name": "Transition",
+          "subtitle": "Operation"
+        },
+        "measured": {
+          "width": 95,
+          "height": 38
+        }
+      },
+      {
+        "id": "node-invariant",
+        "type": "er-concept",
+        "position": {
+          "x": 554.0130385856319,
+          "y": 183.07157740587502
+        },
+        "style": {
+          "width": 132,
+          "height": 41
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "invariant"
+          },
+          "name": "Invariant",
+          "subtitle": "Always or state-related"
+        },
+        "measured": {
+          "width": 132,
+          "height": 41
+        }
+      },
+      {
+        "id": "node-reaction",
+        "type": "er-concept",
+        "position": {
+          "x": 970.3395342844917,
+          "y": 359.05969661348365
+        },
+        "style": {
+          "width": 68,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "reaction"
+          },
+          "name": "Reaction"
+        },
+        "measured": {
+          "width": 68,
+          "height": 32
+        }
+      },
+      {
+        "id": "node-agreement",
+        "type": "er-concept",
+        "position": {
+          "x": 683.3155546186861,
+          "y": 335.5244436793032
+        },
+        "style": {
+          "width": 110,
+          "height": 27
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "agreement"
+          },
+          "name": "Agreement"
+        },
+        "measured": {
+          "width": 110,
+          "height": 27
+        }
+      },
+      {
+        "id": "node-reconciliation",
+        "type": "er-concept",
+        "position": {
+          "x": 765.5093994561894,
+          "y": 370.61766825273713
+        },
+        "style": {
+          "width": 122,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "reconciliation"
+          },
+          "name": "Reconciliation"
+        },
+        "measured": {
+          "width": 122,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-escalation-chain",
+        "type": "er-concept",
+        "position": {
+          "x": 904.0518837168917,
+          "y": 409.86634190759025
+        },
+        "style": {
+          "width": 90,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "escalation-chain"
+          },
+          "name": "Escalation"
+        },
+        "measured": {
+          "width": 90,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-identifier",
+        "type": "er-concept",
+        "position": {
+          "x": 554.0130385856319,
+          "y": 33.96897038081806
+        },
+        "style": {
+          "width": 132,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "identifier"
+          },
+          "name": "Identifier"
+        },
+        "measured": {
+          "width": 132,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-field",
+        "type": "er-concept",
+        "position": {
+          "x": 554.0130385856319,
+          "y": 71.2446221370823
+        },
+        "style": {
+          "width": 132,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "field"
+          },
+          "name": "Field"
+        },
+        "measured": {
+          "width": 132,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-relationship",
+        "type": "er-concept",
+        "position": {
+          "x": 554.0130385856319,
+          "y": 108.52027389334654
+        },
+        "style": {
+          "width": 132,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "relationship"
+          },
+          "name": "Relationship"
+        },
+        "measured": {
+          "width": 132,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-vt-field",
+        "type": "er-concept",
+        "position": {
+          "x": 932.0874471086036,
+          "y": 40.944707611450255
+        },
+        "style": {
+          "width": 58,
+          "height": 28
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "vt-field"
+          },
+          "name": "Field"
+        },
+        "measured": {
+          "width": 58,
+          "height": 28
+        }
+      },
+      {
+        "id": "node-vt-operation",
+        "type": "er-concept",
+        "position": {
+          "x": 953.7023977433003,
+          "y": 80.32719180761164
+        },
+        "style": {
+          "width": 83,
+          "height": 31
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "elementId": "vt-operation"
+          },
+          "name": "Operation"
+        },
+        "measured": {
+          "width": 83,
+          "height": 31
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-r01",
+        "type": "er-edge",
+        "source": "node-organization",
+        "target": "node-bounded-context",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r01"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r03",
+        "type": "er-edge",
+        "source": "node-bounded-context",
+        "target": "node-module",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r03"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r05",
+        "type": "er-edge",
+        "source": "node-module",
+        "target": "node-interface",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r05"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r07",
+        "type": "er-edge",
+        "source": "node-interface",
+        "target": "node-entity-aggregate",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.6
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r07"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r43",
+        "type": "er-edge",
+        "source": "node-interface",
+        "target": "node-domain-service",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.6
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r43"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r46",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-identifier",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r46"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r47",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-field",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r47"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r48",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-relationship",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r48"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r08",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-operation",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r08"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r09",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-command",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r09"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r10",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-event",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r10"
+          },
+          "points": [
+            {
+              "x": 715.705113936883,
+              "y": 278.2127391131876,
+              "id": "416a97bf-7df8-4fb9-bb3f-676a35a13e8b",
+              "active": true
+            }
+          ]
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r40",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-query",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r40"
+          },
+          "points": [
+            {
+              "x": 633.5277734925952,
+              "y": 284.84244975317347,
+              "id": "8c963744-7f64-475f-bc8c-e6ff3a357354",
+              "active": true
+            }
+          ]
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r11",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-state-machine",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r11"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r13",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-invariant",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r13"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r14",
+        "type": "er-edge",
+        "source": "node-entity-aggregate",
+        "target": "node-agreement",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r14"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r16",
+        "type": "er-edge",
+        "source": "node-field",
+        "target": "node-value-type",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r16"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r18",
+        "type": "er-edge",
+        "source": "node-state-machine",
+        "target": "node-state",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r18"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r19",
+        "type": "er-edge",
+        "source": "node-state",
+        "target": "node-transition",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r19"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r21",
+        "type": "er-edge",
+        "source": "node-event",
+        "target": "node-internal-event",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.4
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.4
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r21"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r22",
+        "type": "er-edge",
+        "source": "node-event",
+        "target": "node-error-event",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.4
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.4
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r22"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r29",
+        "type": "er-edge",
+        "source": "node-internal-event",
+        "target": "node-reaction",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r29"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r31",
+        "type": "er-edge",
+        "source": "node-error-event",
+        "target": "node-reaction",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r31"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r34",
+        "type": "er-edge",
+        "source": "node-reaction",
+        "target": "node-temporal-event",
+        "sourceHandle": "source-top",
+        "targetHandle": "target-bottom",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.6
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r34"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r33",
+        "type": "er-edge",
+        "source": "node-agreement",
+        "target": "node-reconciliation",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r33"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r51",
+        "type": "er-edge",
+        "source": "node-reconciliation",
+        "target": "node-escalation-chain",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r51"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r49",
+        "type": "er-edge",
+        "source": "node-value-type",
+        "target": "node-vt-operation",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r49"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r50",
+        "type": "er-edge",
+        "source": "node-value-type",
+        "target": "node-vt-field",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r50"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "id": "edge-r39",
+        "type": "er-edge",
+        "source": "node-domain-service",
+        "target": "node-operation",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r39"
+          },
+          "points": []
+        },
+        "selected": false
+      },
+      {
+        "type": "er-edge",
+        "source": "node-event",
+        "target": "node-external-event",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.4
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.4
+          },
+          "modelRef": {
+            "modelId": "domain-metamodel",
+            "relationId": "r23"
+          },
+          "points": [
+            {
+              "x": 776.1218540638223,
+              "y": 283.4159274726728,
+              "id": "742f4379-124c-473a-a08a-fc9ec207153f",
+              "active": true
+            }
+          ]
+        },
+        "selected": false,
+        "id": "xy-edge__node-eventsource-bottom-node-external-eventtarget-top"
+      }
+    ]
+  }
+}
