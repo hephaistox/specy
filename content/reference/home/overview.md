@@ -22,18 +22,7 @@ description: "How Specy splits intent into three layers — Product Requirements
 
 Software that matters is specified on three levels. Each level formalizes a distinct kind of decision; mixing them produces documents that are simultaneously too vague to build from and too concrete to reason about.
 
-```
-PRODUCT-REQ-METAMODEL.md                    ← product decisions
-  Product → Persona, Job, Goal, Feature, User Story, Journey
-      ↓  source (provenance)
-SYSTEM-REQ-METAMODEL.md                     ← system obligations
-  EARS Requirement → Requirement Set
-      ↓  satisfied-by
-DOMAIN-METAMODEL.md                         ← realization
-  Entity, Operation, Invariant, Policy, Event
-      ↓  realized in
-  Code
-```
+{{< diagram name="specy-three-layers-overview" height="720px" >}}
 
 Each layer **adds precision** without repeating what the layer above already said. The PRD declares *"riders should be able to cancel for free before a driver is assigned."* A system requirement formalizes that into a testable EARS statement. The domain model implements it as a state guard, a command, and an event. Different languages, same intent.
 
