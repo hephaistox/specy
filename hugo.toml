@@ -22,6 +22,9 @@ defaultContentLanguageInSubdir = false
   [markup.goldmark]
     [markup.goldmark.renderer]
       unsafe = true
+  [markup.highlight]
+    codeFences = false
+    noClasses = true
 
 # Theme configuration
 # Using Hugo modules approach (recommended)

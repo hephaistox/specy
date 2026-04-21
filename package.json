@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Static landing page for Specy.ai using Hugo and Tailwind CSS",
   "scripts": {
-    "dev": "concurrently \"npm run dev:css\" \"hugo server\"",
+    "dev": "concurrently \"npm run dev:css\" \"hugo server --bind 0.0.0.0 --baseURL http://0.0.0.0:1313\"",
     "dev:css": "tailwindcss -i ./assets/css/main.css -o ./static/css/styles.css --watch",
     "build:css": "tailwindcss -i ./assets/css/main.css -o ./static/css/styles.css --minify",
     "build": "npm run build:css && hugo"

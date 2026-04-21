@@ -1,77 +1,61 @@
 {{- $p := .RelPermalink -}}
-<aside class="ref-sidebar">
+<button type="button" class="ref-nav-toggle" aria-controls="ref-sidebar" aria-expanded="false" aria-label="Open navigation">
+    <svg class="ref-nav-toggle-icon ref-nav-toggle-icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    <svg class="ref-nav-toggle-icon ref-nav-toggle-icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+</button>
+<div class="ref-nav-backdrop" hidden></div>
+<aside id="ref-sidebar" class="ref-sidebar">
     <nav class="ref-nav">
 
         <div class="ref-nav-section">
-            <span class="ref-nav-label">Getting Started</span>
+            <span class="ref-nav-label">Home</span>
             <ul>
-                <!--<li><a href="/reference/" class="ref-nav-item{{ if eq $p "/reference/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
-                <li><a href="/reference/installation/" class="ref-nav-item{{ if eq $p "/reference/installation/" }} ref-nav-item&#45;&#45;active{{ end }}">Installation</a></li>
-                <li><a href="/reference/quick-start/" class="ref-nav-item{{ if eq $p "/reference/quick-start/" }} ref-nav-item&#45;&#45;active{{ end }}">Quick Start</a></li>-->
-                <li><span class="ref-nav-item ref-nav-item--disabled">Overview</span></li>
-                <li><span class="ref-nav-item ref-nav-item--disabled">Installation</span></li>
-                <li><span class="ref-nav-item ref-nav-item--disabled">Quick Start</span></li>
+                <li><a href="/reference/home/overview/" class="ref-nav-item{{ if eq $p "/reference/home/overview/" }} ref-nav-item--active{{ end }}">Overview</a></li>
             </ul>
         </div>
 
-        <!--<div class="ref-nav-section">
-            <span class="ref-nav-label">Skills</span>
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">PRD</span>
             <ul>
-                <li>
-                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/distill/" }} open{{ end }}>
-                        <summary class="ref-nav-group-title">
-                            <span>/distill</span>
-                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </summary>
-                        <ul class="ref-nav-sublist">
-                            <li><a href="/reference/distill/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/distill/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/distill/usage/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/distill/usage/" }} ref-nav-item&#45;&#45;active{{ end }}">Usage</a></li>
-                            <li><a href="/reference/distill/output/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/distill/output/" }} ref-nav-item&#45;&#45;active{{ end }}">Output Format</a></li>
-                        </ul>
-                    </details>
-                </li>
-                <li>
-                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/dialogue/" }} open{{ end }}>
-                        <summary class="ref-nav-group-title">
-                            <span>/dialogue</span>
-                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </summary>
-                        <ul class="ref-nav-sublist">
-                            <li><a href="/reference/dialogue/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/dialogue/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/dialogue/modes/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/dialogue/modes/" }} ref-nav-item&#45;&#45;active{{ end }}">Modes</a></li>
-                        </ul>
-                    </details>
-                </li>
-                <li>
-                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/spec/" }} open{{ end }}>
-                        <summary class="ref-nav-group-title">
-                            <span>/spec</span>
-                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </summary>
-                        <ul class="ref-nav-sublist">
-                            <li><a href="/reference/spec/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/spec/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/spec/output/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/spec/output/" }} ref-nav-item&#45;&#45;active{{ end }}">Spec Files</a></li>
-                        </ul>
-                    </details>
-                </li>
-                <li>
-                    <details class="ref-nav-group"{{ if strings.HasPrefix $p "/reference/generate/" }} open{{ end }}>
-                        <summary class="ref-nav-group-title">
-                            <span>/generate</span>
-                            <svg class="ref-nav-chevron" viewBox="0 0 16 16" fill="none"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        </summary>
-                        <ul class="ref-nav-sublist">
-                            <li><a href="/reference/generate/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/generate/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
-                            <li><a href="/reference/generate/templates/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/generate/templates/" }} ref-nav-item&#45;&#45;active{{ end }}">Templates</a></li>
-                            <li><a href="/reference/generate/standards/" class="ref-nav-item ref-nav-item&#45;&#45;sub{{ if eq $p "/reference/generate/standards/" }} ref-nav-item&#45;&#45;active{{ end }}">Standards</a></li>
-                        </ul>
-                    </details>
-                </li>
+                <li><a href="/reference/prd/product-and-problem/" class="ref-nav-item{{ if eq $p "/reference/prd/product-and-problem/" }} ref-nav-item--active{{ end }}">Product &amp; Problem</a></li>
+                <li><a href="/reference/prd/personas-and-jobs/" class="ref-nav-item{{ if eq $p "/reference/prd/personas-and-jobs/" }} ref-nav-item--active{{ end }}">Personas &amp; Jobs</a></li>
+                <li><a href="/reference/prd/goals-and-hypotheses/" class="ref-nav-item{{ if eq $p "/reference/prd/goals-and-hypotheses/" }} ref-nav-item--active{{ end }}">Goals &amp; Hypotheses</a></li>
+                <li><a href="/reference/prd/features-stories-journeys/" class="ref-nav-item{{ if eq $p "/reference/prd/features-stories-journeys/" }} ref-nav-item--active{{ end }}">Features, Stories &amp; Journeys</a></li>
+                <li><a href="/reference/prd/risks-assumptions-constraints/" class="ref-nav-item{{ if eq $p "/reference/prd/risks-assumptions-constraints/" }} ref-nav-item--active{{ end }}">Risks, Assumptions &amp; Constraints</a></li>
+                <li><a href="/reference/prd/releases-and-traceability/" class="ref-nav-item{{ if eq $p "/reference/prd/releases-and-traceability/" }} ref-nav-item--active{{ end }}">Releases &amp; Traceability</a></li>
+                <li><a href="/reference/prd/prd-syntax/" class="ref-nav-item{{ if eq $p "/reference/prd/prd-syntax/" }} ref-nav-item--active{{ end }}">PRD Syntax</a></li>
             </ul>
-        </div>-->
+        </div>
 
         <div class="ref-nav-section">
-            <span class="ref-nav-label">Concepts</span>
+            <span class="ref-nav-label">SysReq</span>
+            <ul>
+                <li><a href="/reference/sysreq/ears-fundamentals/" class="ref-nav-item{{ if eq $p "/reference/sysreq/ears-fundamentals/" }} ref-nav-item--active{{ end }}">EARS Fundamentals</a></li>
+                <li><a href="/reference/sysreq/ears-patterns/" class="ref-nav-item{{ if eq $p "/reference/sysreq/ears-patterns/" }} ref-nav-item--active{{ end }}">EARS Patterns</a></li>
+                <li><a href="/reference/sysreq/requirements/" class="ref-nav-item{{ if eq $p "/reference/sysreq/requirements/" }} ref-nav-item--active{{ end }}">Requirements &amp; Sets</a></li>
+                <li><a href="/reference/sysreq/traceability/" class="ref-nav-item{{ if eq $p "/reference/sysreq/traceability/" }} ref-nav-item--active{{ end }}">Traceability</a></li>
+                <li><a href="/reference/sysreq/non-functional-requirements/" class="ref-nav-item{{ if eq $p "/reference/sysreq/non-functional-requirements/" }} ref-nav-item--active{{ end }}">Non-functional Requirements</a></li>
+                <li><a href="/reference/sysreq/verification-loops/" class="ref-nav-item{{ if eq $p "/reference/sysreq/verification-loops/" }} ref-nav-item--active{{ end }}">Verification Loops</a></li>
+                <li><a href="/reference/sysreq/sysreq-syntax/" class="ref-nav-item{{ if eq $p "/reference/sysreq/sysreq-syntax/" }} ref-nav-item--active{{ end }}">SysReq Syntax</a></li>
+            </ul>
+        </div>
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Domain Model</span>
+            <ul>
+                <li><a href="/reference/domain/overview/" class="ref-nav-item{{ if eq $p "/reference/domain/overview/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                <li><a href="/reference/domain/organization-and-contexts/" class="ref-nav-item{{ if eq $p "/reference/domain/organization-and-contexts/" }} ref-nav-item--active{{ end }}">Organization &amp; Contexts</a></li>
+                <li><a href="/reference/domain/modules-and-interfaces/" class="ref-nav-item{{ if eq $p "/reference/domain/modules-and-interfaces/" }} ref-nav-item--active{{ end }}">Modules, Interfaces &amp; Operations</a></li>
+                <li><a href="/reference/domain/entities-and-values/" class="ref-nav-item{{ if eq $p "/reference/domain/entities-and-values/" }} ref-nav-item--active{{ end }}">Entities, Aggregates &amp; Values</a></li>
+                <li><a href="/reference/domain/commands-queries-events/" class="ref-nav-item{{ if eq $p "/reference/domain/commands-queries-events/" }} ref-nav-item--active{{ end }}">Commands, Queries &amp; Events</a></li>
+                <li><a href="/reference/domain/services/" class="ref-nav-item{{ if eq $p "/reference/domain/services/" }} ref-nav-item--active{{ end }}">Services</a></li>
+                <li><a href="/reference/domain/properties/" class="ref-nav-item{{ if eq $p "/reference/domain/properties/" }} ref-nav-item--active{{ end }}">Invariants, Policies &amp; Agreements</a></li>
+                <li><a href="/reference/domain/requirement-traceability/" class="ref-nav-item{{ if eq $p "/reference/domain/requirement-traceability/" }} ref-nav-item--active{{ end }}">Requirement Traceability</a></li>
+            </ul>
+        </div>
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Other</span>
             <ul>
                 <li><a href="/reference/concepts/domain-concept/" class="ref-nav-item{{ if eq $p "/reference/concepts/domain-concept/" }} ref-nav-item--active{{ end }}">Domain Concept</a></li>
                 <li><a href="/reference/concepts/domain-files/" class="ref-nav-item{{ if eq $p "/reference/concepts/domain-files/" }} ref-nav-item--active{{ end }}">Domain Files</a></li>
@@ -79,35 +63,43 @@
             </ul>
         </div>
 
-        <!--<div class="ref-nav-section">
-            <span class="ref-nav-label">Domain Model</span>
-            <ul>
-                <li><a href="/reference/domain-model/overview/" class="ref-nav-item{{ if eq $p "/reference/domain-model/overview/" }} ref-nav-item&#45;&#45;active{{ end }}">Overview</a></li>
-                <li><a href="/reference/domain-model/bounded-context/" class="ref-nav-item{{ if eq $p "/reference/domain-model/bounded-context/" }} ref-nav-item&#45;&#45;active{{ end }}">Bounded Context</a></li>
-                <li><a href="/reference/domain-model/entity-and-value/" class="ref-nav-item{{ if eq $p "/reference/domain-model/entity-and-value/" }} ref-nav-item&#45;&#45;active{{ end }}">Entity & Value</a></li>
-                <li><a href="/reference/domain-model/service/" class="ref-nav-item{{ if eq $p "/reference/domain-model/service/" }} ref-nav-item&#45;&#45;active{{ end }}">Service</a></li>
-                <li><a href="/reference/domain-model/module/" class="ref-nav-item{{ if eq $p "/reference/domain-model/module/" }} ref-nav-item&#45;&#45;active{{ end }}">Module</a></li>
-                <li><a href="/reference/domain-model/command-query-event/" class="ref-nav-item{{ if eq $p "/reference/domain-model/command-query-event/" }} ref-nav-item&#45;&#45;active{{ end }}">Command / Query / Event</a></li>
-                <li><a href="/reference/domain-model/policy-and-invariant/" class="ref-nav-item{{ if eq $p "/reference/domain-model/policy-and-invariant/" }} ref-nav-item&#45;&#45;active{{ end }}">Policy & Invariant</a></li>
-                <li><a href="/reference/domain-model/state-machine/" class="ref-nav-item{{ if eq $p "/reference/domain-model/state-machine/" }} ref-nav-item&#45;&#45;active{{ end }}">Entity & State Machine</a></li>
-            </ul>
-        </div>-->
-
-        <div class="ref-nav-section">
-            <span class="ref-nav-label">Configuration</span>
-            <ul>
-                <!--<li><a href="/reference/configuration/project-setup/" class="ref-nav-item{{ if eq $p "/reference/configuration/project-setup/" }} ref-nav-item&#45;&#45;active{{ end }}">Project Setup</a></li>
-                <li><a href="/reference/configuration/claude/" class="ref-nav-item{{ if eq $p "/reference/configuration/claude/" }} ref-nav-item&#45;&#45;active{{ end }}">Claude Integration</a></li>
-                <li><a href="/reference/configuration/gemini/" class="ref-nav-item{{ if eq $p "/reference/configuration/gemini/" }} ref-nav-item&#45;&#45;active{{ end }}">Gemini Integration</a></li>
-                <li><a href="/reference/configuration/copilot/" class="ref-nav-item{{ if eq $p "/reference/configuration/copilot/" }} ref-nav-item&#45;&#45;active{{ end }}">Copilot Integration</a></li>
-                <li><a href="/reference/configuration/mistral/" class="ref-nav-item{{ if eq $p "/reference/configuration/mistral/" }} ref-nav-item&#45;&#45;active{{ end }}">Mistral Integration</a></li>-->
-                <li><span class="ref-nav-item ref-nav-item--disabled">Project Setup</span></li>
-                <li><span class="ref-nav-item ref-nav-item--disabled">Claude Integration</span></li>
-                <li><span class="ref-nav-item ref-nav-item--disabled">Gemini Integration</span></li>
-                <li><span class="ref-nav-item ref-nav-item--disabled">Copilot Integration</span></li>
-                <li><span class="ref-nav-item ref-nav-item--disabled">Mistral Integration</span></li>
-            </ul>
-        </div>
-
     </nav>
 </aside>
+<script>
+(function () {
+    var body = document.body;
+    var btn = document.querySelector('.ref-nav-toggle');
+    var backdrop = document.querySelector('.ref-nav-backdrop');
+    var sidebar = document.getElementById('ref-sidebar');
+    if (!btn || !backdrop || !sidebar) return;
+
+    function open() {
+        body.classList.add('ref-nav-open');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Close navigation');
+        backdrop.hidden = false;
+    }
+    function close() {
+        body.classList.remove('ref-nav-open');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Open navigation');
+        backdrop.hidden = true;
+    }
+    function toggle() {
+        if (body.classList.contains('ref-nav-open')) close(); else open();
+    }
+
+    btn.addEventListener('click', toggle);
+    backdrop.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && body.classList.contains('ref-nav-open')) close();
+    });
+    sidebar.addEventListener('click', function (e) {
+        var link = e.target.closest('a.ref-nav-item');
+        if (link && !link.classList.contains('ref-nav-item--disabled')) close();
+    });
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 1024 && body.classList.contains('ref-nav-open')) close();
+    });
+})();
+</script>

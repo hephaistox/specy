@@ -2,8 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC="$SCRIPT_DIR/../open-domains/react-flow/dist/specy-mindmap.js"
-DST="$SCRIPT_DIR/static/js/specy-mindmap.js"
+SRC="$SCRIPT_DIR/../diagram-engine/dist/specy-diagram-engine.js"
+DST="$SCRIPT_DIR/static/js/specy-diagram-engine.js"
 
 # Colors
 RED='\033[0;31m'
@@ -14,7 +14,7 @@ BOLD='\033[1m'
 DIM='\033[2m'
 RESET='\033[0m'
 
-echo -e "${BOLD}sync-mindmap${RESET}  syncing specy-mindmap.js from open-domains"
+echo -e "${BOLD}sync-diagram-engine${RESET}  syncing specy-diagram-engine.js from open-domains"
 echo -e "${DIM}──────────────────────────────────────────────────${RESET}"
 echo -e "  ${CYAN}src${RESET}  $SRC"
 echo -e "  ${CYAN}dst${RESET}  $DST"
@@ -23,7 +23,7 @@ echo ""
 if [[ ! -f "$SRC" ]]; then
     echo -e "${RED}✗ Error:${RESET} source file not found" >&2
     echo -e "  ${DIM}Expected: $SRC${RESET}" >&2
-    echo -e "  ${DIM}Make sure the open-domains project is present and the dist has been built.${RESET}" >&2
+    echo -e "  ${DIM}Make sure the diagram-engine project is present in the parent folder and the dist has been built (npm run build).${RESET}" >&2
     exit 1
 fi
 
@@ -48,5 +48,5 @@ echo ""
 cp "$SRC" "$DST"
 
 DST_SIZE_AFTER=$(wc -c < "$DST" | tr -d ' ')
-echo -e "${GREEN}✓ Done${RESET}  specy-mindmap.js copied successfully"
+echo -e "${GREEN}✓ Done${RESET}  specy-diagram-engine.js copied successfully"
 echo -e "  ${DIM}${DST_SIZE_AFTER} bytes written to $DST${RESET}"

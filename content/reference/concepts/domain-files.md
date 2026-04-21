@@ -28,12 +28,11 @@ A **`.domain.specy` file** is Specy's DSL for expressing a complete domain model
 
 ## Module & Imports {#module}
 
-**Explanation:**
 Every `.domain.specy` file begins with a `module` declaration that names the module -a physical separation of domain definitions into distinct files. An optional `uses module` declaration imports types from another module, enabling cross-module references without duplicating definitions.
 
 **Syntax:**
 
-```
+```domain
 module Name
 uses module OtherModule
 ```
@@ -42,7 +41,7 @@ The module name is a `PascalCase` identifier. `uses module` makes all exported t
 
 **Example:**
 
-```
+```domain
 module Order
 uses module Shipping
 ```
@@ -57,12 +56,11 @@ Here, the `Order` module can reference types defined in the `Shipping` module -f
 
 ## Entity {#entity}
 
-**Explanation:**
 An entity is a domain object with a **unique identity** that persists throughout its lifecycle. Entities are the primary organizing unit -they contain not just fields, but also references, policies, invariants, operations, and transitions. This makes each entity a self-contained aggregate root that declares both its structure and its behavior.
 
 **Syntax:**
 
-```
+```domain
 entity Name :: "justification" {
     identifier fieldName : type
     fields {
@@ -93,7 +91,7 @@ The `:: "justification"` after the entity name is optional and describes the ent
 
 **Example:**
 
-```
+```domain
 entity Order :: "A customer order" {
     identifier id: UUID
     fields {
@@ -142,12 +140,11 @@ entity Order :: "A customer order" {
 
 ## Value Object {#value}
 
-**Explanation:**
 A value object is **immutable** and has **no identity** -it is defined entirely by its attributes. Two value objects with the same field values are considered equal. Value objects support an `invariants` block, allowing self-consistency rules to be expressed directly on the value.
 
 **Syntax:**
 
-```
+```domain
 value Name {
     fields {
         fieldName : type constraints...
@@ -160,7 +157,7 @@ value Name {
 
 **Example:**
 
-```
+```domain
 value OrderLine {
     fields {
         productId : uuid
@@ -189,12 +186,11 @@ value OrderLine {
 
 ## Enum {#enum}
 
-**Explanation:**
 An enum defines a **closed set of named values** representing a fixed domain classification. Enums carry no fields -just `camelCase` identifiers. They are used for statuses, categories, payment methods, and any concept where the set of valid options is known and finite.
 
 **Syntax:**
 
-```
+```domain
 enum Name {
     value1
     value2
@@ -204,7 +200,7 @@ enum Name {
 
 **Example:**
 
-```
+```domain
 enum OrderStatus {
     draft
     confirmed
@@ -228,12 +224,11 @@ enum PaymentMethod {
 
 ## Command {#command}
 
-**Explanation:**
 A command represents an **intent to change state** in the domain. It carries the data payload needed to execute a specific action. Commands are named in verb-noun form using the imperative mood (`PlaceOrder`, `CancelOrder`) because they express what the caller *wants* to happen. Command fields are wrapped in a `fields { }` block.
 
 **Syntax:**
 
-```
+```domain
 command Name {
     fields {
         fieldName : type constraints...
@@ -243,7 +238,7 @@ command Name {
 
 **Example:**
 
-```
+```domain
 command PlaceOrder {
     fields {
         customerId : uuid
@@ -268,12 +263,11 @@ command CancelOrder {
 
 ## Event {#event}
 
-**Explanation:**
 An event is a **past-tense record** of something that happened in the domain. Events are immutable facts -once emitted, they cannot be changed. They are named using past-tense convention (`OrderPlaced`, `OrderCancelled`) and carry enough data for downstream consumers to react without querying back to the source. Event fields are wrapped in a `fields { }` block.
 
 **Syntax:**
 
-```
+```domain
 event Name {
     fields {
         fieldName : type constraints...
@@ -283,7 +277,7 @@ event Name {
 
 **Example:**
 
-```
+```domain
 event OrderPlaced {
     fields {
         orderId : uuid
@@ -311,12 +305,11 @@ event OrderCancelled {
 
 ## Fields & Types {#fields}
 
-**Explanation:**
 Every entity, value object, command, and event is composed of **field declarations** inside a `fields { }` block. A field has a name, a type, and zero or more constraints. The type system covers the primitives most domain models need, collection wrappers, and references to other user-defined types.
 
 **Field syntax:**
 
-```
+```domain
 fields {
     fieldName : fieldType constraints...
 }
@@ -357,7 +350,7 @@ Any `PascalCase` name that is not a primitive or collection is treated as a refe
 
 **Example:**
 
-```
+```domain
 entity Customer :: "A customer who places orders" {
     identifier id: UUID
     fields {
@@ -373,12 +366,11 @@ entity Customer :: "A customer who places orders" {
 
 ## Service {#service}
 
-**Explanation:**
 A service models a **stateless operation** -domain logic that does not belong to any single entity. Services encapsulate computations, integrations, and cross-entity orchestration. Services wrap their operations in an `operations { }` block, and operation signatures use typed parameters directly in parentheses with an optional return type.
 
 **Syntax:**
 
-```
+```domain
 service Name {
     operations {
         opName(params) : returnType :: "justification" {
@@ -392,7 +384,7 @@ The return type after `)` is optional. The justification `:: "justification"` de
 
 **Example:**
 
-```
+```domain
 service PricingCalculator {
     operations {
         computeTotal(lines: list<OrderLine>) :: "Compute total from order lines" {
@@ -421,12 +413,11 @@ service StockService {
 
 ## Policy {#policy}
 
-**Explanation:**
 A policy is a **precondition** that must hold true *before* an operation can proceed. Policies are named, reusable constraints called inline from operations via `policy name(args)`. They exist at two scopes.
 
 **File-level** -cross-entity concerns, uses the `policy` keyword:
 
-```
+```domain
 policy name(params) :: "justification" {
     expression
 }
@@ -434,7 +425,7 @@ policy name(params) :: "justification" {
 
 **Entity-scoped** -inside an entity's `policies { }` block, NO `policy` keyword:
 
-```
+```domain
 policies {
     name(params) :: "justification" {
         expression
@@ -446,7 +437,7 @@ The expression body is the precondition directly -no `must { }` or `message` wra
 
 **Example -file-level:**
 
-```
+```domain
 policy customerMustBeActive(customer: Customer) :: "Customer should be active" {
     customer.status = active
 }
@@ -466,7 +457,7 @@ policy bankTransferMinimum(order: Order, payment: Payment) :: "Bank transfers re
 
 **Example -entity-scoped (inside Order):**
 
-```
+```domain
 policies {
     productMustBeAvailable(lines: list<OrderLine>) :: "Every order line must be available" {
         every Product in lines {
@@ -489,12 +480,11 @@ policies {
 
 ## Invariant {#invariant}
 
-**Explanation:**
 An invariant is a property that must **always be true** after any successful mutation. While policies guard *before* execution, invariants verify *after*. Invariants can be placed on both entities and value objects, allowing values to enforce self-consistency rules. Like policies, invariants exist at two scopes.
 
 **File-level** -uses the `invariant` keyword:
 
-```
+```domain
 invariant name :: "justification" {
     expression
 }
@@ -502,7 +492,7 @@ invariant name :: "justification" {
 
 **Entity/value-scoped** -inside an `invariants { }` block, NO `invariant` keyword:
 
-```
+```domain
 invariants {
     name :: "justification" {
         expression
@@ -514,7 +504,7 @@ The expression body is the condition directly -no `must { }` or `message` wrappe
 
 **Example -entity-scoped (inside Order):**
 
-```
+```domain
 invariants {
     orderContainsLines :: "An order must contain at least one line" {
         isNotEmpty(lines)
@@ -527,7 +517,7 @@ invariants {
 
 **Example -value-scoped (inside OrderLine):**
 
-```
+```domain
 invariants {
     positiveQuantity :: "Order line quantity must be greater than zero" {
         quantity > 0
@@ -547,12 +537,11 @@ invariants {
 
 ## Operations {#operations}
 
-**Explanation:**
 Operations are defined inside an entity's `operations { }` block. They model how commands are handled, how events trigger reactions, and how internal behaviors are encapsulated. There are three forms.
 
 **Form 1 -Command-triggered:**
 
-```
+```domain
 "Business intent label" on CommandType {
     clauses...
 }
@@ -562,7 +551,7 @@ Exactly one operation per command. The label is a human-readable description of 
 
 **Form 2 -Event-triggered:**
 
-```
+```domain
 "Business intent label" when EventType then InternalCommandType {
     clauses...
 }
@@ -572,7 +561,7 @@ The `then CommandType` names the internal command that carries the event data. Z
 
 **Form 3 -Internal:**
 
-```
+```domain
 name(params) :: "justification" {
     clauses...
 }
@@ -596,26 +585,26 @@ A named operation callable from other operations or services. Not directly trigg
 
 *Direct* -from a command or event field:
 
-```
+```domain
 resolves Customer from placeOrder.customerId
 resolves Order from cancelOrder.orderId
 ```
 
 *Indirect* -from an already-resolved entity:
 
-```
+```domain
 resolves Payment from Order
 ```
 
 **Cross-module calls with named arguments:**
 
-```
+```domain
 Shipping.PrepareShipment(orderId = Order.id) :: "Launch shipping process"
 ```
 
 **Example:**
 
-```
+```domain
 "Place a new order" on PlaceOrder {
     resolves Customer from placeOrder.customerId
 
@@ -670,12 +659,11 @@ Shipping.PrepareShipment(orderId = Order.id) :: "Launch shipping process"
 
 ## Transitions {#transitions}
 
-**Explanation:**
 A `transitions` block declares a **prescriptive state machine** for an entity's status field. It makes the valid lifecycle of the entity explicit and enforceable. Transition labels must match operation labels defined in the same entity, ensuring that every state change is traceable to a specific business action.
 
 **Syntax:**
 
-```
+```domain
 transitions {
     [*] --> state on "operation label"
     state --> state on "label", "label"
@@ -686,7 +674,7 @@ transitions {
 
 **Example:**
 
-```
+```domain
 transitions {
     [*] --> draft on "Place a new order"
     draft --> confirmed on "Confirm an order after payment"
@@ -705,7 +693,6 @@ transitions {
 
 ## Expressions {#expressions}
 
-**Explanation:**
 Expressions appear inside policy bodies, invariant bodies, `sets` value assignments, and service operation bodies. The expression grammar supports boolean logic, comparisons, arithmetic, dot-path field references, and a set of built-in functions.
 
 **Boolean operators:**
@@ -754,7 +741,7 @@ Expressions appear inside policy bodies, invariant bodies, `sets` value assignme
 
 **Conditional expression:**
 
-```
+```domain
 if condition {
     expression
 }
@@ -764,7 +751,7 @@ Logical implication: `if A { B }` holds when A is false (vacuous truth) or when 
 
 **Quantifiers:**
 
-```
+```domain
 every TypeName in collection {
     expression
 }
@@ -772,7 +759,7 @@ every TypeName in collection {
 
 Universal quantification -the expression must hold for every item in the collection.
 
-```
+```domain
 exists TypeName where {
     expression
 }
@@ -782,7 +769,7 @@ Existential quantification -at least one instance of `TypeName` must satisfy the
 
 **Example combining multiple features:**
 
-```
+```domain
 policy bankTransferMinimum(order: Order, payment: Payment) :: "Bank transfers require a minimum of 50" {
     if payment.method = bankTransfer {
         order.totalAmount.amount >= 50
@@ -798,12 +785,11 @@ invariants {
 
 ## Comments & Annotations {#comments}
 
-**Explanation:**
 Specy uses line comments for structured annotations that carry domain-relevant metadata. These are not arbitrary comments -each prefix has a specific semantic purpose.
 
 **Syntax:**
 
-```
+```domain
 // source: <reference>
 // NOTE: <explanation>
 // UNCLEAR: <question or ambiguity>
@@ -817,7 +803,7 @@ Specy uses line comments for structured annotations that carry domain-relevant m
 
 **Example:**
 
-```
+```domain
 // source: OrderService.java:45
 entity Order :: "A customer order" {
     // ...

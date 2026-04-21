@@ -98,8 +98,9 @@
 }
 #mindmap {
     width: 100%;
-    height: 60vh;
-    min-height: 460px;
+    aspect-ratio: 16 / 10;
+    min-height: 280px;
+    max-height: 75vh;
     background-color: #f9f7f5;
     border: 1px solid #d4d2cc;
     border-radius: 8px;
@@ -214,4 +215,87 @@
     opacity: 0.7;
     flex-shrink: 0;
     margin-top: 1px;
+}
+
+/* ── Mobile drawer — desktop defaults ── */
+.ref-nav-toggle { display: none; }
+.ref-nav-backdrop { display: none; }
+.ref-nav-toggle-icon--close { display: none; }
+
+/* ── Responsive: ≤1024px — burger drawer + tightened content ── */
+@media (max-width: 1024px) {
+    .ref-concept-layout,
+    .ref-layout {
+        display: block;
+    }
+
+    .ref-sidebar {
+        position: fixed;
+        top: 56px;
+        left: 0;
+        width: min(300px, 85vw);
+        height: calc(100vh - 56px);
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        z-index: 60;
+        box-shadow: 2px 0 16px rgba(0, 0, 0, 0.08);
+    }
+    body.ref-nav-open .ref-sidebar { transform: translateX(0); }
+    body.ref-nav-open { overflow: hidden; }
+
+    .ref-nav-backdrop {
+        display: block;
+        position: fixed;
+        inset: 56px 0 0 0;
+        background: rgba(15, 31, 52, 0.4);
+        z-index: 55;
+    }
+    .ref-nav-backdrop[hidden] { display: none; }
+
+    .ref-nav-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        top: 64px;
+        left: 0.75rem;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        background: #FFFFFF;
+        color: #E46863;
+        border: 1px solid #E8E4E0;
+        border-radius: 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        cursor: pointer;
+        z-index: 65;
+    }
+    .ref-nav-toggle:hover { background: #FAF8F6; }
+    .ref-nav-toggle-icon { width: 22px; height: 22px; }
+    .ref-nav-toggle[aria-expanded="true"] .ref-nav-toggle-icon--open { display: none; }
+    .ref-nav-toggle[aria-expanded="true"] .ref-nav-toggle-icon--close { display: block; }
+
+    .ref-content { padding: 2rem 1.25rem; max-width: none; }
+
+    .mindmap-container { padding: 1rem 1rem 0; }
+
+    .article-section { padding: 2rem 1.25rem 3rem; }
+    .article-section h2 { font-size: 1.4rem; margin: 2rem 0 0.5rem; }
+    .article-section > p:first-child {
+        font-size: 1rem;
+        padding-left: 0.75rem;
+        margin-bottom: 2rem;
+    }
+    .article-section p,
+    .article-section li { font-size: 0.95rem; }
+
+    .concept-toc { padding: 1rem 1.1rem; margin: 1.5rem 0 2rem; }
+}
+
+/* ── Responsive: ≤480px — phone ── */
+@media (max-width: 480px) {
+    .article-section { padding: 1.5rem 1rem 2.5rem; }
+    .article-section h2 { font-size: 1.25rem; }
+    .article-section > p:first-child { font-size: 0.95rem; }
+    .mindmap-container { padding: 0.75rem 0.75rem 0; }
 }

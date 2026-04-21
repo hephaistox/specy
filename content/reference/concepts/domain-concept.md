@@ -22,7 +22,6 @@ A **Domain Concept** is the fundamental building block of a domain model. It rep
 
 ## Name {#name}
 
-**Explanation:**
 The name of a concept is its primary handle. It must be a ubiquitous term that domain experts naturally use in conversation. According to concept design principles, names are essential because they allow teams to refer to known patterns without having to constantly explain them. A good name should be generic enough to capture the essence of the concept without getting bogged down in application-specific jargon.
 
 **Example:**
@@ -32,7 +31,6 @@ The name of a concept is its primary handle. It must be a ubiquitous term that d
 
 ## Definition & Purpose {#definition}
 
-**Explanation:**
 The purpose explains *why* the concept exists and what fundamental human or business need it fulfills. A well-defined purpose justifies the cost of designing and implementing the concept. The purpose must be cogent, need-focused, specific, and evaluable. It should not just describe *how* a feature works, but the overarching objective it achieves. If you cannot identify a compelling purpose, the concept might be a redundant technical mechanism rather than a true domain concept.
 
 **Example:**
@@ -42,7 +40,6 @@ The purpose explains *why* the concept exists and what fundamental human or busi
 
 ## Identity {#identity}
 
-**Explanation:**
 Identity dictates how we distinguish one instance of a concept from another over time, regardless of how its internal data changes. In DDD terms, this determines whether a concept is an *Entity* (has a persistent identity) or a *Value Object* (identified only by its attributes). Identity is crucial for tracking the lifecycle of an object as it mutates.
 
 **Example:**
@@ -52,7 +49,6 @@ Identity dictates how we distinguish one instance of a concept from another over
 
 ## Key Attributes {#key-attributes}
 
-**Explanation:**
 Key attributes represent the *State* of the concept -the memory it requires to function. A concept's data model should be localized and contain only what is strictly necessary to support its behavior. If an attribute does not participate in a business rule or a concept action, it likely does not belong in the domain model and is merely UI-level metadata.
 
 **Example:**
@@ -62,7 +58,6 @@ Key attributes represent the *State* of the concept -the memory it requires to f
 
 ## Behavior & Lifecycle {#behavior}
 
-**Explanation:**
 Behavior defines the *Actions* that mutate the concept's state. A concept is fundamentally defined by its dynamics; as a rule of thumb, if there is no behavior, there is no concept. Actions are instantaneous events that take inputs, apply business rules, and transition the concept into a new state. Documenting the lifecycle means defining how an instance is created, how it mutates, and how it is ultimately resolved or destroyed.
 
 **Example:**
@@ -71,7 +66,6 @@ Behavior defines the *Actions* that mutate the concept's state. A concept is fun
 
 ## Scenarios & Examples {#scenarios}
 
-**Explanation:**
 Scenarios describe the "Operational Principle" of the concept -an archetypal sequence of actions demonstrating exactly how the concept fulfills its purpose. Instead of just listing features, an operational principle acts as a narrative or a theorem that users and developers can rely on to understand the intended workflow.
 
 **Example:**
@@ -81,7 +75,6 @@ Scenarios describe the "Operational Principle" of the concept -an archetypal seq
 
 ## Invariants & Rules {#invariants}
 
-**Explanation:**
 Invariants are the constraints and preconditions that protect the integrity of the concept. A precondition dictates the strict state requirements that must be true before an action can execute. An invariant is a property that is always guaranteed to be true after an action completes successfully.
 
 **Example:**
@@ -91,7 +84,6 @@ Invariants are the constraints and preconditions that protect the integrity of t
 
 ## Relationships {#relationships}
 
-**Explanation:**
 Concepts are ideally freestanding and understandable in isolation. However, in a real application, they must interact. Relationships define how concepts *compose* and *synchronize* with one another. Sometimes one concept logically depends on another to exist in a specific product. Compositions range from loose (running in parallel) to synergistic (where one concept amplifies the other).
 
 **Example:**

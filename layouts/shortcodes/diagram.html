@@ -1,0 +1,32 @@
+{{/*
+  Embed a Specy diagram from a JSON file stored in Hugo's data/ folder.
+
+  Usage:
+    {{< diagram name="domain-concept" >}}
+    {{< diagram name="domain-concept" height="720px" >}}
+
+  The shortcode reads site.Data.diagrams.<name>, embeds it as an inline
+  JSON <script> block, and mounts the engine against a unique container id.
+  This keeps everything in one HTML response — no extra fetch, no CORS.
+*/}}
+{{- $name   := .Get "name" -}}
+{{- $height := .Get "height" | default "600px" -}}
+{{- $data   := index site.Data.diagrams $name -}}
+{{- if not $data -}}
+  {{- errorf "[diagram shortcode] no data found at site.Data.diagrams.%s — did you put the JSON in data/diagrams/%s.json?" $name $name -}}
+{{- end -}}
+{{- $id     := printf "mindmap-%s" $name -}}
+{{- $dataId := printf "%s-data" $id -}}
+
+<div id="{{ $id }}" style="width: 100%; height: {{ $height }};"></div>
+<script type="application/json" id="{{ $dataId }}">
+{{ $data | jsonify }}
+</script>
+<script>
+  window.MINDMAP = {
+    containerId: {{ $id | jsonify }},
+    dataElementId: {{ $dataId | jsonify }},
+    fitView: true
+  };
+</script>
+<script src="{{ "/js/specy-diagram-engine.js" | relURL }}"></script>
