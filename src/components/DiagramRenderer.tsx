@@ -8,6 +8,7 @@ import {
   EdgeTypes,
   NodeTypes,
   Panel,
+  Position,
   ReactFlow,
   useEdgesState,
   useNodesState,
@@ -91,6 +92,37 @@ export default function DiagramRenderer({
       const size = savedSizes[node.id];
       if (size) {
         result = { ...result, style: { ...result.style, width: size.width, height: size.height } };
+      }
+      // Mirror explicit width/height from style onto the node itself so
+      // React Flow treats it as dimensioned pre-measurement. Without this,
+      // nodes start at `visibility: hidden` until ResizeObserver fires,
+      // and in some embeds (e.g. Hugo SSR rehydration) that measurement
+      // never completes — which keeps edges unrendered because the edge
+      // layer skips nodes that aren't marked as dimensioned.
+      const rawW = result.style?.width;
+      const rawH = result.style?.height;
+      const w = typeof rawW === 'number' ? rawW : typeof rawW === 'string' ? parseFloat(rawW) : undefined;
+      const h = typeof rawH === 'number' ? rawH : typeof rawH === 'string' ? parseFloat(rawH) : undefined;
+      if (typeof w === 'number' && !Number.isNaN(w) && typeof h === 'number' && !Number.isNaN(h)) {
+        // Pre-populate handles array so edges can render before the per-node
+        // ResizeObserver measures handle positions. Without a `handles` prop,
+        // React Flow's edge renderer skips edges until `internals.handleBounds`
+        // is populated by measurement — which doesn't reliably happen in all
+        // embed contexts (e.g. Hugo SSR rehydration).
+        const makeHandle = (id: string, type: 'source' | 'target', pos: Position, x: number, y: number) => ({
+          id, type, position: pos, x, y, width: 1, height: 1,
+        });
+        const handles = [
+          makeHandle('source-top',    'source', Position.Top,    w / 2, 0),
+          makeHandle('source-right',  'source', Position.Right,  w,     h / 2),
+          makeHandle('source-bottom', 'source', Position.Bottom, w / 2, h),
+          makeHandle('source-left',   'source', Position.Left,   0,     h / 2),
+          makeHandle('target-top',    'target', Position.Top,    w / 2, 0),
+          makeHandle('target-right',  'target', Position.Right,  w,     h / 2),
+          makeHandle('target-bottom', 'target', Position.Bottom, w / 2, h),
+          makeHandle('target-left',   'target', Position.Left,   0,     h / 2),
+        ];
+        result = { ...result, width: w, height: h, handles };
       }
       return result;
     });
