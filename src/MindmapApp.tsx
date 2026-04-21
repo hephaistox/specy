@@ -3,13 +3,15 @@ import type { NodeTypes, EdgeTypes } from '@xyflow/react';
 import DiagramRenderer from './components/DiagramRenderer';
 import ConceptNode from './components/ConceptNode';
 import MindmapEdge from './components/MindmapEdge';
-import type { Diagram } from './types';
+import type { Diagram, Model } from './types';
 import './MindmapApp.css';
 
 const ACCENT = '#F65D60';
 
 type MindmapAppProps = {
   diagram: Diagram;
+  /** Model is part of the uniform renderer prop contract; currently unused here. */
+  model?: Model;
   containerId?: string;
   fitView?: boolean;
 };

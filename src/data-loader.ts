@@ -1,4 +1,4 @@
-import type { AppState, Diagram, Model, Metamodel } from './types';
+import type { AppState, DiagramFile } from './types';
 import { mindmapAppState } from './mindmap-data';
 
 declare global {
@@ -15,25 +15,18 @@ declare global {
   }
 }
 
-type DiagramFile = {
-  metamodel: Metamodel;
-  model: Model;
-  diagram: Diagram;
-};
-
 function assertDiagramFile(value: unknown): asserts value is DiagramFile {
   if (!value || typeof value !== 'object') {
-    throw new Error('Diagram data must be an object with metamodel, model, diagram.');
+    throw new Error('Diagram data must be an object.');
   }
   const v = value as Record<string, unknown>;
-  const metamodel = v.metamodel as Record<string, unknown> | undefined;
   const model = v.model as Record<string, unknown> | undefined;
   const diagram = v.diagram as Record<string, unknown> | undefined;
-  if (!metamodel || typeof metamodel.name !== 'string') {
-    throw new Error('Diagram data: metamodel.name is required.');
-  }
   if (!model || typeof model.id !== 'string') {
     throw new Error('Diagram data: model.id is required.');
+  }
+  if (typeof model.metamodel !== 'string' || model.metamodel.length === 0) {
+    throw new Error('Diagram data: model.metamodel must be a non-empty string (e.g. "mindmap", "entity-relation").');
   }
   if (!diagram || !Array.isArray(diagram.nodes) || !Array.isArray(diagram.edges)) {
     throw new Error('Diagram data: diagram.nodes and diagram.edges must be arrays.');
@@ -41,8 +34,16 @@ function assertDiagramFile(value: unknown): asserts value is DiagramFile {
 }
 
 function toAppState(file: DiagramFile): AppState {
+  // The full-vocabulary `metamodel` object is optional. When the file omits
+  // it, synthesize an empty-vocabulary stub named after model.metamodel so
+  // downstream code that reads `appState.metamodels[0].name` still works.
+  const metamodel = file.metamodel ?? {
+    name: file.model.metamodel,
+    elementTypes: [],
+    relationTypes: [],
+  };
   return {
-    metamodels: [file.metamodel],
+    metamodels: [metamodel],
     models: [file.model],
     diagrams: [file.diagram],
   };

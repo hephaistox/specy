@@ -114,6 +114,23 @@ export type AppState = {
 };
 
 // ---------------------------------------------------------------------------
+// DiagramFile -- the on-disk export format
+// ---------------------------------------------------------------------------
+
+/**
+ * Shape of an exported diagram file (and the inline JSON the engine loads).
+ * The dispatch key is `model.metamodel`; the top-level `metamodel` object is
+ * optional and only needed by tooling that wants the full vocabulary.
+ */
+export type DiagramFile = {
+  version?: number;
+  exportedAt?: string;
+  metamodel?: Metamodel;
+  model: Model;
+  diagram: Diagram;
+};
+
+// ---------------------------------------------------------------------------
 // JSON Canvas (https://jsoncanvas.org/spec/1.0/) compatible types
 // ---------------------------------------------------------------------------
 

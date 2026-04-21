@@ -1,4 +1,5 @@
 import { useMemo, type ComponentType } from 'react';
+import type { Diagram, Model } from './types';
 import {
   Background,
   BaseEdge,
@@ -229,8 +230,27 @@ const edgeTypes: EdgeTypes = { transition: TransitionEdge as ComponentType<EdgeP
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 
-export default function StateMachineApp() {
+type StateMachineAppProps = {
+  /** Reserved for future dispatch from a generic Model/Diagram; currently unused. */
+  diagram?: Diagram;
+  model?: Model;
+  containerId?: string;
+  fitView?: boolean;
+};
+
+// NOTE: StateMachineApp still reads its configuration from `window.STATEMACHINE`
+// for backwards compatibility. The uniform renderer props are accepted so this
+// component fits the registry contract, but deriving config from Model/Diagram
+// is a follow-up (see plan file: "Out of scope").
+export default function StateMachineApp(_props: StateMachineAppProps = {}) {
   const config = window.STATEMACHINE;
+  if (!config) {
+    return (
+      <div style={{ padding: '1rem', color: '#c0392b', fontFamily: 'ui-monospace, monospace' }}>
+        [specy-diagram-engine] state-machine renderer requires <code>window.STATEMACHINE</code> to be set before the bundle loads.
+      </div>
+    );
+  }
   const { nodes: initialNodes, edges: initialEdges } = useMemo(() => buildNodesAndEdges(config), [config]);
 
   const [nodes, , onNodesChange] = useNodesState(initialNodes);

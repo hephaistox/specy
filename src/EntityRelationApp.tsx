@@ -5,7 +5,7 @@ import EntityRelationNode from './components/EntityRelationNode';
 import EntityRelationEdge from './components/EntityRelationEdge';
 import Toast from './components/Toast';
 import { entityRelationAppState } from './entity-relation-data';
-import type { Diagram } from './types';
+import type { Diagram, Model } from './types';
 import './EntityRelationApp.css';
 
 const STORAGE_PREFIX = 'entity-relation';
@@ -160,20 +160,36 @@ function FrameNode({ data, id }: NodeProps) {
   );
 }
 
-function loadDiagram(): Diagram {
+function loadDiagramFromStorageOr(fallback: Diagram): Diagram {
   const raw = localStorage.getItem(DIAGRAM_KEY);
   if (raw) {
     try {
       return JSON.parse(raw) as Diagram;
     } catch {
-      // fall through to default
+      // fall through to fallback
     }
   }
-  return entityRelationAppState.diagrams[0];
+  return fallback;
 }
 
-export default function EntityRelationApp() {
-  const [diagram, setDiagram] = useState<Diagram>(loadDiagram);
+type EntityRelationAppProps = {
+  /** When provided, seeds the initial diagram state (overriding the hardcoded fallback). */
+  diagram?: Diagram;
+  /** Part of the uniform renderer prop contract; currently unused beyond provenance. */
+  model?: Model;
+  containerId?: string;
+  fitView?: boolean;
+};
+
+export default function EntityRelationApp({
+  diagram: diagramProp,
+  containerId = 'er-root',
+  fitView = true,
+}: EntityRelationAppProps = {}) {
+  const initialDiagram = diagramProp ?? entityRelationAppState.diagrams[0];
+  const [diagram, setDiagram] = useState<Diagram>(() =>
+    loadDiagramFromStorageOr(initialDiagram),
+  );
   const [reloadKey, setReloadKey] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -185,7 +201,7 @@ export default function EntityRelationApp() {
         error?: string;
       }>).detail;
       if (success) {
-        setDiagram(loadDiagram());
+        setDiagram(loadDiagramFromStorageOr(initialDiagram));
         setReloadKey((k) => k + 1);
         setToastMsg(`File ${filename} imported`);
       } else {
@@ -194,7 +210,7 @@ export default function EntityRelationApp() {
     };
     window.addEventListener(IMPORTED_EVENT, onImported);
     return () => window.removeEventListener(IMPORTED_EVENT, onImported);
-  }, []);
+  }, [initialDiagram]);
 
   const dismissToast = useCallback(() => setToastMsg(null), []);
 
@@ -237,10 +253,11 @@ export default function EntityRelationApp() {
       <DiagramRenderer
         key={reloadKey}
         diagram={diagram}
-        containerId="er-root"
+        containerId={containerId}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         storagePrefix={STORAGE_PREFIX}
+        fitView={fitView}
         elementsSelectable
         panOnScroll={false}
       />

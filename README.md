@@ -1,16 +1,104 @@
-# React + Vite
+# Specy Diagram Engine
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A React + Vite bundle that renders Specy diagrams from a single JSON file.
+One bundle, multiple metamodels — the engine picks the right renderer at
+runtime based on `model.metamodel` in the data file.
 
-Currently, two official plugins are available:
+## Supported metamodels
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+| `model.metamodel` | Renderer                   |
+| ----------------- | -------------------------- |
+| `mindmap`         | `MindmapApp`               |
+| `entity-relation` | `EntityRelationApp`        |
+| `state-machine`   | `StateMachineApp`          |
 
-## React Compiler
+## Runtime integration
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Host page:
 
-## Expanding the ESLint configuration
+```html
+<div id="diagram"></div>
+<script type="application/json" id="diagram-data">
+  { "model": { "id": "...", "metamodel": "entity-relation", ... },
+    "diagram": { "nodes": [...], "edges": [...] } }
+</script>
+<script>
+  window.MINDMAP = {
+    containerId: "diagram",
+    dataElementId: "diagram-data",
+    fitView: true
+  };
+</script>
+<script src="/js/specy-diagram-engine.js"></script>
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The data loader resolves sources in this order:
+
+1. `window.MINDMAP.data` — inline JS object.
+2. `<script type="application/json" id="<dataElementId>">` — inline JSON block.
+3. `window.MINDMAP.dataUrl` — fetch fallback.
+4. Built-in mindmap fallback — for the dev server only.
+
+On unknown metamodel or malformed data, the engine renders a clear error
+message inside the mount container (no silent blank section).
+
+## DiagramFile shape
+
+```ts
+type DiagramFile = {
+  version?: number;
+  exportedAt?: string;
+  metamodel?: Metamodel;  // optional: full vocabulary for advanced tooling
+  model: Model;           // REQUIRED; model.metamodel is the dispatch key
+  diagram: Diagram;       // nodes[] and edges[] (React Flow shape)
+};
+```
+
+`model.metamodel` is a non-empty string naming the renderer. The top-level
+`metamodel` object is optional; when absent, the loader synthesizes an empty
+vocabulary stub named after `model.metamodel`.
+
+## Adding a new metamodel
+
+1. Implement `MyApp.tsx` with the uniform renderer props:
+
+   ```ts
+   type Props = { diagram: Diagram; model: Model; containerId: string; fitView: boolean };
+   export default function MyApp({ diagram, model, containerId, fitView }: Props) { ... }
+   ```
+
+2. Register it in `src/renderer-registry.ts`:
+
+   ```ts
+   import MyApp from './MyApp';
+   export const renderers = {
+     ...
+     'my-metamodel': MyApp,
+   };
+   ```
+
+3. `npm run build` and copy `dist/specy-diagram-engine.js` to the consumer.
+
+No changes needed to `main.jsx`, `data-loader.ts`, or `vite.config.js`.
+
+## Hugo integration
+
+See `examples/hugo/` for a minimal Hugo template. Drop the diagram JSON at
+`data/diagrams/<name>.json`, copy `layouts/shortcodes/diagram.html`, then
+use in Markdown:
+
+```markdown
+{{< diagram name="<name>" >}}
+```
+
+## Development
+
+```bash
+npm install
+npm run dev        # Vite dev server at http://localhost:5173
+npm run build      # produces dist/specy-diagram-engine.js
+npm run lint
+```
+
+The Vite lib build's entry point is `src/main.jsx` → single IIFE bundle
+with CSS inlined by `vite-plugin-css-injected-by-js`.
