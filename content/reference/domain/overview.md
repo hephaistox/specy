@@ -5,7 +5,7 @@ description: "Every concept in the Specy domain metamodel at a glance, with link
 
 **The Specy domain metamodel** defines the vocabulary you use to describe *how* a system realizes its obligations. The diagram below maps every concept and its relationships in one place; each entry in the list underneath gives a one-sentence definition and a link to the detailed page.
 
-{{< diagram name="domain-metamodel-overview" height="560px" >}}
+{{< diagram name="domain-model-overview" height="560px" >}}
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Concepts</p>

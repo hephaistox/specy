@@ -135,8 +135,26 @@
 .article-section p { font-size: 0.975rem; line-height: 1.75; color: #2d3746; margin: 0.75rem 0; }
 .article-section strong { font-weight: 600; color: #0f1f34; }
 .article-section em { font-style: italic; }
-.article-section ul { margin: 0.5rem 0 0.75rem 0; padding-left: 1.4rem; }
-.article-section li { font-size: 0.975rem; line-height: 1.75; color: #2d3746; margin-bottom: 0.35rem; }
+.article-section ul { list-style: none; margin: 0.5rem 0 0.75rem 0; padding-left: 0.25rem; }
+.article-section li {
+    font-size: 0.975rem;
+    line-height: 1.75;
+    color: #2d3746;
+    margin-bottom: 0.35rem;
+    position: relative;
+    padding-left: 1.1rem;
+}
+.article-section li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.72em;
+    width: 7px;
+    height: 1.5px;
+    background: #E46863;
+    border-radius: 1px;
+    opacity: 0.75;
+}
 .article-section code {
     font-family: 'Fira Code', 'IBM Plex Mono', monospace;
     font-size: 0.875em;
@@ -215,6 +233,133 @@
     opacity: 0.7;
     flex-shrink: 0;
     margin-top: 1px;
+}
+
+/* ── Layer comparison table (Separation of Concerns) ── */
+.layers-compare {
+    margin: 2.25rem 0 2.75rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.layers-compare table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+}
+.layers-compare thead th {
+    text-align: left;
+    font-family: 'Fira Code', 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9a8f87;
+    padding: 0 1rem 0.85rem;
+    border-bottom: 1px solid #1b2a35;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+.layers-compare thead th:first-child { padding-left: 0; }
+.layers-compare thead th:last-child  { padding-right: 0; }
+.layers-compare thead th em {
+    font-style: normal;
+    color: #E46863;
+    font-weight: 600;
+}
+.layers-compare tbody td {
+    padding: 1.2rem 1rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #2d3746;
+    border-bottom: 1px solid #ece9e4;
+    vertical-align: top;
+    transition: background 0.15s ease;
+}
+.layers-compare tbody td:first-child { padding-left: 0; }
+.layers-compare tbody td:last-child  { padding-right: 0; }
+.layers-compare tbody tr:last-child td { border-bottom: none; }
+.layers-compare tbody tr:hover td { background: #faf8f4; }
+
+.layers-compare .col-layer {
+    min-width: 170px;
+    padding-right: 1.75rem;
+}
+.layers-compare__num {
+    display: block;
+    font-family: 'Fira Code', 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: #E46863;
+    margin-bottom: 0.35rem;
+}
+.layers-compare__name {
+    display: block;
+    font-family: 'EB Garamond', 'Cormorant Garamond', 'Times New Roman', serif;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: #1b2a35;
+    letter-spacing: -0.005em;
+}
+
+.layers-compare .col-exclude {
+    font-style: italic;
+    color: #5a6875;
+    padding-left: 1.25rem;
+    box-shadow: inset 3px 0 0 rgba(228, 104, 99, 0.6);
+    background: linear-gradient(90deg, rgba(228, 104, 99, 0.05), transparent 60%);
+}
+.layers-compare tbody tr:hover .col-exclude {
+    box-shadow: inset 3px 0 0 #E46863;
+    background: linear-gradient(90deg, rgba(228, 104, 99, 0.1), rgba(228, 104, 99, 0.02) 60%);
+}
+
+/* Mobile / narrow: stack each layer as a card */
+@media (max-width: 780px) {
+    .layers-compare { overflow: visible; }
+    .layers-compare thead { display: none; }
+    .layers-compare table,
+    .layers-compare tbody,
+    .layers-compare tr,
+    .layers-compare td { display: block; width: 100%; }
+    .layers-compare tbody tr {
+        background: #ffffff;
+        border: 1px solid #e8e4e0;
+        border-radius: 10px;
+        padding: 1.1rem 1.2rem 0.4rem;
+        margin-bottom: 0.85rem;
+    }
+    .layers-compare tbody tr:hover td { background: transparent; }
+    .layers-compare tbody td {
+        padding: 0.6rem 0;
+        border-bottom: 1px dashed #eceae4;
+    }
+    .layers-compare tbody td:last-child { border-bottom: none; }
+    .layers-compare tbody td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-family: 'Fira Code', monospace;
+        font-size: 0.64rem;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #9a8f87;
+        margin-bottom: 0.3rem;
+    }
+    .layers-compare tbody td.col-layer {
+        padding: 0 0 0.85rem;
+        min-width: 0;
+    }
+    .layers-compare tbody td.col-layer::before { content: none; }
+    .layers-compare .col-exclude {
+        box-shadow: none;
+        background: none;
+        padding-left: 0;
+    }
+    .layers-compare .col-exclude::before {
+        color: #E46863 !important;
+    }
 }
 
 /* ── Mobile drawer — desktop defaults ── */

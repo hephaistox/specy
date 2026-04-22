@@ -247,7 +247,7 @@
           "height": 220
         },
         "data": {
-          "name": "PRODUCT-REQ-METAMODEL.md\nproduct decisions",
+          "name": "Product Requirements Document (PRD)",
           "selectable": false,
           "draggable": false,
           "zIndex": -1
@@ -268,7 +268,7 @@
           "height": 130
         },
         "data": {
-          "name": "SYSTEM-REQ-METAMODEL.md\nsystem obligations",
+          "name": "System Requirements (sysreq)",
           "selectable": false,
           "draggable": false,
           "zIndex": -1
@@ -289,7 +289,7 @@
           "height": 150
         },
         "data": {
-          "name": "DOMAIN-METAMODEL.md\nrealization",
+          "name": "Domain Model",
           "selectable": false,
           "draggable": false,
           "zIndex": -1

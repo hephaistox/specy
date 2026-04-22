@@ -88,11 +88,51 @@ Concrete syntax lives in `.domain` files. See [Organization & Contexts](/referen
 
 Each layer has a job, an audience, and a vocabulary. Crossing the line makes every layer weaker.
 
-| Layer | Question it answers | Audience | Vocabulary | What it MUST NOT contain |
-|---|---|---|---|---|
-| **PRD** | Why / for whom / what product | Product, design, leadership, engineering | Personas, jobs, goals, features, metrics | System behavior, data schemas, error handling |
-| **System Requirements** | What the system shall do | Engineering, QA, compliance, auditors | EARS sentences, priorities, rationales | Product rationale, UX detail, implementation choices |
-| **Domain Model** | How obligations are structured and realized | Engineering, architects | Bounded contexts, entities, commands, events, invariants | Product justification, user-facing copy |
+<div class="layers-compare" role="region" aria-label="Comparison of the three layers">
+  <table>
+    <thead>
+      <tr>
+        <th class="col-layer">Layer</th>
+        <th>Question it answers</th>
+        <th>Audience</th>
+        <th>Vocabulary</th>
+        <th class="col-exclude">Must <em>not</em> contain</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="col-layer">
+          <span class="layers-compare__num">01</span>
+          <span class="layers-compare__name">PRD</span>
+        </td>
+        <td data-label="Question it answers">Why / for whom / what product</td>
+        <td data-label="Audience">Product, design, leadership, engineering</td>
+        <td data-label="Vocabulary">Personas, jobs, goals, features, metrics</td>
+        <td class="col-exclude" data-label="Must not contain">System behavior, data schemas, error handling</td>
+      </tr>
+      <tr>
+        <td class="col-layer">
+          <span class="layers-compare__num">02</span>
+          <span class="layers-compare__name">System Requirements</span>
+        </td>
+        <td data-label="Question it answers">What the system shall do</td>
+        <td data-label="Audience">Engineering, QA, compliance, auditors</td>
+        <td data-label="Vocabulary">EARS sentences, priorities, rationales</td>
+        <td class="col-exclude" data-label="Must not contain">Product rationale, UX detail, implementation choices</td>
+      </tr>
+      <tr>
+        <td class="col-layer">
+          <span class="layers-compare__num">03</span>
+          <span class="layers-compare__name">Domain Model</span>
+        </td>
+        <td data-label="Question it answers">How obligations are structured and realized</td>
+        <td data-label="Audience">Engineering, architects</td>
+        <td data-label="Vocabulary">Bounded contexts, entities, commands, events, invariants</td>
+        <td class="col-exclude" data-label="Must not contain">Product justification, user-facing copy</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 
 **Example:**
 
