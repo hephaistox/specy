@@ -14,7 +14,8 @@ description: "How Specy splits intent into three layers — Product Requirements
     <li><a href="#domain"><span class="concept-toc__num">04</span>Domain Model — how the system realizes the intent</a></li>
     <li><a href="#separation"><span class="concept-toc__num">05</span>Separation of concerns</a></li>
     <li><a href="#traceability"><span class="concept-toc__num">06</span>Traceability across layers</a></li>
-    <li><a href="#why-three"><span class="concept-toc__num">07</span>Why three layers and not one</a></li>
+    <li><a href="#ubiquitous-language"><span class="concept-toc__num">07</span>Ubiquitous language across layers</a></li>
+    <li><a href="#why-three"><span class="concept-toc__num">08</span>Why three layers and not one</a></li>
   </ol>
 </nav>
 
@@ -82,7 +83,7 @@ A domain model declares:
 
 The domain model is **independent of the technology stack**. The same domain model can be realized as microservices, a monolith, an event-sourced system, or a classic CRUD application — those are delivery concerns, not modeling concerns.
 
-Concrete syntax lives in `.domain` files. See [Organization & Contexts](/reference/domain/organization-and-contexts/) for the entry point.
+Concrete syntax lives in `.domain` files. See [Organization & Contexts](/reference/domain/bounded-contexts-and-modules/) for the entry point.
 
 ## Separation of concerns {#separation}
 
@@ -166,6 +167,20 @@ Two queries run across this chain without any database:
 
 The same traceability supports runtime **observability**: event-driven and unwanted requirements can be verified in production by tracing the events declared in the domain model and comparing their occurrence against the obligations in the requirement set.
 
+## Ubiquitous language across layers {#ubiquitous-language}
+
+Provenance markers thread the layers **structurally**. The **ubiquitous language** threads them **semantically**. A word that names a thing in the domain model — `Ride`, `RideRequest`, `Rider`, `cancellation fee`, `driver assignment` — must mean the same thing when it appears in a system requirement, in a user story, in a feature description, and in a conversation with a domain expert. The discipline of using one shared vocabulary across product, engineering, and operations is what turns three otherwise-disconnected documents into one coherent specification.
+
+Each layer applies the rule with its own grain:
+
+- **PRD** speaks the user-facing version of the language. A persona, a job, a feature, a user story — they should all use the same noun for *the same thing* the engineering team will model. *"Cancel a ride"* in the PRD is the same act that the domain model formalizes as `CancelRequestByRider` and that a system requirement obligates with *"the system shall terminate the request with no fee."* If product invents a new word for an existing concept, the trace from feature to requirement to code becomes a translation problem.
+- **System requirements** are the strictest test of language alignment. EARS sentences are short and literal — *"the system shall ..."* — so any drift between the noun in the requirement and the noun in the domain shows up immediately. If a requirement says *"the rider"* and the domain model has only `Customer`, one of the two is wrong.
+- **Domain models** are where the language is **defined**. Every entity, command, event, invariant carries a name; that name is the canonical form. The [bounded context](/reference/domain/bounded-contexts-and-modules/#bounded-context) is what scopes the language: inside one context, every word has one agreed meaning. When a word changes meaning at a context boundary — *"order"* in the order context vs *"order"* in the fulfillment context — the metamodel forces an explicit translation through a [context-map pattern](/reference/domain/bounded-contexts-and-modules/#context-map-patterns), most often an Anti-Corruption Layer.
+
+Why this matters in practice. Provenance lets you *trace* a feature to its requirements and its code; ubiquitous language lets you *read* the trace without a translation key. A team whose three layers share vocabulary can hold a conversation in one room — product, engineering, and ops nodding at the same nouns. A team whose layers each speak their own dialect spends meetings explaining what the other meant before any decision is made. The first habit compounds; the second taxes every conversation.
+
+The simplest test: take any noun from a recent PRD feature. Search the `.sysreq` files for it. Search the `.domain` files for it. If you find the same word in all three places, the language is aligned. If you find three different words for the same thing, the alignment work is overdue — and that work is shared between domain modelers (who name canonically) and product writers (who must adopt the canonical names rather than coining new ones).
+
 ## Why three layers and not one {#why-three}
 
 A single document that mixes product rationale, system obligations, and domain structure is familiar — and it fails predictably. It is too vague for engineers because the EARS precision is diluted by product prose; too concrete for product managers because implementation detail obscures strategic intent; and too volatile for architects because every product pivot rewrites the document.
@@ -181,4 +196,4 @@ Splitting intent into three layers yields three compounding wins:
 
 Three layers is the minimum that separates *why*, *what*, and *how* without collapsing any of them. Add a fourth (say, a separate UX spec) only when a stakeholder group demonstrably can't work from any of these three — and even then, link it into the provenance chain with the same discipline.
 
-The rest of this reference covers each layer in depth. Start with [Product & Problem](/reference/prd/product-and-problem/) for the PRD, [EARS Fundamentals](/reference/sysreq/ears-fundamentals/) for System Requirements, and [Organization & Contexts](/reference/domain/organization-and-contexts/) for the Domain Model.
+The rest of this reference covers each layer in depth. Start with [Product & Problem](/reference/prd/product-and-problem/) for the PRD, [EARS Fundamentals](/reference/sysreq/ears-fundamentals/) for System Requirements, and [Organization & Contexts](/reference/domain/bounded-contexts-and-modules/) for the Domain Model.

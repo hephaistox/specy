@@ -5,6 +5,10 @@ description: "The anatomy of a requirement — id, statement, pattern, rationale
 
 **Requirement** and **Requirement Set** are the two first-class structural concepts of the system-requirement layer. A requirement is a named EARS statement with an identity, a justification, and a priority. A requirement set groups related requirements into a coherent unit scoped to a bounded context — typically aligned with a business capability, a use-case cluster, or a module boundary.
 
+Every EARS sentence begins with *"the system shall..."*, and "the system" is not a metaphor. It is one of the software systems that lives inside a [bounded context](/reference/domain/bounded-contexts-and-modules/#bounded-context) and makes that context's domain models *live*. A requirement is scoped to a bounded context because the system it talks about is one of that context's systems. This is what lets the requirement layer meet the domain layer: the BC names a shared frame where *"the system shall..."* (requirement) and *"the entity, operation, or invariant guarantees that..."* (domain) refer to the same running thing.
+
+Every noun that appears in an EARS sentence — *"order"*, *"rider"*, *"reservation"*, *"cancellation fee"* — must come from the [ubiquitous language](/reference/domain/bounded-contexts-and-modules/#the-ubiquitous-language) of the bounded context the requirement is scoped to. If the requirement says *"the rider"* and the domain model has only `Customer`, one of the two is wrong; the EARS layer is unforgiving in that respect, and that strictness is a feature — language drift between requirement and model is caught at write time rather than during integration.
+
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
   <ol class="concept-toc__list">

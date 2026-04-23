@@ -1,39 +1,43 @@
 ---
-title: "Invariants, Reactions, Agreements & Reconciliation"
-description: "How the metamodel constrains system behavior — synchronous invariants inside an aggregate, reactive policies across aggregates, and agreements maintained by reconciliation with escalation."
+title: "Properties"
+description: "The verifiable surface of the domain model — invariants, agreements, preconditions, postconditions, state-machine constraints, and the reconciliation/escalation that maintains them. Everything property-based testing can target."
 ---
 
-**Properties** constrain system behavior. The metamodel distinguishes four kinds that sit on a spectrum from tight-and-synchronous to loose-and-eventually-consistent. An **invariant** is a predicate checked inside one aggregate's transaction. A **reaction** (a.k.a. policy) is a reactive rule that fires on an event and issues a command across aggregates. An **agreement** is a cross-aggregate truth that no single transaction can verify; a **reconciliation** is the mechanism that maintains it; an **escalation chain** is what happens when reconciliation itself fails. This page covers all four, plus the differentiators that tell them apart.
+A **Property** is a *verifiable claim* about the domain model. It says something must hold — about state, about a transition, about a contract between an operation's input and output, or about a truth that spans aggregates. The metamodel collects these claims in one place because together they form the **verifiable surface of the model**: the precise things a property-based test can generate inputs for, simulate state through, and check assertions against.
+
+This page covers state-predicate properties (invariants, agreements), behavior-constraining properties that live on operations (preconditions, postconditions), lifecycle properties that live on entities (state-machine constraints), and the cross-aggregate enforcement mechanisms that maintain agreements at runtime (reconciliation and its escalation chain).
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
   <ol class="concept-toc__list">
-    <li><a href="#properties-overview"><span class="concept-toc__num">01</span>Properties Overview</a></li>
-    <li><a href="#invariant"><span class="concept-toc__num">02</span>Invariant</a></li>
-    <li><a href="#reaction"><span class="concept-toc__num">03</span>Reaction (Policy)</a></li>
-    <li><a href="#differentiators"><span class="concept-toc__num">04</span>Differentiators with Other Property Types</a></li>
-    <li><a href="#agreement"><span class="concept-toc__num">05</span>Agreement</a></li>
-    <li><a href="#reconciliation"><span class="concept-toc__num">06</span>Reconciliation</a></li>
-    <li><a href="#escalation-chain"><span class="concept-toc__num">07</span>Escalation Chain</a></li>
+    <li><a href="#pbt"><span class="concept-toc__num">01</span>Properties as the verifiable surface</a></li>
+    <li><a href="#invariant"><span class="concept-toc__num">02</span>Invariant — synchronous state predicate</a></li>
+    <li><a href="#agreement"><span class="concept-toc__num">03</span>Agreement — cross-aggregate predicate</a></li>
+    <li><a href="#pre-post"><span class="concept-toc__num">04</span>Preconditions &amp; Postconditions — operation contracts</a></li>
+    <li><a href="#state-machine"><span class="concept-toc__num">05</span>State-machine constraints — lifecycle properties</a></li>
+    <li><a href="#reconciliation"><span class="concept-toc__num">06</span>Reconciliation — maintaining agreements</a></li>
+    <li><a href="#escalation-chain"><span class="concept-toc__num">07</span>Escalation chain — when reconciliation fails</a></li>
   </ol>
 </nav>
 
-## Properties Overview {#properties-overview}
+## Properties as the verifiable surface {#pbt}
 
-A **property** constrains system behavior. It has a **name** (anchored in the ubiquitous language) and a **scope** — the entity, domain service, or value type that guarantees the property holds. Every property separates *what must hold* (a predicate or a reactive rule) from *the enforcement mechanism* (what happens when it is violated or fires).
+Every property in this section is a candidate for **property-based testing**. The pattern is the same in every case:
 
-The four property types form a progression:
+1. The model declares the property — *what must hold* and *over what scope*.
+2. A generator produces arbitrary valid inputs (commands, state, time progression).
+3. The system runs.
+4. The assertion checks the property after each operation, after each event, or at every observable point.
 
-- **Invariant** — synchronous, inside a single aggregate's transactional boundary.
-- **Reaction (policy)** — asynchronous, across aggregates within one bounded context.
-- **Agreement** — a predicate across aggregates or bounded contexts, accepting an inconsistency window.
-- **Reconciliation** — the mechanism that detects and resolves disagreements, plus its **escalation chain** when compensation fails.
+The metamodel makes that workflow tractable because every property has an explicit *predicate* and a *scope*. There is no buried business rule for the test generator to discover — the contract is declared on the operation, the entity, or the aggregate. A property-based test can enumerate the operations on an aggregate, generate valid argument values, and check the invariants after every call. It can drive an entity through every state machine transition and check the state-scoped invariants at every step. It can simulate two aggregates running concurrently and check that an agreement holds within its declared inconsistency window.
 
-## Invariant {#invariant}
+Properties are not just rules for humans to read. They are executable claims that can be checked continuously against the system as it evolves.
+
+## Invariant — synchronous state predicate {#invariant}
 
 An **Invariant** is a safety property: a named boolean expression over state that must evaluate to true at every observable point. It is **synchronous**, checked at a specific point in time, and scoped to a single aggregate, entity, or state.
 
-Every invariant must declare one of three **enforcement strategies**:
+Every invariant declares one of three **enforcement strategies**:
 
 - **Rejection** — the operation is refused and no state change occurs. The most common choice. The operation emits an error event tied to the violated invariant.
 - **Compensation** — the state change is accepted and a corrective command is issued afterward. Used when rejecting would be worse than letting the change happen and fixing it.
@@ -65,51 +69,11 @@ invariant creditLimitNotExceeded {
 }
 ```
 
-`orderTotalMatchesLines` rejects any `addLine` or `removeLine` that would break the sum. `creditLimitNotExceeded` uses compensation because rejecting the transaction might leave the customer mid-checkout; the system accepts the order but then issues a `SuspendCustomer` command.
+`orderTotalMatchesLines` rejects any `addLine` or `removeLine` that would break the sum. `creditLimitNotExceeded` uses compensation because rejecting the transaction might leave the customer mid-checkout; the system accepts the order and then issues a `SuspendCustomer` command.
 
-## Reaction (Policy) {#reaction}
+**As a verifiable property.** A property-based test enumerates the operations on the aggregate, generates valid arguments, runs each operation in isolation and in sequences, and asserts the invariant predicate after every commit. A failing test produces the minimal command sequence that violates the invariant.
 
-A **Reaction** (also called a **policy**) listens to internal events and issues commands in response. It is the domain's "when X happens, do Y" construct.
-
-A reaction has:
-
-- **Name** — anchored in the ubiquitous language.
-- **Trigger** — one or more event references (internal events, [error events](/reference/domain/commands-queries-events/), or temporal events).
-- **Guard** — a condition that must hold for the policy to fire.
-- **Effect** — a command reference (what to issue when the reaction fires).
-
-Reactions cross aggregate boundaries — they are how aggregates coordinate without sharing transactions. The reaction reads an event, decides, and issues a command; the command targets its own aggregate, applying its own invariants in its own transaction.
-
-**Example:**
-
-```domain
-reaction notifyOnStockout {
-  satisfies [REQ-ORD-004]
-
-  triggered by: InventoryDepleted
-  guard: inventory.product in activePromotions
-  effect: command CancelPromotion(inventory.product)
-}
-
-reaction reArmDriverDeadline {
-  satisfies [REQ-RIDE-021]
-
-  triggered by: RideETAUpdated        // recomputation policy
-  effect: command RescheduleDriverDeadline(ride.id, ride.estimatedDriverArrivalTime)
-}
-```
-
-The second reaction is the **recomputation policy** referenced by [temporal events](/reference/domain/commands-queries-events/): whenever the ETA changes, the `DriverArrivalDeadlineElapsed` temporal event must be re-armed.
-
-## Differentiators with Other Property Types {#differentiators}
-
-A reaction looks superficially like other domain constraints. The distinctions are:
-
-- **From an invariant.** An invariant is a predicate over state, checked synchronously within one aggregate. A reaction is a reactive rule, triggered asynchronously across aggregates.
-- **From a precondition.** A precondition gates the operation it belongs to — it is *inside* the operation's contract. A reaction reacts to the *outcome* of an operation it does not own — it is downstream of the event.
-- **From an agreement.** An agreement is a cross-aggregate predicate maintained by a reconciliation mechanism. A reaction is a standalone reactive rule — it may participate in a reconciliation, but it has independent domain meaning.
-
-## Agreement {#agreement}
+## Agreement — cross-aggregate predicate {#agreement}
 
 An **Agreement** is a property that spans multiple aggregates within the same bounded context, or across bounded contexts. Unlike an invariant — guaranteed atomically within one aggregate — an agreement expresses a truth that *no single transaction can verify alone*. The system commits to maintaining the agreement through **coordination** rather than synchronous enforcement.
 
@@ -140,7 +104,34 @@ agreement weeklyPayoutBalancesCaptures {
 
 The total amount captured from riders for a week must equal the total paid out to drivers for that week. No single transaction can check it — the agreement is maintained by a weekly reconciliation, with an acceptable six-hour window.
 
-## Reconciliation {#reconciliation}
+**As a verifiable property.** A property-based test simulates concurrent participant transactions, lets time advance up to the inconsistency window, and asserts the predicate. A failing test reveals either a missing reconciliation trigger or a window that is too short for real workloads.
+
+## Preconditions & Postconditions — operation contracts {#pre-post}
+
+Every operation declares **preconditions** (what must be true before it runs) and **postconditions** (what must be true about the state transition it performs). They are part of the operation's contract — not separate concepts, but properties *of* operations. Their canonical definitions live with operations on [Interfaces &amp; Operations](/reference/domain/interfaces-and-operations/#precondition-postcondition).
+
+This page treats them as the **behavior-constraining properties** of the model — the things every operation guarantees to its caller and the things every caller can rely on without inspecting the operation's body.
+
+- A **precondition** is a predicate over the operation's arguments and (for entity operations) the entity state, evaluated *before* the operation runs. If it fails, the operation is rejected; the named **violation reason** becomes the error event the operation emits.
+- A **postcondition** is a predicate over `state_before`, `state_after`, and the arguments, evaluated *after* the operation runs. It is the operation's promise: if the precondition held, the postcondition will hold.
+
+**As verifiable properties.** Pre/post pairs are the canonical target of property-based testing. The test generator produces valid arguments that satisfy the precondition, runs the operation, and asserts the postcondition. It also produces arguments that *violate* the precondition and asserts that the operation rejects with the declared reason. Together these two checks cover the full operation contract.
+
+## State-machine constraints — lifecycle properties {#state-machine}
+
+A **State Machine** declares what shape an entity's lifecycle can legally take. Its canonical definition lives with entities on [Structures](/reference/domain/structures/#state-machine).
+
+Treated as a property, a state machine is a bundle of related verifiable claims:
+
+- **Reachability** — the entity always occupies exactly one declared state; every state must be reachable from the start state through some sequence of transitions.
+- **Transition guards** — each transition declares a guard that must hold for the transition to fire; firing a transition whose guard is false is a violation.
+- **Transition postconditions** — each transition declares what must be true about `state_before` and `state_after`; the entity always lands in the target state if the transition succeeds.
+- **State-scoped invariants** — every invariant scoped to a state must hold for the entire time the entity occupies that state.
+- **Termination** — once the entity reaches a final state, no further transitions fire.
+
+**As verifiable properties.** A property-based test drives the entity through random sequences of valid transitions, asserts the state-scoped invariant after every step, and asserts that no transition fires when its guard is false. Random walks across the state graph are particularly effective at finding combinations of transitions the modeler did not anticipate.
+
+## Reconciliation — maintaining agreements {#reconciliation}
 
 A **Reconciliation** is the mechanism that detects violations of an agreement and drives the system back toward consistency. It is the enforcement counterpart to an agreement, just as rejection/compensation/alert are the counterparts to an invariant predicate.
 
@@ -153,7 +144,7 @@ A reconciliation has:
 
 A reconciliation may be **choreographed** (each participant reacts to events from the others in a chain, with no central coordinator) or **orchestrated** (a dedicated process — often called a *saga* — coordinates the sequence of commands and compensations). The choice is driven by the number of participants and the complexity of compensation: bilateral agreements often work well with choreography; multilateral agreements typically need orchestration.
 
-A reconciliation triggered by events and using choreography is structurally close to a set of cooperating reactions. The distinction is **intent**: reactions express independent reactive rules; a reconciliation is a coordinated mechanism serving a single agreement. If several reactions exist solely to maintain one cross-aggregate truth, name the agreement and reconciliation explicitly rather than leaving the coordination implicit.
+A reconciliation triggered by events and using choreography is structurally close to a set of cooperating [reactions](/reference/domain/reactions/). The distinction is **intent**: reactions express independent reactive rules; a reconciliation is a coordinated mechanism serving a single agreement. If several reactions exist solely to maintain one cross-aggregate truth, name the agreement and reconciliation explicitly rather than leaving the coordination implicit.
 
 **Example:**
 
@@ -176,7 +167,7 @@ reconciliation weeklyPayoutReconciliation {
 }
 ```
 
-## Escalation Chain {#escalation-chain}
+## Escalation chain — when reconciliation fails {#escalation-chain}
 
 An **Escalation Chain** is an ordered sequence of steps that the reconciliation follows when compensation fails. Each step defines a condition under which it activates and an action to take. Steps are evaluated in order — the first step whose condition is met is executed; if that step also fails, the next step is evaluated.
 

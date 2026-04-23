@@ -20,10 +20,10 @@ A **Domain Service** is a named set of operations that spans multiple entities o
 
 Two rules define a domain service:
 
-- **Operations, not state.** A domain service owns 1..n [operations](/reference/domain/modules-and-interfaces/) — it has no fields, no identity, no lifecycle of its own.
+- **Operations, not state.** A domain service owns 1..n [operations](/reference/domain/interfaces-and-operations/) — it has no fields, no identity, no lifecycle of its own.
 - **Bidirectional calling.** A domain service may invoke domain objects, and domain objects may invoke a domain service. Unlike an application service, it is genuinely *inside* the domain layer.
 
-A domain service belongs to exactly one [module](/reference/domain/modules-and-interfaces/) and may call [infrastructure services](#infrastructure-service) through their interfaces.
+A domain service belongs to exactly one [module](/reference/domain/interfaces-and-operations/) and may call [infrastructure services](#infrastructure-service) through their interfaces.
 
 **Example:**
 
@@ -86,9 +86,9 @@ Three rules are non-negotiable:
 
 **1. Domain calls infrastructure, never the reverse.** The domain layer depends on the infrastructure service's *interface*, not on its implementation. The dependency arrow always points outward-to-inward.
 
-**2. Interface-defined, adapter-implemented.** An infrastructure service is described by an [interface](/reference/domain/modules-and-interfaces/) whose operations are consumed by entity operations or domain service operations. The interface is the contract; an **adapter** provides the implementation for a real infrastructure component (HTTP client, database, message broker, third-party SDK).
+**2. Interface-defined, adapter-implemented.** An infrastructure service is described by an [interface](/reference/domain/interfaces-and-operations/) whose operations are consumed by entity operations or domain service operations. The interface is the contract; an **adapter** provides the implementation for a real infrastructure component (HTTP client, database, message broker, third-party SDK).
 
-**3. ACL pattern is implemented here.** When a downstream bounded context uses the [Anti-Corruption Layer](/reference/domain/organization-and-contexts/) pattern against an upstream context, that ACL *is* an infrastructure service. Its interface speaks the downstream ubiquitous language; its adapter translates to/from the upstream model. No upstream type ever crosses the interface.
+**3. ACL pattern is implemented here.** When a downstream bounded context uses the [Anti-Corruption Layer](/reference/domain/bounded-contexts-and-modules/) pattern against an upstream context, that ACL *is* an infrastructure service. Its interface speaks the downstream ubiquitous language; its adapter translates to/from the upstream model. No upstream type ever crosses the interface.
 
 An infrastructure service belongs to exactly one module and has exactly one interface.
 

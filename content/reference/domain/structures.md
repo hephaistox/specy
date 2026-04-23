@@ -1,6 +1,7 @@
 ---
-title: "Entities, Aggregates, Values & State Machines"
-description: "How entities carry identity and lifecycle, how aggregates enforce integrity, how value types stay immutable, and how state machines structure transitions."
+title: "Structures"
+description: "Entities, aggregates, and value types — the structural building blocks of a bounded context."
+aliases: ["/reference/domain/entities-and-values/"]
 ---
 
 **Entities, Aggregates, Value Types, and State Machines** are the structural core of the domain model. An entity is a thing with identity and a lifecycle. An aggregate is a consistency cluster with a root that controls access. A value type is an immutable, attribute-defined concept embedded inside entities. A state machine structures how an entity moves through its lifecycle one transition at a time. Together they give the model a shape that can carry behavior, invariants, and traceability back to requirements.
@@ -23,7 +24,7 @@ An entity has five facets the modeler must define:
 
 **1. Structure — fields.** An entity holds fields. Each field is typed as a primitive (String, Integer, Boolean, Float, Date, DateTime), a [value type](#value-type), or a reference to another entity. A value type used as a field is *embedded*: it is owned by the entity instance, has no independent identity, and shares no storage with other entities. The entity's **state** — often named with a past participle (e.g., `placed`, `delivered`) — is the complete set of field values at a given point in the lifecycle.
 
-**2. Behavior — operations.** An entity owns [operations](/reference/domain/modules-and-interfaces/), named with verbs. Each operation takes the entity as its first explicit argument and returns the entity in its next state. Operations may emit events.
+**2. Behavior — operations.** An entity owns [operations](/reference/domain/interfaces-and-operations/), named with verbs. Each operation takes the entity as its first explicit argument and returns the entity in its next state. Operations may emit events.
 
 **3. State machines.** An entity may have one or more [state machines](#state-machine) that structure how operations drive transitions. When an entity has multiple state machines, they must govern *disjoint* aspects of the entity's state — they cannot overlap.
 

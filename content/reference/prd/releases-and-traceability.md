@@ -13,6 +13,7 @@ description: "How the PRD structures the roadmap into shippable milestones, and 
     <li><a href="#coverage"><span class="concept-toc__num">03</span>Feature-to-Requirement Coverage</a></li>
     <li><a href="#impact-analysis"><span class="concept-toc__num">04</span>Impact Analysis</a></li>
     <li><a href="#source-bridge"><span class="concept-toc__num">05</span>The `source` Field Bridge</a></li>
+    <li><a href="#bounded-contexts"><span class="concept-toc__num">06</span>A note on Bounded Contexts</a></li>
   </ol>
 </nav>
 
@@ -142,4 +143,61 @@ REQ-RIDE-020 "Rider cancellation before assignment" : complex
 
 The source string is verbose on purpose. It names the feature, the acceptance criterion, and — implicitly — the user story. Anyone reading the system requirement can follow the breadcrumbs back to the exact PRD element that justifies it. And anyone reading the PRD can search downstream for all requirements carrying that feature name to audit coverage.
 
+**The grep round-trip.** The `source` convention is designed to be walked in either direction with one command:
+
+```bash
+# PRD → SysReq: find every requirement formalizing a given acceptance criterion
+grep -l 'AC: No cancellation fee' specs/*.sysreq
+# → specs/ride.sysreq  (contains REQ-RIDE-020)
+
+# SysReq → PRD: find the PRD element named in a requirement's source
+grep -l 'Free cancellation before driver assignment' specs/*.prd
+# → specs/ride.prd       (contains the feature block)
+```
+
+The same round-trip works for `Feature:`, `Story:`, `Job:`, `Constraint:`, and `Goal:` strings. Formal IDs, when present, make the grep exact rather than string-based.
+
 This is a deliberately lightweight design: no enforced ID scheme, no central mapping table, no build-time traceability tool. The `source` field is a convention, and the convention holds as long as the team writes it. The trade-off favours low friction over mechanical guarantees — in practice, teams that adopt the convention find that grep is enough, and teams that do not adopt it find that no traceability tool would have saved them anyway.
+
+## A note on Bounded Contexts {#bounded-contexts}
+
+**Bounded contexts** are not a PRD concept and product people rarely need to think about them directly. The PRD reasons in the user's language: personas, jobs, features, stories. Engineering, on the other hand, carves the product into **bounded contexts** — boundaries within which the technical language is internally consistent. A context typically contains one or several **systems** (the actual software being built) that make its domain model *live*. See [Bounded Contexts](/reference/domain/bounded-contexts-and-modules/#bounded-context) for the full definition.
+
+Why a PM should have passing awareness of them:
+
+- **Your features will not land in one place.** A feature like *"Free cancellation before driver assignment"* lives in the PRD as a single feature, but it is realized across several bounded contexts — the ride context confirms the cancellation is legal; the payment context ensures no charge was captured; the notification context tells the rider it worked. Each context has its own system, its own requirements, and its own model. The PM does not decompose features into contexts (engineering does), but knowing that the decomposition happens prevents surprise when "one feature" shows up in three separate technical discussions.
+- **Requirement scoping mirrors context boundaries.** Every system requirement is `scoped-to` exactly one bounded context (see [Requirement relations](/reference/sysreq/requirements/#relations)). A single PRD feature therefore typically produces several system requirements — one per context involved. This is not duplication; it is precision. When a feature changes, the engineering team can identify which contexts are affected by looking at which requirement sets reference the feature in their `source`.
+- **Releases cross context boundaries.** A release is a PRD-level unit of commitment, but the work to ship it is distributed across contexts. If the ride context is ready and the payment context is not, the release slips — coordination happens at the release level, but the bottleneck lives in a context. Knowing that lets the PM ask the right question during status ("which context is blocking?") instead of the wrong one ("why is the feature late?").
+- **Your vocabulary should match theirs.** Every bounded context has a [ubiquitous language](/reference/domain/bounded-contexts-and-modules/#the-ubiquitous-language) — the shared vocabulary that names every concept the same way across product, engineering, and operations. The PRD should adopt those names rather than coin parallel ones. If the domain model says `RideRequest`, the PRD should not introduce *"trip booking"* for the same thing; if the model says `cancellation fee`, the user story should not say *"cancellation charge"*. Aligning the PRD's nouns with the domain's nouns is what makes a feature trace from PRD to requirement to code without a translation key — and what lets product and engineering hold a single conversation about the same thing.
+
+The simplest way to hold the picture: the **PRD** describes *what the product does for users*; the **bounded contexts and their systems** describe *who (technically) is responsible for each part of what the product does*; the **domain model inside each context** describes *how each system makes its part happen*. The PM owns the first layer, reads into the second only as needed, and does not usually touch the third.
+
+**Where PRD constraints land downstream.** A [PRD Constraint](/reference/prd/risks-assumptions-constraints/#constraint) — a non-negotiable boundary from regulation, contract, technology, or organization — is rarely a constraint in the engineering sense. It becomes a concrete obligation somewhere in the SysReq or Domain layer, and the same constraint can land differently depending on its nature:
+
+| PRD Constraint type | Lands as | Where |
+|---|---|---|
+| Regulatory (e.g. *PCI-DSS §3.2*) | Cross-cutting NFR + entity-level invariant | SysReq ([NFR](/reference/sysreq/non-functional-requirements/)) + Domain ([invariant](/reference/domain/properties/#invariant)) |
+| Contractual (e.g. *99.9% uptime SLA*) | NFR + agreement with reconciliation | SysReq (NFR) + Domain ([agreement](/reference/domain/properties/#agreement)) |
+| Technical (e.g. *must integrate with Stripe*) | Interface + infrastructure-service contract | Domain ([infrastructure service](/reference/domain/services/#infrastructure-service)) |
+| Organizational (e.g. *no data leaves EU*) | Non-goal + deployment constraint + NFR | PRD (non-goal) + SysReq (NFR) + Ops |
+
+This table is a *mapping*, not a taxonomy — a single PRD constraint often lands in more than one place (a regulatory constraint usually generates both an NFR *and* an invariant, because one states the obligation and the other enforces it synchronously). The engineering team is responsible for the mapping; the PM is responsible for declaring the constraint clearly enough that engineering can do it.
+
+The traceability chain with the intermediate layer made explicit:
+
+```
+PRD Feature / Story / Constraint
+       │   source "Feature: ..."
+       ▼
+System Requirement (EARS)  ──scoped-to──▶  Bounded Context
+                                               │
+                                               ├── contains System(s)
+                                               │
+                                               └── defines Domain Model(s)
+                                                          ▲
+                                                          │ satisfies [REQ-…]
+                                                          │
+                                                   Domain element
+```
+
+The arrow from requirement to bounded context is what makes the `source` bridge land somewhere concrete. A feature without a bounded context is an idea without an owner; a bounded context without features is engineering architecture that has not met product yet. The healthiest PRDs keep both visible.

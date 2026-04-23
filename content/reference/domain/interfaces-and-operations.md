@@ -1,15 +1,16 @@
 ---
-title: "Modules, Interfaces & Operations"
-description: "How modules decompose a bounded context, how interfaces expose operations, and how operations carry preconditions, postconditions, and emitted events."
+title: "Modules & Interfaces"
+description: "How interfaces expose a bounded context's surface, and how operations carry preconditions, postconditions, and emitted events."
+aliases: ["/reference/domain/modules-and-interfaces/"]
 ---
 
-**Modules, Interfaces, and Operations** are the decomposition and exposure machinery inside a bounded context. A module groups related concepts behind a controlled surface. An interface selects which operations are visible to consumers. An operation is the atomic unit of behavior — safe or unsafe, idempotent or not, with typed arguments, a typed result, and possibly emitted events. Together they define how the domain is packaged and how the system communicates with the outside world.
+**Interfaces, Modules, and Operations** are the exposure and decomposition machinery inside a bounded context. An interface selects which operations are visible to consumers — it is the surface through which the outside reaches in. A module groups related concepts behind one or more such interfaces, encapsulating everything else. An operation is the atomic unit of behavior — safe or unsafe, idempotent or not, with typed arguments, a typed result, and possibly emitted events. Together they define how the domain is packaged and how the system communicates with the outside world.
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
   <ol class="concept-toc__list">
-    <li><a href="#module"><span class="concept-toc__num">01</span>Module</a></li>
-    <li><a href="#interface"><span class="concept-toc__num">02</span>Interface</a></li>
+    <li><a href="#interface"><span class="concept-toc__num">01</span>Interface</a></li>
+    <li><a href="#module"><span class="concept-toc__num">02</span>Module</a></li>
     <li><a href="#operation"><span class="concept-toc__num">03</span>Operation</a></li>
     <li><a href="#precondition-postcondition"><span class="concept-toc__num">04</span>Precondition &amp; Postcondition</a></li>
     <li><a href="#software-system-interface"><span class="concept-toc__num">05</span>Software System's Interface</a></li>
@@ -17,27 +18,9 @@ description: "How modules decompose a bounded context, how interfaces expose ope
   </ol>
 </nav>
 
-## Module {#module}
-
-A **Module** is a unit of decomposition that groups related domain concepts behind a controlled interface. It encapsulates its internals and exposes only its interfaces; everything else stays hidden. A module should always be preferred over a [bounded context](/reference/domain/organization-and-contexts/) for pure decomposition of concerns — a bounded context breaks the language, a module does not.
-
-A module belongs to exactly one bounded context. It exposes zero or more interfaces and may depend on other modules.
-
-**Example:**
-
-```domain
-module placement {
-  satisfies [REQ-ORD-010]
-
-  exposes OrderPlacementAPI
-  depends on pricing
-  depends on inventory
-}
-```
-
 ## Interface {#interface}
 
-An **Interface** is a named surface that exposes a subset of operations from entities or domain services within a module. An interface is a *selector*, not an owner: the operations themselves remain owned by their entity or domain service. An interface lists which of those operations are visible to consumers and how they are named at the boundary.
+An **Interface** is a named surface that exposes a subset of operations from entities or domain services. An interface is a *selector*, not an owner: the operations themselves remain owned by their entity or domain service. An interface lists which of those operations are visible to consumers and how they are named at the boundary.
 
 An interface belongs to exactly one module. It exposes 1..n operations and may draw those operations from multiple entities or domain services.
 
@@ -53,6 +36,24 @@ interface OrderPlacementAPI {
 }
 ```
 
+## Module {#module}
+
+A **Module** is a unit of decomposition that groups related domain concepts behind one or more controlled interfaces. It encapsulates its internals and exposes only those interfaces; everything else stays hidden. A module should always be preferred over a [bounded context](/reference/domain/bounded-contexts-and-modules/) for pure decomposition of concerns — a bounded context breaks the language, a module does not.
+
+A module belongs to exactly one bounded context. It exposes zero or more interfaces and may depend on other modules.
+
+**Example:**
+
+```domain
+module placement {
+  satisfies [REQ-ORD-010]
+
+  exposes OrderPlacementAPI
+  depends on pricing
+  depends on inventory
+}
+```
+
 ## Operation {#operation}
 
 An **Operation** is a named unit of behavior with typed input arguments and one typed output (which may be an error). Every operation has four properties that the modeler must state explicitly:
@@ -60,7 +61,7 @@ An **Operation** is a named unit of behavior with typed input arguments and one 
 - **Safe or unsafe.** A safe operation does not mutate domain state (read-only). An unsafe operation mutates it.
 - **Idempotent or not.** An idempotent operation, invoked twice with the same arguments, yields the same end state as invoking it once.
 - **Events emitted.** An operation may emit multiple events, including [error events](/reference/domain/commands-queries-events/) — which must be declared explicitly, not raised implicitly as exceptions.
-- **Ownership.** Ownership follows a strict hierarchy: [entities](/reference/domain/entities-and-values/) own operations, interfaces *expose* a subset, and state machine transitions *reference* entity operations. An operation has exactly one owner — an entity or a domain service, never both.
+- **Ownership.** Ownership follows a strict hierarchy: [entities](/reference/domain/structures/) own operations, interfaces *expose* a subset, and state machine transitions *reference* entity operations. An operation has exactly one owner — an entity or a domain service, never both.
 
 **Example:**
 

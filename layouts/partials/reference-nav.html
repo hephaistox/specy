@@ -44,20 +44,58 @@
             <span class="ref-nav-label">Domain Model</span>
             <ul>
                 <li><a href="/reference/domain/overview/" class="ref-nav-item{{ if eq $p "/reference/domain/overview/" }} ref-nav-item--active{{ end }}">Overview</a></li>
-                <li><a href="/reference/domain/organization-and-contexts/" class="ref-nav-item{{ if eq $p "/reference/domain/organization-and-contexts/" }} ref-nav-item--active{{ end }}">Organization &amp; Contexts</a></li>
-                <li><a href="/reference/domain/modules-and-interfaces/" class="ref-nav-item{{ if eq $p "/reference/domain/modules-and-interfaces/" }} ref-nav-item--active{{ end }}">Modules, Interfaces &amp; Operations</a></li>
-                <li><a href="/reference/domain/entities-and-values/" class="ref-nav-item{{ if eq $p "/reference/domain/entities-and-values/" }} ref-nav-item--active{{ end }}">Entities, Aggregates &amp; Values</a></li>
-                <li><a href="/reference/domain/commands-queries-events/" class="ref-nav-item{{ if eq $p "/reference/domain/commands-queries-events/" }} ref-nav-item--active{{ end }}">Commands, Queries &amp; Events</a></li>
-                <li><a href="/reference/domain/services/" class="ref-nav-item{{ if eq $p "/reference/domain/services/" }} ref-nav-item--active{{ end }}">Services</a></li>
-                <li><a href="/reference/domain/properties/" class="ref-nav-item{{ if eq $p "/reference/domain/properties/" }} ref-nav-item--active{{ end }}">Invariants, Reactions &amp; Agreements</a></li>
-                <li><a href="/reference/domain/requirement-traceability/" class="ref-nav-item{{ if eq $p "/reference/domain/requirement-traceability/" }} ref-nav-item--active{{ end }}">Requirement Traceability</a></li>
+                <li><a href="/reference/concepts/domain-concept/" class="ref-nav-item{{ if eq $p "/reference/concepts/domain-concept/" }} ref-nav-item--active{{ end }}">Domain Concept</a></li>
+                <li>
+                    <details class="ref-nav-group"{{ if or (eq $p "/reference/domain/bounded-contexts-and-modules/") (eq $p "/reference/domain/interfaces-and-operations/") }} open{{ end }}>
+                        <summary>
+                            <span class="ref-nav-group-title">
+                                Decomposition &amp; Exposition
+                                <svg class="ref-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </span>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/domain/bounded-contexts-and-modules/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/bounded-contexts-and-modules/" }} ref-nav-item--active{{ end }}">Bounded Contexts &amp; Modules</a></li>
+                            <li><a href="/reference/domain/interfaces-and-operations/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/interfaces-and-operations/" }} ref-nav-item--active{{ end }}">Interfaces &amp; Operations</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li><a href="/reference/domain/structures/" class="ref-nav-item{{ if eq $p "/reference/domain/structures/" }} ref-nav-item--active{{ end }}">Structures</a></li>
+                <li>
+                    <details class="ref-nav-group"{{ if or (or (eq $p "/reference/domain/commands-queries-events/") (eq $p "/reference/domain/reactions/")) (eq $p "/reference/domain/services/") }} open{{ end }}>
+                        <summary>
+                            <span class="ref-nav-group-title">
+                                Behaviors
+                                <svg class="ref-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </span>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/domain/commands-queries-events/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/commands-queries-events/" }} ref-nav-item--active{{ end }}">Commands, Queries &amp; Events</a></li>
+                            <li><a href="/reference/domain/reactions/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/reactions/" }} ref-nav-item--active{{ end }}">Reactions</a></li>
+                            <li><a href="/reference/domain/services/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/services/" }} ref-nav-item--active{{ end }}">Services</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li><a href="/reference/domain/properties/" class="ref-nav-item{{ if eq $p "/reference/domain/properties/" }} ref-nav-item--active{{ end }}">Properties</a></li>
+                <li>
+                    <details class="ref-nav-group"{{ if or (eq $p "/reference/domain/requirement-traceability/") (eq $p "/reference/domain/verifiability/") }} open{{ end }}>
+                        <summary>
+                            <span class="ref-nav-group-title">
+                                Traceability &amp; Verifiability
+                                <svg class="ref-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </span>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/reference/domain/requirement-traceability/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/requirement-traceability/" }} ref-nav-item--active{{ end }}">Requirement Traceability</a></li>
+                            <li><a href="/reference/domain/verifiability/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/reference/domain/verifiability/" }} ref-nav-item--active{{ end }}">Verifiability</a></li>
+                        </ul>
+                    </details>
+                </li>
             </ul>
         </div>
 
         <div class="ref-nav-section">
             <span class="ref-nav-label">Other</span>
             <ul>
-                <li><a href="/reference/concepts/domain-concept/" class="ref-nav-item{{ if eq $p "/reference/concepts/domain-concept/" }} ref-nav-item--active{{ end }}">Domain Concept</a></li>
                 <li><a href="/reference/concepts/domain-files/" class="ref-nav-item{{ if eq $p "/reference/concepts/domain-files/" }} ref-nav-item--active{{ end }}">Domain Files</a></li>
                 <li><a href="/reference/concepts/spec-files/" class="ref-nav-item{{ if eq $p "/reference/concepts/spec-files/" }} ref-nav-item--active{{ end }}">Spec Files</a></li>
             </ul>

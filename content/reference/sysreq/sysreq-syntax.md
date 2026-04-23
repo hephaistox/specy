@@ -20,6 +20,8 @@ description: "The Specy DSL for system requirements — a full example, the synt
 
 The DSL opens with a `requirements` block, declares its scope, and optionally points upstream at the PRD it was derived from. Each requirement follows a fixed shape: ID, name, pattern, optional rationale, EARS statement, priority, optional dependency and conflict links, and optional free-text `source`.
 
+In every EARS statement below, *"the system"* refers to the software system(s) of the [bounded context](/reference/domain/bounded-contexts-and-modules/#bounded-context) named in the enclosing `scoped-to` clause. A requirement set `scoped-to OrderContext` produces EARS sentences about `OrderContext`'s systems; one `scoped-to PaymentContext` produces sentences about `PaymentContext`'s systems. The noun "the system" is never global — it is always the systems of exactly one bounded context.
+
 **Example:**
 
 ```sysreq

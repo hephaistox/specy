@@ -56,6 +56,8 @@ The relationship is many-to-many:
 
 When requirements come from a file, the domain model **must** declare a `requirements-source` attribute at the organization or bounded context level. The value is a **relative path** (relative to the `.domain` file's location) that points to the requirements file.
 
+The name mirrors [`prd-source`](/reference/sysreq/sysreq-syntax/#prd-source) on a requirement set — each layer's upstream pointer is named after *what it points to*, not after where it lives. A domain file points at *requirements* (hence `requirements-source`); a requirements file points at the *PRD* (hence `prd-source`). The asymmetry in the names is deliberate.
+
 Why it matters:
 
 - The path makes `satisfies` identifiers resolvable. An agent or tool can follow the link, read the requirements, and perform coverage or drift analysis without guessing which requirements the identifiers refer to.

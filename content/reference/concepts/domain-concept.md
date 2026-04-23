@@ -1,92 +1,82 @@
 ---
 title: "Domain Concept"
-description: "What makes a domain concept, and how to capture it correctly."
+description: "A domain concept is a single real-world idea — but the metamodel gives you four distinct lenses to formalize it: structure, behavior, properties, and relations."
 layout: "reference-mindmap"
 ---
 
-A **Domain Concept** is the fundamental building block of a domain model. It represents a meaningful, named thing that domain experts recognize and reason about -not a database table or a service class, but a real-world idea the business depends on.
+A **Domain Concept** is the fundamental building block of a domain model. It represents a meaningful, named thing that domain experts recognize and reason about — not a database table or a service class, but a real-world idea the business depends on. A `Reservation`, a `Ride`, an `Invoice` — these are domain concepts. They exist independently of any implementation choice.
+
+What makes a concept *rich enough to model* is that it has not one but four distinct facets: it has a shape, it does things, it obeys rules, and it relates to other concepts. The Specy metamodel gives each of these facets a dedicated modeling mechanism. Keeping them separate — rather than collapsing them all into one definition — is what makes a model legible and changeable.
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
   <ol class="concept-toc__list">
-    <li><a href="#name"><span class="concept-toc__num">01</span>Name</a></li>
-    <li><a href="#definition"><span class="concept-toc__num">02</span>Definition &amp; Purpose</a></li>
-    <li><a href="#identity"><span class="concept-toc__num">03</span>Identity</a></li>
-    <li><a href="#key-attributes"><span class="concept-toc__num">04</span>Key Attributes</a></li>
-    <li><a href="#behavior"><span class="concept-toc__num">05</span>Behavior &amp; Lifecycle</a></li>
-    <li><a href="#scenarios"><span class="concept-toc__num">06</span>Scenarios &amp; Examples</a></li>
-    <li><a href="#invariants"><span class="concept-toc__num">07</span>Invariants &amp; Rules</a></li>
-    <li><a href="#relationships"><span class="concept-toc__num">08</span>Relationships</a></li>
+    <li><a href="#structure"><span class="concept-toc__num">01</span>Structure — what a concept is made of</a></li>
+    <li><a href="#behavior"><span class="concept-toc__num">02</span>Behavior — what a concept does</a></li>
+    <li><a href="#properties"><span class="concept-toc__num">03</span>Properties — what a concept must always satisfy</a></li>
+    <li><a href="#relations"><span class="concept-toc__num">04</span>Relations — how a concept connects to others</a></li>
+    <li><a href="#together"><span class="concept-toc__num">05</span>Putting it together</a></li>
   </ol>
 </nav>
 
-## Name {#name}
+## Structure — what a concept is made of {#structure}
 
-The name of a concept is its primary handle. It must be a ubiquitous term that domain experts naturally use in conversation. According to concept design principles, names are essential because they allow teams to refer to known patterns without having to constantly explain them. A good name should be generic enough to capture the essence of the concept without getting bogged down in application-specific jargon.
+The structural view answers: *does this concept have identity, or is it defined entirely by its data?*
 
-**Example:**
+If two instances are distinguishable even when all their attributes are identical — a `User` account with the same name as another is still a different account — the concept is an **Entity**. It has a stable identifier that persists across state changes. Entities form **Aggregates** when a cluster of them must be mutated as a single consistency unit; the aggregate root controls all access and enforces integrity across the cluster.
 
-- **Good:** `Trash` or `Reservation`. These are immediately recognizable and evoke a clear mental model.
-- **Bad:** `DeletedItemsTemporaryStorage` or `ResourceBookingManager`. These are tech-heavy, implementation-focused, and not how real people speak.
+If two instances with identical attributes are completely interchangeable — a `Money(100, EUR)` is the same value regardless of which code created it — the concept is a **Value Type**. Value types are immutable and compose freely into entities.
 
-## Definition & Purpose {#definition}
+The structural view is captured with [`entity`](/reference/domain/structures/#entity), [`aggregate`](/reference/domain/structures/#aggregate), and [`value`](/reference/domain/structures/#value-type) declarations in the domain model.
 
-The purpose explains *why* the concept exists and what fundamental human or business need it fulfills. A well-defined purpose justifies the cost of designing and implementing the concept. The purpose must be cogent, need-focused, specific, and evaluable. It should not just describe *how* a feature works, but the overarching objective it achieves. If you cannot identify a compelling purpose, the concept might be a redundant technical mechanism rather than a true domain concept.
+## Behavior — what a concept does {#behavior}
 
-**Example:**
+The behavioral view answers: *what can happen to this concept, and what does it signal when it does?*
 
-- **Reservation:** The purpose is to "manage efficient use of resources".
-- **Trash:** The purpose is "to allow undoing of deletions" (not simply "to delete files", which is an action, not the underlying need).
+Every meaningful state change is an **Operation** — a named action owned by the entity, safe or unsafe, idempotent or not, with preconditions, postconditions, and zero or more emitted events. Operations are the only entry point for mutation; nothing changes a concept's state except an explicit operation.
 
-## Identity {#identity}
+Operations emit **Events** (recorded facts), accept **Commands** (declared intentions), and answer **Queries** (safe reads). When an entity's lifecycle is non-trivial — when it moves through discrete phases like `draft → confirmed → completed → cancelled` — a **State Machine** makes those phases and their transitions explicit, attaching guards and postconditions to each transition.
 
-Identity dictates how we distinguish one instance of a concept from another over time, regardless of how its internal data changes. In DDD terms, this determines whether a concept is an *Entity* (has a persistent identity) or a *Value Object* (identified only by its attributes). Identity is crucial for tracking the lifecycle of an object as it mutates.
+When something happens in another aggregate that this concept needs to act on, the coordination is expressed as a **Reaction**: it listens to an internal, error, or temporal event, evaluates a guard, and issues a command. Reactions are how aggregates collaborate without sharing transactions.
 
-**Example:**
+The behavioral view is captured with [`operation`](/reference/domain/interfaces-and-operations/#operation), [`command`](/reference/domain/commands-queries-events/#command), [`query`](/reference/domain/commands-queries-events/#query), [`event`](/reference/domain/commands-queries-events/#event), [`state-machine`](/reference/domain/structures/#state-machine), and [`reaction`](/reference/domain/reactions/) declarations.
 
-- **User:** Identified by an immutable, unique `EmailAddress` or a system-generated `UUID`. Even if the user changes their display name or password, their identity remains the same.
-- **Color Theme (Value Object):** A style setting like "Dark Mode" has no lifecycle or unique ID. If its attributes are the same as another "Dark Mode", they are completely interchangeable.
+## Properties — what a concept must always satisfy {#properties}
 
-## Key Attributes {#key-attributes}
+The properties view answers: *what verifiable claims hold about this concept — about its state, its operations' contracts, its lifecycle, and its agreements with other concepts?* The properties layer collects everything a property-based test can target.
 
-Key attributes represent the *State* of the concept -the memory it requires to function. A concept's data model should be localized and contain only what is strictly necessary to support its behavior. If an attribute does not participate in a business rule or a concept action, it likely does not belong in the domain model and is merely UI-level metadata.
+An **Invariant** is a synchronous predicate within a single aggregate: a boolean that must hold at every observable point. It is evaluated immediately on every mutation and enforced by rejection, compensation, or alert. Invariants express the rules the aggregate root is responsible for.
 
-**Example:**
+An **Agreement** formalizes a cross-aggregate truth that no single transaction can guarantee — bilateral or multilateral — and acknowledges an explicit inconsistency window. Each agreement is maintained by exactly one **Reconciliation**, which detects violations and issues compensating commands. When reconciliation itself fails, an **Escalation Chain** drives the response through retries, alternative compensations, alerts, suspends, and ultimately manual intervention.
 
-- **Reservation State:** Needs to remember `available` resources (a set of unbooked resources) and `reservations` (a mapping linking a specific User to a specific Resource).
-- Incidental data like the user's UI theme preference or the timestamp of when they clicked the button are excluded because they do not drive the domain logic.
+The contracts on this concept's operations — its **Preconditions** (what must be true before an operation runs) and **Postconditions** (what must be true after) — are also properties of this view. They are declared on the operation but verified the same way: a generator produces inputs, the operation runs, the postcondition is checked.
 
-## Behavior & Lifecycle {#behavior}
+When the concept has a non-trivial lifecycle, its **state machine** carries an additional bundle of properties: every transition guard, every state-scoped invariant, every reachability claim. A property-based test can drive the entity through random sequences of valid transitions and assert these claims at every step.
 
-Behavior defines the *Actions* that mutate the concept's state. A concept is fundamentally defined by its dynamics; as a rule of thumb, if there is no behavior, there is no concept. Actions are instantaneous events that take inputs, apply business rules, and transition the concept into a new state. Documenting the lifecycle means defining how an instance is created, how it mutates, and how it is ultimately resolved or destroyed.
+The properties view is captured with [`invariant`](/reference/domain/properties/#invariant) and [`agreement`](/reference/domain/properties/#agreement) declarations, the [`precondition`/`postcondition`](/reference/domain/properties/#pre-post) clauses on operations, the [state-machine constraints](/reference/domain/properties/#state-machine) on entities, and the [`reconciliation`](/reference/domain/properties/#reconciliation) and [`escalationChain`](/reference/domain/properties/#escalation-chain) declarations that maintain agreements at runtime.
 
-**Example:**
+## Relations — how a concept connects to others {#relations}
 
-- **Reservation Actions:** The lifecycle includes `provide` (adding a resource to the available pool), `reserve` (associating a user with a resource and removing it from availability), `use` (consuming the reserved resource), and `cancel` (freeing the resource back to the available pool).
+The relational view answers: *how does this concept depend on, compose with, or coordinate across other concepts?*
 
-## Scenarios & Examples {#scenarios}
+Within a bounded context, **Relationships** between entities express typed references — ownership, membership, association. Within a context, **Modules** group related concepts behind one or more controlled **Interfaces**, exposing only the operations the rest of the system is allowed to call. Modules are the preferred decomposition mechanism when the language stays consistent; they decompose without breaking the ubiquitous language.
 
-Scenarios describe the "Operational Principle" of the concept -an archetypal sequence of actions demonstrating exactly how the concept fulfills its purpose. Instead of just listing features, an operational principle acts as a narrative or a theorem that users and developers can rely on to understand the intended workflow.
+When behavior spans multiple entities and ownership by any single one would be arbitrary, a **Domain Service** holds it — a stateless operation collection living in the same context. When external systems must be reached — a payment gateway, a search index, an upstream context's API — an **Infrastructure Service** fronts that dependency through an interface, with an adapter implementing the contract. The Anti-Corruption Layer pattern is implemented as an infrastructure service. **Application Services** orchestrate use cases across the domain and delegate to it, holding use-case state but no domain logic. The dependency direction is strict: domain calls infrastructure (never the reverse), and application calls domain (never the reverse).
 
-**Example:**
+Across bounded contexts, **Context Map Patterns** govern the relationship: who owns the contract, who translates, who absorbs upstream change. Patterns like *Anti-Corruption Layer*, *Customer/Supplier*, or *Open Host Service* are not just labels — they determine which team carries which coordination burden and shape how events and commands cross the boundary.
 
-- **Trash Scenario:** "After you delete an item, you can restore it, and then the item is accessible again".
-- **Style Scenario:** "If you define a style, assign it to multiple paragraphs, and then redefine the style's formatting, all assigned paragraphs automatically update to the new format".
+The relational view is captured with [`relationship`](/reference/domain/structures/#entity) declarations inside entities, [`module`](/reference/domain/interfaces-and-operations/#module) and [`interface`](/reference/domain/interfaces-and-operations/#interface) declarations for internal exposition, [`domain-service`](/reference/domain/services/#domain-service) / [`application-service`](/reference/domain/services/#application-service) / [`infrastructure-service`](/reference/domain/services/#infrastructure-service) declarations for cross-entity behavior and external dependencies, and [context map patterns](/reference/domain/bounded-contexts-and-modules/#context-map) for cross-context integration.
 
-## Invariants & Rules {#invariants}
+## Putting it together {#together}
 
-Invariants are the constraints and preconditions that protect the integrity of the concept. A precondition dictates the strict state requirements that must be true before an action can execute. An invariant is a property that is always guaranteed to be true after an action completes successfully.
+Consider a `Reservation` concept in a resource-booking domain.
 
-**Example:**
+- **Structure**: `Reservation` is an entity — two reservations for the same resource at the same time are distinct even if their attributes look similar. It owns an identifier, a `status` field, a reference to the reserved resource, and a reference to the reserving user.
 
-- **Precondition:** A `reserve` action can only execute *when* the requested resource is currently in the `available` set.
-- **Invariant:** A single physical resource cannot be mapped to two different users for the exact same time slot.
+- **Behavior**: It has operations — `confirm`, `cancel`, `expire`. The lifecycle has four states: `pending → confirmed → used → cancelled`. A `cancel` operation is only valid from `pending` or `confirmed`; it emits a `ReservationCancelled` event. A temporal event triggers `expire` when the reservation window closes with no `use`. A reaction listens for `ReservationCancelled` and issues a `NotifyUser` command — coordination with the notification aggregate without sharing a transaction.
 
-## Relationships {#relationships}
+- **Properties**: The `cancel` operation has a precondition (`reservation.status in {pending, confirmed}`) and a postcondition (`reservation.status == cancelled`). The state machine guarantees no transition fires from a final state. An invariant ensures a resource cannot be double-booked within the same time window. An agreement with the `Resource` aggregate ensures the resource's availability count stays consistent with the number of active reservations, with a small inconsistency window covered by a reconciliation that re-checks counts on every release.
 
-Concepts are ideally freestanding and understandable in isolation. However, in a real application, they must interact. Relationships define how concepts *compose* and *synchronize* with one another. Sometimes one concept logically depends on another to exist in a specific product. Compositions range from loose (running in parallel) to synergistic (where one concept amplifies the other).
+- **Relations**: `Reservation` has a relationship to `Resource` (the thing being reserved) and to `User` (the reserver). Both live in the same bounded context and are accessed through the `ReservationModule`'s interface. If `Resource` were owned by a separate upstream context, the relationship would be replaced by a context map pattern — most likely an *Anti-Corruption Layer* that translates the upstream resource schema into the local ubiquitous language.
 
-**Example:**
-
-- **Synchronization:** Composing a `Todo` concept with a `Label` concept. We establish a rule: when the `Todo.delete(task)` action is triggered, it automatically forces the `Label.clear(task)` action to execute, ensuring no orphaned labels remain.
-- **Synergy:** Composing the generic `Trash` concept with the `Folder` concept in an OS. Because the trash is represented *as* a folder, it inherits all folder behaviors natively (sorting, searching, viewing) without needing custom UI built just for the trash.
+No single one of these four views tells the full story. Together they make the concept explicit enough to build from, test against, and trace back to the requirements it satisfies.

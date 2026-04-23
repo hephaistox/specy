@@ -1,0 +1,107 @@
+{{- $p := .RelPermalink -}}
+<button type="button" class="ref-nav-toggle" aria-controls="ref-sidebar" aria-expanded="false" aria-label="Open navigation">
+    <svg class="ref-nav-toggle-icon ref-nav-toggle-icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    <svg class="ref-nav-toggle-icon ref-nav-toggle-icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+</button>
+<div class="ref-nav-backdrop" hidden></div>
+<aside id="ref-sidebar" class="ref-sidebar">
+    <nav class="ref-nav">
+
+        <div class="ref-nav-section">
+            <span class="ref-nav-label">Examples &mdash; Uber</span>
+            <ul>
+                <li><a href="/examples/uber/overview/" class="ref-nav-item{{ if eq $p "/examples/uber/overview/" }} ref-nav-item--active{{ end }}">Overview</a></li>
+                <li>
+                    <details class="ref-nav-group"{{ if or (or (or (or (eq $p "/examples/uber/prd/rider-management/") (eq $p "/examples/uber/prd/driver-management/")) (eq $p "/examples/uber/prd/ride-management/")) (eq $p "/examples/uber/prd/geolocation-routing/")) (eq $p "/examples/uber/prd/payment/") }} open{{ end }}>
+                        <summary>
+                            <span class="ref-nav-group-title">
+                                Product Requirements
+                                <svg class="ref-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </span>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/examples/uber/prd/rider-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/prd/rider-management/" }} ref-nav-item--active{{ end }}">Rider Management</a></li>
+                            <li><a href="/examples/uber/prd/driver-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/prd/driver-management/" }} ref-nav-item--active{{ end }}">Driver Management</a></li>
+                            <li><a href="/examples/uber/prd/ride-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/prd/ride-management/" }} ref-nav-item--active{{ end }}">Ride Management</a></li>
+                            <li><a href="/examples/uber/prd/geolocation-routing/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/prd/geolocation-routing/" }} ref-nav-item--active{{ end }}">Geolocation &amp; Routing</a></li>
+                            <li><a href="/examples/uber/prd/payment/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/prd/payment/" }} ref-nav-item--active{{ end }}">Payment</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details class="ref-nav-group"{{ if or (or (or (or (eq $p "/examples/uber/sysreq/rider-management/") (eq $p "/examples/uber/sysreq/driver-management/")) (eq $p "/examples/uber/sysreq/ride-management/")) (eq $p "/examples/uber/sysreq/geolocation-routing/")) (eq $p "/examples/uber/sysreq/payment/") }} open{{ end }}>
+                        <summary>
+                            <span class="ref-nav-group-title">
+                                System Requirements
+                                <svg class="ref-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </span>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/examples/uber/sysreq/rider-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/sysreq/rider-management/" }} ref-nav-item--active{{ end }}">Rider Management</a></li>
+                            <li><a href="/examples/uber/sysreq/driver-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/sysreq/driver-management/" }} ref-nav-item--active{{ end }}">Driver Management</a></li>
+                            <li><a href="/examples/uber/sysreq/ride-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/sysreq/ride-management/" }} ref-nav-item--active{{ end }}">Ride Management</a></li>
+                            <li><a href="/examples/uber/sysreq/geolocation-routing/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/sysreq/geolocation-routing/" }} ref-nav-item--active{{ end }}">Geolocation &amp; Routing</a></li>
+                            <li><a href="/examples/uber/sysreq/payment/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/sysreq/payment/" }} ref-nav-item--active{{ end }}">Payment</a></li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details class="ref-nav-group"{{ if or (or (or (or (eq $p "/examples/uber/domain/rider-management/") (eq $p "/examples/uber/domain/driver-management/")) (eq $p "/examples/uber/domain/ride-management/")) (eq $p "/examples/uber/domain/geolocation-routing/")) (eq $p "/examples/uber/domain/payment/") }} open{{ end }}>
+                        <summary>
+                            <span class="ref-nav-group-title">
+                                Domain Models
+                                <svg class="ref-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                            </span>
+                        </summary>
+                        <ul class="ref-nav-sublist">
+                            <li><a href="/examples/uber/domain/rider-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/rider-management/" }} ref-nav-item--active{{ end }}">Rider Management</a></li>
+                            <li><a href="/examples/uber/domain/driver-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/driver-management/" }} ref-nav-item--active{{ end }}">Driver Management</a></li>
+                            <li><a href="/examples/uber/domain/ride-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/ride-management/" }} ref-nav-item--active{{ end }}">Ride Management</a></li>
+                            <li><a href="/examples/uber/domain/geolocation-routing/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/geolocation-routing/" }} ref-nav-item--active{{ end }}">Geolocation &amp; Routing</a></li>
+                            <li><a href="/examples/uber/domain/payment/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/payment/" }} ref-nav-item--active{{ end }}">Payment</a></li>
+                        </ul>
+                    </details>
+                </li>
+            </ul>
+        </div>
+
+    </nav>
+</aside>
+<script>
+(function () {
+    var body = document.body;
+    var btn = document.querySelector('.ref-nav-toggle');
+    var backdrop = document.querySelector('.ref-nav-backdrop');
+    var sidebar = document.getElementById('ref-sidebar');
+    if (!btn || !backdrop || !sidebar) return;
+
+    function open() {
+        body.classList.add('ref-nav-open');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Close navigation');
+        backdrop.hidden = false;
+    }
+    function close() {
+        body.classList.remove('ref-nav-open');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Open navigation');
+        backdrop.hidden = true;
+    }
+    function toggle() {
+        if (body.classList.contains('ref-nav-open')) close(); else open();
+    }
+
+    btn.addEventListener('click', toggle);
+    backdrop.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && body.classList.contains('ref-nav-open')) close();
+    });
+    sidebar.addEventListener('click', function (e) {
+        var link = e.target.closest('a.ref-nav-item');
+        if (link && !link.classList.contains('ref-nav-item--disabled')) close();
+    });
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 1024 && body.classList.contains('ref-nav-open')) close();
+    });
+})();
+</script>

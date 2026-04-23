@@ -23,7 +23,7 @@ description: "The three message types that cross a bounded context's surface, pl
 
 ## Command {#command}
 
-A **Command** is an inbound message expressing an intention to change domain state. A command triggers an entity [operation](/reference/domain/modules-and-interfaces/), which produces one or more events as its result. A command **must always include an identifier field** — this identifier becomes the correlation id of the chain of causality that follows.
+A **Command** is an inbound message expressing an intention to change domain state. A command triggers an entity [operation](/reference/domain/interfaces-and-operations/), which produces one or more events as its result. A command **must always include an identifier field** — this identifier becomes the correlation id of the chain of causality that follows.
 
 A command succeeds or fails. Success implies at least one state change occurred, producing one or more success events. Failure produces an [error event](#error-event).
 
@@ -77,7 +77,7 @@ Events split into four subtypes, defined below: **Internal**, **External**, **Er
 
 ## Internal Event {#internal-event}
 
-An **Internal Event** is raised within the bounded context from an entity state transition. It is synchronous with the operation that produced it, and it can trigger [reactions](/reference/domain/properties/) (a.k.a. policies) within the same context.
+An **Internal Event** is raised within the bounded context from an entity state transition. It is synchronous with the operation that produced it, and it can trigger [reactions](/reference/domain/reactions/) (a.k.a. policies) within the same context.
 
 **Example:**
 
@@ -118,7 +118,7 @@ externalEvent PaymentAuthorized {
 
 ## Error Event {#error-event}
 
-An **Error Event** is a special case of event: the error raised by an operation. It is synchronous with the operation that produced it. Error events can be referenced by [reactions](/reference/domain/properties/) (policies), just like internal events. They are part of the public event stream — errors must be modeled as explicit domain facts, not hidden exceptions.
+An **Error Event** is a special case of event: the error raised by an operation. It is synchronous with the operation that produced it. Error events can be referenced by [reactions](/reference/domain/reactions/) (policies), just like internal events. They are part of the public event stream — errors must be modeled as explicit domain facts, not hidden exceptions.
 
 **Example:**
 
@@ -186,7 +186,7 @@ When the reference instant can change after a temporal event is armed — for ex
 1. Listens to the event that changes the reference value.
 2. Cancels or re-arms the temporal event with the updated firing time.
 
-The recomputation policy is a regular [reaction](/reference/domain/properties/) — no special metamodel construct is needed. The metamodel documents this as a **modeling heuristic**: *whenever a temporal event's offset or instant depends on a mutable value, the modeler must identify which events can change that value and define a policy that re-arms the deadline accordingly.* Failing to do so is a modeling gap that can be caught by audit.
+The recomputation policy is a regular [reaction](/reference/domain/reactions/) — no special metamodel construct is needed. The metamodel documents this as a **modeling heuristic**: *whenever a temporal event's offset or instant depends on a mutable value, the modeler must identify which events can change that value and define a policy that re-arms the deadline accordingly.* Failing to do so is a modeling gap that can be caught by audit.
 
 ## Differentiators with Other Event Types {#differentiators}
 

@@ -39,6 +39,14 @@ If `REQ-ORD-006` (*"**Where** express shipping is available…"*) has priority `
 
 Orphan analysis is especially valuable during legacy extraction, where existing code contains implicit requirements that never made it into a document. Flagging orphans forces teams to either delete the code or back-fill the requirement. In a greenfield project, persistent orphans are usually a smell: someone is building without intent.
 
+**Not every empty `satisfies` is a real orphan.** Some element kinds legitimately carry no direct requirement link:
+
+- **Indirect satisfiers** — a value type or a helper domain service used exclusively by elements that *do* carry `satisfies` IDs. The dependency chain transitively justifies the element. Tooling should flag these as *indirect* rather than unsatisfied.
+- **Infrastructure adapters** — the concrete adapter behind an [infrastructure-service](/reference/domain/services/#infrastructure-service) interface. The interface carries the `satisfies` link; the adapter is an implementation choice, not a new obligation. Exclude adapters from the orphan count when the interface they implement is satisfied.
+- **Test fixtures, builders, and seed data** — scaffolding that exists only to support verification. These should be excluded from the domain-model orphan count by convention (e.g., a `test/` folder filter or a `#[fixture]` annotation).
+
+A real orphan is an element whose *role is to produce business behavior* and which has no justification upstream. The canonical example is a domain service implementing a capability no requirement asked for. Those are the ones to either delete or back-fill a requirement for.
+
 **Example:**
 A service `recomputeLoyaltyPoints` inside `OrderContext` with `satisfies []` might be an artifact of an abandoned loyalty feature. Either a `REQ-ORD-009` is missing, or the service should be removed. Neither option is neutral.
 

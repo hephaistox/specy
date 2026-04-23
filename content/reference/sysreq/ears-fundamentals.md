@@ -21,9 +21,6 @@ description: "Where EARS comes from, which deficiencies it repairs, and the rule
 
 EARS was designed inside a jet-engine division at Rolls-Royce, where the cost of an ambiguous requirement is measured in recertifications and grounded fleets. The authors — Mavin, Wilkinson, Harwood, and Novak — studied how engineers wrote requirements in practice, identified recurring failure modes, and synthesized a small grammar that constrained authoring without demanding a formal notation. The paper "Easy Approach to Requirements Syntax (EARS)" appeared in the Proceedings of the 17th IEEE International Requirements Engineering Conference (RE '09), pages 317–322.
 
-**Example:**
-Two decades of industrial adoption later, EARS is used across aerospace, automotive, medical devices, and large-scale enterprise software. Its appeal is its austerity: four keywords, six patterns, one ruleset.
-
 ## Eight Deficiencies of Natural Language {#eight-deficiencies}
 
 EARS is a remedy for eight recurring deficiencies of unconstrained requirements prose. The grammar is engineered so that an author who follows it cannot easily fall into any of them.
@@ -68,7 +65,7 @@ EARS introduces only four keywords. Each has one role, and the role is non-overl
 - **While** — opens a *precondition*. The requirement is active only while the stated state or condition holds. Multiple `While` clauses may appear.
 - **When** — opens a *trigger event*. The requirement fires on the occurrence of the stated event or action.
 - **If** — opens an *unwanted condition*. The requirement prescribes how the system responds to an undesired situation, error, or failure. Paired with `then`.
-- **Where** — opens an *optional feature guard*. The requirement applies only to variants that include the named capability.
+- **Where** — opens an *optional capability guard*. The requirement applies only to variants that enable the named capability (a deployment-time flag, product-line tier, or regional variant — not a PRD Feature).
 
 **Example:**
 Each keyword maps to one of the six EARS patterns described in [EARS Patterns](/reference/sysreq/ears-patterns/). A requirement with no keyword is *ubiquitous* — an always-active obligation.

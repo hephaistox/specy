@@ -1,9 +1,10 @@
 ---
-title: "Organization & Bounded Contexts"
-description: "How an organization groups bounded contexts, and the eight patterns that govern context-to-context integration."
+title: "Bounded Contexts"
+description: "How bounded contexts decompose a domain and how modules further decompose a context, plus the eight context-map integration patterns."
+aliases: ["/reference/domain/organization-and-contexts/"]
 ---
 
-**Organization and Bounded Context** sit at the top of the domain metamodel. An organization is a pure container — its job is to hold a set of bounded contexts and to anchor cross-cutting concerns like requirement provenance. A bounded context is where meaning becomes precise: inside its walls, every word, type, and rule has a single, agreed interpretation. The patterns at the boundary — who owns the contract, who translates, who absorbs change — are the true design decisions. This page covers both.
+**Organization and Bounded Context** sit at the top of the domain metamodel. An organization is the outer boundary and wrapper of the work — the scope of what is being modeled, whether that is a product, a business unit, or a company. It holds one or more bounded contexts. A bounded context defines one or several domain models whose languages are mutually consistent and expresses the relations between those models. The patterns at each context's outer boundary — who owns the contract, who translates, who absorbs change — are the true design decisions. This page covers both.
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
@@ -24,7 +25,9 @@ description: "How an organization groups bounded contexts, and the eight pattern
 
 ## Organization {#organization}
 
-An **Organization** is the top-level container of a domain model. It groups one or more bounded contexts that, together, describe a business. The organization carries no behavior of its own — it is a namespace. Its most important structural role is to anchor requirement provenance: when system requirements come from a file, the `requirements-source` attribute can be declared on the organization (or on any of its bounded contexts) so that every `satisfies` identifier downstream has a resolvable origin.
+An **Organization** is the top boundary and wrapper of the work. It names the scope of what is being modeled — the product, the business unit, the company, or any envelope that bounds the engagement — and makes that scope explicit before anything else is said about the domain. It carries no behavior of its own; structurally it is a named container that holds one or more bounded contexts and anchors cross-cutting concerns, most importantly requirement provenance: when system requirements come from a file, the `requirements-source` attribute is declared on the organization (or on any of its bounded contexts) so that every `satisfies` identifier downstream has a resolvable origin.
+
+Think of the organization as the answer to *"for whom, and within what frame, is this model being written?"* Everything inside it — contexts, modules, entities, operations, properties — exists inside that frame and inherits its provenance.
 
 **Example:**
 
@@ -40,12 +43,38 @@ organization Acme {
 
 ## Bounded Context {#bounded-context}
 
-A **Bounded Context** is a boundary within which a model is well-defined and its language is consistent. Inside the boundary, a word such as *order* or *rider* has one meaning. A bounded context carries a **shortname** used throughout the model (and in generated code), it contains zero or more modules, and it belongs to exactly one organization.
+A **Bounded Context** defines one or several **domain models** and the relations between them. Inside the context, the language is mutually consistent: a word such as *order* or *rider* has one agreed meaning across every model the context contains. A bounded context carries a **shortname** used throughout the model (and in generated code), it holds zero or more modules that decompose its interior, and it belongs to exactly one organization.
+
+Allowing several domain models inside a single context is deliberate. A context that handles complex behavior often needs more than one coherent perspective on the same domain — a write-side model anchored in commands and invariants, a read-side model shaped by the queries it serves, a projection model used for integration, a lifecycle model captured as a state machine. Each of these is a **domain model** in its own right. They share the ubiquitous language of the context, but they are organized differently because they answer different questions. The relations between them — which model is derived from which, which events link one to another, which invariants must hold across the set — are part of what the bounded context declares.
+
+### The ubiquitous language
+
+The **ubiquitous language** is the shared vocabulary of a bounded context. Inside the context, every concept — entity, value, command, event, invariant, operation — is named with a term that domain experts, product managers, and engineers all use the same way. The language is *ubiquitous* because it appears everywhere the system is discussed: in conversations with stakeholders, in [PRD features and user stories](/reference/prd/features-stories-journeys/), in [EARS requirements](/reference/sysreq/requirements/), in the domain model itself, and in the code that realizes it. There is no separate "technical" name and "business" name for the same thing — drift between the two is exactly the friction the discipline is designed to remove.
+
+Inside one bounded context, the language is internally consistent: a word like *order* or *rider* has one agreed meaning. At a context boundary the language often shifts — *"order"* in the order context is not necessarily *"order"* in the fulfillment context — and that shift is made explicit through a [context-map pattern](#context-map-patterns), typically an Anti-Corruption Layer that translates the upstream model into the local language before it enters the domain.
+
+The language is **defined** in the domain model and **adopted** by the layers above. The domain model is the canonical form; the PRD and the system requirements should align with it rather than coin parallel vocabularies. This alignment is what makes the [traceability chain](/reference/home/overview/#ubiquitous-language) readable without a translation key.
+
+### The system(s) inside a bounded context
+
+A bounded context typically has **one or several systems** — implemented in software — that make its domain models *live*. A system is the running incarnation of the context: it accepts commands, executes operations, holds state, emits events, and exposes the context's interfaces to the rest of the world. Where the domain model says *what* must be true, the system is the thing for which it must be true.
+
+This is the pivot point between the [system requirements layer](/reference/sysreq/requirements/) and the domain model layer. Every EARS requirement begins with *"the system shall..."* — **that "system" is the software system(s) living inside a bounded context**. A requirement is scoped to a bounded context (see [Requirement relations](/reference/sysreq/requirements/#relations)) precisely because the system it talks about is one of that context's systems. The traceability chain therefore runs:
+
+```
+Requirement  ──scoped-to──▶  Bounded Context
+                                 │
+                                 ├── contains System(s)   ← the running software
+                                 │
+                                 └── defines Domain Model(s) ← the shape the system must take
+```
+
+Domain elements (`entity`, `operation`, `invariant`, …) carry `satisfies [REQ-…]` on them, closing the loop: the domain model of a context is *exactly* the shape its system must take to satisfy the requirements scoped to that context. A single bounded context may host multiple systems when the domain naturally separates along deployment or ownership lines (a public-facing API, a background worker, a batch job) — each of them realizing some subset of the context's domain models, while all of them sharing its ubiquitous language.
 
 Three rules are non-negotiable:
 
-1. **Do not use a bounded context for decomposition.** Splitting a single consistent language into two contexts because "the code is getting big" is a mistake. When in doubt, use a [module](/reference/domain/modules-and-interfaces/) — modules decompose a context without breaking the language.
-2. **Interactions between bounded contexts should be asynchronous.** Synchronous cross-context calls couple release cycles, hide failure modes, and defeat the purpose of having a boundary.
+1. **Do not use a bounded context for decomposition.** Splitting a single consistent language into two contexts because "the code is getting big" is a mistake. When in doubt, use a [module](/reference/domain/interfaces-and-operations/#module) — modules decompose a context without breaking the language.
+2. **Interactions between bounded contexts should be asynchronous.** Synchronous cross-context calls couple release cycles, hide failure modes, and defeat the purpose of having a boundary. Interactions *within* a context — between domain models or between modules — can be synchronous because the language is shared.
 3. **Transactions cannot span bounded contexts.** There is a *rupture of transactional consistency* at every context boundary. Cross-context invariants must be expressed as [agreements](/reference/domain/properties/) maintained by reconciliation, not as ACID transactions.
 
 **Example:**

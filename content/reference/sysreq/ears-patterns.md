@@ -74,13 +74,15 @@ If <unwanted condition or trigger>, then the <system name> shall <system respons
 **Canonical form:**
 
 ```sysreq
-Where <feature is included>, the <system name> shall <system response>.
+Where <capability is enabled>, the <system name> shall <system response>.
 ```
 
-**Example:**
-*"**Where** express shipping is available, the system shall offer same-day delivery for orders placed before noon."* (`REQ-ORD-006`, pattern `optional`.) The obligation exists only for variants that include the express-shipping capability. A deployment without the feature is not in breach.
+The *capability* in a `Where` clause is a deployment-time variant flag — a configuration option, a product-line tier, a regional capability, a feature flag. It is **not** a [PRD Feature](/reference/prd/features-stories-journeys/#feature) (which is a user-facing capability at the product level). A PRD Feature typically decomposes into multiple EARS requirements, some of which may be *unconditional* (not under a `Where`) and some *variant-conditional* (under a `Where`). Using "capability" in the pattern keeps the two senses distinct.
 
-**Use for:** product-line features, configurable capabilities, and optional modules. Regional capabilities, tier-gated features, and plug-in behaviors are natural `Where` requirements.
+**Example:**
+*"**Where** express shipping is available, the system shall offer same-day delivery for orders placed before noon."* (`REQ-ORD-006`, pattern `optional`.) The obligation exists only for variants that include the express-shipping capability. A deployment without the capability enabled is not in breach.
+
+**Use for:** product-line tiers, configurable capabilities, regional variants, plug-in behaviors, and feature flags.
 
 ## Complex {#complex}
 
@@ -89,7 +91,7 @@ Where <feature is included>, the <system name> shall <system response>.
 ```sysreq
 While <precondition(s)>, When <trigger>, the <system name> shall <system response>.
 While <precondition(s)>, If <unwanted trigger>, then the <system name> shall <system response>.
-Where <feature>, When <trigger>, the <system name> shall <system response>.
+Where <capability>, When <trigger>, the <system name> shall <system response>.
 ```
 
 Keywords appear in strict temporal order: `While` → `When`/`If`/`Where` → system → response. The complex pattern is not a separate syntax — it is the deliberate combination of the keywords introduced above.
