@@ -5,7 +5,7 @@ layout: "single"
 type: "examples"
 ---
 
-**RideNow** is a worked example that applies the full Specy three-layer discipline to a realistic ride-hailing platform. The same product is specified three times, from three different angles: a **Product Requirements Document** that names personas, jobs, features, and goals; a set of **System Requirements** in EARS that name testable obligations; and a **Domain Model** that names the entities, operations, events, invariants, and agreements the system realizes. Everything is decomposed into five bounded contexts — Rider Management, Driver Management, Ride Management, Geolocation &amp; Routing, and Payment — each with its own ubiquitous language, its own systems, and its own slice of the three layers.
+**RideNow** is a worked example that applies the full Specy three-layer discipline to a realistic Uber-like ride-hailing platform. The product is specified with the three different abstraction layer: a **Product Requirements Document** that names personas, jobs, features, and goals; then a set of **System Requirements** in EARS that name testable obligations; and a **Domain Model** that names the entities, operations, events, invariants, and agreements the system realizes. The whole system is decomposed into five bounded contexts — Rider Management, Driver Management, Ride Management, Geolocation &amp; Routing, and Payment — each with its own ubiquitous language, its own systems, and its own slice of the three layers.
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Sections</p>

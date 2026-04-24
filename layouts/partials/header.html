@@ -10,7 +10,19 @@
             <div class="hidden md:flex items-center space-x-8">
                 <a href="/#features" class="specy-nav-link">Features</a>
                 <a href="/reference/concepts/domain-files/" class="specy-nav-link">Reference</a>
-                <a href="/examples/uber/overview/" class="specy-nav-link">Examples</a>
+                <div class="specy-nav-dropdown">
+                    <button type="button" class="specy-nav-link specy-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="false">
+                        Examples
+                        <svg class="specy-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="specy-nav-dropdown-menu" role="menu">
+                        <a href="/examples/uber/overview/" class="specy-nav-dropdown-item" role="menuitem">
+                            <span class="specy-nav-dropdown-title">RideNow</span>
+                            <span class="specy-nav-dropdown-sub">Uber-like ride-hailing platform</span>
+                        </a>
+                        <div class="specy-nav-dropdown-footer">More examples coming soon</div>
+                    </div>
+                </div>
                 <a href="/blog/" class="specy-nav-link">Blog</a>
                 <a href="/about/" class="specy-nav-link">About</a>
             </div>
@@ -28,5 +40,46 @@
     if (!document.querySelector('.specy-hero')) {
         document.querySelector('.specy-header').classList.add('scrolled');
     }
+})();
+
+// Click-to-toggle for nav dropdowns (hover still works via CSS, this just adds
+// explicit click/tap support for touch devices and keyboard users).
+(function() {
+    document.querySelectorAll('.specy-nav-dropdown').forEach(function(dd) {
+        var trigger = dd.querySelector('.specy-nav-dropdown-trigger');
+        if (!trigger) return;
+
+        trigger.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var isOpen = dd.classList.toggle('is-open');
+            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        // Close on outside click
+        document.addEventListener('click', function(e) {
+            if (!dd.contains(e.target)) {
+                dd.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        // Close on Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && dd.classList.contains('is-open')) {
+                dd.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            }
+        });
+
+        // Close when clicking a menu item (so the dropdown closes after navigation)
+        dd.querySelectorAll('.specy-nav-dropdown-item').forEach(function(item) {
+            item.addEventListener('click', function() {
+                dd.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+            });
+        });
+    });
 })();
 </script>

@@ -66,6 +66,114 @@
     @apply text-gray-900;
 }
 
+/* ── Nav dropdown (Examples menu) ── */
+.specy-nav-dropdown {
+    position: relative;
+}
+
+.specy-nav-dropdown-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+}
+
+.specy-nav-chevron {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+    transition: transform 0.2s ease;
+}
+
+.specy-nav-dropdown:hover .specy-nav-chevron,
+.specy-nav-dropdown:focus-within .specy-nav-chevron {
+    transform: rotate(180deg);
+}
+
+.specy-nav-dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    min-width: 280px;
+    background: #ffffff;
+    border: 1px solid #e8e4e0;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(15, 31, 52, 0.08), 0 2px 6px rgba(15, 31, 52, 0.05);
+    padding: 0.5rem;
+    z-index: 50;
+}
+
+.specy-nav-dropdown:hover .specy-nav-dropdown-menu,
+.specy-nav-dropdown:focus-within .specy-nav-dropdown-menu,
+.specy-nav-dropdown.is-open .specy-nav-dropdown-menu {
+    display: block;
+}
+
+.specy-nav-dropdown.is-open .specy-nav-chevron {
+    transform: rotate(180deg);
+}
+
+/* Bridge the gap between trigger and menu so cursor transit doesn't close it */
+.specy-nav-dropdown-menu::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 0;
+    right: 0;
+    height: 12px;
+}
+
+.specy-nav-dropdown-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0.625rem 0.75rem;
+    border-radius: 6px;
+    text-decoration: none;
+    transition: background 0.12s ease;
+}
+
+.specy-nav-dropdown-item:hover,
+.specy-nav-dropdown-item:focus-visible {
+    background: #faf8f6;
+    outline: none;
+}
+
+.specy-nav-dropdown-title {
+    color: #1B2A35;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.specy-nav-dropdown-sub {
+    color: #6b7280;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.35;
+}
+
+.specy-nav-dropdown-item:hover .specy-nav-dropdown-title {
+    color: #E46863;
+}
+
+.specy-nav-dropdown-footer {
+    margin-top: 0.25rem;
+    padding: 0.6rem 0.75rem 0.25rem;
+    border-top: 1px dashed #eceae4;
+    color: #9a8f87;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.75rem;
+    font-style: italic;
+}
+
 .specy-btn-header {
     @apply bg-white text-gray-900 px-5 py-2.5 rounded-lg text-xl font-medium transition-all duration-200;
 }
