@@ -71,15 +71,25 @@
     position: relative;
 }
 
+/* Strip user-agent button styles. Explicitly re-state the .specy-nav-link
+   typography (text-xl font-medium = 1.25rem / 500) because Tailwind's preflight
+   sets `button { font-size: 100%; font-weight: inherit }` which interacts badly
+   with cached PostCSS output. Hard-coding the values here makes the rule order
+   irrelevant. */
 .specy-nav-dropdown-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.35rem;
     background: transparent;
     border: 0;
     padding: 0;
+    margin: 0;
     cursor: pointer;
-    font: inherit;
+    font-family: inherit;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.75rem;
+    color: inherit;
 }
 
 .specy-nav-chevron {
