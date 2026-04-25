@@ -72,10 +72,12 @@
 }
 
 /* Strip user-agent button styles. Explicitly re-state the .specy-nav-link
-   typography (text-xl font-medium = 1.25rem / 500) because Tailwind's preflight
-   sets `button { font-size: 100%; font-weight: inherit }` which interacts badly
-   with cached PostCSS output. Hard-coding the values here makes the rule order
-   irrelevant. */
+   typography (text-xl font-medium = 1.25rem / 500) AND the same color/hover
+   states across scrolled and unscrolled headers, because:
+   - Tailwind preflight forces `button { font-size: 100%; font-weight: inherit;
+     color: inherit }`, which loses the .specy-nav-link author rules.
+   - Without matching .scrolled rules, the button text would be invisible in one
+     of the two header states (white-on-dark hero vs gray-on-white scrolled). */
 .specy-nav-dropdown-trigger {
     display: inline-flex;
     align-items: center;
@@ -89,7 +91,20 @@
     font-size: 1.25rem;
     font-weight: 500;
     line-height: 1.75rem;
-    color: inherit;
+    color: rgba(255, 255, 255, 0.8);
+    transition: color 0.2s ease;
+}
+
+.specy-nav-dropdown-trigger:hover {
+    color: rgb(255, 255, 255);
+}
+
+.scrolled .specy-nav-dropdown-trigger {
+    color: rgb(55, 65, 81);
+}
+
+.scrolled .specy-nav-dropdown-trigger:hover {
+    color: rgb(17, 24, 39);
 }
 
 .specy-nav-chevron {
