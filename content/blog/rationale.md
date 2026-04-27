@@ -15,7 +15,7 @@ This shift from code to specification is only viable under one condition: the sp
 
 > **In RideNow.** The product decision *"the passenger can cancel free of charge before a driver is assigned"* exists simultaneously as a feature in a `.prd` file, as an EARS obligation in a `.sysreq` file, and as a command, event, and invariant in a `.domain` file. Three files that any agent can traverse, any human can read.
 
-## Three Layers for Clean Separation of Abstraction Levels
+## Three Layers for Clean Abstraction Levels
 
 We structure the specification in three layers: a *Product Requirements Document*, a set of *System Requirements*, and a *Domain Model*. Each answers a distinct question, speaks a specific vocabulary, addresses a defined audience, and remains agnostic of decisions made in the downstream layer.
 
