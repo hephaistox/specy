@@ -181,6 +181,16 @@
     border-radius: 0;
 }
 .article-section hr { border: none; border-top: 1px solid #e0dfda; margin: 3rem 0; }
+.article-section a {
+    color: #1B2A35;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(228, 104, 99, 0.4);
+    transition: color 0.15s, border-color 0.15s;
+}
+.article-section a:hover {
+    color: #E46863;
+    border-bottom-color: #E46863;
+}
 
 /* ── Table of Contents ── */
 .concept-toc {

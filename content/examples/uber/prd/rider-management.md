@@ -1,11 +1,11 @@
 ---
 title: "Rider Management — Product Requirements"
-description: "Product requirements for the Rider Management bounded context of RideNow — personas, jobs, features, stories, goals, constraints, and the traceability forward into System Requirements."
+description: "Product requirements for the Rider Management bounded context of RideNow — frictionless signup, saved addresses and preferences, and a fair rider rating and ban policy."
 layout: "single"
 type: "examples"
 ---
 
-**Rider Management** is the rider-facing side of RideNow's identity surface. It answers *"who is the person asking for a ride, and are they in good standing to ride?"* The product spans from first-time signup through the lifetime of a rider's relationship with the platform — verifying their identity, holding their profile and saved addresses, connecting them to the Payment context for method validation, and protecting drivers from chronically abusive riders through a staged warning/ban workflow with a due-process appeal. The ubiquitous language shared with the [system requirements](/examples/uber/sysreq/rider-management/) and the [domain model](/examples/uber/domain/rider-management/) is kept narrow and specific: *Rider*, *VerificationCode*, *PaymentMethodRef*, *Rating*, *Appeal*.
+**Rider Management** owns the rider side of the marketplace lifecycle. It answers *"who is this rider, can they request a ride right now, what do they prefer, and are they trustworthy enough for drivers to keep accepting their requests?"* It is the smallest viable identity surface — phone-verified with a validated payment method — kept deliberately frictionless at signup, then progressively hardened by ratings and a human-reviewed ban policy. The ubiquitous language — *Rider*, *VerificationCode*, *SavedAddress*, *AccessibilityPreference*, *AverageRiderRating*, *Appeal* — is shared with the [system requirements](/examples/uber/sysreq/rider-management/) and [domain model](/examples/uber/domain/rider-management/).
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Sections</p>
@@ -21,74 +21,82 @@ type: "examples"
 
 ## Product statement {#product}
 
-**Vision.** Rider Management is the trusted front door of RideNow — a frictionless, safe, and fair entry point for every rider. A person who has a phone and a payment method should be able to request their first ride within minutes of opening the app, and every rider who stays on the platform should do so under clear, predictable rules that protect both them and the drivers they ride with.
+**Vision.** Rider onboarding is the first impression — and the first place trust is either won or lost. RideNow keeps the path from install to first ride as short as possible without creating a soft target for fraud or abuse: a phone-verified rider with a validated payment method can request a ride within two minutes, and a chronically disruptive rider faces a transparent, appealable ban policy that a real operator signs off on.
 
-**Scope.** Registration, phone verification, profile and saved addresses, payment-method association (through Payment), rating reception, bans, and ban appeals. Does **not** include: ride requesting (which lives in Ride Management), payment method storage (which lives in Payment), or driver-side identity.
+**Scope.** Phone-based rider signup with one-time-code verification, brute-force lockout, payment-method association via the Payment context, saved addresses and accessibility preferences, rider ratings recorded from `RideCompleted` events, automatic warning and ban-proposal generation on sustained low ratings, operator-driven ban decisions, and a 30-day appeal window with an SLA-bound resolution.
 
-**Non-goals.** Social graph features, messaging between riders, loyalty programs beyond what Payment handles through promotional credits.
+**Non-goals.** Government-ID collection at signup (only triggered later by risk signals — see open question), full profile capture before the first ride, automatic ban without human review, public exposure of rider ratings.
 
 ## Problem statement (SCQ) {#problem}
 
-- **Situation.** People who want to ride with RideNow need to be known to the platform before they can ride, and drivers need assurance that the person getting in the car is a real, identifiable human who is in good standing.
-- **Complication.** A rigid verification flow creates signup abandonment. A lax one creates fraud, safety incidents, and driver churn. Chronically abusive riders harm driver retention but indiscriminate bans produce complaints and churn on the rider side.
-- **Question.** How do we get a person from *"downloaded the app"* to *"ready to request a ride"* in under three minutes, while giving drivers the assurance that abusive riders will be removed — with a due-process appeal path that protects the platform from arbitrary bans?
+- **Situation.** New riders need the shortest possible path from install to first ride. Drivers need protection from chronically abusive or disruptive riders — a one-sided rating system favors riders structurally and pushes drivers off the platform. Trust and safety operators need every ban proposal to come with the full evidence trail and a published appeal process.
+- **Complication.** Heavy upfront identity verification depresses signup conversion and pushes price-sensitive riders to competitors; verifying nobody invites fraud, payment abuse, and unsafe rider behaviour. Ratings are noisy — a single bad day for a rider can produce one unfair 1-star, and an algorithmic auto-ban on that basis would be both unjust and a regulatory landmine. GDPR demands the rider can correct or erase personal data on demand, and ban decisions must remain auditable for years.
+- **Question.** How do we keep signup frictionless enough to win the install, harden the profile only when risk signals warrant it, and run a rider rating and ban policy that drivers trust, riders can appeal, and regulators can audit?
 
 ## Personas &amp; jobs {#personas}
 
-- **Rider.** The person requesting rides. Jobs: *"sign up fast", "add a payment method once and forget it", "save my home and work addresses", "dispute a ban I believe is unfair"*.
-- **Driver** (indirect persona). A rider in this context is what a driver encounters at pickup. Their indirect job is *"know the rider I'm picking up is real and accountable"* — the warning/ban system is built for this job even though drivers never see this context directly.
-- **Safety / Trust Ops.** Reviews ban appeals. Job: *"decide within 48 hours whether a ban stands, with enough rider context to make a fair call"*.
+- **Daily commuter rider (primary).** Jobs: *"sign up in under two minutes with phone and a card", "request a commute ride in one tap from a saved Home/Work address", "set my accessibility preference once and have every ride honour it"*. Frustrations addressed: long signup forms, retyping the same destination every morning. Source journey: *Commuter morning ride* — Step 1 is *"Rider opens the RideNow app and taps Work"*, which only works if signup, saved addresses, and a default payment method are already in place.
+- **Occasional traveler rider (primary).** Jobs: *"sign up only when I need a ride, without a long form", "trust that my account is real enough that drivers will pick me up"*. Frustrations addressed: friction in low-frequency use, the awkwardness of a new account at a busy pickup.
+- **Trust and safety operator (secondary).** Jobs: *"review ban proposals with full context — every rating below threshold with driver comment and ride reference", "apply the ban policy consistently and within SLA", "preserve a multi-year audit trail of every decision and appeal"*. Frustrations addressed: scattered context across tools, manual chasing of ride history and prior incidents.
 
 ## Features, stories &amp; acceptance criteria {#features}
 
-### Feature: frictionless signup and verification
+### Feature: frictionless rider signup
 
-*Problem addressed:* the *Situation* + *Complication* above — every extra verification step costs riders.
+*Problem addressed:* signup friction is the largest install-to-first-ride drop; identity verification at signup is a non-goal until risk signals warrant it.
 
-- **Story — Sign up with a phone number.** "As a new rider, I want to sign up with just my phone number, so I can complete signup in under a minute."
-  - **AC:** Given a valid phone number, when I submit it, the system creates a rider profile in `unverified` status and sends me a verification code via SMS. *(formalized in `REQ-RDR-001`)*
-- **Story — Verify my phone.** "As a new rider, I want to enter the verification code and be immediately active."
-  - **AC:** Given a valid code, my rider profile transitions to `active`. *(`REQ-RDR-002`)*
-  - **AC:** Given three incorrect codes in a row, further verification is locked for 15 minutes. *(`REQ-RDR-003`)*
+- **Story — Sign up with phone number and payment method.** *"As a daily commuter rider, I want to sign up with my phone number and a payment method, so that I can request my first ride without filling a long form."*
+  - **AC:** When a person signs up with a phone number, the system creates a rider profile and sends a one-time verification code to that phone number. *(`REQ-RDR-001`)*
+  - **AC:** When the rider submits the correct code, the phone is marked verified and a `RiderPhoneVerified` event is published. *(`REQ-RDR-002`)*
+  - **AC:** If the rider submits an incorrect code three times in a row, verification attempts on that phone number are locked for 15 minutes. *(`REQ-RDR-003`)*
+  - **AC:** The system does not require a government-issued identity document at signup. *(`REQ-RDR-004`)*
+  - **AC:** The system prevents a rider from requesting a ride unless the rider has a verified phone and at least one active payment method. *(`REQ-RDR-005`)*
+  - **AC:** When a rider adds a payment method, the system requests validation from the Payment context and associates the method with the rider profile only if validation succeeds. *(`REQ-RDR-006`)*
 
-### Feature: payment method setup before first ride
+### Feature: saved addresses and preferences
 
-*Problem addressed:* a rider with no payment method is not ready to ride, but we should not turn signup into a payment flow.
+*Problem addressed:* daily commuters retype the same destination every morning; accessibility needs must be honoured across every ride without re-entering them per-trip.
 
-- **Story — Add a payment method.** "As a rider, I want to add a payment method after signup and have it validated so I know I'm ready to ride."
-  - **AC:** When I add a payment method, the system validates it with the Payment context before associating it with my profile. *(`REQ-RDR-005`)*
-  - **AC:** I cannot request a ride until I have at least one verified phone and one active payment method. *(`REQ-RDR-006`)*
+- **Story — Save Home and Work addresses.** *"As a daily commuter rider, I want to save Home and Work addresses, so that I can request a commute ride in one tap."*
+  - **AC:** When a rider saves an address, the system stores it with a label on the rider profile. *(`REQ-RDR-010`)*
+  - **AC:** When a rider edits or deletes a saved address, the change is applied to the profile immediately. *(`REQ-RDR-011`)*
+  - **AC:** Saved addresses are exposed to the rider app such that selecting one as a destination requires a single tap from the home screen. *(`REQ-RDR-012`)*
+- **Story — Accessibility preference travels with the rider.** *(platform-driven)*
+  - **AC:** When a rider sets an accessibility preference on their profile, the preference is propagated to subsequent ride requests. *(`REQ-RDR-013`)*
 
-### Feature: saved addresses
+### Feature: rider rating and ban policy
 
-*Problem addressed:* repeat riders reuse the same destinations.
+*Problem addressed:* drivers need protection from chronically abusive riders; rider-side bans must be appealable and human-reviewed; regulators may audit ban policy enforcement.
 
-- **Story — Save an address.** "As a rider, I want to save my home and work addresses with labels, so I don't retype them every ride."
-  - **AC:** When I save an address with a label, the system stores it against my profile and returns it on subsequent ride requests. *(`REQ-RDR-004`)*
-
-### Feature: rating-driven behavior management
-
-*Problem addressed:* drivers abandon the platform when they repeatedly pick up abusive riders. The PRD's answer is a staged, transparent, appealable workflow — not an opaque ban hammer.
-
-- **Story — Get warned before banned.** "As a rider with declining ratings, I want to know my behavior is a problem before I lose access."
-  - **AC:** When my average rating drops below 4.0 *and* I have completed more than 10 rides, the system sends me a warning notification. *(`REQ-RDR-011`)*
-- **Story — Be banned for chronic low ratings.** *(implicit — the rider is the subject, not the requester)*
-  - **AC:** When my average rating drops below 3.5 *and* I have completed more than 10 rides, my account is banned and I am notified. *(`REQ-RDR-012`)*
-- **Story — Appeal a ban.** "As a banned rider who believes the ban is unfair, I want to submit an appeal with context."
-  - **AC:** When I submit an appeal with a written reason (10–2000 characters), the system records it and moves me to `appeal-in-review` status. *(`REQ-RDR-013`)*
+- **Story — Driver rates the rider after a completed ride.** *(platform-driven, fed by `RideCompleted` from Ride Management)*
+  - **AC:** When a driver submits a rating and optional comment for a completed ride, the system records the rating and recomputes the rider's average rating. *(`REQ-RDR-020`)*
+  - **AC:** The system accepts ratings only in the integer range one through five inclusive. *(`REQ-RDR-021`)*
+- **Story — Warn before banning.** *(platform-driven)*
+  - **AC:** While the rider has completed more than 10 rides, if the rider's average rating drops below 4.0, the system sends the rider a warning notification with the rating threshold and ban policy. *(`REQ-RDR-022`)*
+- **Story — Review banned-rider proposals with full context.** *"As a trust and safety operator, I want to review banned-rider proposals with full context, so that I can apply the policy consistently."*
+  - **AC:** While the rider has completed more than 10 rides, if the rider's average rating drops below 3.5, the system creates a ban proposal in the operator review queue listing every rating below threshold with driver comment and ride reference. *(`REQ-RDR-023`)*
+  - **AC:** When an operator resolves a ban proposal, the system applies the decision, records it with operator identity, reason, and timestamp, and notifies the rider. *(`REQ-RDR-024`)*
+  - **AC:** When a banned rider submits an appeal within 30 days, the system records the appeal and places it in the operator review queue. *(`REQ-RDR-025`)*
+  - **AC:** The system delivers an operator decision on the appeal to the rider within 5 business days. *(`REQ-RDR-026`)*
+  - **AC:** If the rider submits an appeal more than 30 days after the ban, the appeal is rejected as out of window and the rider is notified. *(`REQ-RDR-027`)*
 
 ## Goals &amp; success metrics {#goals}
 
-- **Signup completion rate ≥ 90%** measured from "entered phone number" to "active rider with a payment method." Below this we are losing riders in the verification flow.
-- **Ban appeal resolution within 48h ≥ 95%.** Slower resolutions damage trust; we commit to a turnaround and the Safety/Trust Ops persona is staffed around it.
-- **False-ban rate ≤ 5%** (appeals upheld as "ban was unjustified"). Above this the ban thresholds are wrong; below 1% we may be under-banning and driver churn will tell us.
+- **Reduce rider wait time and abandonment** — the product-level goal *"In every served market, the time from ride request to confirmed driver is under 30 seconds at p50… and the fare-reveal abandonment rate is under 10%"*. Rider Management contributes by removing signup friction (`REQ-RDR-001`–`REQ-RDR-006`) and by delivering one-tap saved-destination selection (`REQ-RDR-012`).
+- **Establish safety and trust baseline** — the product-level goal *"Every driver onboarded is identity-verified before the first ride. Emergency reports are acknowledged… and resolved with a complete audit trail"*. Rider Management contributes the rider half: warning and ban-proposal automation (`REQ-RDR-022`, `REQ-RDR-023`), operator-driven ban decisions (`REQ-RDR-024`), and the 7-year audit trail of every ban and appeal (`REQ-RDR-NFR-004`).
+- **Signup success rate &ge; 99.5% monthly.** *(`REQ-RDR-NFR-003`)* — telephony-provider failures excluded. Outages in this funnel cost installs irrecoverably.
+- **PII encrypted at rest with at least AES-256.** *(`REQ-RDR-NFR-001`)* — phone numbers, saved addresses, and ratings are personal data.
+- **GDPR right to erasure honoured within 30 days.** *(`REQ-RDR-NFR-002`)* — coordinated with other contexts; only records under documented regulatory retention obligation are kept.
+- **Append-only audit log of every ban and appeal decision retained for &ge; 7 years.** *(`REQ-RDR-NFR-004`)* — driver-safety regulators may audit ban policy enforcement.
+- **Ban appeal SLA &le; 5 business days at p95.** *(`REQ-RDR-026`)* — drift on this number erodes the perceived fairness of the policy faster than any other metric.
 
 ## Constraints {#constraints}
 
-- **Regulatory.** Phone-number-based identity is the minimum KYC level RideNow accepts for non-premium markets; markets with stricter KYC (e.g. some EU jurisdictions) will require an upstream identity provider and an additional verification step *(out of scope for this example — listed as future work)*.
-- **Cross-context.** Payment-method validation is owned by the Payment context; Rider Management holds only a reference to the method and delegates validation through an Anti-Corruption Layer (`PaymentValidationService`).
-- **Data retention.** Banned riders' profiles are retained for 2 years for fraud-prevention cross-referencing, then hard-deleted.
+- **Regulatory — GDPR and equivalents.** Personal data of riders must be handled under GDPR (EU), CCPA (California), and equivalent regimes in every market — including right to access, correction, erasure, and data minimization. Source: PRD constraint *"GDPR and equivalent privacy regimes"*. Constrains *Frictionless rider signup*, saved-address storage, and the rating/ban audit trail.
+- **Regulatory — PCI-DSS for payment-method association.** Any payment data flowing through `REQ-RDR-006` must remain PCI-DSS Level 1 compliant. The actual card storage lives in the Payment context; the association call from Rider Management never persists card numbers locally.
+- **Operational — human review required for bans.** Algorithmic auto-ban is a non-goal: every ban decision is operator-driven (`REQ-RDR-024`) and recorded in the append-only audit log (`REQ-RDR-NFR-004`). Warning (`REQ-RDR-022`) and ban-proposal creation (`REQ-RDR-023`) may be automated; the ban itself may not.
+- **Open question — rider identity verification threshold.** The PRD leaves open *when* a rider should be required to submit identity for verification: at signup, after a risk signal, or never. The current scope is "after a risk signal" and signup explicitly excludes government-ID collection (`REQ-RDR-004`); the policy decision is owned by Trust and Safety with deadline 2026-07-01 and may add new requirements to this context.
 
 ---
 
-**Traceability.** Every feature above names the `REQ-RDR-…` identifier that formalizes it. Those requirements live in the [System Requirements page](/examples/uber/sysreq/rider-management/); they become invariants, operations, and events in the [Domain Model page](/examples/uber/domain/rider-management/). The same nouns — `Rider`, `PaymentMethodRef`, `Rating`, `Appeal` — appear at all three layers.
+**Traceability.** Every feature above references `REQ-RDR-…` identifiers formalized in the [System Requirements page](/examples/uber/sysreq/rider-management/). Those requirements become enums, value types, the `Rider` aggregate, the `RiderLifecycle` state machine, domain and infrastructure services, commands, events, and reactions in the [Domain Model page](/examples/uber/domain/rider-management/). Cross-context bridges: the `RideCompleted` event from Ride Management feeds rider-rating ingestion (`REQ-RDR-020`); `PaymentMethodValidated` from the Payment context completes the validation handshake started by `REQ-RDR-006`.

@@ -1,3028 +1,1589 @@
 ---
 title: "Domain Model — Ride Management"
-description: "Ride, RideRequest, RideOffer entities with the full lifecycle from request through matching, dispatch, tracking, completion, and cancellation. Safety reporting and emergency flow. Narrative with concrete .domain DSL."
+description: "RideRequest and Ride aggregates with the upfront-fare commitment, the matching offer rotation, the pickup-to-completion lifecycle, the symmetric cancellation policy, and the safety bundle. Five infrastructure gateways tie Ride Management to Geolocation, Payment, Rider Management, and Driver Management. Per-element narrative model derived from the .domain DSL."
 layout: "single"
 type: "examples"
 ---
 
 Bounded Context: **Ride Management** (RIDE)
 
-Responsibility: Ride lifecycle from request to completion — matching, dispatch, tracking, cancellation, completion, safety.
+Responsibility: The full ride lifecycle — request with committed fare, matching the closest eligible driver with offer rotation, pickup-to-completion with live tracking and ETA refresh, symmetric cancellation policy with published fees and driver penalties, and the safety bundle (trip sharing, emergency button, unusual-stop detection, post-ride reports).
 
-**Design decision**: The ride lifecycle is split into two aggregates for complexity management:
-- **RideRequest** handles the demand side — from rider intent through driver matching. Its lifecycle ends when both parties agree (driver accepts) or when matching fails.
-- **Ride** handles the fulfillment side — from driver assignment through transportation to completion. A Ride is created when a RideRequest is matched.
-
-This separation ensures that matching logic (offers, timeouts, retries) does not pollute the trip execution model (tracking, safety, fare finalization), and vice versa.
+<nav class="concept-toc" aria-label="On this page">
+  <p class="concept-toc__label">Sections</p>
+  <ol class="concept-toc__list">
+    <li><a href="#context-map"><span class="concept-toc__num">01</span>Context Map</a></li>
+    <li><a href="#enums"><span class="concept-toc__num">02</span>Enums</a></li>
+    <li><a href="#value-types"><span class="concept-toc__num">03</span>Value Types</a></li>
+    <li><a href="#entities"><span class="concept-toc__num">04</span>Entities</a></li>
+    <li><a href="#aggregates"><span class="concept-toc__num">05</span>Aggregates</a></li>
+    <li><a href="#state-machines"><span class="concept-toc__num">06</span>State Machines</a></li>
+    <li><a href="#domain-services"><span class="concept-toc__num">07</span>Domain Services</a></li>
+    <li><a href="#infrastructure-services"><span class="concept-toc__num">08</span>Infrastructure Services</a></li>
+    <li><a href="#commands"><span class="concept-toc__num">09</span>Commands</a></li>
+    <li><a href="#events"><span class="concept-toc__num">10</span>Events</a></li>
+    <li><a href="#reactions"><span class="concept-toc__num">11</span>Reactions</a></li>
+    <li><a href="#agreements-cross-aggregate"><span class="concept-toc__num">12</span>Agreements (cross-aggregate)</a></li>
+    <li><a href="#traceability-matrix"><span class="concept-toc__num">13</span>Traceability Matrix</a></li>
+    <li><a href="#dsl"><span class="concept-toc__num">14</span>Concrete syntax (.domain DSL)</a></li>
+  </ol>
+</nav>
 
 ---
 
 ## Context Map
 
-| Relationship | Upstream BC | Downstream BC | Pattern | Requirement |
+| Relation | Other Bounded Context | Position | Pattern | Description |
 |---|---|---|---|---|
-| Nearby driver query | Geolocation & Routing | Ride Management | ACL (GeolocationGateway) | REQ-RIDE-004, REQ-RIDE-013 |
-| Fare estimate computation | Payment | Ride Management | ACL (PaymentGateway) | REQ-RIDE-003 |
-| Final fare computation | Payment | Ride Management | ACL (PaymentGateway) | REQ-RIDE-015 |
-| Payment capture | Payment | Ride Management | ACL (PaymentGateway) | REQ-RIDE-016 |
-| Cancellation fee charge | Payment | Ride Management | ACL (PaymentGateway) | REQ-RIDE-011, REQ-RIDE-021 |
-| Rider status verification | Rider Management | Ride Management | ACL | REQ-RIDE-002 |
-| Driver suspension | Driver Management | Ride Management | Published Language (event) | REQ-RIDE-023, REQ-RIDE-026 |
-| Driver reliability signal | Ride Management | Driver Management | Published Language (event) | REQ-RIDE-027 |
-| Notification delivery | Notification (generic) | Ride Management | OHS | REQ-RIDE-006, REQ-RIDE-007, REQ-RIDE-010, REQ-RIDE-025, REQ-RIDE-030, REQ-RIDE-031, REQ-RIDE-032 |
+| RIDE &rarr; GeolocationRouting | Geolocation &amp; Routing (GEO) | downstream | Customer-Supplier (consumer) | RIDE consumes GEO's nearby-driver query, ETA, route, and surge information through `GeolocationGateway` (an ACL). GEO is upstream and exposes an Open Host Service. |
+| RIDE &rarr; Payment | Payment (PAY) | downstream | Customer-Supplier (consumer) | RIDE asks PAY for fare estimate, pre-auth, capture, refund, cancellation and no-show fee charges through `PaymentGateway` (an ACL). |
+| RIDE &rarr; RiderManagement | Rider Management (RDR) | downstream | Customer-Supplier (consumer) | RIDE gates ride creation on the rider readiness check via `RiderManagementGateway` (an ACL). |
+| RIDE &rarr; DriverManagement | Driver Management (DRV) | downstream | Customer-Supplier (consumer) | RIDE requests temporary suspensions via `DriverManagementGateway` (an ACL); RIDE also publishes `DriverNoShowRecorded` for DRV's reliability score (Published Language). |
+| RIDE &harr; GeolocationRouting | Geolocation &amp; Routing (GEO) | partner | Published Language | RIDE subscribes to GEO's `ETAVarianceDetected`, `RouteRecalculated`, `SurgeActivated`, `SurgeDeactivated`. |
+| RIDE &rarr; Notification | Notification | downstream | Conformist (infrastructure) | All rider/driver/safety messaging goes through the `RideNotificationService` infrastructure boundary. |
+
+---
+
+## Enums
+
+### `RideRequestStatus`
+
+- Values: `searching`, `matched`, `cancelled`.
+- Realizes: REQ-RIDE-001, REQ-RIDE-006, REQ-RIDE-024, REQ-RIDE-025, REQ-RIDE-060.
+
+### `RideStatus`
+
+- Values: `driverAssigned`, `driverArrived`, `inProgress`, `completed`, `cancelled`.
+- Realizes: REQ-RIDE-025, REQ-RIDE-042, REQ-RIDE-044, REQ-RIDE-047, REQ-RIDE-061, REQ-RIDE-063, REQ-RIDE-065, REQ-RIDE-043.
+
+### `RideOfferStatus`
+
+- Values: `pending`, `accepted`, `declined`, `timeout`, `retracted`.
+- Realizes: REQ-RIDE-021, REQ-RIDE-023, REQ-RIDE-025.
+
+### `CancellationReason`
+
+- Values: `riderBeforeAssignment`, `riderAfterAssignment`, `noDriverAvailable`, `driverCancelled`, `driverNoShow`, `riderNoShow`, `systemFault`.
+- Realizes: REQ-RIDE-024, REQ-RIDE-043, REQ-RIDE-060, REQ-RIDE-061, REQ-RIDE-063, REQ-RIDE-065, REQ-RIDE-NFR-005.
+
+### `SafetyReportSeverity`
+
+- Values: `low`, `medium`, `high`, `critical`.
+- Realizes: REQ-RIDE-085.
+
+### `EmergencyEventType`
+
+- Values: `riderEmergency`, `driverEmergency`.
+- Realizes: REQ-RIDE-081.
+
+### `RideScheduleType`
+
+- Values: `immediate`, `scheduled`.
+- Realizes: REQ-RIDE-007, REQ-RIDE-008.
 
 ---
 
 ## Value Types
 
-```domain
-// =============================================================================
-// Enums
-// =============================================================================
+### `Location`
 
-// realizes: REQ-RIDE-001, REQ-RIDE-004, REQ-RIDE-006, REQ-RIDE-007, REQ-RIDE-020
-enum RideRequestStatus {
-    searching       // actively matching — offers being sent to drivers
-    matched         // a driver accepted — terminal success, Ride will be created
-    cancelled       // matching failed or rider cancelled — terminal failure
-}
+*A point on Earth — local projection of `GeoCoordinate` from Geolocation.*
 
-// realizes: REQ-RIDE-007, REQ-RIDE-010, REQ-RIDE-012, REQ-RIDE-014,
-//           REQ-RIDE-021, REQ-RIDE-022
-enum RideStatus {
-    driverEnRoute   // driver accepted, heading to pickup
-    driverArrived   // driver at pickup location, waiting for rider
-    inProgress      // rider aboard, trip underway
-    completed       // arrived at destination — terminal
-    cancelled       // cancelled after match (no-show, rider/driver cancel) — terminal
-}
+- **Fields:**
+  - `latitude`: Decimal
+  - `longitude`: Decimal
 
-// realizes: REQ-RIDE-005, REQ-RIDE-007
-enum RideOfferStatus {
-    pending
-    accepted
-    rejected
-    timeout
-    retracted
-}
+### `Route`
 
-// realizes: REQ-RIDE-006, REQ-RIDE-011, REQ-RIDE-020, REQ-RIDE-021, REQ-RIDE-022, REQ-RIDE-024
-enum CancellationReason {
-    // RideRequest-scoped reasons
-    riderCancelledBeforeMatch
-    noDriverAvailable
-    // Ride-scoped reasons
-    riderCancelledAfterMatch
-    driverCancelled
-    riderNoShow
-    driverNoShow            // driver failed to arrive within ETA + grace period
-}
+*Local projection of GEO's `Route` — waypoints, distance, duration.*
 
-// realizes: REQ-RIDE-030, REQ-RIDE-033
-enum SafetyReportSeverity { low, medium, high, critical }
+- **Fields:**
+  - `waypoints`: `list<Location>`
+  - `distanceMeters`: Decimal — `min(0)`
+  - `durationSeconds`: Integer — `min(0)`
 
-// realizes: REQ-RIDE-030
-enum EmergencyEventType { riderEmergency, driverEmergency }
+### `FareEstimate`
 
-// realizes: REQ-RIDE-008
-enum RideScheduleType { immediate, scheduled }
+*Committed fare shown at confirm — the upfront-fare promise.*
 
-// =============================================================================
-// Value Objects
-// =============================================================================
+- **Fields:**
+  - `amount`: Decimal — `min(0)`
+  - `currency`: String
+  - `surgeMultiplier`: Decimal — `min(1.0)`
+  - `distanceMeters`: Decimal — `min(0)`
+  - `durationSeconds`: Integer — `min(0)`
+  - `committedAt`: DateTime
+- **Realizes:** REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005, REQ-RIDE-NFR-002
 
-// realizes: REQ-RIDE-001, REQ-RIDE-010, REQ-RIDE-012, REQ-RIDE-014
-value Location {
-    fields {
-        latitude  : decimal min(-90) max(90)
-        longitude : decimal min(-180) max(180)
-    }
-}
+### `FinalFare`
 
-// realizes: REQ-RIDE-013
-value Route {
-    fields {
-        waypoints      : list<Location>
-        distanceMeters : int min(0)
-        durationSeconds: int min(0)
-    }
-}
+*Actual fare computed from real distance and duration at completion.*
 
-// realizes: REQ-RIDE-003
-value FareEstimate {
-    fields {
-        amount          : decimal min(0)
-        currency        : string maxLength(3) default("USD")
-        surgeMultiplier : decimal min(1) default("1.0")
-        distanceMeters  : int min(0)
-        durationSeconds : int min(0)
-    }
-    invariants {
-        amountNonNegative :: "Fare estimate must be non-negative" {
-            amount >= 0
-        }
-    }
-}
+- **Fields:**
+  - `amount`: Decimal — `min(0)`
+  - `currency`: String
+  - `surgeMultiplier`: Decimal — `min(1.0)`
+  - `actualDistanceMeters`: Decimal — `min(0)`
+  - `actualDurationSeconds`: Integer — `min(0)`
+  - `computedAt`: DateTime
+- **Realizes:** REQ-RIDE-048
 
-// realizes: REQ-RIDE-015
-value FinalFare {
-    fields {
-        amount               : decimal min(0)
-        currency             : string maxLength(3) default("USD")
-        surgeMultiplier      : decimal min(1)
-        actualDistanceMeters : int min(0)
-        actualDurationSeconds: int min(0)
-    }
-}
+### `CancellationDetail`
 
-// realizes: REQ-RIDE-020, REQ-RIDE-021, REQ-RIDE-022, REQ-RIDE-011
-value CancellationDetail {
-    fields {
-        reason      : CancellationReason
-        cancelledBy : string         // "rider", "driver", "system"
-        cancelledAt : datetime
-        feeCharged  : boolean default("false")
-        feeAmount   : decimal optional min(0)
-    }
-}
+*Reason, party, fee outcome, and timestamp for any cancellation — the audit-trail record.*
 
-// realizes: REQ-RIDE-031
-value TripSharingLink {
-    fields {
-        linkToken    : string
-        contactName  : string maxLength(100)
-        contactPhone : string maxLength(20)
-        activatedAt  : datetime
-        expiresAt    : datetime
-    }
-}
-```
+- **Fields:**
+  - `reason`: `CancellationReason`
+  - `cancelledBy`: String
+  - `cancelledAt`: DateTime
+  - `feeCharged`: Boolean
+  - `feeAmount`: Decimal optional
+- **Realizes:** REQ-RIDE-060, REQ-RIDE-061, REQ-RIDE-062, REQ-RIDE-NFR-005
+
+### `TripSharingLink`
+
+*Short-lived live-tracking link delivered to a rider's emergency contact.*
+
+- **Fields:**
+  - `linkToken`: String
+  - `contactName`: String
+  - `contactPhone`: `PhoneNumber`
+  - `activatedAt`: DateTime
+  - `expiresAt`: DateTime
+- **Realizes:** REQ-RIDE-080
+
+### `PhoneNumber`
+
+- **Fields:**
+  - `countryCode`: String
+  - `number`: String
 
 ---
 
 ## Entities
 
-```domain
-// =============================================================================
-// RideOffer — child entity of RideRequest
-// =============================================================================
+### `RideOffer`
 
-// realizes: REQ-RIDE-004, REQ-RIDE-005, REQ-RIDE-007
-entity RideOffer :: "An offer made to a specific driver during matching" {
-    identifier id : UUID
-    fields {
-        driverId       : uuid
-        status         : RideOfferStatus default("pending")
-        offeredAt      : datetime immutable pastOrPresent
-        respondedAt    : datetime optional pastOrPresent
-        timeoutSeconds : int default("15") min(1)
-    }
-    references {
-        rideRequest : RideRequest 1..1
-    }
-    invariants {
-        responseAfterOffer :: "Response must be after offer" {
-            if respondedAt is defined { respondedAt >= offeredAt }
-        }
-    }
-}
+*Offer of a ride to a single driver — short-lived, deadline-bounded.*
 
-// =============================================================================
-// EmergencyEvent — child entity of Ride
-// =============================================================================
+- **Identifier:** `offerId : UUID`
+- **Fields:**
+  - `rideRequestId`: UUID
+  - `driverId`: UUID
+  - `status`: `RideOfferStatus` — default `pending`
+  - `offeredAt`: DateTime
+  - `respondedAt`: DateTime optional
+  - `timeoutSeconds`: Integer — default `15`
+- **Realizes:** REQ-RIDE-021, REQ-RIDE-022, REQ-RIDE-023
 
-// realizes: REQ-RIDE-030
-entity EmergencyEvent :: "An emergency triggered during a ride" {
-    identifier id : UUID
-    fields {
-        type        : EmergencyEventType
-        triggeredBy : string
-        triggeredAt : datetime immutable pastOrPresent
-        location    : Location
-        resolved    : boolean default("false")
-        resolvedAt  : datetime optional
-    }
-    references {
-        ride : Ride 1..1
-    }
-}
+`RideOffer` has no operations of its own — its mutations are driven by the temporal event `RideOfferDeadlineElapsed` and the reaction `retractExpiredOffer`, which issues `HandleOfferTimeout` to roll the offer to the next driver. The driver's accept-or-decline arrives through the `RideRequest.Match driver` operation.
 
-// =============================================================================
-// SafetyReport — child entity of Ride
-// =============================================================================
+### `EmergencyEvent`
 
-// realizes: REQ-RIDE-033
-entity SafetyReport :: "A post-ride safety report filed by rider or driver" {
-    identifier id : UUID
-    fields {
-        reportedBy  : string
-        severity    : SafetyReportSeverity
-        description : string maxLength(2000)
-        reportedAt  : datetime immutable pastOrPresent
-        escalated   : boolean default("false")
-        escalatedAt : datetime optional
-    }
-    references {
-        ride : Ride 1..1
-    }
-}
-```
+*Recorded emergency button press — timestamp, ride context, current location.*
+
+- **Identifier:** `emergencyId : UUID`
+- **Fields:**
+  - `rideId`: UUID
+  - `type`: `EmergencyEventType`
+  - `triggeredBy`: UUID
+  - `triggeredAt`: DateTime
+  - `location`: `Location`
+  - `acknowledgedAt`: DateTime optional
+  - `resolvedAt`: DateTime optional
+- **Realizes:** REQ-RIDE-081, REQ-RIDE-082, REQ-RIDE-083
+
+`EmergencyEvent` has no named operations — instances are emitted by the `Ride.Trigger emergency` operation, which publishes `EmergencyTriggered`. The reactions `notifySafetyTeamOnEmergency` and `shareWithEmergencyServicesIfConfigured` carry the side-effects.
+
+### `SafetyReport`
+
+*Post-ride safety report attached to a ride record.*
+
+- **Identifier:** `reportId : UUID`
+- **Fields:**
+  - `rideId`: UUID
+  - `reportedBy`: UUID
+  - `severity`: `SafetyReportSeverity`
+  - `description`: String — `maxLength(4000)`
+  - `reportedAt`: DateTime
+  - `withinWindow`: Boolean
+  - `escalated`: Boolean — default `false`
+  - `escalatedAt`: DateTime optional
+- **Realizes:** REQ-RIDE-085, REQ-RIDE-086
+
+`SafetyReport` has no named operations — instances are emitted by the `Ride.File post-ride safety report` operation, which publishes `SafetyReportFiled` with a `withinWindow` flag computed from the 30-day rule.
+
+### `RideRequest`
+
+*Rider intent — destination, committed fare, matching state.*
+
+- **Identifier:** `requestId : UUID`
+- **Fields:**
+  - `riderId`: UUID
+  - `status`: `RideRequestStatus` — default `searching`
+  - `scheduleType`: `RideScheduleType` — default `immediate`
+  - `scheduledPickupTime`: DateTime optional
+  - `pickupLocation`: `Location`
+  - `dropoffLocation`: `Location`
+  - `committedFare`: `FareEstimate`
+  - `matchedDriverId`: UUID optional
+  - `matchedAt`: DateTime optional
+  - `cancellation`: `CancellationDetail` optional
+  - `createdAt`: DateTime
+  - `updatedAt`: DateTime
+- **Invariants:**
+  - `scheduledHasFutureTime`: when `scheduleType = scheduled`, `scheduledPickupTime > now()` — enforcement: **reject**
+  - `matchedHasDriver`: when `status = matched`, `matchedDriverId` is defined — enforcement: **reject**
+  - `cancelledHasReason`: when `status = cancelled`, `cancellation` is defined — enforcement: **reject**
+- **Operations:**
+  - **`Request a ride`** on command `RequestRide`
+    - Realizes: REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005
+    - Preconditions:
+      - `riderReadyToRide`: `requestRide.riderReadyToRide = true`
+      - `committedFareProvided`: `requestRide.committedFare is defined`
+      - `paymentMethodValid`: `requestRide.paymentMethodValid = true`
+    - State changes: `riderId`, `pickupLocation`, `dropoffLocation`, `committedFare`, `scheduleType`, `scheduledPickupTime`, `status = searching`, `createdAt = now()`, `updatedAt = now()`.
+    - Emits: `RideRequested` with `requestId`, `riderId`, `pickupLocation`, `dropoffLocation`, `committedFare`, `scheduleType`, `requestedAt`.
+  - **`Match driver`** on command `AcceptRideOffer`
+    - Realizes: REQ-RIDE-021, REQ-RIDE-025
+    - Precondition `stillSearching`: `RideRequest.status = searching`.
+    - State changes: `status = matched`, `matchedDriverId = acceptRideOffer.driverId`, `matchedAt = now()`.
+    - Emits: `RideRequestMatched` with `requestId`, `driverId`, `matchedAt`.
+  - **`Cancel request before assignment`** on command `CancelRequestByRider`
+    - Realizes: REQ-RIDE-006, REQ-RIDE-060
+    - Precondition `stillSearching`: `RideRequest.status = searching`.
+    - State change: `status = cancelled`; `cancellation = { reason: riderBeforeAssignment, cancelledBy: "rider", feeCharged: false }`.
+    - Emits: `RideRequestCancelledByRider` with `requestId`, `riderId`, `cancelledAt`.
+  - **`Cancel request — no driver available`** on command `CancelRequestNoDriver`
+    - Realizes: REQ-RIDE-024
+    - Precondition `searchExhausted`: `cancelRequestNoDriver.searchExhausted = true`.
+    - State change: `status = cancelled`; `cancellation = { reason: noDriverAvailable, cancelledBy: "system", feeCharged: false }`.
+    - Emits: `NoDriverAvailable` with `requestId`, `riderId`, `cancelledAt`.
+
+### `Ride`
+
+*A ride from match through completion or cancellation. Owns live tracking, fare finalization, the symmetric cancellation policy, and the safety bundle.*
+
+- **Identifier:** `rideId : UUID`
+- **Fields:**
+  - `rideRequestId`: UUID
+  - `riderId`: UUID
+  - `driverId`: UUID
+  - `status`: `RideStatus` — default `driverAssigned`
+  - `pickupLocation`: `Location`
+  - `dropoffLocation`: `Location`
+  - `committedFare`: `FareEstimate`
+  - `estimatedDriverArrivalTime`: DateTime
+  - `actualPickupLocation`: `Location` optional
+  - `actualPickupTime`: DateTime optional
+  - `actualDropoffLocation`: `Location` optional
+  - `actualDropoffTime`: DateTime optional
+  - `finalFare`: `FinalFare` optional
+  - `currentRoute`: `Route` optional
+  - `cancellation`: `CancellationDetail` optional
+  - `tripSharingLinks`: `list<TripSharingLink>`
+  - `createdAt`: DateTime
+  - `updatedAt`: DateTime
+- **Invariants:**
+  - `completedHasActuals`: when `status = completed`, `actualPickupTime`, `actualDropoffTime`, and `finalFare` are defined — enforcement: **reject**
+  - `cancelledHasReason`: when `status = cancelled`, `cancellation` is defined — enforcement: **reject**
+- **Operations:**
+  - **`Create ride from matched request`** on command `CreateRide`
+    - Realizes: REQ-RIDE-025
+    - State changes: bind `rideRequestId`, `riderId`, `driverId`, `pickupLocation`, `dropoffLocation`, `committedFare`, `estimatedDriverArrivalTime`; `status = driverAssigned`; `createdAt = now()`; `updatedAt = now()`.
+    - Emits: `RideCreated`.
+  - **`Driver arrives at pickup`** on command `SignalDriverArrival`
+    - Realizes: REQ-RIDE-042
+    - Preconditions:
+      - `isAssigned`: `Ride.status = driverAssigned`
+      - `near100m`: `signalDriverArrival.distanceMeters <= 100`
+    - State change: `status = driverArrived`.
+    - Emits: `DriverArrived`.
+  - **`Start ride`** on command `StartRide`
+    - Realizes: REQ-RIDE-044
+    - Precondition `driverArrived`: `Ride.status = driverArrived`.
+    - State changes: `status = inProgress`, `actualPickupLocation = startRide.pickupLocation`, `actualPickupTime = now()`.
+    - Emits: `RideStarted`.
+  - **`Update route during trip`** on command `UpdateRideTracking`
+    - Realizes: REQ-RIDE-045, REQ-RIDE-046
+    - Precondition `inProgress`: `Ride.status = inProgress`.
+    - State change: `currentRoute = updateRideTracking.route`.
+    - Emits: `RideLocationUpdated`.
+  - **`Complete ride`** on command `CompleteRide`
+    - Realizes: REQ-RIDE-047, REQ-RIDE-048, REQ-RIDE-049, REQ-RIDE-050
+    - Precondition `inProgress`: `Ride.status = inProgress`.
+    - State changes: `status = completed`, `actualDropoffLocation = completeRide.dropoffLocation`, `actualDropoffTime = now()`.
+    - Emits: `RideCompleted` with actual distance and duration.
+  - **`Rider cancels after assignment`** on command `CancelRideByRider`
+    - Realizes: REQ-RIDE-061
+    - Precondition `assignedOrArrived`: `Ride.status = driverAssigned or Ride.status = driverArrived`.
+    - State change: `status = cancelled`; `cancellation = { reason: riderAfterAssignment, cancelledBy: "rider", feeCharged: true, feeAmount }`.
+    - Emits: `RideCancelledByRider`.
+  - **`Driver cancels assignment`** on command `CancelRideByDriver`
+    - Realizes: REQ-RIDE-063
+    - Precondition `isAssigned`: `Ride.status = driverAssigned`.
+    - State change: `status = cancelled`; `cancellation = { reason: driverCancelled, cancelledBy: "driver", feeCharged: false }`.
+    - Emits: `RideCancelledByDriver`.
+  - **`Cancel due to rider no-show`** on command `CancelRideRiderNoShow`
+    - Realizes: REQ-RIDE-043
+    - Preconditions:
+      - `driverArrived`: `Ride.status = driverArrived`
+      - `fiveMinutesElapsedSinceArrival`: `now() - cancelRideRiderNoShow.arrivedAt > 5min`
+    - State change: `status = cancelled`; `cancellation = { reason: riderNoShow, cancelledBy: "system", feeCharged: true, feeAmount }`.
+    - Emits: `RideCancelledRiderNoShow`.
+  - **`Cancel due to driver no-show`** on command `CancelRideDriverNoShow`
+    - Realizes: REQ-RIDE-065, REQ-RIDE-067
+    - Preconditions:
+      - `isAssigned`: `Ride.status = driverAssigned`
+      - `pastEtaPlusFive`: `now() > Ride.estimatedDriverArrivalTime + 5min`
+    - State change: `status = cancelled`; `cancellation = { reason: driverNoShow, cancelledBy: "system", feeCharged: false }`.
+    - Emits: `RideCancelledDriverNoShow`.
+  - **`Activate trip sharing`** on command `ActivateTripSharing`
+    - Realizes: REQ-RIDE-080
+    - Precondition `isLive`: `Ride.status` is one of `driverAssigned`, `driverArrived`, `inProgress`.
+    - State change: append the new link to `Ride.tripSharingLinks`.
+    - Emits: `TripSharingActivated`.
+  - **`Trigger emergency`** on command `TriggerEmergency`
+    - Realizes: REQ-RIDE-081, REQ-RIDE-082, REQ-RIDE-NFR-004
+    - Emits: `EmergencyTriggered` with `type`, `location`, `triggeredAt`.
+  - **`Detect unusual stop`** on command `DetectUnusualStop`
+    - Realizes: REQ-RIDE-084
+    - Preconditions:
+      - `inProgress`: `Ride.status = inProgress`
+      - `stoppedFiveMinutesOffRoute`: `detectUnusualStop.stoppedSeconds > 300 and detectUnusualStop.offRoute = true`
+    - Emits: `UnusualStopDetected`.
+  - **`File post-ride safety report`** on command `FileSafetyReport`
+    - Realizes: REQ-RIDE-085, REQ-RIDE-086
+    - Precondition `rideCompleted`: `Ride.status = completed`.
+    - Emits: `SafetyReportFiled` with `withinWindow = (now() - Ride.actualDropoffTime <= 30days)`.
 
 ---
 
 ## Aggregates
 
-### RideRequest — Demand-Side Aggregate
+### `RideRequestAggregate`
 
-The **RideRequest** aggregate manages everything from the rider's intent to the moment both parties agree. It owns the matching lifecycle.
+- **Root:** `RideRequest`
+- **Contains:** `RideOffer`
+- **Realizes:** REQ-RIDE-001, REQ-RIDE-021, REQ-RIDE-023, REQ-RIDE-024, REQ-RIDE-025, REQ-RIDE-060
 
-```domain
-// realizes: REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005,
-//           REQ-RIDE-006, REQ-RIDE-007, REQ-RIDE-008, REQ-RIDE-020
-entity RideRequest :: "A rider's request for transportation, covering matching until a driver accepts" {
-    identifier id : UUID
-    fields {
-        riderId              : uuid
-        status               : RideRequestStatus default("searching")
-        scheduleType         : RideScheduleType default("immediate")
-        scheduledPickupTime  : datetime optional futureOrPresent
-        pickupLocation       : Location
-        dropoffLocation      : Location
-        fareEstimate         : FareEstimate optional
-        cancellation         : CancellationDetail optional
-        matchedDriverId      : uuid optional
-        matchedAt            : datetime optional
-        createdAt            : datetime immutable pastOrPresent
-        updatedAt            : datetime pastOrPresent
-    }
-    references {
-        offers : RideOffer 0..N
-    }
+### `RideAggregate`
 
-
-    invariants {
-        // realizes: REQ-RIDE-001
-        pickupAndDropoffRequired :: "Must have both pickup and dropoff" {
-            pickupLocation is defined and dropoffLocation is defined
-        }
-
-        // realizes: REQ-RIDE-008
-        scheduledRideHasPickupTime :: "Scheduled ride must have future pickup time" {
-            if scheduleType = scheduled { scheduledPickupTime is defined }
-        }
-
-        // realizes: REQ-RIDE-007
-        matchedRequestHasDriver :: "A matched request must have a driver" {
-            if status = matched { matchedDriverId is defined }
-        }
-    }
-
-    operations {
-        // realizes: REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003
-        "Request a ride" on RequestRide {
-            precondition riderMustBeActive(requestRide.riderId)
-
-            creates RideRequest {
-                riderId         = requestRide.riderId
-                status          = searching
-                scheduleType    = requestRide.scheduleType
-                scheduledPickupTime = requestRide.scheduledPickupTime
-                pickupLocation  = requestRide.pickupLocation
-                dropoffLocation = requestRide.dropoffLocation
-                fareEstimate    = PaymentGateway.computeFareEstimate(
-                                    requestRide.pickupLocation, requestRide.dropoffLocation)
-                createdAt       = now()
-                updatedAt       = now()
-            }
-
-            emits RideRequested {
-                rideRequestId   = RideRequest.id
-                riderId         = RideRequest.riderId
-                pickupLocation  = RideRequest.pickupLocation
-                dropoffLocation = RideRequest.dropoffLocation
-                fareEstimate    = RideRequest.fareEstimate
-                scheduleType    = RideRequest.scheduleType
-                requestedAt     = RideRequest.createdAt
-            }
-        }
-
-        // realizes: REQ-RIDE-004
-        "Initiate driver matching" when RideRequested then InitiateMatching {
-            resolves RideRequest from initiateMatching.rideRequestId
-
-            precondition requestMustBeSearching(RideRequest)
-
-            MatchingService.findAndOfferDriver(RideRequest)
-              :: "Query Geo for nearby drivers and offer to closest"
-        }
-
-        // realizes: REQ-RIDE-005
-        "Handle driver offer timeout" on HandleOfferTimeout {
-            resolves RideRequest from handleOfferTimeout.rideRequestId
-
-            precondition requestMustBeSearching(RideRequest)
-
-            sets RideOffer {
-                status      = timeout
-                respondedAt = now()
-            }
-
-            emits RideOfferTimedOut {
-                rideRequestId = RideRequest.id
-                offerId       = RideOffer.id
-                driverId      = RideOffer.driverId
-                timedOutAt    = now()
-            }
-
-            MatchingService.findAndOfferDriver(RideRequest)
-              :: "Offer to next closest eligible driver"
-        }
-
-        // realizes: REQ-RIDE-006
-        "Cancel request — no driver available" on CancelRequestNoDriver {
-            resolves RideRequest from cancelRequestNoDriver.rideRequestId
-
-            precondition requestMustBeSearching(RideRequest)
-
-            sets RideRequest {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = noDriverAvailable
-                    cancelledBy = "system"
-                    cancelledAt = now()
-                    feeCharged  = false
-                }
-                updatedAt = now()
-            }
-
-            NotificationService.notifyRider(RideRequest.riderId,
-              "No drivers available nearby. Your ride request has been cancelled.")
-
-            emits RideRequestCancelled {
-                rideRequestId = RideRequest.id
-                riderId       = RideRequest.riderId
-                reason        = noDriverAvailable
-                cancelledAt   = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-007
-        "Driver accepts ride offer" on AcceptRideOffer {
-            resolves RideRequest from acceptRideOffer.rideRequestId
-
-            precondition requestMustBeSearching(RideRequest)
-
-            sets RideOffer {
-                status      = accepted
-                respondedAt = now()
-            }
-
-            sets RideRequest {
-                status          = matched
-                matchedDriverId = acceptRideOffer.driverId
-                matchedAt       = now()
-                updatedAt       = now()
-            }
-
-            emits RideRequestMatched {
-                rideRequestId   = RideRequest.id
-                riderId         = RideRequest.riderId
-                driverId        = RideRequest.matchedDriverId
-                pickupLocation  = RideRequest.pickupLocation
-                dropoffLocation = RideRequest.dropoffLocation
-                fareEstimate    = RideRequest.fareEstimate
-                matchedAt       = RideRequest.matchedAt
-            }
-        }
-
-        // realizes: REQ-RIDE-020
-        "Rider cancels request" on CancelRequestByRider {
-            resolves RideRequest from cancelRequestByRider.rideRequestId
-
-            precondition requestCanBeCancelledByRider(RideRequest)
-
-            sets RideRequest {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = riderCancelledBeforeMatch
-                    cancelledBy = "rider"
-                    cancelledAt = now()
-                    feeCharged  = false
-                }
-                updatedAt = now()
-            }
-
-            emits RideRequestCancelledByRider {
-                rideRequestId = RideRequest.id
-                riderId       = RideRequest.riderId
-                cancelledAt   = now()
-            }
-        }
-    }
-
-    // State Machine
-    transitions {
-        [*] --> searching on "Request a ride"
-        searching --> matched on "Driver accepts ride offer"
-        searching --> cancelled on "Rider cancels request", "Cancel request — no driver available"
-    }
-}
-```
+- **Root:** `Ride`
+- **Contains:** `EmergencyEvent`, `SafetyReport`
+- **Realizes:** REQ-RIDE-040 through REQ-RIDE-067, REQ-RIDE-080 through REQ-RIDE-086
 
 ---
 
-### Ride — Fulfillment-Side Aggregate
-
-The **Ride** aggregate manages the actual transportation — from driver heading to pickup through trip completion. A Ride is created when a RideRequest reaches `matched` status.
-
-```domain
-// realizes: REQ-RIDE-007, REQ-RIDE-010, REQ-RIDE-011, REQ-RIDE-012, REQ-RIDE-013,
-//           REQ-RIDE-014, REQ-RIDE-015, REQ-RIDE-016, REQ-RIDE-021, REQ-RIDE-022,
-//           REQ-RIDE-023, REQ-RIDE-030, REQ-RIDE-031, REQ-RIDE-032, REQ-RIDE-033
-entity Ride :: "The actual ride from driver assignment through trip completion" {
-    identifier id : UUID
-    fields {
-        rideRequestId          : uuid immutable
-        riderId                : uuid immutable
-        driverId               : uuid
-        status                 : RideStatus default("driverEnRoute")
-        pickupLocation         : Location immutable
-        dropoffLocation        : Location immutable
-        fareEstimate           : FareEstimate immutable
-        actualPickupLocation   : Location optional
-        actualPickupTime       : datetime optional pastOrPresent
-        actualDropoffLocation  : Location optional
-        actualDropoffTime      : datetime optional pastOrPresent
-        finalFare              : FinalFare optional
-        currentRoute           : Route optional
-        cancellation           : CancellationDetail optional
-        tripSharingActive      : boolean default("false")
-        createdAt              : datetime immutable pastOrPresent
-        updatedAt              : datetime pastOrPresent
-    }
-    references {
-        emergencyEvents   : EmergencyEvent 0..N
-        safetyReports     : SafetyReport 0..N
-        tripSharingLinks  : TripSharingLink 0..N
-    }
-
-
-    invariants {
-        // realizes: REQ-RIDE-014
-        completedRideHasActualTimes :: "Completed ride must have actual pickup and dropoff data" {
-            if status = completed {
-                actualPickupTime is defined and actualDropoffTime is defined
-                and actualPickupLocation is defined and actualDropoffLocation is defined
-            }
-        }
-
-        // realizes: REQ-RIDE-015
-        completedRideHasFinalFare :: "Completed ride must have a final fare" {
-            if status = completed { finalFare is defined }
-        }
-    }
-
-    operations {
-        // =====================================================================
-        // Ride Creation — triggered by RideRequestMatched event
-        // =====================================================================
-
-        // realizes: REQ-RIDE-007
-        "Create ride from matched request" when RideRequestMatched then CreateRide {
-            creates Ride {
-                rideRequestId   = createRide.rideRequestId
-                riderId         = createRide.riderId
-                driverId        = createRide.driverId
-                status          = driverEnRoute
-                pickupLocation  = createRide.pickupLocation
-                dropoffLocation = createRide.dropoffLocation
-                fareEstimate    = createRide.fareEstimate
-                createdAt       = now()
-                updatedAt       = now()
-            }
-
-            NotificationService.notifyRider(Ride.riderId,
-              "A driver has been assigned. They are on their way.")
-
-            emits RideCreated {
-                rideId          = Ride.id
-                rideRequestId   = Ride.rideRequestId
-                riderId         = Ride.riderId
-                driverId        = Ride.driverId
-                pickupLocation  = Ride.pickupLocation
-                dropoffLocation = Ride.dropoffLocation
-                fareEstimate    = Ride.fareEstimate
-                createdAt       = Ride.createdAt
-            }
-        }
-
-        // =====================================================================
-        // Pickup Phase
-        // =====================================================================
-
-        // realizes: REQ-RIDE-010
-        "Driver arrives at pickup" on SignalDriverArrival {
-            resolves Ride from signalDriverArrival.rideId
-
-            precondition rideMustBeDriverEnRoute(Ride)
-
-            sets Ride {
-                status    = driverArrived
-                updatedAt = now()
-            }
-
-            NotificationService.notifyRider(Ride.riderId,
-              "Your driver has arrived at the pickup point.")
-
-            emits DriverArrived {
-                rideId    = Ride.id
-                riderId   = Ride.riderId
-                driverId  = Ride.driverId
-                arrivedAt = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-011
-        "Cancel ride — rider no-show" on CancelRideNoShow {
-            resolves Ride from cancelRideNoShow.rideId
-
-            precondition rideMustBeDriverArrivedForNoShow(Ride)
-            // Caused by: temporal event RiderBoardingDeadlineElapsed → cancelOnRiderNoShow reaction
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = riderNoShow
-                    cancelledBy = "system"
-                    cancelledAt = now()
-                    feeCharged  = true
-                    feeAmount   = PaymentGateway.computeCancellationFee(Ride.rideRequestId)
-                }
-                updatedAt = now()
-            }
-
-            PaymentGateway.chargeCancellationFee(Ride.riderId, Ride.cancellation.feeAmount)
-
-            emits RideCancelledNoShow {
-                rideId    = Ride.id
-                riderId   = Ride.riderId
-                driverId  = Ride.driverId
-                feeAmount = Ride.cancellation.feeAmount
-                cancelledAt = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-024, REQ-RIDE-025
-        "Cancel ride — driver no-show" on CancelRideDriverNoShow {
-            resolves Ride from cancelRideDriverNoShow.rideId
-
-            precondition rideMustBeDriverEnRoute(Ride)
-            // Caused by: temporal event DriverArrivalDeadlineElapsed → cancelOnDriverNoShow reaction
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = driverNoShow
-                    cancelledBy = "system"
-                    cancelledAt = now()
-                    feeCharged  = false
-                }
-                updatedAt = now()
-            }
-
-            NotificationService.notifyRider(Ride.riderId,
-              "Your driver did not arrive. We are finding you a new driver.")
-
-            emits RideCancelledDriverNoShow {
-                rideId   = Ride.id
-                riderId  = Ride.riderId
-                driverId = Ride.driverId
-                cancelledAt = now()
-            }
-        }
-
-        // =====================================================================
-        // Trip Phase
-        // =====================================================================
-
-        // realizes: REQ-RIDE-012
-        "Start the ride" on StartRide {
-            resolves Ride from startRide.rideId
-
-            precondition rideMustBeDriverArrived(Ride)
-
-            sets Ride {
-                status               = inProgress
-                actualPickupLocation = startRide.pickupLocation
-                actualPickupTime     = now()
-                updatedAt            = now()
-            }
-
-            emits RideStarted {
-                rideId               = Ride.id
-                riderId              = Ride.riderId
-                driverId             = Ride.driverId
-                actualPickupLocation = Ride.actualPickupLocation
-                startedAt            = Ride.actualPickupTime
-            }
-        }
-
-        // realizes: REQ-RIDE-013
-        "Update ride tracking" on UpdateRideTracking {
-            resolves Ride from updateRideTracking.rideId
-
-            precondition rideMustBeInProgress(Ride)
-
-            sets Ride {
-                currentRoute = GeolocationGateway.getCurrentRoute(Ride.id)
-                updatedAt    = now()
-            }
-
-            emits RideLocationUpdated {
-                rideId          = Ride.id
-                currentLocation = updateRideTracking.currentLocation
-                updatedAt       = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-014, REQ-RIDE-015, REQ-RIDE-016
-        "Complete the ride" on CompleteRide {
-            resolves Ride from completeRide.rideId
-
-            precondition rideMustBeInProgress(Ride)
-
-            sets Ride {
-                status                = completed
-                actualDropoffLocation = completeRide.dropoffLocation
-                actualDropoffTime     = now()
-                finalFare             = PaymentGateway.computeFinalFare(
-                                          Ride.rideRequestId,
-                                          Ride.actualPickupLocation,
-                                          completeRide.dropoffLocation,
-                                          Ride.actualPickupTime, now())
-                updatedAt             = now()
-            }
-
-            PaymentGateway.capturePayment(Ride.riderId, Ride.finalFare)
-
-            emits RideCompleted {
-                rideId               = Ride.id
-                riderId              = Ride.riderId
-                driverId             = Ride.driverId
-                actualDropoffLocation = Ride.actualDropoffLocation
-                finalFare            = Ride.finalFare
-                completedAt          = Ride.actualDropoffTime
-            }
-        }
-
-        // =====================================================================
-        // Cancellation (post-match)
-        // =====================================================================
-
-        // realizes: REQ-RIDE-021
-        "Rider cancels ride after match" on CancelRideByRider {
-            resolves Ride from cancelRideByRider.rideId
-
-            precondition rideCanBeCancelledByRider(Ride)
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = riderCancelledAfterMatch
-                    cancelledBy = "rider"
-                    cancelledAt = now()
-                    feeCharged  = true
-                    feeAmount   = PaymentGateway.computeCancellationFee(Ride.rideRequestId)
-                }
-                updatedAt = now()
-            }
-
-            PaymentGateway.chargeCancellationFee(Ride.riderId, Ride.cancellation.feeAmount)
-
-            emits RideCancelledByRider {
-                rideId    = Ride.id
-                riderId   = Ride.riderId
-                driverId  = Ride.driverId
-                feeAmount = Ride.cancellation.feeAmount
-                cancelledAt = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-022, REQ-RIDE-023
-        "Driver cancels ride" on CancelRideByDriver {
-            resolves Ride from cancelRideByDriver.rideId
-
-            precondition rideCanBeCancelledByDriver(Ride)
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = driverCancelled
-                    cancelledBy = "driver"
-                    cancelledAt = now()
-                    feeCharged  = false
-                }
-                updatedAt = now()
-            }
-
-            emits RideCancelledByDriver {
-                rideId   = Ride.id
-                riderId  = Ride.riderId
-                driverId = cancelRideByDriver.driverId
-                cancelledAt = now()
-            }
-        }
-
-        // =====================================================================
-        // Safety
-        // =====================================================================
-
-        // realizes: REQ-RIDE-030
-        "Trigger emergency" on TriggerEmergency {
-            resolves Ride from triggerEmergency.rideId
-
-            precondition rideMustBeActiveForEmergency(Ride)
-
-            creates EmergencyEvent {
-                type        = triggerEmergency.emergencyType
-                triggeredBy = triggerEmergency.triggeredBy
-                triggeredAt = now()
-                location    = GeolocationGateway.getCurrentLocation(Ride.id)
-                ride        = Ride
-            }
-
-            NotificationService.shareLocationWithEmergencyServices(Ride.id, EmergencyEvent.location)
-            NotificationService.notifySafetyTeam(Ride.id, EmergencyEvent)
-
-            emits EmergencyTriggered {
-                rideId      = Ride.id
-                emergencyId = EmergencyEvent.id
-                type        = EmergencyEvent.type
-                triggeredBy = EmergencyEvent.triggeredBy
-                location    = EmergencyEvent.location
-                triggeredAt = EmergencyEvent.triggeredAt
-            }
-        }
-
-        // realizes: REQ-RIDE-031
-        "Activate trip sharing" on ActivateTripSharing {
-            resolves Ride from activateTripSharing.rideId
-
-            sets Ride {
-                tripSharingActive = true
-                updatedAt         = now()
-            }
-
-            NotificationService.sendTrackingLink(activateTripSharing.contacts, Ride.id)
-
-            emits TripSharingActivated {
-                rideId      = Ride.id
-                riderId     = Ride.riderId
-                activatedAt = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-032
-        "Detect unusual stop" on DetectUnusualStop {
-            resolves Ride from detectUnusualStop.rideId
-
-            precondition rideMustBeInProgress(Ride)
-
-            NotificationService.sendSafetyCheck(Ride.riderId, Ride.id,
-              detectUnusualStop.stopLocation)
-
-            emits UnusualStopDetected {
-                rideId       = Ride.id
-                riderId      = Ride.riderId
-                driverId     = Ride.driverId
-                stopLocation = detectUnusualStop.stopLocation
-                detectedAt   = now()
-            }
-        }
-
-        // realizes: REQ-RIDE-033
-        "File safety report" on FileSafetyReport {
-            resolves Ride from fileSafetyReport.rideId
-
-            precondition rideMustBeCompletedForSafetyReport(Ride)
-
-            creates SafetyReport {
-                ride        = Ride
-                reportedBy  = fileSafetyReport.reportedBy
-                severity    = fileSafetyReport.severity
-                description = fileSafetyReport.description
-                reportedAt  = now()
-                escalated   = true
-                escalatedAt = now()
-            }
-
-            NotificationService.escalateToSafetyTeam(Ride.id, SafetyReport)
-
-            emits SafetyReportFiled {
-                rideId     = Ride.id
-                reportId   = SafetyReport.id
-                reportedBy = SafetyReport.reportedBy
-                severity   = SafetyReport.severity
-                reportedAt = SafetyReport.reportedAt
-            }
-        }
-    }
-
-    // State Machine
-    transitions {
-        [*] --> driverEnRoute on "Create ride from matched request"
-        driverEnRoute --> driverArrived on "Driver arrives at pickup"
-        driverEnRoute --> cancelled on "Rider cancels ride after match", "Driver cancels ride", "Cancel ride — driver no-show"
-        driverArrived --> inProgress on "Start the ride"
-        driverArrived --> cancelled on "Rider cancels ride after match", "Cancel ride — rider no-show"
-        inProgress --> completed on "Complete the ride"
-    }
-}
-```
-
----
-
-## Commands
-
-```domain
-// =============================================================================
-// RideRequest Commands
-// =============================================================================
-
-// realizes: REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003, REQ-RIDE-008
-command RequestRide {
-    fields {
-        riderId             : uuid
-        pickupLocation      : Location
-        dropoffLocation     : Location
-        scheduleType        : RideScheduleType default("immediate")
-        scheduledPickupTime : datetime optional
-    }
-}
-
-// realizes: REQ-RIDE-004
-command InitiateMatching {
-    fields {
-        rideRequestId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-005
-command HandleOfferTimeout {
-    fields {
-        rideRequestId : uuid
-        offerId       : uuid
-        driverId      : uuid
-    }
-}
-
-// realizes: REQ-RIDE-006
-command CancelRequestNoDriver {
-    fields {
-        rideRequestId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-007
-command AcceptRideOffer {
-    fields {
-        rideRequestId : uuid
-        offerId       : uuid
-        driverId      : uuid
-    }
-}
-
-// realizes: REQ-RIDE-020
-command CancelRequestByRider {
-    fields {
-        rideRequestId : uuid
-        riderId       : uuid
-    }
-}
-
-// =============================================================================
-// Ride Commands
-// =============================================================================
-
-// realizes: REQ-RIDE-007
-command CreateRide {
-    fields {
-        rideRequestId   : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-    }
-}
-
-// realizes: REQ-RIDE-010
-command SignalDriverArrival {
-    fields {
-        rideId   : uuid
-        driverId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-011
-command CancelRideNoShow {
-    fields {
-        rideId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-012
-command StartRide {
-    fields {
-        rideId         : uuid
-        pickupLocation : Location
-    }
-}
-
-// realizes: REQ-RIDE-013
-command UpdateRideTracking {
-    fields {
-        rideId          : uuid
-        currentLocation : Location
-    }
-}
-
-// realizes: REQ-RIDE-014, REQ-RIDE-015, REQ-RIDE-016
-command CompleteRide {
-    fields {
-        rideId          : uuid
-        dropoffLocation : Location
-    }
-}
-
-// realizes: REQ-RIDE-021
-command CancelRideByRider {
-    fields {
-        rideId  : uuid
-        riderId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-022
-command CancelRideByDriver {
-    fields {
-        rideId   : uuid
-        driverId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-024
-command CancelRideDriverNoShow {
-    fields {
-        rideId : uuid
-    }
-}
-
-// realizes: REQ-RIDE-030
-command TriggerEmergency {
-    fields {
-        rideId        : uuid
-        triggeredBy   : string
-        emergencyType : EmergencyEventType
-    }
-}
-
-// realizes: REQ-RIDE-031
-command ActivateTripSharing {
-    fields {
-        rideId   : uuid
-        contacts : list<TripSharingLink>
-    }
-}
-
-// realizes: REQ-RIDE-032
-command DetectUnusualStop {
-    fields {
-        rideId              : uuid
-        stopLocation        : Location
-        stoppedSinceSeconds : int
-    }
-}
-
-// realizes: REQ-RIDE-033
-command FileSafetyReport {
-    fields {
-        rideId      : uuid
-        reportedBy  : string
-        severity    : SafetyReportSeverity
-        description : string maxLength(2000)
-    }
-}
-```
-
----
-
-## Events
-
-```domain
-// =============================================================================
-// RideRequest Events
-// =============================================================================
-
-// realizes: REQ-RIDE-001, REQ-RIDE-003
-event RideRequested {
-    fields {
-        rideRequestId   : uuid
-        riderId         : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-        scheduleType    : RideScheduleType
-        requestedAt     : datetime
-    }
-}
-
-// realizes: REQ-RIDE-005
-event RideOfferTimedOut {
-    fields {
-        rideRequestId : uuid
-        offerId       : uuid
-        driverId      : uuid
-        timedOutAt    : datetime
-    }
-}
-
-// realizes: REQ-RIDE-007
-// KEY EVENT: bridges RideRequest → Ride. Triggers Ride creation.
-event RideRequestMatched {
-    fields {
-        rideRequestId   : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-        matchedAt       : datetime
-    }
-}
-
-// realizes: REQ-RIDE-006
-event RideRequestCancelled {
-    fields {
-        rideRequestId : uuid
-        riderId       : uuid
-        reason        : CancellationReason
-        cancelledAt   : datetime
-    }
-}
-
-// realizes: REQ-RIDE-020
-event RideRequestCancelledByRider {
-    fields {
-        rideRequestId : uuid
-        riderId       : uuid
-        cancelledAt   : datetime
-    }
-}
-
-// =============================================================================
-// Ride Events
-// =============================================================================
-
-// realizes: REQ-RIDE-007
-event RideCreated {
-    fields {
-        rideId          : uuid
-        rideRequestId   : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-        createdAt       : datetime
-    }
-}
-
-// realizes: REQ-RIDE-010
-event DriverArrived {
-    fields {
-        rideId    : uuid
-        riderId   : uuid
-        driverId  : uuid
-        arrivedAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-012
-event RideStarted {
-    fields {
-        rideId               : uuid
-        riderId              : uuid
-        driverId             : uuid
-        actualPickupLocation : Location
-        startedAt            : datetime
-    }
-}
-
-// realizes: REQ-RIDE-013
-event RideLocationUpdated {
-    fields {
-        rideId          : uuid
-        currentLocation : Location
-        updatedAt       : datetime
-    }
-}
-
-// realizes: REQ-RIDE-014
-event RideCompleted {
-    fields {
-        rideId                : uuid
-        riderId               : uuid
-        driverId              : uuid
-        actualDropoffLocation : Location
-        finalFare             : FinalFare
-        completedAt           : datetime
-    }
-}
-
-// realizes: REQ-RIDE-011
-event RideCancelledNoShow {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        driverId    : uuid
-        feeAmount   : decimal
-        cancelledAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-021
-event RideCancelledByRider {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        driverId    : uuid
-        feeAmount   : decimal
-        cancelledAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-022
-event RideCancelledByDriver {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        driverId    : uuid
-        cancelledAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-024, REQ-RIDE-025
-event RideCancelledDriverNoShow {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        driverId    : uuid
-        cancelledAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-027
-event DriverNoShowRecorded {
-    fields {
-        driverId     : uuid
-        rideId       : uuid
-        rideRequestId: uuid
-        recordedAt   : datetime
-    }
-}
-
-// realizes: REQ-RIDE-030
-event EmergencyTriggered {
-    fields {
-        rideId      : uuid
-        emergencyId : uuid
-        type        : EmergencyEventType
-        triggeredBy : string
-        location    : Location
-        triggeredAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-031
-event TripSharingActivated {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        activatedAt : datetime
-    }
-}
-
-// realizes: REQ-RIDE-032
-event UnusualStopDetected {
-    fields {
-        rideId       : uuid
-        riderId      : uuid
-        driverId     : uuid
-        stopLocation : Location
-        detectedAt   : datetime
-    }
-}
-
-// realizes: REQ-RIDE-033
-event SafetyReportFiled {
-    fields {
-        rideId     : uuid
-        reportId   : uuid
-        reportedBy : string
-        severity   : SafetyReportSeverity
-        reportedAt : datetime
-    }
-}
-```
-
----
-
-## Temporal Events
-
-```domain
-// =============================================================================
-// Temporal Events — time-triggered domain facts
-// =============================================================================
-
-// realizes: REQ-RIDE-005
-// Fires when a driver does not respond to a ride offer within the timeout period.
-// Replaces the previous "// NOTE: 15-second timeout timer is scheduled via infrastructure"
-temporal event RideOfferDeadlineElapsed {
-    trigger   : relative
-    reference : RideOffer.offeredAt     // the moment the offer was created
-    offset    : 15 seconds
-    guard     : rideOffer.status = pending
-    // If the driver already accepted or rejected, the guard is false → suppressed
-}
-
-// realizes: REQ-RIDE-011
-// Fires when the rider does not board within 5 minutes of driver arrival.
-// Replaces the previous "// NOTE: 5-minute timer is infrastructure"
-temporal event RiderBoardingDeadlineElapsed {
-    trigger   : relative
-    reference : DriverArrived           // the event that starts the countdown
-    offset    : 5 minutes
-    guard     : ride.status = driverArrived
-    // If the ride already started (status = inProgress), the guard is false → suppressed
-}
-
-// realizes: REQ-RIDE-024
-// Fires when the driver does not arrive within ETA + 5 minutes of ride creation.
-// Replaces the previous "// NOTE: timer is infrastructure — scheduler triggers this command
-//                         when ETA + 5 min grace elapses without a DriverArrived event"
-temporal event DriverArrivalDeadlineElapsed {
-    trigger   : relative
-    reference : RideCreated             // the event that starts the countdown
-    offset    : ride.estimatedDriverArrivalTime + 5 minutes
-    guard     : ride.status = driverEnRoute
-    // If the driver already arrived (status = driverArrived), the guard is false → suppressed
-    //
-    // RECOMPUTATION HEURISTIC: if a RouteRecalculated event changes the ETA,
-    // define a recomputation reaction that re-arms this deadline with the new ETA + 5 min.
-}
-```
-
-### Temporal event → reaction → command chains
-
-These temporal events replace direct infrastructure-scheduled commands. The causal chain is now explicit:
-
-| Temporal Event | Triggers Policy | Policy Effects Command |
-|---|---|---|
-| `RideOfferDeadlineElapsed` | `retractExpiredOffer` | `HandleOfferTimeout` |
-| `RiderBoardingDeadlineElapsed` | `cancelOnRiderNoShow` | `CancelRideNoShow` |
-| `DriverArrivalDeadlineElapsed` | `cancelOnDriverNoShow` | `CancelRideDriverNoShow` |
-
-```domain
-// realizes: REQ-RIDE-005
-reaction retractExpiredOffer {
-    trigger : RideOfferDeadlineElapsed
-    guard   : rideOffer.status = pending
-    effect  : HandleOfferTimeout {
-                  rideRequestId = rideOffer.rideRequest.id
-                  offerId       = rideOffer.id
-                  driverId      = rideOffer.driverId
-              }
-    :: "Offer timed out — retract and try next driver"
-}
-
-// realizes: REQ-RIDE-011
-reaction cancelOnRiderNoShow {
-    trigger : RiderBoardingDeadlineElapsed
-    guard   : ride.status = driverArrived
-    effect  : CancelRideNoShow { rideId = ride.id }
-    :: "Rider did not board within 5 minutes — cancel and charge fee"
-}
-
-// realizes: REQ-RIDE-024
-reaction cancelOnDriverNoShow {
-    trigger : DriverArrivalDeadlineElapsed
-    guard   : ride.status = driverEnRoute
-    effect  : CancelRideDriverNoShow { rideId = ride.id }
-    :: "Driver did not arrive within ETA + 5 min — cancel and re-match"
-}
-```
-
----
-
-## Queries
-
-```domain
-// realizes: REQ-RIDE-013
-query GetRideStatus {
-    fields { rideId : uuid }
-    reads-from Ride
-    returns { Ride projection: status, driverId, currentRoute, pickupLocation, dropoffLocation }
-}
-
-// realizes: REQ-RIDE-031
-query GetTripSharingView {
-    fields { linkToken : string }
-    reads-from Ride
-    returns { Ride projection: status, driverId, currentRoute, pickupLocation, dropoffLocation }
-}
-
-// realizes: REQ-RIDE-013
-query GetActiveRidesForDriver {
-    fields { driverId : uuid }
-    reads-from Ride
-    returns { list of Ride in { driverEnRoute, driverArrived, inProgress } }
-}
-
-// realizes: REQ-RIDE-023
-query GetDriverCancellationCount {
-    fields { driverId : uuid, windowHours : int }
-    reads-from Ride
-    returns { count : int }
-}
-
-// realizes: REQ-RIDE-026
-query GetDriverNoShowCount {
-    fields { driverId : uuid, windowHours : int }
-    reads-from Ride
-    returns { count : int }
-}
-```
+## State Machines
+
+### `RideRequestLifecycle` on `RideRequest`
+
+- **Start state:** `searching`
+- **States:**
+  - `searching` — no scoped invariant
+  - `matched` — invariant `hasDriver`: `RideRequest.matchedDriverId is defined`
+  - `cancelled` — invariant `hasCancellation`: `RideRequest.cancellation is defined`
+- **Transitions:**
+  - `searching` &rarr; `matched` on `AcceptRideOffer`
+  - `searching` &rarr; `cancelled` on `CancelRequestByRider`
+  - `searching` &rarr; `cancelled` on `CancelRequestNoDriver`
+- **Final states:** `matched`, `cancelled`
+
+### `RideLifecycle` on `Ride`
+
+- **Start state:** `driverAssigned`
+- **States:**
+  - `driverAssigned` — no scoped invariant
+  - `driverArrived` — no scoped invariant
+  - `inProgress` — invariant `hasPickupTime`: `Ride.actualPickupTime is defined`
+  - `completed` — invariant `hasFinalFare`: `Ride.finalFare is defined`
+  - `cancelled` — invariant `hasCancellation`: `Ride.cancellation is defined`
+- **Transitions:**
+  - `driverAssigned` &rarr; `driverArrived` on `SignalDriverArrival`
+  - `driverArrived` &rarr; `inProgress` on `StartRide`
+  - `inProgress` &rarr; `completed` on `CompleteRide`
+  - `driverAssigned` &rarr; `cancelled` on `CancelRideByRider`
+  - `driverAssigned` &rarr; `cancelled` on `CancelRideByDriver`
+  - `driverAssigned` &rarr; `cancelled` on `CancelRideDriverNoShow`
+  - `driverArrived` &rarr; `cancelled` on `CancelRideByRider`
+  - `driverArrived` &rarr; `cancelled` on `CancelRideRiderNoShow`
+- **Final states:** `completed`, `cancelled`
 
 ---
 
 ## Domain Services
 
-```domain
-// realizes: REQ-RIDE-004, REQ-RIDE-005, REQ-RIDE-006
-service MatchingService :: "Coordinates finding drivers via Geolocation and offering rides" {
-    operations {
-        findAndOfferDriver(rideRequest: RideRequest): void
-          :: "Find the closest available driver and create a RideOffer" {
-            // 1. Query GeolocationGateway for nearby available drivers
-            // 2. Filter already-offered drivers (check rideRequest.offers)
-            // 3. If no eligible drivers remain → dispatch CancelRequestNoDriver command
-            // 4. Otherwise → create RideOffer for closest driver with 15-second timeout
-        }
-    }
-}
-```
+### `MatchingService`
 
----
+*Match a request to the closest eligible driver — proximity, offer rotation, timeout handling.*
 
-## Policies
-
-```domain
-// =============================================================================
-// Reactive Policies
-// =============================================================================
-
-// realizes: REQ-RIDE-022
-// When a driver cancels a Ride, re-enter matching by creating a new RideRequest
-// with the same parameters (pickup, dropoff, rider)
-reaction reMatchOnDriverCancellation {
-    trigger  : RideCancelledByDriver
-    guard    : true
-    effect   : RequestRide {
-                   riderId         = event.riderId
-                   pickupLocation  = ride.pickupLocation
-                   dropoffLocation = ride.dropoffLocation
-               }
-    :: "Driver cancelled — re-enter matching for the rider with a new request"
-}
-
-// realizes: REQ-RIDE-023
-// When a driver cancels, check their recent cancellation rate and suspend if excessive
-reaction suspendDriverOnExcessiveCancellation {
-    trigger  : RideCancelledByDriver
-    guard    : GetDriverCancellationCount(event.driverId, 24) > 3
-    effect   : DriverManagementGateway.requestTemporarySuspension(event.driverId, 30)
-    :: "Driver cancelled >3 rides in 24h — suspend for 30 minutes"
-}
-
-// realizes: REQ-RIDE-024, REQ-RIDE-025
-// When a driver no-shows, re-enter matching for the rider with a new RideRequest
-reaction reMatchOnDriverNoShow {
-    trigger  : RideCancelledDriverNoShow
-    guard    : true
-    effect   : RequestRide {
-                   riderId         = event.riderId
-                   pickupLocation  = ride.pickupLocation
-                   dropoffLocation = ride.dropoffLocation
-               }
-    :: "Driver did not arrive — create a new request to find another driver"
-}
-
-// realizes: REQ-RIDE-026
-// When a driver no-shows, check their recent no-show count and suspend if excessive
-reaction suspendDriverOnExcessiveNoShows {
-    trigger  : RideCancelledDriverNoShow
-    guard    : GetDriverNoShowCount(event.driverId, 24) > 2
-    effect   : DriverManagementGateway.requestTemporarySuspension(event.driverId, 60)
-    :: "Driver no-showed >2 times in 24h — suspend for 1 hour"
-}
-
-// realizes: REQ-RIDE-027
-// When a driver no-shows, publish an event so Driver Management can degrade reliability score
-reaction recordDriverNoShowForReliability {
-    trigger  : RideCancelledDriverNoShow
-    guard    : true
-    effect   : emits DriverNoShowRecorded {
-                   driverId      = event.driverId
-                   rideId        = event.rideId
-                   rideRequestId = ride.rideRequestId
-                   recordedAt    = now()
-               }
-    :: "Notify Driver Management of no-show for reliability scoring"
-}
-```
+- **Operations:**
+  - `findAndOfferDriver(rideRequest: RideRequest) : void`
+  - `handleOfferTimeout(offerId: uuid) : void`
+  - `getDriverAcceptanceRate(driverId: uuid) : decimal`
+- **Realizes:** REQ-RIDE-020, REQ-RIDE-021, REQ-RIDE-023, REQ-RIDE-024, REQ-RIDE-026, REQ-RIDE-NFR-001
 
 ---
 
 ## Infrastructure Services
 
-```domain
-// realizes: REQ-RIDE-004, REQ-RIDE-013, REQ-RIDE-030, REQ-RIDE-032
-// ACL to Geolocation & Routing bounded context
-service GeolocationGateway {
-    operations {
-        findNearbyAvailableDrivers(pickupLocation: Location, radiusMeters: int): list<uuid>
-        getCurrentRoute(rideId: uuid): Route
-        getCurrentLocation(rideId: uuid): Location
-        isStopOffRoute(rideId: uuid, stopLocation: Location): boolean
-    }
-}
+### `GeolocationGateway`
 
-// realizes: REQ-RIDE-003, REQ-RIDE-011, REQ-RIDE-015, REQ-RIDE-016, REQ-RIDE-021
-// ACL to Payment bounded context
-service PaymentGateway {
-    operations {
-        computeFareEstimate(pickupLocation: Location, dropoffLocation: Location): FareEstimate
-        computeFinalFare(rideRequestId: uuid, pickupLocation: Location, dropoffLocation: Location,
-                         startTime: datetime, endTime: datetime): FinalFare
-        capturePayment(riderId: uuid, fare: FinalFare): void
-        computeCancellationFee(rideRequestId: uuid): decimal
-        chargeCancellationFee(riderId: uuid, amount: decimal): void
-    }
-}
+*Anti-Corruption Layer to GeolocationRouting — proximity queries, ETAs, route, off-route detection.*
 
-// realizes: REQ-RIDE-006, REQ-RIDE-007, REQ-RIDE-010, REQ-RIDE-011,
-//           REQ-RIDE-030, REQ-RIDE-031, REQ-RIDE-032, REQ-RIDE-033
-service NotificationService {
-    operations {
-        notifyRider(riderId: uuid, message: string): void
-        notifyDriver(driverId: uuid, message: string): void
-        sendTrackingLink(contacts: list<TripSharingLink>, rideId: uuid): void
-        sendSafetyCheck(riderId: uuid, rideId: uuid, stopLocation: Location): void
-        shareLocationWithEmergencyServices(rideId: uuid, location: Location): void
-        notifySafetyTeam(rideId: uuid, event: EmergencyEvent): void
-        escalateToSafetyTeam(rideId: uuid, report: SafetyReport): void
-    }
-}
+- **Operations:**
+  - `findNearbyEligibleDrivers(pickup: Location, radiusMeters: decimal) : list<DriverRef>`
+  - `estimateDriverArrival(driverId: uuid, pickup: Location) : datetime`
+  - `getCurrentLocation(rideId: uuid) : Location`
+  - `getCurrentRoute(rideId: uuid) : Route`
+  - `isStopOffRoute(rideId: uuid, stop: Location) : boolean`
+- **Realizes:** REQ-RIDE-020, REQ-RIDE-040, REQ-RIDE-045, REQ-RIDE-046
 
-// realizes: REQ-RIDE-023
-// ACL to Driver Management bounded context
-service DriverManagementGateway {
-    operations {
-        requestTemporarySuspension(driverId: uuid, durationMinutes: int): void
-    }
-}
-```
+### `PaymentGateway`
+
+*Anti-Corruption Layer to Payment — fare estimate, pre-auth, capture, fees, refunds.*
+
+- **Operations:**
+  - `computeFareEstimate(pickup: Location, dropoff: Location) : FareEstimate`
+  - `computeFinalFare(rideRequestId: uuid, actualDistance: decimal, actualDuration: int) : FinalFare`
+  - `preAuthorize(riderId: uuid, fare: FareEstimate) : void`
+  - `capturePayment(rideId: uuid) : void`
+  - `releaseHold(rideRequestId: uuid) : void`
+  - `chargeCancellationFee(riderId: uuid, rideRequestId: uuid) : decimal`
+  - `chargeNoShowFee(riderId: uuid, rideId: uuid) : decimal`
+- **Realizes:** REQ-RIDE-003, REQ-RIDE-048, REQ-RIDE-049, REQ-RIDE-061
+
+### `RiderManagementGateway`
+
+*Anti-Corruption Layer to Rider Management — the ready-to-ride gate.*
+
+- **Operations:**
+  - `isReadyToRide(riderId: uuid) : boolean`
+- **Realizes:** REQ-RIDE-002
+
+### `DriverManagementGateway`
+
+*Anti-Corruption Layer to Driver Management — penalty suspensions and cancellation/no-show counters.*
+
+- **Operations:**
+  - `requestTemporarySuspension(driverId: uuid, durationMinutes: int, reason: string) : void`
+  - `getCancellationCount(driverId: uuid, windowHours: int) : int`
+  - `getNoShowCount(driverId: uuid, windowHours: int) : int`
+- **Realizes:** REQ-RIDE-064, REQ-RIDE-066
+
+### `RideNotificationService`
+
+*Outbound notifications — rider, driver, safety team, emergency services.*
+
+- **Operations:**
+  - `notifyRider(riderId: uuid, message: string) : void`
+  - `notifyDriver(driverId: uuid, message: string) : void`
+  - `sendTrackingLink(contacts: list<PhoneNumber>, rideId: uuid) : void`
+  - `notifySafetyTeam(rideId: uuid, eventType: string) : void`
+  - `shareLocationWithEmergencyServices(rideId: uuid, location: Location) : void`
+  - `sendSafetyCheck(riderId: uuid, rideId: uuid, stop: Location) : void`
+- **Realizes:** REQ-RIDE-024, REQ-RIDE-042, REQ-RIDE-067, REQ-RIDE-080, REQ-RIDE-082, REQ-RIDE-084
 
 ---
 
-## Requirement Traceability Matrix
+## Commands
 
-| Requirement | Aggregate | Model Elements |
+| Command | Fields | Realizes |
 |---|---|---|
-| REQ-RIDE-001 | RideRequest | `RequestRide` cmd, `"Request a ride"` op, `RideRequested` event, `pickupAndDropoffRequired` invariant |
-| REQ-RIDE-002 | RideRequest | `riderMustBeActive` precondition |
-| REQ-RIDE-003 | RideRequest | `FareEstimate` value, `PaymentGateway.computeFareEstimate`, `"Request a ride"` op |
-| REQ-RIDE-004 | RideRequest | `MatchingService.findAndOfferDriver`, `GeolocationGateway.findNearbyAvailableDrivers`, `"Initiate driver matching"` reactor |
-| REQ-RIDE-005 | RideRequest | `HandleOfferTimeout` cmd, `RideOfferTimedOut` event, `RideOffer` entity |
-| REQ-RIDE-006 | RideRequest | `CancelRequestNoDriver` cmd, `RideRequestCancelled` event, `MatchingService` |
-| REQ-RIDE-007 | RideRequest → Ride | `AcceptRideOffer` cmd, `RideRequestMatched` event (bridge), `CreateRide` cmd, `RideCreated` event |
-| REQ-RIDE-008 | RideRequest | `RideScheduleType` enum, `scheduledPickupTime` field, `scheduledRideHasPickupTime` invariant |
-| REQ-RIDE-010 | Ride | `SignalDriverArrival` cmd, `DriverArrived` event, `rideMustBeDriverEnRoute` precondition |
-| REQ-RIDE-011 | Ride | `CancelRideNoShow` cmd, `RideCancelledNoShow` event, `rideMustBeDriverArrivedForNoShow` precondition |
-| REQ-RIDE-012 | Ride | `StartRide` cmd, `RideStarted` event, `actualPickupLocation/Time` fields |
-| REQ-RIDE-013 | Ride | `UpdateRideTracking` cmd, `RideLocationUpdated` event, `GeolocationGateway.getCurrentRoute` |
-| REQ-RIDE-014 | Ride | `CompleteRide` cmd, `RideCompleted` event, `completedRideHasActualTimes` invariant |
-| REQ-RIDE-015 | Ride | `FinalFare` value, `PaymentGateway.computeFinalFare`, `completedRideHasFinalFare` invariant |
-| REQ-RIDE-016 | Ride | `PaymentGateway.capturePayment`, `"Complete the ride"` op |
-| REQ-RIDE-020 | RideRequest | `CancelRequestByRider` cmd, `RideRequestCancelledByRider` event |
-| REQ-RIDE-021 | Ride | `CancelRideByRider` cmd, `RideCancelledByRider` event, `rideCanBeCancelledByRider` precondition |
-| REQ-RIDE-022 | Ride | `CancelRideByDriver` cmd, `RideCancelledByDriver` event, `reMatchOnDriverCancellation` reaction |
-| REQ-RIDE-023 | Ride | `suspendDriverOnExcessiveCancellation` reaction, `DriverManagementGateway.requestTemporarySuspension` |
-| REQ-RIDE-024 | Ride | `CancelRideDriverNoShow` cmd, `"Cancel ride — driver no-show"` op, `RideCancelledDriverNoShow` event, `rideMustBeDriverEnRoute` precondition |
-| REQ-RIDE-025 | Ride | `RideCancelledDriverNoShow` event, `NotificationService.notifyRider`, `reMatchOnDriverNoShow` reaction |
-| REQ-RIDE-026 | Ride | `suspendDriverOnExcessiveNoShows` reaction, `GetDriverNoShowCount` query, `DriverManagementGateway.requestTemporarySuspension` |
-| REQ-RIDE-027 | Ride | `recordDriverNoShowForReliability` reaction, `DriverNoShowRecorded` event (published to Driver Management BC) |
-| REQ-RIDE-030 | Ride | `TriggerEmergency` cmd, `EmergencyEvent` entity, `EmergencyTriggered` event |
-| REQ-RIDE-031 | Ride | `ActivateTripSharing` cmd, `TripSharingLink` value, `TripSharingActivated` event |
-| REQ-RIDE-032 | Ride | `DetectUnusualStop` cmd, `UnusualStopDetected` event, `GeolocationGateway.isStopOffRoute` |
-| REQ-RIDE-033 | Ride | `FileSafetyReport` cmd, `SafetyReport` entity, `SafetyReportFiled` event |
+| `RequestRide` | `riderId`, `pickupLocation`, `dropoffLocation`, `committedFare`, `scheduleType`, `scheduledPickupTime?`, `riderReadyToRide`, `paymentMethodValid`, `correlationId` | REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005 |
+| `AcceptRideOffer` | `offerId`, `requestId`, `driverId`, `correlationId` | REQ-RIDE-021, REQ-RIDE-025 |
+| `CancelRequestByRider` | `requestId`, `riderId`, `correlationId` | REQ-RIDE-006, REQ-RIDE-060 |
+| `CancelRequestNoDriver` | `requestId`, `searchExhausted`, `correlationId` | REQ-RIDE-024 |
+| `CreateRide` | `requestId`, `riderId`, `driverId`, `pickupLocation`, `dropoffLocation`, `committedFare`, `estimatedDriverArrivalTime`, `correlationId` | REQ-RIDE-025 |
+| `SignalDriverArrival` | `rideId`, `distanceMeters`, `correlationId` | REQ-RIDE-042 |
+| `StartRide` | `rideId`, `pickupLocation`, `correlationId` | REQ-RIDE-044 |
+| `UpdateRideTracking` | `rideId`, `route`, `correlationId` | REQ-RIDE-045, REQ-RIDE-046 |
+| `CompleteRide` | `rideId`, `dropoffLocation`, `actualDistanceMeters`, `actualDurationSeconds`, `correlationId` | REQ-RIDE-047, REQ-RIDE-048, REQ-RIDE-049, REQ-RIDE-050 |
+| `CancelRideByRider` | `rideId`, `feeAmount`, `correlationId` | REQ-RIDE-061 |
+| `CancelRideByDriver` | `rideId`, `correlationId` | REQ-RIDE-063 |
+| `CancelRideRiderNoShow` | `rideId`, `arrivedAt`, `feeAmount`, `correlationId` | REQ-RIDE-043 |
+| `CancelRideDriverNoShow` | `rideId`, `correlationId` | REQ-RIDE-065, REQ-RIDE-067 |
+| `ActivateTripSharing` | `rideId`, `link`, `correlationId` | REQ-RIDE-080 |
+| `TriggerEmergency` | `rideId`, `type`, `location`, `correlationId` | REQ-RIDE-081, REQ-RIDE-082 |
+| `DetectUnusualStop` | `rideId`, `location`, `stoppedSeconds`, `offRoute`, `correlationId` | REQ-RIDE-084 |
+| `FileSafetyReport` | `rideId`, `reportedBy`, `severity`, `description`, `correlationId` | REQ-RIDE-085, REQ-RIDE-086 |
+| `HandleOfferTimeout` | `offerId`, `correlationId` | REQ-RIDE-023 |
+
+---
+
+## Events
+
+### Internal events
+
+| Event | Fields | Realizes |
+|---|---|---|
+| `RideRequested` | `requestId`, `riderId`, `pickupLocation`, `dropoffLocation`, `committedFare`, `scheduleType`, `requestedAt` | REQ-RIDE-001 |
+| `RideRequestMatched` | `requestId`, `driverId`, `matchedAt` | REQ-RIDE-021, REQ-RIDE-025, REQ-RIDE-NFR-001 |
+| `RideRequestCancelledByRider` | `requestId`, `riderId`, `cancelledAt` | REQ-RIDE-006, REQ-RIDE-060 |
+| `NoDriverAvailable` | `requestId`, `riderId`, `cancelledAt` | REQ-RIDE-024 |
+| `RideCreated` | `rideId`, `requestId`, `riderId`, `driverId`, `estimatedArrival`, `createdAt` | REQ-RIDE-025 |
+| `DriverArrived` | `rideId`, `riderId`, `driverId`, `arrivedAt` | REQ-RIDE-042 |
+| `RideStarted` | `rideId`, `pickupLocation`, `startedAt` | REQ-RIDE-044 |
+| `RideLocationUpdated` | `rideId`, `route`, `updatedAt` | REQ-RIDE-045, REQ-RIDE-046 |
+| `RideCancelledByRider` | `rideId`, `riderId`, `feeAmount`, `cancelledAt` | REQ-RIDE-061 |
+| `RideCancelledByDriver` | `rideId`, `riderId`, `driverId`, `cancelledAt` | REQ-RIDE-063 |
+| `RideCancelledRiderNoShow` | `rideId`, `riderId`, `feeAmount`, `cancelledAt` | REQ-RIDE-043 |
+| `RideCancelledDriverNoShow` | `rideId`, `riderId`, `driverId`, `cancelledAt` | REQ-RIDE-065, REQ-RIDE-067 |
+| `TripSharingActivated` | `rideId`, `link`, `activatedAt` | REQ-RIDE-080 |
+| `EmergencyTriggered` | `rideId`, `riderId`, `driverId`, `type`, `location`, `triggeredAt` | REQ-RIDE-081, REQ-RIDE-082 |
+| `UnusualStopDetected` | `rideId`, `location`, `stoppedSeconds`, `detectedAt` | REQ-RIDE-084 |
+| `SafetyReportFiled` | `rideId`, `reportedBy`, `severity`, `description`, `withinWindow`, `filedAt` | REQ-RIDE-085, REQ-RIDE-086 |
+
+### Temporal events
+
+| Event | Definition | Guard | Realizes |
+|---|---|---|---|
+| `RideOfferDeadlineElapsed` | `relative-to RideOffer.offeredAt offset 15s` | `RideOffer.status = pending` | REQ-RIDE-023 |
+| `RiderBoardingDeadlineElapsed` | `relative-to DriverArrived offset 5min` | `Ride.status = driverArrived` | REQ-RIDE-043 |
+| `DriverArrivalDeadlineElapsed` | `relative-to (Ride.estimatedDriverArrivalTime + 5min)` | `Ride.status = driverAssigned` | REQ-RIDE-065 |
+| `ScheduledRideMatchingDue` | `relative-to (RideRequest.scheduledPickupTime - 15min)` | `scheduleType = scheduled and status = searching` | REQ-RIDE-008 |
+| `ScheduledRideReminderDue` | `relative-to (RideRequest.scheduledPickupTime - 30min)` | `scheduleType = scheduled` | REQ-RIDE-009 |
+
+### External-bound events (Published Language)
+
+| Event | Fields | Consumed by | Realizes |
+|---|---|---|---|
+| `RideCompleted` | `rideId`, `riderId`, `driverId`, `actualDistanceMeters`, `actualDurationSeconds`, `riderRating?`, `driverRating?`, `completedAt` | Payment, Driver Management | REQ-RIDE-047, REQ-RIDE-048 |
+| `DriverNoShowRecorded` | `driverId`, `rideId`, `recordedAt` | Driver Management (reliability score) | REQ-RIDE-067 |
+
+`RideRequested`, `RideCancelledByRider`, `RideCancelledByDriver`, `RideCancelledDriverNoShow`, `EmergencyTriggered`, and `SafetyReportFiled` are also exposed as Published Language events for downstream consumers (analytics, audit, trust &amp; safety operators).
+
+### External events consumed
+
+| Event | Source | Used in |
+|---|---|---|
+| `PaymentCaptured` | Payment | Confirms capture after `CompleteRide`; closes the payment side of the lifecycle. |
+| `ETAVarianceDetected` | GeolocationRouting | Triggers rider notification on significant ETA growth during a trip. |
+
+---
+
+## Reactions
+
+### `startMatchingOnRequest`
+
+*"Trigger matching as soon as the request is filed."*
+
+- **Trigger:** event `RideRequested`
+- **Guard:** `event.scheduleType = immediate`
+- **Effect:** `MatchingService.findAndOfferDriver(rideRequest = resolve(event.requestId))`
+- **Realizes:** REQ-RIDE-020
+
+### `startMatchingOnScheduledLeadTime`
+
+*"Begin matching scheduled rides 15 minutes early."*
+
+- **Trigger:** temporal event `ScheduledRideMatchingDue`
+- **Effect:** `MatchingService.findAndOfferDriver(rideRequest = resolve(event.requestId))`
+- **Realizes:** REQ-RIDE-008
+
+### `createRideOnMatch`
+
+*"Materialize a `Ride` when a driver accepts."*
+
+- **Trigger:** event `RideRequestMatched`
+- **Effect:** issue `CreateRide` populated with the request fields and `estimatedDriverArrivalTime` computed from `GeolocationGateway.estimateDriverArrival`.
+- **Realizes:** REQ-RIDE-025
+
+### `retractExpiredOffer`
+
+*"Retract pending offer at deadline and roll to next driver."*
+
+- **Trigger:** temporal event `RideOfferDeadlineElapsed`
+- **Effect:** `HandleOfferTimeout(offerId = event.offerId)`
+- **Realizes:** REQ-RIDE-023
+
+### `cancelOnRiderNoShow`
+
+*"Cancel ride if rider has not boarded 5 min after driver arrival."*
+
+- **Trigger:** temporal event `RiderBoardingDeadlineElapsed`
+- **Effect:** `CancelRideRiderNoShow(rideId, arrivedAt = event.referenceTime, feeAmount = computeNoShowFee())`
+- **Realizes:** REQ-RIDE-043
+
+### `cancelOnDriverNoShow`
+
+*"Cancel ride and rematch when driver fails to arrive."*
+
+- **Trigger:** temporal event `DriverArrivalDeadlineElapsed`
+- **Effect:** `CancelRideDriverNoShow(rideId = event.rideId)`
+- **Realizes:** REQ-RIDE-065, REQ-RIDE-067
+
+### `rematchAfterDriverFault`
+
+*"Re-enter matching after driver cancellation or no-show."*
+
+- **Trigger:** event `RideCancelledDriverNoShow`
+- **Effect:** issue `RequestRide` cloning the original request.
+- **Realizes:** REQ-RIDE-067
+
+### `suspendOnExcessiveDriverCancellations`
+
+*"Suspend driver for 30 min after &gt;3 cancellations in 24h."*
+
+- **Trigger:** event `RideCancelledByDriver`
+- **Guard:** `DriverManagementGateway.getCancellationCount(event.driverId, 24) > 3`
+- **Effect:** `DriverManagementGateway.requestTemporarySuspension(event.driverId, 30, "Excessive cancellations in 24h")`
+- **Realizes:** REQ-RIDE-064
+
+### `suspendOnExcessiveDriverNoShows`
+
+*"Suspend driver for 1 hour after &gt;2 no-shows in 24h."*
+
+- **Trigger:** event `RideCancelledDriverNoShow`
+- **Guard:** `DriverManagementGateway.getNoShowCount(event.driverId, 24) > 2`
+- **Effect:** `DriverManagementGateway.requestTemporarySuspension(event.driverId, 60, "Excessive no-shows in 24h")`
+- **Realizes:** REQ-RIDE-066
+
+### `publishDriverNoShowForReliability`
+
+*"Publish `DriverNoShowRecorded` for the Driver Management reliability score."*
+
+- **Trigger:** event `RideCancelledDriverNoShow`
+- **Effect:** publish `DriverNoShowRecorded` to Driver Management.
+- **Realizes:** REQ-RIDE-067
+
+### `notifySafetyTeamOnEmergency`
+
+*"Notify the safety team within 60s of emergency button press."*
+
+- **Trigger:** event `EmergencyTriggered`
+- **Effect:** `RideNotificationService.notifySafetyTeam(event.rideId, event.type)`
+- **Realizes:** REQ-RIDE-082
+
+### `shareWithEmergencyServicesIfConfigured`
+
+*"Share location with local emergency services where integrated."*
+
+- **Trigger:** event `EmergencyTriggered`
+- **Guard:** `marketSupportsEmergencyIntegration(event.rideId)`
+- **Effect:** `RideNotificationService.shareLocationWithEmergencyServices(event.rideId, event.location)`
+- **Realizes:** REQ-RIDE-083
+
+### `safetyCheckOnUnusualStop`
+
+*"Send safety check ping to rider on unusual stop."*
+
+- **Trigger:** event `UnusualStopDetected`
+- **Effect:** `RideNotificationService.sendSafetyCheck(riderId, rideId, event.location)`
+- **Realizes:** REQ-RIDE-084
+
+### `notifyRiderOnDriverNoShow`
+
+*"Tell the rider a new driver is being found."*
+
+- **Trigger:** event `RideCancelledDriverNoShow`
+- **Effect:** `RideNotificationService.notifyRider(event.riderId, "Your driver did not arrive — we are finding a new driver")`
+- **Realizes:** REQ-RIDE-067
+
+---
+
+## Agreements (cross-aggregate)
+
+### `RideRequestRideConsistency`
+
+*"`RideRequest.matched` &harr; a `Ride` exists for that request."*
+
+- **Participants:** `RideRequest`, `Ride`
+- **Reconciliation:** `orphanRideOrUnmaterializedMatch` — *"Detect requests in `matched` status without a `Ride`."*
+  - **Detection:** `RideRequest.status = matched and not exists Ride where rideRequestId = RideRequest.requestId for > 60s`
+  - **Response:** alert
+  - **Escalation:** `operatorReviewQueue`, `engineeringOnCall`
+- **Realizes:** REQ-RIDE-025
+
+The agreement covers the brief eventual-consistency window between `RideRequestMatched` (emitted by `RideRequest.Match driver`) and `RideCreated` (emitted by `Ride.Create ride from matched request` via the `createRideOnMatch` reaction). Any window longer than 60 seconds indicates a wedged reaction or a missing `Ride`, and is alerted to operators.
+
+---
+
+## Traceability Matrix
+
+| Requirement | Realized by |
+|---|---|
+| `REQ-RIDE-001` | `RideRequest`, op *Request a ride*, command `RequestRide`, event `RideRequested` |
+| `REQ-RIDE-002` | `RiderManagementGateway.isReadyToRide`, op *Request a ride* (precondition `riderReadyToRide`) |
+| `REQ-RIDE-003` | `FareEstimate`, `PaymentGateway.computeFareEstimate`, op *Request a ride* |
+| `REQ-RIDE-004` | `FareEstimate`, op *Request a ride* (cross-context agreement with GEO `REQ-GEO-024` — surge frozen at confirm) |
+| `REQ-RIDE-005` | `FareEstimate` (breakdown fields) |
+| `REQ-RIDE-006` | op *Cancel request before assignment*, event `RideRequestCancelledByRider` |
+| `REQ-RIDE-007` | `RideScheduleType`, `RideRequest.scheduledPickupTime` |
+| `REQ-RIDE-008` | temporal event `ScheduledRideMatchingDue`, reaction `startMatchingOnScheduledLeadTime` |
+| `REQ-RIDE-009` | temporal event `ScheduledRideReminderDue` |
+| `REQ-RIDE-020` | `MatchingService.findAndOfferDriver`, `GeolocationGateway.findNearbyEligibleDrivers`, reaction `startMatchingOnRequest` |
+| `REQ-RIDE-021` | `RideOffer`, `MatchingService`, op *Match driver* |
+| `REQ-RIDE-022` | `RideOffer` (offer payload composed by `MatchingService`) |
+| `REQ-RIDE-023` | `RideOffer.timeoutSeconds`, temporal event `RideOfferDeadlineElapsed`, reaction `retractExpiredOffer`, command `HandleOfferTimeout` |
+| `REQ-RIDE-024` | op *Cancel request — no driver available*, event `NoDriverAvailable`, `RideNotificationService.notifyRider` |
+| `REQ-RIDE-025` | op *Match driver*, op *Create ride from matched request*, reaction `createRideOnMatch`, agreement `RideRequestRideConsistency` |
+| `REQ-RIDE-026` | `MatchingService.getDriverAcceptanceRate` |
+| `REQ-RIDE-040` | `Ride` (status `driverAssigned`/`driverArrived`), `GeolocationGateway.getCurrentLocation` |
+| `REQ-RIDE-041` | `GeolocationGateway.estimateDriverArrival` |
+| `REQ-RIDE-042` | op *Driver arrives at pickup*, event `DriverArrived`, `RideNotificationService.notifyRider` |
+| `REQ-RIDE-043` | op *Cancel due to rider no-show*, temporal event `RiderBoardingDeadlineElapsed`, reaction `cancelOnRiderNoShow`, event `RideCancelledRiderNoShow` |
+| `REQ-RIDE-044` | op *Start ride*, event `RideStarted` |
+| `REQ-RIDE-045` | op *Update route during trip*, `GeolocationGateway.getCurrentRoute`, event `RideLocationUpdated` |
+| `REQ-RIDE-046` | op *Update route during trip* (ETA refresh propagated to rider app) |
+| `REQ-RIDE-047` | op *Complete ride*, event `RideCompleted` |
+| `REQ-RIDE-048` | `FinalFare`, `PaymentGateway.computeFinalFare`, op *Complete ride* |
+| `REQ-RIDE-049` | `PaymentGateway.capturePayment`, op *Complete ride* |
+| `REQ-RIDE-050` | op *Complete ride* (driver-app earnings publish path) |
+| `REQ-RIDE-060` | op *Cancel request before assignment*, `PaymentGateway.releaseHold`, event `RideRequestCancelledByRider` |
+| `REQ-RIDE-061` | op *Rider cancels after assignment*, `PaymentGateway.chargeCancellationFee`, event `RideCancelledByRider` |
+| `REQ-RIDE-062` | `CancellationDetail` (policy surfaced through PRD copy &amp; rider app) |
+| `REQ-RIDE-063` | op *Driver cancels assignment*, event `RideCancelledByDriver` |
+| `REQ-RIDE-064` | reaction `suspendOnExcessiveDriverCancellations`, `DriverManagementGateway.requestTemporarySuspension` |
+| `REQ-RIDE-065` | op *Cancel due to driver no-show*, temporal event `DriverArrivalDeadlineElapsed`, reaction `cancelOnDriverNoShow`, event `RideCancelledDriverNoShow` |
+| `REQ-RIDE-066` | reaction `suspendOnExcessiveDriverNoShows`, `DriverManagementGateway.requestTemporarySuspension` |
+| `REQ-RIDE-067` | reaction `rematchAfterDriverFault`, reaction `notifyRiderOnDriverNoShow`, reaction `publishDriverNoShowForReliability`, event `DriverNoShowRecorded` |
+| `REQ-RIDE-080` | `TripSharingLink`, op *Activate trip sharing*, event `TripSharingActivated`, `RideNotificationService.sendTrackingLink` |
+| `REQ-RIDE-081` | `EmergencyEvent`, op *Trigger emergency*, event `EmergencyTriggered` |
+| `REQ-RIDE-082` | reaction `notifySafetyTeamOnEmergency`, `RideNotificationService.notifySafetyTeam` |
+| `REQ-RIDE-083` | reaction `shareWithEmergencyServicesIfConfigured`, `RideNotificationService.shareLocationWithEmergencyServices` |
+| `REQ-RIDE-084` | op *Detect unusual stop*, event `UnusualStopDetected`, reaction `safetyCheckOnUnusualStop`, `GeolocationGateway.isStopOffRoute` |
+| `REQ-RIDE-085` | `SafetyReport`, op *File post-ride safety report*, event `SafetyReportFiled` |
+| `REQ-RIDE-086` | event `SafetyReportFiled` (`withinWindow` field routes to manual-triage queue when false) |
+| `REQ-RIDE-NFR-001` | `MatchingService` (latency budget, p50/p95) |
+| `REQ-RIDE-NFR-002` | `FareEstimate`, `PaymentGateway.computeFareEstimate` (latency budget) |
+| `REQ-RIDE-NFR-003` | `RideLifecycle` (completion rate operational metric) |
+| `REQ-RIDE-NFR-004` | op *Trigger emergency* (availability budget on the emergency path) |
+| `REQ-RIDE-NFR-005` | `CancellationDetail`, all cancellation events (append-only audit log policy) |
+| `REQ-RIDE-NFR-006` | All gateways (deployment-independence contract — published inter-context schemas) |
 
 ---
 
 ## Concrete syntax (`.domain` DSL) {#dsl}
 
-The full `.domain` file that formalizes everything above as Specy DSL. Entity declarations, value types, commands, events, invariants, preconditions, postconditions, and reactions appear in parse order.
+The full `.domain` source that this page narrates. Entity declarations, value types, commands, events, invariants, preconditions, postconditions, services, state machines, reactions, and agreements appear in parse order.
 
 ```domain
-module RideManagement
-uses module GeolocationRouting // ACL — nearby drivers, routes, locations
-uses module Payment           // ACL — fare estimates, payment capture, cancellation fees
-uses module RiderManagement   // ACL — rider status verification
-uses module DriverManagement  // ACL — driver suspension on excessive cancellation/no-show
+context RideManagement :: "Ride lifecycle — upfront fare, matching, pickup-to-completion, cancellation, safety" {
+    requirements-source "ride-management.sysreq"
 
-// =============================================================================
-// Enums
-// =============================================================================
-
-// source: ride-management.model.md
-enum RideRequestStatus {
-    searching
-    matched
-    cancelled
-}
-
-// source: ride-management.model.md
-enum RideStatus {
-    driverEnRoute
-    driverArrived
-    inProgress
-    completed
-    cancelled
-}
-
-// source: ride-management.model.md
-enum RideOfferStatus {
-    pending
-    accepted
-    rejected
-    timeout
-    retracted
-}
-
-// source: ride-management.model.md
-enum CancellationReason {
-    riderCancelledBeforeMatch
-    noDriverAvailable
-    riderCancelledAfterMatch
-    driverCancelled
-    riderNoShow
-    driverNoShow
-}
-
-// source: ride-management.model.md
-enum SafetyReportSeverity { low, medium, high, critical }
-
-// source: ride-management.model.md
-enum EmergencyEventType { riderEmergency, driverEmergency }
-
-// source: ride-management.model.md
-enum RideScheduleType { immediate, scheduled }
-
-// =============================================================================
-// Value Objects
-// =============================================================================
-
-// source: ride-management.model.md
-value Location {
-    fields {
-        latitude  : decimal min(-90) max(90)
-        longitude : decimal min(-180) max(180)
+    enum RideRequestStatus { searching, matched, cancelled }
+    enum RideStatus { driverAssigned, driverArrived, inProgress, completed, cancelled }
+    enum RideOfferStatus { pending, accepted, declined, timeout, retracted }
+    enum CancellationReason {
+        riderBeforeAssignment, riderAfterAssignment, noDriverAvailable,
+        driverCancelled, driverNoShow, riderNoShow, systemFault
     }
-}
+    enum SafetyReportSeverity { low, medium, high, critical }
+    enum EmergencyEventType { riderEmergency, driverEmergency }
+    enum RideScheduleType { immediate, scheduled }
 
-// source: ride-management.model.md
-value Route {
-    fields {
-        waypoints      : list<Location>
-        distanceMeters : int min(0)
-        durationSeconds: int min(0)
-    }
-}
+    // -----------------------------------------------------------------
+    // Value types
+    // -----------------------------------------------------------------
 
-// source: ride-management.model.md
-value FareEstimate {
-    fields {
-        amount          : decimal min(0)
-        currency        : string maxLength(3) default("USD")
-        surgeMultiplier : decimal min(1) default("1.0")
-        distanceMeters  : int min(0)
-        durationSeconds : int min(0)
-    }
-    invariants {
-        amountNonNegative :: "Fare estimate must be non-negative" {
-            amount >= 0
-        }
-    }
-}
+    value Location { fields { latitude: decimal; longitude: decimal } }
+    value Route { fields { waypoints: list<Location>; distanceMeters: decimal min(0); durationSeconds: int min(0) } }
 
-// source: ride-management.model.md
-value FinalFare {
-    fields {
-        amount               : decimal min(0)
-        currency             : string maxLength(3) default("USD")
-        surgeMultiplier      : decimal min(1)
-        actualDistanceMeters : int min(0)
-        actualDurationSeconds: int min(0)
-    }
-}
-
-// source: ride-management.model.md
-value CancellationDetail {
-    fields {
-        reason      : CancellationReason
-        cancelledBy : string
-        cancelledAt : datetime
-        feeCharged  : boolean default("false")
-        feeAmount   : decimal optional min(0)
-    }
-}
-
-// source: ride-management.model.md
-value TripSharingLink {
-    fields {
-        linkToken    : string
-        contactName  : string maxLength(100)
-        contactPhone : string maxLength(20)
-        activatedAt  : datetime
-        expiresAt    : datetime
-    }
-}
-
-// =============================================================================
-// Services
-// =============================================================================
-
-// source: ride-management.model.md
-service MatchingService :: "Coordinates finding drivers via Geolocation and offering rides" {
-    operations {
-        findAndOfferDriver(rideRequest: RideRequest): void
-          :: "Find the closest available driver and create a RideOffer" {
-            // 1. Query GeolocationGateway for nearby available drivers
-            // 2. Filter already-offered drivers (check rideRequest.offers)
-            // 3. If no eligible drivers remain → dispatch CancelRequestNoDriver command
-            // 4. Otherwise → create RideOffer for closest driver with 15-second timeout
-        }
-    }
-}
-
-// =============================================================================
-// Infrastructure Services
-// =============================================================================
-
-// source: ride-management.model.md
-// ACL to Geolocation & Routing bounded context
-service GeolocationGateway {
-    operations {
-        findNearbyAvailableDrivers(pickupLocation: Location, radiusMeters: int): list<uuid> :: "Find nearby available drivers" {
-        }
-        getCurrentRoute(rideId: uuid): Route :: "Get current route for a ride" {
-        }
-        getCurrentLocation(rideId: uuid): Location :: "Get current location for a ride" {
-        }
-        isStopOffRoute(rideId: uuid, stopLocation: Location): boolean :: "Check if a stop is off-route" {
-        }
-        estimateDriverArrival(driverId: uuid, pickupLocation: Location): datetime :: "Estimate when the assigned driver will arrive at pickup" {
-            // Supports the DriverArrivalDeadlineElapsed temporal event offset.
-        }
-    }
-}
-
-// source: ride-management.model.md
-// ACL to Payment bounded context
-service PaymentGateway {
-    operations {
-        computeFareEstimate(pickupLocation: Location, dropoffLocation: Location): FareEstimate :: "Compute fare estimate" {
-        }
-        computeFinalFare(rideRequestId: uuid, pickupLocation: Location, dropoffLocation: Location, startTime: datetime, endTime: datetime): FinalFare :: "Compute final fare" {
-        }
-        capturePayment(riderId: uuid, fare: FinalFare): void :: "Capture payment" {
-        }
-        computeCancellationFee(rideRequestId: uuid): decimal :: "Compute cancellation fee" {
-        }
-        chargeCancellationFee(riderId: uuid, amount: decimal): void :: "Charge cancellation fee" {
-        }
-    }
-}
-
-// source: ride-management.model.md
-service NotificationService {
-    operations {
-        notifyRider(riderId: uuid, message: string): void :: "Notify rider" {
-        }
-        notifyDriver(driverId: uuid, message: string): void :: "Notify driver" {
-        }
-        sendTrackingLink(contacts: list<TripSharingLink>, rideId: uuid): void :: "Send tracking link to contacts" {
-        }
-        sendSafetyCheck(riderId: uuid, rideId: uuid, stopLocation: Location): void :: "Send safety check notification" {
-        }
-        shareLocationWithEmergencyServices(rideId: uuid, location: Location): void :: "Share location with emergency services" {
-        }
-        notifySafetyTeam(rideId: uuid, event: EmergencyEvent): void :: "Notify safety team of emergency" {
-        }
-        escalateToSafetyTeam(rideId: uuid, report: SafetyReport): void :: "Escalate safety report" {
-        }
-    }
-}
-
-// source: ride-management.model.md
-// ACL to Driver Management bounded context
-service DriverManagementGateway {
-    operations {
-        requestTemporarySuspension(driverId: uuid, durationMinutes: int): void :: "Request temporary driver suspension" {
-        }
-        getCancellationCount(driverId: uuid, windowHours: int): int :: "Get driver cancellation count within a time window" {
-        }
-        getNoShowCount(driverId: uuid, windowHours: int): int :: "Get driver no-show count within a time window" {
-        }
-    }
-}
-
-// =============================================================================
-// Entities
-// =============================================================================
-
-// source: ride-management.model.md
-entity RideOffer :: "An offer made to a specific driver during matching" {
-    identifier id : UUID
-    fields {
-        driverId       : uuid
-        status         : RideOfferStatus default("pending")
-        offeredAt      : datetime immutable pastOrPresent
-        respondedAt    : datetime optional pastOrPresent
-        timeoutSeconds : int default("15") min(1)
-    }
-    references {
-        rideRequest : RideRequest 1..1
-    }
-    invariants {
-        responseAfterOffer :: "Response must be after offer" {
-            if respondedAt is defined { respondedAt >= offeredAt }
-        }
-    }
-}
-
-// source: ride-management.model.md
-entity EmergencyEvent :: "An emergency triggered during a ride" {
-    identifier id : UUID
-    fields {
-        type        : EmergencyEventType
-        triggeredBy : string
-        triggeredAt : datetime immutable pastOrPresent
-        location    : Location
-        resolved    : boolean default("false")
-        resolvedAt  : datetime optional
-    }
-    references {
-        ride : Ride 1..1
-    }
-}
-
-// source: ride-management.model.md
-entity SafetyReport :: "A post-ride safety report filed by rider or driver" {
-    identifier id : UUID
-    fields {
-        reportedBy  : string
-        severity    : SafetyReportSeverity
-        description : string maxLength(2000)
-        reportedAt  : datetime immutable pastOrPresent
-        escalated   : boolean default("false")
-        escalatedAt : datetime optional
-    }
-    references {
-        ride : Ride 1..1
-    }
-}
-
-// source: ride-management.model.md
-entity RideRequest :: "A rider's request for transportation, covering matching until a driver accepts" {
-    identifier id : UUID
-    fields {
-        riderId              : uuid
-        status               : RideRequestStatus default("searching")
-        scheduleType         : RideScheduleType default("immediate")
-        scheduledPickupTime  : datetime optional futureOrPresent
-        pickupLocation       : Location
-        dropoffLocation      : Location
-        fareEstimate         : FareEstimate optional
-        cancellation         : CancellationDetail optional
-        matchedDriverId      : uuid optional
-        matchedAt            : datetime optional
-        createdAt            : datetime immutable pastOrPresent
-        updatedAt            : datetime pastOrPresent
-    }
-    references {
-        offers : RideOffer 0..N
-    }
-
-    invariants {
-        pickupAndDropoffRequired :: "Must have both pickup and dropoff" {
-            pickupLocation is defined and dropoffLocation is defined
-        }
-
-        scheduledRideHasPickupTime :: "Scheduled ride must have future pickup time" {
-            if scheduleType = scheduled { scheduledPickupTime is defined }
-        }
-
-        matchedRequestHasDriver :: "A matched request must have a driver" {
-            if status = matched { matchedDriverId is defined }
+    value FareEstimate :: "Committed fare shown at confirm" {
+        satisfies [REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005, REQ-RIDE-NFR-002]
+        fields {
+            amount : decimal min(0)
+            currency : string
+            surgeMultiplier : decimal min(1.0)
+            distanceMeters : decimal min(0)
+            durationSeconds : int min(0)
+            committedAt : datetime
         }
     }
 
-    operations {
-        "Request a ride" on RequestRide {
-            precondition riderMustBeActive :: "Only active riders can request rides (verified via Rider Management ACL)" {
-                // ACL check — rider status must be active in Rider Management
+    value FinalFare {
+        satisfies [REQ-RIDE-048]
+        fields {
+            amount : decimal min(0)
+            currency : string
+            surgeMultiplier : decimal min(1.0)
+            actualDistanceMeters : decimal min(0)
+            actualDurationSeconds : int min(0)
+            computedAt : datetime
+        }
+    }
+
+    value CancellationDetail {
+        satisfies [REQ-RIDE-060, REQ-RIDE-061, REQ-RIDE-062, REQ-RIDE-NFR-005]
+        fields {
+            reason : CancellationReason
+            cancelledBy : string
+            cancelledAt : datetime
+            feeCharged : boolean
+            feeAmount : decimal optional
+        }
+    }
+
+    value TripSharingLink {
+        satisfies [REQ-RIDE-080]
+        fields {
+            linkToken : string
+            contactName : string
+            contactPhone : PhoneNumber
+            activatedAt : datetime
+            expiresAt : datetime
+        }
+    }
+
+    value PhoneNumber { fields { countryCode: string; number: string } }
+
+    // -----------------------------------------------------------------
+    // Entities
+    // -----------------------------------------------------------------
+
+    entity RideOffer :: "Offer of a ride to a single driver" {
+        satisfies [REQ-RIDE-021, REQ-RIDE-022, REQ-RIDE-023]
+        identifier offerId : UUID
+        fields {
+            rideRequestId : UUID
+            driverId : UUID
+            status : RideOfferStatus default("pending")
+            offeredAt : datetime
+            respondedAt : datetime optional
+            timeoutSeconds : int default(15)
+        }
+    }
+
+    entity EmergencyEvent {
+        satisfies [REQ-RIDE-081, REQ-RIDE-082, REQ-RIDE-083]
+        identifier emergencyId : UUID
+        fields {
+            rideId : UUID
+            type : EmergencyEventType
+            triggeredBy : UUID
+            triggeredAt : datetime
+            location : Location
+            acknowledgedAt : datetime optional
+            resolvedAt : datetime optional
+        }
+    }
+
+    entity SafetyReport {
+        satisfies [REQ-RIDE-085, REQ-RIDE-086]
+        identifier reportId : UUID
+        fields {
+            rideId : UUID
+            reportedBy : UUID
+            severity : SafetyReportSeverity
+            description : string maxLength(4000)
+            reportedAt : datetime
+            withinWindow : boolean
+            escalated : boolean default(false)
+            escalatedAt : datetime optional
+        }
+    }
+
+    entity RideRequest :: "Rider intent — destination, fare, matching state" {
+        satisfies [REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005, REQ-RIDE-006,
+                   REQ-RIDE-007, REQ-RIDE-008, REQ-RIDE-009, REQ-RIDE-020, REQ-RIDE-024, REQ-RIDE-025,
+                   REQ-RIDE-060, REQ-RIDE-NFR-001, REQ-RIDE-NFR-002]
+
+        identifier requestId : UUID
+        fields {
+            riderId : UUID
+            status : RideRequestStatus default("searching")
+            scheduleType : RideScheduleType default("immediate")
+            scheduledPickupTime : datetime optional
+            pickupLocation : Location
+            dropoffLocation : Location
+            committedFare : FareEstimate
+            matchedDriverId : UUID optional
+            matchedAt : datetime optional
+            cancellation : CancellationDetail optional
+            createdAt : datetime
+            updatedAt : datetime
+        }
+
+        invariants {
+            scheduledHasFutureTime :: "Scheduled rides have a future pickup time" enforcement reject {
+                if scheduleType = scheduled { scheduledPickupTime > now() }
             }
-
-            creates RideRequest {
-                riderId         = requestRide.riderId
-                status          = searching
-                scheduleType    = requestRide.scheduleType
-                scheduledPickupTime = requestRide.scheduledPickupTime
-                pickupLocation  = requestRide.pickupLocation
-                dropoffLocation = requestRide.dropoffLocation
-                fareEstimate    = PaymentGateway.computeFareEstimate(
-                                    requestRide.pickupLocation, requestRide.dropoffLocation)
-                createdAt       = now()
-                updatedAt       = now()
+            matchedHasDriver :: "Matched requests have a driver" enforcement reject {
+                if status = matched { matchedDriverId is defined }
             }
-
-            postcondition requestStartsSearching :: "A fresh ride request starts in searching with a computed fare estimate and no cancellation" {
-                state_after.status = searching
-                state_after.fareEstimate is defined
-                state_after.cancellation is not defined
-            }
-
-            emits RideRequested {
-                rideRequestId   = RideRequest.id
-                riderId         = RideRequest.riderId
-                pickupLocation  = RideRequest.pickupLocation
-                dropoffLocation = RideRequest.dropoffLocation
-                fareEstimate    = RideRequest.fareEstimate
-                scheduleType    = RideRequest.scheduleType
-                requestedAt     = RideRequest.createdAt
+            cancelledHasReason :: "Cancelled requests record a reason" enforcement reject {
+                if status = cancelled { cancellation is defined }
             }
         }
 
-        "Initiate driver matching" on InitiateMatching {
-            resolves RideRequest from initiateMatching.rideRequestId
-
-            precondition requestMustBeSearching :: "Can only match while searching" {
-                RideRequest.status = searching
-            }
-
-            MatchingService.findAndOfferDriver(RideRequest)
-              :: "Query Geo for nearby drivers and offer to closest"
-        }
-
-        "Handle driver offer timeout" on HandleOfferTimeout {
-            resolves RideRequest from handleOfferTimeout.rideRequestId
-
-            precondition requestMustBeSearching :: "Can only retry matching while searching" {
-                RideRequest.status = searching
-            }
-
-            sets RideOffer {
-                status      = timeout
-                respondedAt = now()
-            }
-
-            postcondition offerMarkedTimeout :: "The targeted offer is recorded as timed out with a response timestamp" {
-                state_after.status = timeout
-                state_after.respondedAt is defined
-            }
-
-            emits RideOfferTimedOut {
-                rideRequestId = RideRequest.id
-                offerId       = RideOffer.id
-                driverId      = RideOffer.driverId
-                timedOutAt    = now()
-            }
-
-            MatchingService.findAndOfferDriver(RideRequest)
-              :: "Offer to next closest eligible driver"
-        }
-
-        "Cancel request — no driver available" on CancelRequestNoDriver {
-            resolves RideRequest from cancelRequestNoDriver.rideRequestId
-
-            precondition requestMustBeSearching :: "Only searching requests can be cancelled for lack of drivers" {
-                RideRequest.status = searching
-            }
-
-            sets RideRequest {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = noDriverAvailable
-                    cancelledBy = "system"
-                    cancelledAt = now()
-                    feeCharged  = false
+        operations {
+            "Request a ride" on RequestRide {
+                satisfies [REQ-RIDE-001, REQ-RIDE-002, REQ-RIDE-003, REQ-RIDE-004, REQ-RIDE-005]
+                precondition riderReadyToRide { requestRide.riderReadyToRide = true }
+                precondition committedFareProvided { requestRide.committedFare is defined }
+                precondition paymentMethodValid { requestRide.paymentMethodValid = true }
+                sets RideRequest {
+                    riderId = requestRide.riderId
+                    pickupLocation = requestRide.pickupLocation
+                    dropoffLocation = requestRide.dropoffLocation
+                    committedFare = requestRide.committedFare
+                    scheduleType = requestRide.scheduleType
+                    scheduledPickupTime = requestRide.scheduledPickupTime
+                    status = searching
+                    createdAt = now()
+                    updatedAt = now()
                 }
-                updatedAt = now()
-            }
-
-            postcondition cancelledWithNoDriverReason :: "Request is cancelled with the no-driver reason and no fee" {
-                state_after.status = cancelled
-                state_after.cancellation.reason = noDriverAvailable
-                state_after.cancellation.feeCharged = false
-            }
-
-            NotificationService.notifyRider(RideRequest.riderId,
-              "No drivers available nearby. Your ride request has been cancelled.")
-
-            emits RideRequestCancelled {
-                rideRequestId = RideRequest.id
-                riderId       = RideRequest.riderId
-                reason        = noDriverAvailable
-                cancelledAt   = now()
-            }
-        }
-
-        "Driver accepts ride offer" on AcceptRideOffer {
-            resolves RideRequest from acceptRideOffer.rideRequestId
-
-            precondition requestMustBeSearching :: "Offer can only be accepted while request is still searching" {
-                RideRequest.status = searching
-            }
-
-            sets RideOffer {
-                status      = accepted
-                respondedAt = now()
-            }
-
-            sets RideRequest {
-                status          = matched
-                matchedDriverId = acceptRideOffer.driverId
-                matchedAt       = now()
-                updatedAt       = now()
-            }
-
-            postcondition requestMatchedToDriver :: "After acceptance the request is matched to a driver with a match timestamp" {
-                state_after.status = matched
-                state_after.matchedDriverId = acceptRideOffer.driverId
-                state_after.matchedAt is defined
-            }
-
-            emits RideRequestMatched {
-                rideRequestId   = RideRequest.id
-                riderId         = RideRequest.riderId
-                driverId        = RideRequest.matchedDriverId
-                pickupLocation  = RideRequest.pickupLocation
-                dropoffLocation = RideRequest.dropoffLocation
-                fareEstimate    = RideRequest.fareEstimate
-                matchedAt       = RideRequest.matchedAt
-            }
-        }
-
-        "Rider cancels request" on CancelRequestByRider {
-            resolves RideRequest from cancelRequestByRider.rideRequestId
-
-            precondition requestCanBeCancelledByRider :: "Rider can cancel while still searching" {
-                RideRequest.status = searching
-            }
-
-            sets RideRequest {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = riderCancelledBeforeMatch
-                    cancelledBy = "rider"
-                    cancelledAt = now()
-                    feeCharged  = false
+                emits RideRequested {
+                    requestId = RideRequest.requestId
+                    riderId = RideRequest.riderId
+                    pickupLocation = RideRequest.pickupLocation
+                    dropoffLocation = RideRequest.dropoffLocation
+                    committedFare = RideRequest.committedFare
+                    scheduleType = RideRequest.scheduleType
+                    requestedAt = RideRequest.createdAt
                 }
-                updatedAt = now()
             }
 
-            postcondition cancelledByRiderBeforeMatch :: "Request is cancelled with rider-cancelled-before-match reason and no fee" {
-                state_after.status = cancelled
-                state_after.cancellation.reason = riderCancelledBeforeMatch
-                state_after.cancellation.cancelledBy = "rider"
-                state_after.cancellation.feeCharged = false
-            }
-
-            emits RideRequestCancelledByRider {
-                rideRequestId = RideRequest.id
-                riderId       = RideRequest.riderId
-                cancelledAt   = now()
-            }
-        }
-    }
-
-    transitions {
-        [*] --> searching on "Request a ride"
-        searching --> matched on "Driver accepts ride offer"
-        searching --> cancelled on "Rider cancels request", "Cancel request — no driver available"
-    }
-}
-
-// source: ride-management.model.md
-entity Ride :: "The actual ride from driver assignment through trip completion" {
-    identifier id : UUID
-    fields {
-        rideRequestId               : uuid immutable
-        riderId                     : uuid immutable
-        driverId                    : uuid
-        status                      : RideStatus default("driverEnRoute")
-        pickupLocation              : Location immutable
-        dropoffLocation             : Location immutable
-        fareEstimate                : FareEstimate immutable
-        estimatedDriverArrivalTime  : datetime optional
-        actualPickupLocation        : Location optional
-        actualPickupTime            : datetime optional pastOrPresent
-        actualDropoffLocation       : Location optional
-        actualDropoffTime           : datetime optional pastOrPresent
-        finalFare                   : FinalFare optional
-        currentRoute                : Route optional
-        cancellation                : CancellationDetail optional
-        tripSharingActive           : boolean default("false")
-        createdAt                   : datetime immutable pastOrPresent
-        updatedAt                   : datetime pastOrPresent
-    }
-    references {
-        emergencyEvents   : EmergencyEvent 0..N
-        safetyReports     : SafetyReport 0..N
-        tripSharingLinks  : TripSharingLink 0..N
-    }
-
-    invariants {
-        completedRideHasActualTimes :: "Completed ride must have actual pickup and dropoff data" {
-            if status = completed {
-                actualPickupTime is defined and actualDropoffTime is defined
-                and actualPickupLocation is defined and actualDropoffLocation is defined
-            }
-        }
-
-        completedRideHasFinalFare :: "Completed ride must have a final fare" {
-            if status = completed { finalFare is defined }
-        }
-    }
-
-    operations {
-        // === Ride Creation ===
-
-        "Create ride from matched request" on CreateRide {
-            creates Ride {
-                rideRequestId              = createRide.rideRequestId
-                riderId                    = createRide.riderId
-                driverId                   = createRide.driverId
-                status                     = driverEnRoute
-                pickupLocation             = createRide.pickupLocation
-                dropoffLocation            = createRide.dropoffLocation
-                fareEstimate               = createRide.fareEstimate
-                estimatedDriverArrivalTime = GeolocationGateway.estimateDriverArrival(
-                                               createRide.driverId, createRide.pickupLocation)
-                createdAt                  = now()
-                updatedAt                  = now()
-            }
-
-            postcondition rideStartsDriverEnRoute :: "A new Ride starts in driverEnRoute with driver assigned and an estimated arrival time" {
-                state_after.status = driverEnRoute
-                state_after.driverId is defined
-                state_after.estimatedDriverArrivalTime is defined
-            }
-
-            NotificationService.notifyRider(Ride.riderId,
-              "A driver has been assigned. They are on their way.")
-
-            emits RideCreated {
-                rideId          = Ride.id
-                rideRequestId   = Ride.rideRequestId
-                riderId         = Ride.riderId
-                driverId        = Ride.driverId
-                pickupLocation  = Ride.pickupLocation
-                dropoffLocation = Ride.dropoffLocation
-                fareEstimate    = Ride.fareEstimate
-                createdAt       = Ride.createdAt
-            }
-        }
-
-        // === Pickup Phase ===
-
-        "Driver arrives at pickup" on SignalDriverArrival {
-            resolves Ride from signalDriverArrival.rideId
-
-            precondition rideMustBeDriverEnRoute :: "Driver must be en route to signal arrival" {
-                Ride.status = driverEnRoute
-            }
-
-            sets Ride {
-                status    = driverArrived
-                updatedAt = now()
-            }
-
-            postcondition driverNowArrived :: "After arrival the ride transitions to driverArrived" {
-                state_after.status = driverArrived
-            }
-
-            NotificationService.notifyRider(Ride.riderId,
-              "Your driver has arrived at the pickup point.")
-
-            emits DriverArrived {
-                rideId    = Ride.id
-                riderId   = Ride.riderId
-                driverId  = Ride.driverId
-                arrivedAt = now()
-            }
-        }
-
-        "Cancel ride — rider no-show" on CancelRideNoShow {
-            resolves Ride from cancelRideNoShow.rideId
-
-            precondition rideMustBeDriverArrivedForNoShow :: "No-show only when driver has arrived" {
-                Ride.status = driverArrived
-            }
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = riderNoShow
-                    cancelledBy = "system"
-                    cancelledAt = now()
-                    feeCharged  = true
-                    feeAmount   = PaymentGateway.computeCancellationFee(Ride.rideRequestId)
+            "Match driver" on AcceptRideOffer {
+                satisfies [REQ-RIDE-021, REQ-RIDE-025]
+                precondition stillSearching { RideRequest.status = searching }
+                sets RideRequest {
+                    status = matched
+                    matchedDriverId = acceptRideOffer.driverId
+                    matchedAt = now()
                 }
-                updatedAt = now()
-            }
-
-            postcondition cancelledRiderNoShowWithFee :: "Ride cancelled with rider-no-show reason, fee charged and amount recorded" {
-                state_after.status = cancelled
-                state_after.cancellation.reason = riderNoShow
-                state_after.cancellation.feeCharged = true
-                state_after.cancellation.feeAmount is defined
-            }
-
-            PaymentGateway.chargeCancellationFee(Ride.riderId, Ride.cancellation.feeAmount)
-
-            emits RideCancelledNoShow {
-                rideId    = Ride.id
-                riderId   = Ride.riderId
-                driverId  = Ride.driverId
-                feeAmount = Ride.cancellation.feeAmount
-                cancelledAt = now()
-            }
-        }
-
-        "Cancel ride — driver no-show" on CancelRideDriverNoShow {
-            resolves Ride from cancelRideDriverNoShow.rideId
-
-            precondition rideMustBeDriverEnRoute :: "Driver no-show only while driver is en route" {
-                Ride.status = driverEnRoute
-            }
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = driverNoShow
-                    cancelledBy = "system"
-                    cancelledAt = now()
-                    feeCharged  = false
+                emits RideRequestMatched {
+                    requestId = RideRequest.requestId
+                    driverId = RideRequest.matchedDriverId
+                    matchedAt = RideRequest.matchedAt
                 }
-                updatedAt = now()
             }
 
-            postcondition cancelledDriverNoShow :: "Ride cancelled with driver-no-show reason and no rider fee" {
-                state_after.status = cancelled
-                state_after.cancellation.reason = driverNoShow
-                state_after.cancellation.feeCharged = false
-            }
-
-            NotificationService.notifyRider(Ride.riderId,
-              "Your driver did not arrive. We are finding you a new driver.")
-
-            emits RideCancelledDriverNoShow {
-                rideId   = Ride.id
-                riderId  = Ride.riderId
-                driverId = Ride.driverId
-                cancelledAt = now()
-            }
-        }
-
-        // === Trip Phase ===
-
-        "Start the ride" on StartRide {
-            resolves Ride from startRide.rideId
-
-            precondition rideMustBeDriverArrived :: "Driver must have arrived to start the ride" {
-                Ride.status = driverArrived
-            }
-
-            sets Ride {
-                status               = inProgress
-                actualPickupLocation = startRide.pickupLocation
-                actualPickupTime     = now()
-                updatedAt            = now()
-            }
-
-            postcondition rideInProgressWithActualPickup :: "Ride moves to inProgress with actual pickup location and time recorded" {
-                state_after.status = inProgress
-                state_after.actualPickupLocation is defined
-                state_after.actualPickupTime is defined
-            }
-
-            emits RideStarted {
-                rideId               = Ride.id
-                riderId              = Ride.riderId
-                driverId             = Ride.driverId
-                actualPickupLocation = Ride.actualPickupLocation
-                startedAt            = Ride.actualPickupTime
-            }
-        }
-
-        "Update ride tracking" on UpdateRideTracking {
-            resolves Ride from updateRideTracking.rideId
-
-            precondition rideMustBeInProgress :: "Tracking only updates while ride is in progress" {
-                Ride.status = inProgress
-            }
-
-            sets Ride {
-                currentRoute = GeolocationGateway.getCurrentRoute(Ride.id)
-                updatedAt    = now()
-            }
-
-            postcondition routeUpdated :: "Current route is refreshed and update timestamp advances" {
-                state_after.currentRoute is defined
-                state_after.updatedAt > state_before.updatedAt
-            }
-
-            emits RideLocationUpdated {
-                rideId          = Ride.id
-                currentLocation = updateRideTracking.currentLocation
-                updatedAt       = now()
-            }
-        }
-
-        "Complete the ride" on CompleteRide {
-            resolves Ride from completeRide.rideId
-
-            precondition rideMustBeInProgress :: "Only in-progress rides can be completed" {
-                Ride.status = inProgress
-            }
-
-            sets Ride {
-                status                = completed
-                actualDropoffLocation = completeRide.dropoffLocation
-                actualDropoffTime     = now()
-                finalFare             = PaymentGateway.computeFinalFare(
-                                          Ride.rideRequestId,
-                                          Ride.actualPickupLocation,
-                                          completeRide.dropoffLocation,
-                                          Ride.actualPickupTime, now())
-                updatedAt             = now()
-            }
-
-            postcondition rideCompletedWithFinalFare :: "A completed ride carries actual dropoff location, time, and a final fare" {
-                state_after.status = completed
-                state_after.actualDropoffLocation is defined
-                state_after.actualDropoffTime is defined
-                state_after.finalFare is defined
-            }
-
-            PaymentGateway.capturePayment(Ride.riderId, Ride.finalFare)
-
-            emits RideCompleted {
-                rideId                = Ride.id
-                riderId               = Ride.riderId
-                driverId              = Ride.driverId
-                actualDropoffLocation = Ride.actualDropoffLocation
-                finalFare             = Ride.finalFare
-                completedAt           = Ride.actualDropoffTime
-            }
-        }
-
-        // === Cancellation (post-match) ===
-
-        "Rider cancels ride after match" on CancelRideByRider {
-            resolves Ride from cancelRideByRider.rideId
-
-            precondition rideCanBeCancelledByRider :: "Rider can cancel while driver en route or arrived" {
-                Ride.status in { driverEnRoute, driverArrived }
-            }
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = riderCancelledAfterMatch
-                    cancelledBy = "rider"
-                    cancelledAt = now()
-                    feeCharged  = true
-                    feeAmount   = PaymentGateway.computeCancellationFee(Ride.rideRequestId)
+            "Cancel request before assignment" on CancelRequestByRider {
+                satisfies [REQ-RIDE-006, REQ-RIDE-060]
+                precondition stillSearching { RideRequest.status = searching }
+                sets RideRequest {
+                    status = cancelled
+                    cancellation = CancellationDetail(
+                        reason = riderBeforeAssignment,
+                        cancelledBy = "rider",
+                        cancelledAt = now(),
+                        feeCharged = false
+                    )
                 }
-                updatedAt = now()
-            }
-
-            postcondition cancelledByRiderAfterMatch :: "Ride cancelled with rider-after-match reason and a charged fee" {
-                state_after.status = cancelled
-                state_after.cancellation.reason = riderCancelledAfterMatch
-                state_after.cancellation.feeCharged = true
-            }
-
-            PaymentGateway.chargeCancellationFee(Ride.riderId, Ride.cancellation.feeAmount)
-
-            emits RideCancelledByRider {
-                rideId    = Ride.id
-                riderId   = Ride.riderId
-                driverId  = Ride.driverId
-                feeAmount = Ride.cancellation.feeAmount
-                cancelledAt = now()
-            }
-        }
-
-        "Driver cancels ride" on CancelRideByDriver {
-            resolves Ride from cancelRideByDriver.rideId
-
-            precondition rideCanBeCancelledByDriver :: "Driver can cancel only while en route" {
-                Ride.status = driverEnRoute
-            }
-
-            sets Ride {
-                status = cancelled
-                cancellation = CancellationDetail {
-                    reason      = driverCancelled
-                    cancelledBy = "driver"
+                emits RideRequestCancelledByRider {
+                    requestId = RideRequest.requestId
+                    riderId = RideRequest.riderId
                     cancelledAt = now()
-                    feeCharged  = false
                 }
-                updatedAt = now()
             }
 
-            postcondition cancelledByDriver :: "Ride cancelled with driver-cancelled reason and no rider fee" {
-                state_after.status = cancelled
-                state_after.cancellation.reason = driverCancelled
-                state_after.cancellation.cancelledBy = "driver"
-            }
-
-            emits RideCancelledByDriver {
-                rideId   = Ride.id
-                riderId  = Ride.riderId
-                driverId = cancelRideByDriver.driverId
-                cancelledAt = now()
-            }
-        }
-
-        // === Safety ===
-
-        "Trigger emergency" on TriggerEmergency {
-            resolves Ride from triggerEmergency.rideId
-
-            precondition rideMustBeActiveForEmergency :: "Emergency requires an active ride (en route, arrived, or in progress)" {
-                Ride.status in { driverEnRoute, driverArrived, inProgress }
-            }
-
-            creates EmergencyEvent {
-                type        = triggerEmergency.emergencyType
-                triggeredBy = triggerEmergency.triggeredBy
-                triggeredAt = now()
-                location    = GeolocationGateway.getCurrentLocation(Ride.id)
-                ride        = Ride
-            }
-
-            postcondition emergencyEventAppended :: "A new EmergencyEvent is appended referencing this ride" {
-                count(state_after.emergencyEvents) = count(state_before.emergencyEvents) + 1
-            }
-
-            NotificationService.shareLocationWithEmergencyServices(Ride.id, EmergencyEvent.location)
-            NotificationService.notifySafetyTeam(Ride.id, EmergencyEvent)
-
-            emits EmergencyTriggered {
-                rideId      = Ride.id
-                emergencyId = EmergencyEvent.id
-                type        = EmergencyEvent.type
-                triggeredBy = EmergencyEvent.triggeredBy
-                location    = EmergencyEvent.location
-                triggeredAt = EmergencyEvent.triggeredAt
-            }
-        }
-
-        "Activate trip sharing" on ActivateTripSharing {
-            resolves Ride from activateTripSharing.rideId
-
-            sets Ride {
-                tripSharingActive = true
-                updatedAt         = now()
-            }
-
-            postcondition tripSharingEnabled :: "Trip sharing is active after activation" {
-                state_after.tripSharingActive = true
-            }
-
-            NotificationService.sendTrackingLink(activateTripSharing.contacts, Ride.id)
-
-            emits TripSharingActivated {
-                rideId      = Ride.id
-                riderId     = Ride.riderId
-                activatedAt = now()
-            }
-        }
-
-        "Detect unusual stop" on DetectUnusualStop {
-            resolves Ride from detectUnusualStop.rideId
-
-            precondition rideMustBeInProgress :: "Unusual-stop detection only applies to in-progress rides" {
-                Ride.status = inProgress
-            }
-
-            NotificationService.sendSafetyCheck(Ride.riderId, Ride.id,
-              detectUnusualStop.stopLocation)
-
-            emits UnusualStopDetected {
-                rideId       = Ride.id
-                riderId      = Ride.riderId
-                driverId     = Ride.driverId
-                stopLocation = detectUnusualStop.stopLocation
-                detectedAt   = now()
-            }
-        }
-
-        "File safety report" on FileSafetyReport {
-            resolves Ride from fileSafetyReport.rideId
-
-            precondition rideMustBeCompletedForSafetyReport :: "Safety reports are filed after completion" {
-                Ride.status = completed
-            }
-
-            creates SafetyReport {
-                ride        = Ride
-                reportedBy  = fileSafetyReport.reportedBy
-                severity    = fileSafetyReport.severity
-                description = fileSafetyReport.description
-                reportedAt  = now()
-                escalated   = true
-                escalatedAt = now()
-            }
-
-            postcondition safetyReportAppended :: "A new SafetyReport is appended, flagged as escalated" {
-                count(state_after.safetyReports) = count(state_before.safetyReports) + 1
-            }
-
-            NotificationService.escalateToSafetyTeam(Ride.id, SafetyReport)
-
-            emits SafetyReportFiled {
-                rideId     = Ride.id
-                reportId   = SafetyReport.id
-                reportedBy = SafetyReport.reportedBy
-                severity   = SafetyReport.severity
-                reportedAt = SafetyReport.reportedAt
+            "Cancel request — no driver available" on CancelRequestNoDriver {
+                satisfies [REQ-RIDE-024]
+                precondition searchExhausted { cancelRequestNoDriver.searchExhausted = true }
+                sets RideRequest {
+                    status = cancelled
+                    cancellation = CancellationDetail(
+                        reason = noDriverAvailable,
+                        cancelledBy = "system",
+                        cancelledAt = now(),
+                        feeCharged = false
+                    )
+                }
+                emits NoDriverAvailable {
+                    requestId = RideRequest.requestId
+                    riderId = RideRequest.riderId
+                    cancelledAt = now()
+                }
             }
         }
     }
 
-    transitions {
-        [*] --> driverEnRoute on "Create ride from matched request"
-        driverEnRoute --> driverArrived on "Driver arrives at pickup"
-        driverEnRoute --> cancelled on "Rider cancels ride after match", "Driver cancels ride", "Cancel ride — driver no-show"
-        driverArrived --> inProgress on "Start the ride"
-        driverArrived --> cancelled on "Rider cancels ride after match", "Cancel ride — rider no-show"
-        inProgress --> completed on "Complete the ride"
+    entity Ride :: "Ride from match through completion or cancellation" {
+        satisfies [REQ-RIDE-040, REQ-RIDE-041, REQ-RIDE-042, REQ-RIDE-043, REQ-RIDE-044, REQ-RIDE-045,
+                   REQ-RIDE-046, REQ-RIDE-047, REQ-RIDE-048, REQ-RIDE-049, REQ-RIDE-050,
+                   REQ-RIDE-061, REQ-RIDE-063, REQ-RIDE-065, REQ-RIDE-067,
+                   REQ-RIDE-080, REQ-RIDE-081, REQ-RIDE-082, REQ-RIDE-084, REQ-RIDE-085]
+
+        identifier rideId : UUID
+        fields {
+            rideRequestId : UUID
+            riderId : UUID
+            driverId : UUID
+            status : RideStatus default("driverAssigned")
+            pickupLocation : Location
+            dropoffLocation : Location
+            committedFare : FareEstimate
+            estimatedDriverArrivalTime : datetime
+            actualPickupLocation : Location optional
+            actualPickupTime : datetime optional
+            actualDropoffLocation : Location optional
+            actualDropoffTime : datetime optional
+            finalFare : FinalFare optional
+            currentRoute : Route optional
+            cancellation : CancellationDetail optional
+            tripSharingLinks : list<TripSharingLink>
+            createdAt : datetime
+            updatedAt : datetime
+        }
+
+        invariants {
+            completedHasActuals :: "Completed rides have actual times and final fare" enforcement reject {
+                if status = completed {
+                    actualPickupTime is defined
+                    and actualDropoffTime is defined
+                    and finalFare is defined
+                }
+            }
+            cancelledHasReason :: "Cancelled rides record a reason" enforcement reject {
+                if status = cancelled { cancellation is defined }
+            }
+        }
+
+        operations {
+            "Create ride from matched request" on CreateRide {
+                satisfies [REQ-RIDE-025]
+                sets Ride {
+                    rideRequestId = createRide.requestId
+                    riderId = createRide.riderId
+                    driverId = createRide.driverId
+                    pickupLocation = createRide.pickupLocation
+                    dropoffLocation = createRide.dropoffLocation
+                    committedFare = createRide.committedFare
+                    estimatedDriverArrivalTime = createRide.estimatedDriverArrivalTime
+                    status = driverAssigned
+                    createdAt = now()
+                    updatedAt = now()
+                }
+                emits RideCreated {
+                    rideId = Ride.rideId
+                    requestId = Ride.rideRequestId
+                    riderId = Ride.riderId
+                    driverId = Ride.driverId
+                    estimatedArrival = Ride.estimatedDriverArrivalTime
+                    createdAt = Ride.createdAt
+                }
+            }
+
+            "Driver arrives at pickup" on SignalDriverArrival {
+                satisfies [REQ-RIDE-042]
+                precondition isAssigned { Ride.status = driverAssigned }
+                precondition near100m { signalDriverArrival.distanceMeters <= 100 }
+                sets Ride { status = driverArrived }
+                emits DriverArrived {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    driverId = Ride.driverId
+                    arrivedAt = now()
+                }
+            }
+
+            "Start ride" on StartRide {
+                satisfies [REQ-RIDE-044]
+                precondition driverArrived { Ride.status = driverArrived }
+                sets Ride {
+                    status = inProgress
+                    actualPickupLocation = startRide.pickupLocation
+                    actualPickupTime = now()
+                }
+                emits RideStarted {
+                    rideId = Ride.rideId
+                    pickupLocation = Ride.actualPickupLocation
+                    startedAt = Ride.actualPickupTime
+                }
+            }
+
+            "Update route during trip" on UpdateRideTracking {
+                satisfies [REQ-RIDE-045, REQ-RIDE-046]
+                precondition inProgress { Ride.status = inProgress }
+                sets Ride { currentRoute = updateRideTracking.route }
+                emits RideLocationUpdated {
+                    rideId = Ride.rideId
+                    route = Ride.currentRoute
+                    updatedAt = now()
+                }
+            }
+
+            "Complete ride" on CompleteRide {
+                satisfies [REQ-RIDE-047, REQ-RIDE-048, REQ-RIDE-049, REQ-RIDE-050]
+                precondition inProgress { Ride.status = inProgress }
+                sets Ride {
+                    status = completed
+                    actualDropoffLocation = completeRide.dropoffLocation
+                    actualDropoffTime = now()
+                }
+                emits RideCompleted {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    driverId = Ride.driverId
+                    actualDistanceMeters = completeRide.actualDistanceMeters
+                    actualDurationSeconds = completeRide.actualDurationSeconds
+                    completedAt = Ride.actualDropoffTime
+                }
+            }
+
+            "Rider cancels after assignment" on CancelRideByRider {
+                satisfies [REQ-RIDE-061]
+                precondition assignedOrArrived {
+                    Ride.status = driverAssigned or Ride.status = driverArrived
+                }
+                sets Ride {
+                    status = cancelled
+                    cancellation = CancellationDetail(
+                        reason = riderAfterAssignment,
+                        cancelledBy = "rider",
+                        cancelledAt = now(),
+                        feeCharged = true,
+                        feeAmount = cancelRideByRider.feeAmount
+                    )
+                }
+                emits RideCancelledByRider {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    feeAmount = Ride.cancellation.feeAmount
+                    cancelledAt = now()
+                }
+            }
+
+            "Driver cancels assignment" on CancelRideByDriver {
+                satisfies [REQ-RIDE-063]
+                precondition isAssigned { Ride.status = driverAssigned }
+                sets Ride {
+                    status = cancelled
+                    cancellation = CancellationDetail(
+                        reason = driverCancelled,
+                        cancelledBy = "driver",
+                        cancelledAt = now(),
+                        feeCharged = false
+                    )
+                }
+                emits RideCancelledByDriver {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    driverId = Ride.driverId
+                    cancelledAt = now()
+                }
+            }
+
+            "Cancel due to rider no-show" on CancelRideRiderNoShow {
+                satisfies [REQ-RIDE-043]
+                precondition driverArrived { Ride.status = driverArrived }
+                precondition fiveMinutesElapsedSinceArrival {
+                    now() - cancelRideRiderNoShow.arrivedAt > 5min
+                }
+                sets Ride {
+                    status = cancelled
+                    cancellation = CancellationDetail(
+                        reason = riderNoShow,
+                        cancelledBy = "system",
+                        cancelledAt = now(),
+                        feeCharged = true,
+                        feeAmount = cancelRideRiderNoShow.feeAmount
+                    )
+                }
+                emits RideCancelledRiderNoShow {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    feeAmount = Ride.cancellation.feeAmount
+                    cancelledAt = now()
+                }
+            }
+
+            "Cancel due to driver no-show" on CancelRideDriverNoShow {
+                satisfies [REQ-RIDE-065, REQ-RIDE-067]
+                precondition isAssigned { Ride.status = driverAssigned }
+                precondition pastEtaPlusFive {
+                    now() > Ride.estimatedDriverArrivalTime + 5min
+                }
+                sets Ride {
+                    status = cancelled
+                    cancellation = CancellationDetail(
+                        reason = driverNoShow,
+                        cancelledBy = "system",
+                        cancelledAt = now(),
+                        feeCharged = false
+                    )
+                }
+                emits RideCancelledDriverNoShow {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    driverId = Ride.driverId
+                    cancelledAt = now()
+                }
+            }
+
+            "Activate trip sharing" on ActivateTripSharing {
+                satisfies [REQ-RIDE-080]
+                precondition isLive {
+                    Ride.status = driverAssigned
+                    or Ride.status = driverArrived
+                    or Ride.status = inProgress
+                }
+                sets Ride { tripSharingLinks = Ride.tripSharingLinks + activateTripSharing.link }
+                emits TripSharingActivated {
+                    rideId = Ride.rideId
+                    link = activateTripSharing.link
+                    activatedAt = now()
+                }
+            }
+
+            "Trigger emergency" on TriggerEmergency {
+                satisfies [REQ-RIDE-081, REQ-RIDE-082, REQ-RIDE-NFR-004]
+                emits EmergencyTriggered {
+                    rideId = Ride.rideId
+                    riderId = Ride.riderId
+                    driverId = Ride.driverId
+                    type = triggerEmergency.type
+                    location = triggerEmergency.location
+                    triggeredAt = now()
+                }
+            }
+
+            "Detect unusual stop" on DetectUnusualStop {
+                satisfies [REQ-RIDE-084]
+                precondition inProgress { Ride.status = inProgress }
+                precondition stoppedFiveMinutesOffRoute {
+                    detectUnusualStop.stoppedSeconds > 300
+                    and detectUnusualStop.offRoute = true
+                }
+                emits UnusualStopDetected {
+                    rideId = Ride.rideId
+                    location = detectUnusualStop.location
+                    stoppedSeconds = detectUnusualStop.stoppedSeconds
+                    detectedAt = now()
+                }
+            }
+
+            "File post-ride safety report" on FileSafetyReport {
+                satisfies [REQ-RIDE-085, REQ-RIDE-086]
+                precondition rideCompleted { Ride.status = completed }
+                emits SafetyReportFiled {
+                    rideId = Ride.rideId
+                    reportedBy = fileSafetyReport.reportedBy
+                    severity = fileSafetyReport.severity
+                    description = fileSafetyReport.description
+                    withinWindow = (now() - Ride.actualDropoffTime <= 30days)
+                    filedAt = now()
+                }
+            }
+        }
     }
-}
 
-// =============================================================================
-// Reactions (top-level, asynchronous, cross-aggregate)
-// =============================================================================
+    aggregate RideRequestAggregate root RideRequest { contains [RideOffer] }
+    aggregate RideAggregate root Ride { contains [EmergencyEvent, SafetyReport] }
 
-// source: ride-management.model.md — the original `when RideRequested then InitiateMatching` operation
-reaction startMatchingOnRequest triggered by RideRequested
-    :: "Every accepted ride request immediately enters matching" {
-    effect command InitiateMatching {
-        rideRequestId = rideRequested.rideRequestId
+    statemachine RideRequestLifecycle on RideRequest {
+        start searching
+        state searching {}
+        state matched {
+            invariant hasDriver { RideRequest.matchedDriverId is defined }
+        }
+        state cancelled {
+            invariant hasCancellation { RideRequest.cancellation is defined }
+        }
+        transition searching -> matched on AcceptRideOffer
+        transition searching -> cancelled on CancelRequestByRider
+        transition searching -> cancelled on CancelRequestNoDriver
+        final matched
+        final cancelled
     }
-}
 
-// source: ride-management.model.md — the original `when RideRequestMatched then CreateRide` operation
-reaction createRideOnMatch triggered by RideRequestMatched
-    :: "When a driver accepts, materialize the Ride aggregate so the trip can begin" {
-    effect command CreateRide {
-        rideRequestId   = rideRequestMatched.rideRequestId
-        riderId         = rideRequestMatched.riderId
-        driverId        = rideRequestMatched.driverId
-        pickupLocation  = rideRequestMatched.pickupLocation
-        dropoffLocation = rideRequestMatched.dropoffLocation
-        fareEstimate    = rideRequestMatched.fareEstimate
+    statemachine RideLifecycle on Ride {
+        start driverAssigned
+        state driverAssigned {}
+        state driverArrived {}
+        state inProgress {
+            invariant hasPickupTime { Ride.actualPickupTime is defined }
+        }
+        state completed {
+            invariant hasFinalFare { Ride.finalFare is defined }
+        }
+        state cancelled {
+            invariant hasCancellation { Ride.cancellation is defined }
+        }
+        transition driverAssigned -> driverArrived on SignalDriverArrival
+        transition driverArrived -> inProgress on StartRide
+        transition inProgress -> completed on CompleteRide
+        transition driverAssigned -> cancelled on CancelRideByRider
+        transition driverAssigned -> cancelled on CancelRideByDriver
+        transition driverAssigned -> cancelled on CancelRideDriverNoShow
+        transition driverArrived -> cancelled on CancelRideByRider
+        transition driverArrived -> cancelled on CancelRideRiderNoShow
+        final completed
+        final cancelled
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-022 (re-match)
-reaction reMatchOnDriverCancellation triggered by RideCancelledByDriver
-    :: "Driver cancelled — re-enter matching for the rider with a new request" {
-    effect command RequestRide {
-        riderId         = rideCancelledByDriver.riderId
-        pickupLocation  = rideCancelledByDriver.pickupLocation
-        dropoffLocation = rideCancelledByDriver.dropoffLocation
+    // -----------------------------------------------------------------
+    // Domain services
+    // -----------------------------------------------------------------
+
+    service MatchingService :: "Match a request to the closest eligible driver" {
+        satisfies [REQ-RIDE-020, REQ-RIDE-021, REQ-RIDE-023, REQ-RIDE-024, REQ-RIDE-026, REQ-RIDE-NFR-001]
+        operations {
+            findAndOfferDriver(rideRequest: RideRequest) : void
+            handleOfferTimeout(offerId: uuid) : void
+            getDriverAcceptanceRate(driverId: uuid) : decimal
+        }
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-023
-reaction suspendDriverOnExcessiveCancellation triggered by RideCancelledByDriver
-    :: "A driver who has cancelled more than 3 rides in the last 24h is suspended for 30 minutes" {
-    guard {
-        DriverManagementGateway.getCancellationCount(rideCancelledByDriver.driverId, 24) > 3
+    // -----------------------------------------------------------------
+    // Infrastructure services (anti-corruption boundaries)
+    // -----------------------------------------------------------------
+
+    infrastructure-service GeolocationGateway :: "ACL to GeolocationRouting" {
+        satisfies [REQ-RIDE-020, REQ-RIDE-040, REQ-RIDE-045, REQ-RIDE-046]
+        operations {
+            findNearbyEligibleDrivers(pickup: Location, radiusMeters: decimal) : list<DriverRef>
+            estimateDriverArrival(driverId: uuid, pickup: Location) : datetime
+            getCurrentLocation(rideId: uuid) : Location
+            getCurrentRoute(rideId: uuid) : Route
+            isStopOffRoute(rideId: uuid, stop: Location) : boolean
+        }
     }
-    effect {
-        DriverManagementGateway.requestTemporarySuspension(rideCancelledByDriver.driverId, 30)
+
+    infrastructure-service PaymentGateway :: "ACL to Payment" {
+        satisfies [REQ-RIDE-003, REQ-RIDE-048, REQ-RIDE-049, REQ-RIDE-061]
+        operations {
+            computeFareEstimate(pickup: Location, dropoff: Location) : FareEstimate
+            computeFinalFare(rideRequestId: uuid, actualDistance: decimal, actualDuration: int) : FinalFare
+            preAuthorize(riderId: uuid, fare: FareEstimate) : void
+            capturePayment(rideId: uuid) : void
+            releaseHold(rideRequestId: uuid) : void
+            chargeCancellationFee(riderId: uuid, rideRequestId: uuid) : decimal
+            chargeNoShowFee(riderId: uuid, rideId: uuid) : decimal
+        }
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-024 (re-match on driver no-show)
-reaction reMatchOnDriverNoShow triggered by RideCancelledDriverNoShow
-    :: "Driver did not arrive — create a new request to find another driver" {
-    effect command RequestRide {
-        riderId         = rideCancelledDriverNoShow.riderId
-        pickupLocation  = rideCancelledDriverNoShow.pickupLocation
-        dropoffLocation = rideCancelledDriverNoShow.dropoffLocation
+    infrastructure-service RiderManagementGateway :: "ACL to RiderManagement" {
+        satisfies [REQ-RIDE-002]
+        operations {
+            isReadyToRide(riderId: uuid) : boolean
+        }
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-026
-reaction suspendDriverOnExcessiveNoShows triggered by RideCancelledDriverNoShow
-    :: "A driver who has no-showed more than 2 times in the last 24h is suspended for 1 hour" {
-    guard {
-        DriverManagementGateway.getNoShowCount(rideCancelledDriverNoShow.driverId, 24) > 2
+    infrastructure-service DriverManagementGateway :: "ACL to DriverManagement" {
+        satisfies [REQ-RIDE-064, REQ-RIDE-066]
+        operations {
+            requestTemporarySuspension(driverId: uuid, durationMinutes: int, reason: string) : void
+            getCancellationCount(driverId: uuid, windowHours: int) : int
+            getNoShowCount(driverId: uuid, windowHours: int) : int
+        }
     }
-    effect {
-        DriverManagementGateway.requestTemporarySuspension(rideCancelledDriverNoShow.driverId, 60)
+
+    infrastructure-service RideNotificationService {
+        satisfies [REQ-RIDE-024, REQ-RIDE-042, REQ-RIDE-067, REQ-RIDE-080, REQ-RIDE-082, REQ-RIDE-084]
+        operations {
+            notifyRider(riderId: uuid, message: string) : void
+            notifyDriver(driverId: uuid, message: string) : void
+            sendTrackingLink(contacts: list<PhoneNumber>, rideId: uuid) : void
+            notifySafetyTeam(rideId: uuid, eventType: string) : void
+            shareLocationWithEmergencyServices(rideId: uuid, location: Location) : void
+            sendSafetyCheck(riderId: uuid, rideId: uuid, stop: Location) : void
+        }
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-027
-reaction recordDriverNoShowForReliability triggered by RideCancelledDriverNoShow
-    :: "Notify Driver Management of no-show for reliability scoring" {
-    effect emits DriverNoShowRecorded {
-        driverId      = rideCancelledDriverNoShow.driverId
-        rideId        = rideCancelledDriverNoShow.rideId
-        rideRequestId = rideCancelledDriverNoShow.rideRequestId
-        recordedAt    = now()
+    // -----------------------------------------------------------------
+    // Commands
+    // -----------------------------------------------------------------
+
+    command RequestRide { fields { riderId: uuid; pickupLocation: Location; dropoffLocation: Location; committedFare: FareEstimate; scheduleType: RideScheduleType; scheduledPickupTime: datetime optional; riderReadyToRide: boolean; paymentMethodValid: boolean; correlationId: uuid } }
+    command AcceptRideOffer { fields { offerId: uuid; requestId: uuid; driverId: uuid; correlationId: uuid } }
+    command CancelRequestByRider { fields { requestId: uuid; riderId: uuid; correlationId: uuid } }
+    command CancelRequestNoDriver { fields { requestId: uuid; searchExhausted: boolean; correlationId: uuid } }
+    command CreateRide { fields { requestId: uuid; riderId: uuid; driverId: uuid; pickupLocation: Location; dropoffLocation: Location; committedFare: FareEstimate; estimatedDriverArrivalTime: datetime; correlationId: uuid } }
+    command SignalDriverArrival { fields { rideId: uuid; distanceMeters: decimal; correlationId: uuid } }
+    command StartRide { fields { rideId: uuid; pickupLocation: Location; correlationId: uuid } }
+    command UpdateRideTracking { fields { rideId: uuid; route: Route; correlationId: uuid } }
+    command CompleteRide { fields { rideId: uuid; dropoffLocation: Location; actualDistanceMeters: decimal; actualDurationSeconds: int; correlationId: uuid } }
+    command CancelRideByRider { fields { rideId: uuid; feeAmount: decimal; correlationId: uuid } }
+    command CancelRideByDriver { fields { rideId: uuid; correlationId: uuid } }
+    command CancelRideRiderNoShow { fields { rideId: uuid; arrivedAt: datetime; feeAmount: decimal; correlationId: uuid } }
+    command CancelRideDriverNoShow { fields { rideId: uuid; correlationId: uuid } }
+    command ActivateTripSharing { fields { rideId: uuid; link: TripSharingLink; correlationId: uuid } }
+    command TriggerEmergency { fields { rideId: uuid; type: EmergencyEventType; location: Location; correlationId: uuid } }
+    command DetectUnusualStop { fields { rideId: uuid; location: Location; stoppedSeconds: int; offRoute: boolean; correlationId: uuid } }
+    command FileSafetyReport { fields { rideId: uuid; reportedBy: uuid; severity: SafetyReportSeverity; description: string; correlationId: uuid } }
+    command HandleOfferTimeout { fields { offerId: uuid; correlationId: uuid } }
+
+    // -----------------------------------------------------------------
+    // Events
+    // -----------------------------------------------------------------
+
+    event RideRequested { satisfies [REQ-RIDE-001] fields { requestId: uuid; riderId: uuid; pickupLocation: Location; dropoffLocation: Location; committedFare: FareEstimate; scheduleType: RideScheduleType; requestedAt: datetime } }
+    event RideRequestMatched { satisfies [REQ-RIDE-021, REQ-RIDE-025, REQ-RIDE-NFR-001] fields { requestId: uuid; driverId: uuid; matchedAt: datetime } }
+    event RideRequestCancelledByRider { satisfies [REQ-RIDE-006, REQ-RIDE-060] fields { requestId: uuid; riderId: uuid; cancelledAt: datetime } }
+    event NoDriverAvailable { satisfies [REQ-RIDE-024] fields { requestId: uuid; riderId: uuid; cancelledAt: datetime } }
+    event RideCreated { satisfies [REQ-RIDE-025] fields { rideId: uuid; requestId: uuid; riderId: uuid; driverId: uuid; estimatedArrival: datetime; createdAt: datetime } }
+    event DriverArrived { satisfies [REQ-RIDE-042] fields { rideId: uuid; riderId: uuid; driverId: uuid; arrivedAt: datetime } }
+    event RideStarted { satisfies [REQ-RIDE-044] fields { rideId: uuid; pickupLocation: Location; startedAt: datetime } }
+    event RideLocationUpdated { satisfies [REQ-RIDE-045, REQ-RIDE-046] fields { rideId: uuid; route: Route; updatedAt: datetime } }
+    event RideCompleted { satisfies [REQ-RIDE-047, REQ-RIDE-048] fields { rideId: uuid; riderId: uuid; driverId: uuid; actualDistanceMeters: decimal; actualDurationSeconds: int; riderRating: any optional; driverRating: any optional; completedAt: datetime } }
+    event RideCancelledByRider { satisfies [REQ-RIDE-061] fields { rideId: uuid; riderId: uuid; feeAmount: decimal; cancelledAt: datetime } }
+    event RideCancelledByDriver { satisfies [REQ-RIDE-063] fields { rideId: uuid; riderId: uuid; driverId: uuid; cancelledAt: datetime } }
+    event RideCancelledRiderNoShow { satisfies [REQ-RIDE-043] fields { rideId: uuid; riderId: uuid; feeAmount: decimal; cancelledAt: datetime } }
+    event RideCancelledDriverNoShow { satisfies [REQ-RIDE-065, REQ-RIDE-067] fields { rideId: uuid; riderId: uuid; driverId: uuid; cancelledAt: datetime } }
+    event TripSharingActivated { satisfies [REQ-RIDE-080] fields { rideId: uuid; link: TripSharingLink; activatedAt: datetime } }
+    event EmergencyTriggered { satisfies [REQ-RIDE-081, REQ-RIDE-082] fields { rideId: uuid; riderId: uuid; driverId: uuid; type: EmergencyEventType; location: Location; triggeredAt: datetime } }
+    event UnusualStopDetected { satisfies [REQ-RIDE-084] fields { rideId: uuid; location: Location; stoppedSeconds: int; detectedAt: datetime } }
+    event SafetyReportFiled { satisfies [REQ-RIDE-085, REQ-RIDE-086] fields { rideId: uuid; reportedBy: uuid; severity: SafetyReportSeverity; description: string; withinWindow: boolean; filedAt: datetime } }
+    event DriverNoShowRecorded { satisfies [REQ-RIDE-067] fields { driverId: uuid; rideId: uuid; recordedAt: datetime } }
+
+    // -----------------------------------------------------------------
+    // Temporal events
+    // -----------------------------------------------------------------
+
+    temporal-event RideOfferDeadlineElapsed :: "Offer auto-retracts after 15 seconds" {
+        satisfies [REQ-RIDE-023]
+        relative-to RideOffer.offeredAt offset 15s
+        guard RideOffer.status = pending
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-005 (15s offer timeout)
-reaction retractExpiredOffer triggered by RideOfferDeadlineElapsed
-    :: "Offer timed out — retract and try next driver" {
-    guard {
-        rideOfferDeadlineElapsed.rideOffer.status = pending
+    temporal-event RiderBoardingDeadlineElapsed :: "Rider must board within 5 min of arrival" {
+        satisfies [REQ-RIDE-043]
+        relative-to DriverArrived offset 5min
+        guard Ride.status = driverArrived
     }
-    effect command HandleOfferTimeout {
-        rideRequestId = rideOfferDeadlineElapsed.rideOffer.rideRequest.id
-        offerId       = rideOfferDeadlineElapsed.rideOffer.id
-        driverId      = rideOfferDeadlineElapsed.rideOffer.driverId
+
+    temporal-event DriverArrivalDeadlineElapsed :: "Driver no-show after ETA + 5 min" {
+        satisfies [REQ-RIDE-065]
+        relative-to (Ride.estimatedDriverArrivalTime + 5min)
+        guard Ride.status = driverAssigned
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-011 (rider 5-min boarding deadline)
-reaction cancelOnRiderNoShow triggered by RiderBoardingDeadlineElapsed
-    :: "Rider did not board within 5 minutes — cancel and charge fee" {
-    guard {
-        riderBoardingDeadlineElapsed.ride.status = driverArrived
+    temporal-event ScheduledRideMatchingDue :: "Begin matching 15 min before scheduled pickup" {
+        satisfies [REQ-RIDE-008]
+        relative-to (RideRequest.scheduledPickupTime - 15min)
+        guard RideRequest.scheduleType = scheduled and RideRequest.status = searching
     }
-    effect command CancelRideNoShow {
-        rideId = riderBoardingDeadlineElapsed.ride.id
+
+    temporal-event ScheduledRideReminderDue :: "Remind rider 30 min before scheduled pickup" {
+        satisfies [REQ-RIDE-009]
+        relative-to (RideRequest.scheduledPickupTime - 30min)
+        guard RideRequest.scheduleType = scheduled
     }
-}
 
-// source: ride-management.model.md — formalizes REQ-RIDE-024 (ETA+5min driver arrival deadline)
-reaction cancelOnDriverNoShow triggered by DriverArrivalDeadlineElapsed
-    :: "Driver did not arrive within ETA + 5 min — cancel and re-match" {
-    guard {
-        driverArrivalDeadlineElapsed.ride.status = driverEnRoute
+    // -----------------------------------------------------------------
+    // External events
+    // -----------------------------------------------------------------
+
+    external-event PaymentCaptured from Payment
+    external-event ETAVarianceDetected from GeolocationRouting
+
+    // -----------------------------------------------------------------
+    // Reactions
+    // -----------------------------------------------------------------
+
+    reaction startMatchingOnRequest :: "Trigger matching as soon as the request is filed" {
+        satisfies [REQ-RIDE-020]
+        trigger RideRequested
+        guard event.scheduleType = immediate
+        effect MatchingService.findAndOfferDriver(rideRequest = resolve(event.requestId))
     }
-    effect command CancelRideDriverNoShow {
-        rideId = driverArrivalDeadlineElapsed.ride.id
+
+    reaction startMatchingOnScheduledLeadTime :: "Begin matching scheduled rides 15 minutes early" {
+        satisfies [REQ-RIDE-008]
+        trigger ScheduledRideMatchingDue
+        effect MatchingService.findAndOfferDriver(rideRequest = resolve(event.requestId))
     }
-}
 
-// =============================================================================
-// Temporal Events
-// =============================================================================
-
-// source: ride-management.model.md
-temporal event RideOfferDeadlineElapsed {
-    trigger   : relative
-    reference : RideOffer.offeredAt
-    offset    : 15 seconds
-    guard     : rideOffer.status = pending
-}
-
-// source: ride-management.model.md
-temporal event RiderBoardingDeadlineElapsed {
-    trigger   : relative
-    reference : DriverArrived
-    offset    : 5 minutes
-    guard     : ride.status = driverArrived
-}
-
-// source: ride-management.model.md
-temporal event DriverArrivalDeadlineElapsed {
-    trigger   : relative
-    reference : RideCreated
-    offset    : ride.estimatedDriverArrivalTime + 5 minutes
-    guard     : ride.status = driverEnRoute
-}
-
-// =============================================================================
-// Commands — RideRequest
-// =============================================================================
-
-// source: ride-management.model.md
-command RequestRide {
-    fields {
-        riderId             : uuid
-        pickupLocation      : Location
-        dropoffLocation     : Location
-        scheduleType        : RideScheduleType default("immediate")
-        scheduledPickupTime : datetime optional
+    reaction createRideOnMatch :: "Materialize a Ride when a driver accepts" {
+        satisfies [REQ-RIDE-025]
+        trigger RideRequestMatched
+        effect CreateRide(
+            requestId = event.requestId,
+            riderId = resolve(event.requestId).riderId,
+            driverId = event.driverId,
+            pickupLocation = resolve(event.requestId).pickupLocation,
+            dropoffLocation = resolve(event.requestId).dropoffLocation,
+            committedFare = resolve(event.requestId).committedFare,
+            estimatedDriverArrivalTime = GeolocationGateway.estimateDriverArrival(event.driverId, resolve(event.requestId).pickupLocation)
+        )
     }
-}
 
-// source: ride-management.model.md
-command InitiateMatching {
-    fields {
-        rideRequestId : uuid
+    reaction retractExpiredOffer :: "Retract pending offer at deadline and roll to next driver" {
+        satisfies [REQ-RIDE-023]
+        trigger RideOfferDeadlineElapsed
+        effect HandleOfferTimeout(offerId = event.offerId)
     }
-}
 
-// source: ride-management.model.md
-command HandleOfferTimeout {
-    fields {
-        rideRequestId : uuid
-        offerId       : uuid
-        driverId      : uuid
+    reaction cancelOnRiderNoShow :: "Cancel ride if rider has not boarded 5 min after driver arrival" {
+        satisfies [REQ-RIDE-043]
+        trigger RiderBoardingDeadlineElapsed
+        effect CancelRideRiderNoShow(rideId = event.rideId, arrivedAt = event.referenceTime, feeAmount = computeNoShowFee())
     }
-}
 
-// source: ride-management.model.md
-command CancelRequestNoDriver {
-    fields {
-        rideRequestId : uuid
+    reaction cancelOnDriverNoShow :: "Cancel ride and rematch when driver fails to arrive" {
+        satisfies [REQ-RIDE-065, REQ-RIDE-067]
+        trigger DriverArrivalDeadlineElapsed
+        effect CancelRideDriverNoShow(rideId = event.rideId)
     }
-}
 
-// source: ride-management.model.md
-command AcceptRideOffer {
-    fields {
-        rideRequestId : uuid
-        offerId       : uuid
-        driverId      : uuid
+    reaction rematchAfterDriverFault :: "Re-enter matching after driver cancellation or no-show" {
+        satisfies [REQ-RIDE-067]
+        trigger RideCancelledDriverNoShow
+        effect RequestRide(/* clone of original request */)
     }
-}
 
-// source: ride-management.model.md
-command CancelRequestByRider {
-    fields {
-        rideRequestId : uuid
-        riderId       : uuid
+    reaction suspendOnExcessiveDriverCancellations :: "Suspend driver for 30 min after >3 cancellations in 24h" {
+        satisfies [REQ-RIDE-064]
+        trigger RideCancelledByDriver
+        guard DriverManagementGateway.getCancellationCount(event.driverId, 24) > 3
+        effect DriverManagementGateway.requestTemporarySuspension(
+            driverId = event.driverId,
+            durationMinutes = 30,
+            reason = "Excessive cancellations in 24h"
+        )
     }
-}
 
-// =============================================================================
-// Commands — Ride
-// =============================================================================
-
-// source: ride-management.model.md
-command CreateRide {
-    fields {
-        rideRequestId   : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
+    reaction suspendOnExcessiveDriverNoShows :: "Suspend driver for 1 hour after >2 no-shows in 24h" {
+        satisfies [REQ-RIDE-066]
+        trigger RideCancelledDriverNoShow
+        guard DriverManagementGateway.getNoShowCount(event.driverId, 24) > 2
+        effect DriverManagementGateway.requestTemporarySuspension(
+            driverId = event.driverId,
+            durationMinutes = 60,
+            reason = "Excessive no-shows in 24h"
+        )
     }
-}
 
-// source: ride-management.model.md
-command SignalDriverArrival {
-    fields {
-        rideId   : uuid
-        driverId : uuid
+    reaction publishDriverNoShowForReliability :: "Publish DriverNoShowRecorded for Driver Management reliability score" {
+        satisfies [REQ-RIDE-067]
+        trigger RideCancelledDriverNoShow
+        effect publish DriverNoShowRecorded(driverId = event.driverId, rideId = event.rideId, recordedAt = now())
     }
-}
 
-// source: ride-management.model.md
-command CancelRideNoShow {
-    fields {
-        rideId : uuid
+    reaction notifySafetyTeamOnEmergency :: "Notify safety team within 60s of emergency button press" {
+        satisfies [REQ-RIDE-082]
+        trigger EmergencyTriggered
+        effect RideNotificationService.notifySafetyTeam(rideId = event.rideId, eventType = event.type)
     }
-}
 
-// source: ride-management.model.md
-command StartRide {
-    fields {
-        rideId         : uuid
-        pickupLocation : Location
+    reaction shareWithEmergencyServicesIfConfigured :: "Share location with local emergency services where integrated" {
+        satisfies [REQ-RIDE-083]
+        trigger EmergencyTriggered
+        guard marketSupportsEmergencyIntegration(event.rideId)
+        effect RideNotificationService.shareLocationWithEmergencyServices(rideId = event.rideId, location = event.location)
     }
-}
 
-// source: ride-management.model.md
-command UpdateRideTracking {
-    fields {
-        rideId          : uuid
-        currentLocation : Location
+    reaction safetyCheckOnUnusualStop :: "Send safety check ping to rider on unusual stop" {
+        satisfies [REQ-RIDE-084]
+        trigger UnusualStopDetected
+        effect RideNotificationService.sendSafetyCheck(riderId = resolve(event.rideId).riderId, rideId = event.rideId, stop = event.location)
     }
-}
 
-// source: ride-management.model.md
-command CompleteRide {
-    fields {
-        rideId          : uuid
-        dropoffLocation : Location
+    reaction notifyRiderOnDriverNoShow :: "Tell rider a new driver is being found" {
+        satisfies [REQ-RIDE-067]
+        trigger RideCancelledDriverNoShow
+        effect RideNotificationService.notifyRider(
+            riderId = event.riderId,
+            message = "Your driver did not arrive — we are finding a new driver"
+        )
     }
-}
 
-// source: ride-management.model.md
-command CancelRideByRider {
-    fields {
-        rideId  : uuid
-        riderId : uuid
-    }
-}
+    // -----------------------------------------------------------------
+    // Agreement (cross-aggregate consistency)
+    // -----------------------------------------------------------------
 
-// source: ride-management.model.md
-command CancelRideByDriver {
-    fields {
-        rideId   : uuid
-        driverId : uuid
-    }
-}
-
-// source: ride-management.model.md
-command CancelRideDriverNoShow {
-    fields {
-        rideId : uuid
-    }
-}
-
-// source: ride-management.model.md
-command TriggerEmergency {
-    fields {
-        rideId        : uuid
-        triggeredBy   : string
-        emergencyType : EmergencyEventType
-    }
-}
-
-// source: ride-management.model.md
-command ActivateTripSharing {
-    fields {
-        rideId   : uuid
-        contacts : list<TripSharingLink>
-    }
-}
-
-// source: ride-management.model.md
-command DetectUnusualStop {
-    fields {
-        rideId              : uuid
-        stopLocation        : Location
-        stoppedSinceSeconds : int
-    }
-}
-
-// source: ride-management.model.md
-command FileSafetyReport {
-    fields {
-        rideId      : uuid
-        reportedBy  : string
-        severity    : SafetyReportSeverity
-        description : string maxLength(2000)
-    }
-}
-
-// =============================================================================
-// Events — RideRequest
-// =============================================================================
-
-// source: ride-management.model.md
-event RideRequested {
-    fields {
-        rideRequestId   : uuid
-        riderId         : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-        scheduleType    : RideScheduleType
-        requestedAt     : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideOfferTimedOut {
-    fields {
-        rideRequestId : uuid
-        offerId       : uuid
-        driverId      : uuid
-        timedOutAt    : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideRequestMatched {
-    fields {
-        rideRequestId   : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-        matchedAt       : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideRequestCancelled {
-    fields {
-        rideRequestId : uuid
-        riderId       : uuid
-        reason        : CancellationReason
-        cancelledAt   : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideRequestCancelledByRider {
-    fields {
-        rideRequestId : uuid
-        riderId       : uuid
-        cancelledAt   : datetime
-    }
-}
-
-// =============================================================================
-// Events — Ride
-// =============================================================================
-
-// source: ride-management.model.md
-event RideCreated {
-    fields {
-        rideId          : uuid
-        rideRequestId   : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        fareEstimate    : FareEstimate
-        createdAt       : datetime
-    }
-}
-
-// source: ride-management.model.md
-event DriverArrived {
-    fields {
-        rideId    : uuid
-        riderId   : uuid
-        driverId  : uuid
-        arrivedAt : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideStarted {
-    fields {
-        rideId               : uuid
-        riderId              : uuid
-        driverId             : uuid
-        actualPickupLocation : Location
-        startedAt            : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideLocationUpdated {
-    fields {
-        rideId          : uuid
-        currentLocation : Location
-        updatedAt       : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideCompleted {
-    fields {
-        rideId                : uuid
-        riderId               : uuid
-        driverId              : uuid
-        actualDropoffLocation : Location
-        finalFare             : FinalFare
-        completedAt           : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideCancelledNoShow {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        driverId    : uuid
-        feeAmount   : decimal
-        cancelledAt : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideCancelledByRider {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        driverId    : uuid
-        feeAmount   : decimal
-        cancelledAt : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideCancelledByDriver {
-    fields {
-        rideId          : uuid
-        riderId         : uuid
-        driverId        : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        cancelledAt     : datetime
-    }
-}
-
-// source: ride-management.model.md
-event RideCancelledDriverNoShow {
-    fields {
-        rideId          : uuid
-        riderId         : uuid
-        driverId        : uuid
-        rideRequestId   : uuid
-        pickupLocation  : Location
-        dropoffLocation : Location
-        cancelledAt     : datetime
-    }
-}
-
-// source: ride-management.model.md
-event DriverNoShowRecorded {
-    fields {
-        driverId     : uuid
-        rideId       : uuid
-        rideRequestId: uuid
-        recordedAt   : datetime
-    }
-}
-
-// source: ride-management.model.md
-event EmergencyTriggered {
-    fields {
-        rideId      : uuid
-        emergencyId : uuid
-        type        : EmergencyEventType
-        triggeredBy : string
-        location    : Location
-        triggeredAt : datetime
-    }
-}
-
-// source: ride-management.model.md
-event TripSharingActivated {
-    fields {
-        rideId      : uuid
-        riderId     : uuid
-        activatedAt : datetime
-    }
-}
-
-// source: ride-management.model.md
-event UnusualStopDetected {
-    fields {
-        rideId       : uuid
-        riderId      : uuid
-        driverId     : uuid
-        stopLocation : Location
-        detectedAt   : datetime
-    }
-}
-
-// source: ride-management.model.md
-event SafetyReportFiled {
-    fields {
-        rideId     : uuid
-        reportId   : uuid
-        reportedBy : string
-        severity   : SafetyReportSeverity
-        reportedAt : datetime
+    agreement RideRequestRideConsistency :: "RideRequest.matched ↔ Ride exists for that request" {
+        satisfies [REQ-RIDE-025]
+        participants [RideRequest, Ride]
+        reconciliation orphanRideOrUnmaterializedMatch :: "Detect requests in matched status without a Ride" {
+            detection "RideRequest.status = matched and not exists Ride where rideRequestId = RideRequest.requestId for > 60s"
+            response alert
+            escalation [operatorReviewQueue, engineeringOnCall]
+        }
     }
 }
 ```

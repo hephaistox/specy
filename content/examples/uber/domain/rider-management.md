@@ -1,1565 +1,977 @@
 ---
 title: "Domain Model — Rider Management"
-description: "Rider aggregate, payment-method ACL to Payment, ratings and bans with warning/ban policies, appeal workflow. Narrative model with concrete .domain DSL."
+description: "Rider aggregate with verification, payment-method association, saved addresses and accessibility preferences, ratings, warnings, ban proposals, and a 30-day appeal workflow with a final permanently-banned state. Cross-context bridges to Payment (validation handshake) and Ride Management (rating ingestion). Per-element narrative model derived from the .domain DSL."
 layout: "single"
 type: "examples"
 ---
 
 Bounded Context: **Rider Management** (RDR)
 
-Responsibility: Rider registration, profile, preferences, ratings, bans.
+Responsibility: Rider signup and phone verification, payment-method association, profile data (saved addresses and accessibility preferences), rider rating ingestion from completed rides, automated low-rating warnings and ban-proposal generation, operator-driven ban decisions, and a 30-day appeal workflow with SLA-bound resolution.
+
+<nav class="concept-toc" aria-label="On this page">
+  <p class="concept-toc__label">Sections</p>
+  <ol class="concept-toc__list">
+    <li><a href="#context-map"><span class="concept-toc__num">01</span>Context Map</a></li>
+    <li><a href="#enums"><span class="concept-toc__num">02</span>Enums</a></li>
+    <li><a href="#value-types"><span class="concept-toc__num">03</span>Value Types</a></li>
+    <li><a href="#entities"><span class="concept-toc__num">04</span>Entities</a></li>
+    <li><a href="#aggregates"><span class="concept-toc__num">05</span>Aggregates</a></li>
+    <li><a href="#state-machines"><span class="concept-toc__num">06</span>State Machines</a></li>
+    <li><a href="#domain-services"><span class="concept-toc__num">07</span>Domain Services</a></li>
+    <li><a href="#infrastructure-services"><span class="concept-toc__num">08</span>Infrastructure Services</a></li>
+    <li><a href="#commands"><span class="concept-toc__num">09</span>Commands</a></li>
+    <li><a href="#events"><span class="concept-toc__num">10</span>Events</a></li>
+    <li><a href="#reactions"><span class="concept-toc__num">11</span>Reactions</a></li>
+    <li><a href="#traceability-matrix"><span class="concept-toc__num">12</span>Traceability Matrix</a></li>
+    <li><a href="#dsl"><span class="concept-toc__num">13</span>Concrete syntax (.domain DSL)</a></li>
+  </ol>
+</nav>
 
 ---
 
 ## Context Map
 
-| Relationship | Partner BC | Pattern | Requirement |
-|---|---|---|---|
-| Rider Management → Payment | Payment | ACL (Anti-Corruption Layer) | REQ-RDR-005 — validate payment method before association |
-
----
-
-## Value Types
-
-### PhoneNumber
-> realizes: REQ-RDR-001
-
-```domain
-value PhoneNumber {
-    fields {
-        countryCode : string minLength(1) maxLength(4)
-        number : string minLength(6) maxLength(15) pattern("^[0-9]+$")
-    }
-}
-```
-
-### VerificationCode
-> realizes: REQ-RDR-001, REQ-RDR-002
-
-```domain
-value VerificationCode {
-    fields {
-        code : string minLength(4) maxLength(6)
-        expiresAt : datetime futureOrPresent
-    }
-}
-```
-
-### VerificationAttempt
-> realizes: REQ-RDR-003
-
-Tracks brute-force protection state. Embedded in the Rider aggregate, not a standalone entity.
-
-```domain
-value VerificationAttempt {
-    fields {
-        failedCount : int default("0") min(0) max(3)
-        lockedUntil : datetime optional
-    }
-
-    invariants {
-        maxFailedAttempts :: "Failed count cannot exceed 3 before lock" {
-            failedCount <= 3
-        }
-    }
-}
-```
-
-### SavedAddress
-> realizes: REQ-RDR-004
-
-```domain
-value SavedAddress {
-    fields {
-        label : string minLength(1) maxLength(50)
-        street : string maxLength(200)
-        city : string maxLength(100)
-        zipCode : string maxLength(10)
-        country : string maxLength(100)
-        latitude : decimal optional
-        longitude : decimal optional
-    }
-}
-```
-
-### PaymentMethodRef
-> realizes: REQ-RDR-005
-
-A reference to a payment method validated and owned by the Payment bounded context. Only the reference is stored here.
-
-```domain
-value PaymentMethodRef {
-    fields {
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        label : string maxLength(50)
-        isActive : boolean default("true")
-        addedAt : datetime immutable pastOrPresent
-    }
-}
-```
-
-### Rating
-> realizes: REQ-RDR-010
-
-```domain
-value Rating {
-    fields {
-        rideId : uuid
-        driverId : uuid
-        score : int min(1) max(5)
-        submittedAt : datetime immutable pastOrPresent
-    }
-
-    invariants {
-        scoreInRange :: "Rating score must be between 1 and 5" {
-            score >= 1 and score <= 5
-        }
-    }
-}
-```
-
-### Appeal
-> realizes: REQ-RDR-013
-
-```domain
-value Appeal {
-    fields {
-        reason : string minLength(10) maxLength(2000)
-        submittedAt : datetime immutable pastOrPresent
-        status : AppealStatus default("pending")
-    }
-}
-```
+| Relation | Other Bounded Context | Position | Pattern | Description |
+|---|---|---|---|---|
+| RDR &harr; Payment | Payment (PAY) | downstream | Anti-Corruption Layer (ACL) | RDR calls `PaymentValidationGateway.validatePaymentMethod(...)` on `AddPaymentMethod`; the gateway wraps the Payment context's API. RDR also consumes the external event `PaymentMethodValidated` from PAY to confirm the handshake. |
+| RDR &harr; RideManagement | Ride Management (RIDE) | downstream | Conformist (consumed event) + Published Language (bridge reaction) | RDR consumes the external event `RideCompleted` from RIDE and bridges it into a `RecordRiderRating` command via the reaction `recordRatingOnRideCompleted`. RIDE is the source of truth for ride completion; RDR is the source of truth for the rider's average rating. |
+| RDR &harr; DriverManagement | Driver Management (DRV) | peer | Shared Kernel (operator workflow) | Trust-and-safety operator identity, reason capture, and audit-trail conventions are shared with driver suspension flows. Ban proposals reference `rideId`, whose driver record lives in DRV. |
+| RDR &rarr; TelephonyProvider | external infrastructure | downstream | Conformist (infrastructure) | RDR depends on an external telephony API for SMS verification codes. Wrapped behind the `VerificationCodeChannel` infrastructure-service. |
+| RDR &rarr; NotificationProvider | external infrastructure | downstream | Conformist (infrastructure) | RDR depends on an external push/SMS/email provider for rider notifications. Wrapped behind the `RiderNotificationService` infrastructure-service. |
 
 ---
 
 ## Enums
 
-### RiderStatus
-> realizes: REQ-RDR-001, REQ-RDR-002, REQ-RDR-012, REQ-RDR-013
+### `RiderStatus`
 
-```domain
-enum RiderStatus {
-    unverified
-    active
-    banned
-    appealInReview
-}
-```
+- Values: `unverified`, `active`, `banned`, `appealInReview`, `permanentlyBanned`.
+- Realizes: REQ-RDR-005 (ready-to-ride gate), REQ-RDR-024 (operator ban application), REQ-RDR-026 (appeal resolution outcome). The terminal `permanentlyBanned` value is the final state of the rider lifecycle.
 
-### PaymentMethodType
-> realizes: REQ-RDR-005
+### `PaymentMethodType`
 
-```domain
-enum PaymentMethodType {
-    creditCard
-    debitCard
-    paypal
-    applePay
-    googlePay
-}
-```
+- Values: `creditCard`, `debitCard`, `paypal`, `applePay`, `googlePay`.
+- Realizes: REQ-RDR-006 (typed reference to a Payment-context method).
 
-### AppealStatus
-> realizes: REQ-RDR-013
+### `AppealStatus`
 
-```domain
-enum AppealStatus {
-    pending
-    approved
-    rejected
-}
-```
+- Values: `pending`, `approved`, `rejected`.
+- Realizes: REQ-RDR-025, REQ-RDR-026.
+
+---
+
+## Value Types
+
+### `PhoneNumber`
+
+- **Fields:**
+  - `countryCode`: String
+  - `number`: String
+- **Realizes:** REQ-RDR-001, REQ-RDR-002 (phone is the minimum identity).
+
+### `VerificationCode`
+
+*One-time code dispatched by the telephony channel.*
+
+- **Fields:**
+  - `code`: String — `minLength(4)`, `maxLength(6)`
+  - `issuedAt`: DateTime
+  - `expiresAt`: DateTime
+- **Invariants:**
+  - `shortLifetime`: `expiresAt <= issuedAt + 10min` — codes have a bounded lifetime.
+- **Realizes:** REQ-RDR-001, REQ-RDR-002.
+
+### `VerificationAttempt`
+
+*Failed-attempt counter and brute-force lockout window.*
+
+- **Fields:**
+  - `failedCount`: Integer — `min(0)`, `max(3)`
+  - `lockedUntil`: DateTime optional
+- **Invariants:**
+  - `lockoutTriggered` :: *"Three failures locks the phone for 15 minutes"* — enforcement: **reject**. When `failedCount >= 3`, `lockedUntil` must be defined.
+- **Realizes:** REQ-RDR-003.
+
+### `SavedAddress`
+
+*A rider-named place — Home, Work, custom.*
+
+- **Fields:**
+  - `label`: String — `maxLength(50)`
+  - `street`: String
+  - `city`: String
+  - `zipCode`: String
+  - `country`: String
+  - `latitude`: Decimal
+  - `longitude`: Decimal
+- **Realizes:** REQ-RDR-010, REQ-RDR-011, REQ-RDR-012.
+
+### `PaymentMethodRef`
+
+*Reference to a payment method whose canonical record lives in the Payment context.*
+
+- **Fields:**
+  - `paymentMethodId`: UUID
+  - `type`: `PaymentMethodType`
+  - `label`: String
+  - `isActive`: Boolean — default `false`
+  - `addedAt`: DateTime
+- **Realizes:** REQ-RDR-006. The `isActive` flag flips to `true` only after the Payment context confirms validation.
+
+### `RatingScore`
+
+- **Fields:**
+  - `value`: Integer — `min(1)`, `max(5)`
+- **Realizes:** REQ-RDR-021 (rating range invariant carried at the value-type level).
+
+### `AverageRiderRating`
+
+*Aggregated rating across completed rides.*
+
+- **Fields:**
+  - `value`: Decimal — `min(1.0)`, `max(5.0)`
+  - `totalRatings`: Integer — `min(0)`
+- **Realizes:** REQ-RDR-020, REQ-RDR-021.
+
+### `AccessibilityPreference`
+
+*Per-rider preference flags propagated to ride requests.*
+
+- **Fields:**
+  - `wheelchairAccessible`: Boolean — default `false`
+  - `quietRide`: Boolean — default `false`
+  - `largerVehicle`: Boolean — default `false`
+- **Realizes:** REQ-RDR-013.
+
+### `Appeal`
+
+*Captured ban appeal — text, timestamp, current status.*
+
+- **Fields:**
+  - `reason`: String — `maxLength(2000)`
+  - `submittedAt`: DateTime
+  - `status`: `AppealStatus` — default `"pending"`
+- **Realizes:** REQ-RDR-025, REQ-RDR-026, REQ-RDR-027.
 
 ---
 
 ## Entities
 
-### Rider (Aggregate Root)
-> realizes: REQ-RDR-001, REQ-RDR-002, REQ-RDR-003, REQ-RDR-004, REQ-RDR-005, REQ-RDR-006, REQ-RDR-010, REQ-RDR-011, REQ-RDR-012, REQ-RDR-013
+### `Rider`
 
-```domain
-entity Rider :: "A person who uses RideNow to request rides" {
-    identifier id : UUID
+*Rider lifecycle root — signup, profile, ratings, bans.*
 
-    fields {
-        phoneNumber : PhoneNumber
-        firstName : string optional maxLength(100)
-        lastName : string optional maxLength(100)
-        email : string optional maxLength(255)
-        status : RiderStatus default("unverified")
-        verificationCode : VerificationCode optional
-        verificationAttempt : VerificationAttempt default("VerificationAttempt()")
-        averageRating : decimal optional min(1) max(5)
-        totalRides : int default("0") min(0)
-        createdAt : datetime immutable pastOrPresent
-        updatedAt : datetime pastOrPresent
-    }
+- **Identifier:** `riderId : UUID`
+- **Fields:**
+  - `phoneNumber`: `PhoneNumber`
+  - `phoneVerified`: Boolean — default `false`
+  - `firstName`: String optional
+  - `lastName`: String optional
+  - `email`: String optional
+  - `status`: `RiderStatus` — default `"unverified"`
+  - `verificationCode`: `VerificationCode` optional
+  - `verificationAttempt`: `VerificationAttempt`
+  - `savedAddresses`: `list<SavedAddress>`
+  - `paymentMethods`: `list<PaymentMethodRef>`
+  - `accessibility`: `AccessibilityPreference`
+  - `averageRating`: `AverageRiderRating` optional
+  - `totalRides`: Integer — `min(0)`, default `0`
+  - `appeal`: `Appeal` optional
+  - `createdAt`: DateTime
+  - `updatedAt`: DateTime
+- **Invariants:**
+  - `readyToRideRequiresVerifiedPhoneAndPayment` :: *"Active rider must have verified phone + active payment"* — enforcement: **reject**. When `status = active`, `phoneVerified = true` and there exists a `PaymentMethodRef` with `isActive = true`.
+  - `noGovernmentIdAtSignup` :: *"Government ID is not collected at signup"* — enforcement: **reject**. When `status = unverified`, `firstName` and `lastName` are null.
+- **Realizes:** REQ-RDR-001 through REQ-RDR-006, REQ-RDR-010 through REQ-RDR-013, REQ-RDR-020 through REQ-RDR-027.
 
-    references {
-        savedAddresses : SavedAddress 0..N
-        paymentMethods : PaymentMethodRef 0..N
-        ratings : Rating 0..N
-        appeal : Appeal 0..1
-    }
+#### Operations on `Rider`
 
+- **`Sign up rider`** on command `RegisterRider`
+  - Realizes: REQ-RDR-001, REQ-RDR-004.
+  - State changes (`sets`): `phoneNumber` from the command; `status = unverified`; `verificationCode = generateCode()`; `verificationAttempt = VerificationAttempt(failedCount = 0)`; `createdAt = now()`; `updatedAt = now()`.
+  - Emits: `RiderRegistered` with `riderId`, `phoneNumber`, `code`, `registeredAt`.
 
-    invariants {
-        averageRatingRange :: "Average rating must be between 1.0 and 5.0 when defined" {
-            if averageRating is defined {
-                averageRating >= 1.0 and averageRating <= 5.0
-            }
-        }
+- **`Verify phone`** on command `VerifyPhone`
+  - Realizes: REQ-RDR-002.
+  - Preconditions:
+    - `codeOutstanding`: `Rider.verificationCode is defined`.
+    - `codeNotExpired`: `Rider.verificationCode.expiresAt > now()`.
+    - `notLocked`: `Rider.verificationAttempt.lockedUntil` is null or already past.
+    - `codeMatches`: submitted code equals stored code.
+  - State changes: `phoneVerified = true`; `verificationCode = null`; `verificationAttempt = VerificationAttempt(failedCount = 0)`.
+  - Emits: `RiderPhoneVerified` with `riderId`, `verifiedAt = now()`.
 
-        totalRidesNonNegative :: "Total rides count is never negative" {
-            totalRides >= 0
-        }
+- **`Submit invalid verification code`** on command `SubmitInvalidVerificationCode`
+  - Realizes: REQ-RDR-003.
+  - State changes: increment `verificationAttempt.failedCount` by one; if the new count is `>= 3`, set `lockedUntil = now() + 15min`, otherwise `null`.
+  - Emits: `VerificationFailed` with `riderId`, `failedCount`, `lockedUntil`, `failedAt`.
 
-        profileCompletenessForActive :: "An active rider must have a verified phone (status implies verification)" {
-            if status = active {
-                verificationCode is not defined
-            }
-        }
-    }
+- **`Add payment method`** on command `AddPaymentMethod`
+  - Realizes: REQ-RDR-006.
+  - Precondition `phoneVerified`: `Rider.phoneVerified = true`.
+  - State changes: append the method to `paymentMethods`; if `Rider.status = unverified`, advance to `active`.
+  - Emits: `PaymentMethodAdded` with `riderId`, `method`, `addedAt`.
 
-    operations {
-        "Register a new rider" on RegisterRider {
-            creates Rider {
-                phoneNumber = registerRider.phoneNumber
-                status = unverified
-                verificationCode = generateVerificationCode()
-                verificationAttempt = VerificationAttempt()
-                createdAt = now()
-                updatedAt = now()
-            }
+- **`Save address`** on command `SaveAddress`
+  - Realizes: REQ-RDR-010.
+  - State change: append the address to `savedAddresses`.
+  - Emits: `AddressSaved` with `riderId`, `address`, `savedAt`.
 
-            NotificationService.sendVerificationCode(Rider.phoneNumber, Rider.verificationCode.code)
+- **`Set accessibility preference`** on command `SetAccessibilityPreference`
+  - Realizes: REQ-RDR-013.
+  - State change: replace `accessibility` with the value from the command.
+  - Emits: `AccessibilityPreferenceUpdated` with `riderId`, `preference`, `updatedAt`.
 
-            emits RiderRegistered {
-                riderId = Rider.id
-                phoneNumber = Rider.phoneNumber
-                registeredAt = Rider.createdAt
-            }
-        }
+- **`Record rider rating`** on command `RecordRiderRating`
+  - Realizes: REQ-RDR-020, REQ-RDR-021.
+  - Precondition `validRange`: `score.value` in `[1, 5]`.
+  - State changes: `averageRating = recompute(prior, newScore)`; `totalRides = totalRides + 1`.
+  - Postcondition (implicit): the new average reflects the previous total plus one.
+  - Emits: `RiderRated` with `riderId`, `rideId`, `score`, `comment`, `newAverage`, `totalRides`, `submittedAt`.
 
-        "Verify rider phone number" on VerifyPhone {
-            resolves Rider from verifyPhone.riderId
+- **`Issue low-rating warning`** on command `WarnLowRating`
+  - Realizes: REQ-RDR-022.
+  - Preconditions:
+    - `matureRider`: `Rider.totalRides > 10`.
+    - `belowWarningThreshold`: `Rider.averageRating.value < 4.0`.
+  - Emits: `LowRatingWarningIssued` with `riderId`, `averageRating`, `issuedAt`.
 
-            precondition riderMustBeUnverified(Rider)
-            precondition verificationNotLocked(Rider)
+- **`Propose ban`** on command `ProposeRiderBan`
+  - Realizes: REQ-RDR-023.
+  - Preconditions:
+    - `matureRider`: `Rider.totalRides > 10`.
+    - `belowBanThreshold`: `Rider.averageRating.value < 3.5`.
+  - Emits: `RiderBanProposalCreated` with `riderId`, `averageRating`, `proposedAt`.
 
-            // Happy path: code matches
-            sets Rider {
-                status = active
-                verificationCode = cleared
-                verificationAttempt = VerificationAttempt()
-                updatedAt = now()
-            }
+- **`Apply rider ban`** on command `BanRider`
+  - Realizes: REQ-RDR-024, REQ-RDR-NFR-004.
+  - Precondition `operatorApproved`: `banRider.operatorId is defined`.
+  - State change: `status = banned`.
+  - Emits: `RiderBanned` with `riderId`, `operatorId`, `reason`, `bannedAt`.
 
-            emits RiderPhoneVerified {
-                riderId = Rider.id
-                verifiedAt = now()
-            }
-        }
+- **`Submit ban appeal`** on command `SubmitBanAppeal`
+  - Realizes: REQ-RDR-025.
+  - Preconditions:
+    - `isBanned`: `Rider.status = banned`.
+    - `withinAppealWindow`: `now() - banAppealWindowStart(Rider) <= 30days`.
+  - State changes: `status = appealInReview`; `appeal = Appeal(reason, submittedAt = now(), status = pending)`.
+  - Emits: `BanAppealSubmitted` with `riderId`, `submittedAt`.
 
-        "Reject invalid verification code" on SubmitInvalidVerificationCode {
-            resolves Rider from submitInvalidVerificationCode.riderId
+- **`Reject late appeal`** on command `RejectLateAppeal`
+  - Realizes: REQ-RDR-027.
+  - Preconditions:
+    - `isBanned`: `Rider.status = banned`.
+    - `outsideWindow`: `now() - banAppealWindowStart(Rider) > 30days`.
+  - Emits: `RiderBanAppealRejectedAsLate` with `riderId`, `rejectedAt`.
 
-            precondition riderMustBeUnverified(Rider)
-            precondition verificationNotLocked(Rider)
-
-            sets Rider {
-                verificationAttempt = VerificationAttempt {
-                    failedCount = Rider.verificationAttempt.failedCount + 1
-                    lockedUntil = if Rider.verificationAttempt.failedCount + 1 >= 3
-                                  then now() + 15 minutes
-                                  else Rider.verificationAttempt.lockedUntil
-                }
-                updatedAt = now()
-            }
-
-            emits VerificationFailed {
-                riderId = Rider.id
-                failedCount = Rider.verificationAttempt.failedCount
-                locked = Rider.verificationAttempt.lockedUntil is defined
-                failedAt = now()
-            }
-        }
-
-        "Save an address to rider profile" on SaveAddress {
-            resolves Rider from saveAddress.riderId
-
-            precondition riderMustBeActive(Rider)
-            precondition maxSavedAddresses(Rider)
-
-            sets Rider {
-                savedAddresses = Rider.savedAddresses + SavedAddress {
-                    label = saveAddress.label
-                    street = saveAddress.street
-                    city = saveAddress.city
-                    zipCode = saveAddress.zipCode
-                    country = saveAddress.country
-                    latitude = saveAddress.latitude
-                    longitude = saveAddress.longitude
-                }
-                updatedAt = now()
-            }
-
-            emits AddressSaved {
-                riderId = Rider.id
-                label = saveAddress.label
-                savedAt = now()
-            }
-        }
-
-        "Add a payment method to rider profile" on AddPaymentMethod {
-            resolves Rider from addPaymentMethod.riderId
-
-            precondition riderMustBeActive(Rider)
-
-            PaymentValidationService.validatePaymentMethod(addPaymentMethod.paymentMethodId)
-
-            sets Rider {
-                paymentMethods = Rider.paymentMethods + PaymentMethodRef {
-                    paymentMethodId = addPaymentMethod.paymentMethodId
-                    type = addPaymentMethod.type
-                    label = addPaymentMethod.label
-                    isActive = true
-                    addedAt = now()
-                }
-                updatedAt = now()
-            }
-
-            emits PaymentMethodAdded {
-                riderId = Rider.id
-                paymentMethodId = addPaymentMethod.paymentMethodId
-                type = addPaymentMethod.type
-                addedAt = now()
-            }
-        }
-
-        "Record a rating for a rider" on RecordRiderRating {
-            resolves Rider from recordRiderRating.riderId
-
-            sets Rider {
-                ratings = Rider.ratings + Rating {
-                    rideId = recordRiderRating.rideId
-                    driverId = recordRiderRating.driverId
-                    score = recordRiderRating.score
-                    submittedAt = now()
-                }
-                totalRides = Rider.totalRides + 1
-                averageRating = RatingCalculator.computeAverage(Rider.ratings, recordRiderRating.score)
-                updatedAt = now()
-            }
-
-            emits RiderRated {
-                riderId = Rider.id
-                rideId = recordRiderRating.rideId
-                driverId = recordRiderRating.driverId
-                score = recordRiderRating.score
-                newAverageRating = Rider.averageRating
-                totalRides = Rider.totalRides
-                ratedAt = now()
-            }
-        }
-
-        "Warn rider of low rating" when RiderRated then WarnLowRating {
-            resolves Rider from warnLowRating.riderId
-
-            // Guard: only when >10 rides and avg < 4.0 and not yet banned
-            precondition riderMustBeActive(Rider)
-
-            NotificationService.sendLowRatingWarning(Rider.id, Rider.averageRating)
-
-            emits LowRatingWarningIssued {
-                riderId = Rider.id
-                averageRating = Rider.averageRating
-                totalRides = Rider.totalRides
-                warnedAt = now()
-            }
-        }
-
-        "Ban rider due to critically low rating" when RiderRated then BanRiderForLowRating {
-            resolves Rider from banRiderForLowRating.riderId
-
-            precondition riderMustBeActive(Rider)
-
-            sets Rider {
-                status = banned
-                updatedAt = now()
-            }
-
-            NotificationService.sendBanNotification(Rider.id, Rider.averageRating)
-
-            emits RiderBanned {
-                riderId = Rider.id
-                averageRating = Rider.averageRating
-                totalRides = Rider.totalRides
-                bannedAt = now()
-            }
-        }
-
-        "Submit a ban appeal" on SubmitBanAppeal {
-            resolves Rider from submitBanAppeal.riderId
-
-            precondition riderMustBeBanned(Rider)
-
-            sets Rider {
-                status = appealInReview
-                appeal = Appeal {
-                    reason = submitBanAppeal.reason
-                    submittedAt = now()
-                    status = pending
-                }
-                updatedAt = now()
-            }
-
-            emits BanAppealSubmitted {
-                riderId = Rider.id
-                reason = submitBanAppeal.reason
-                submittedAt = now()
-            }
-        }
-    }
-
-    transitions {
-        [*] --> unverified on "Register a new rider"
-        unverified --> active on "Verify rider phone number"
-        active --> banned on "Ban rider due to critically low rating"
-        banned --> appealInReview on "Submit a ban appeal"
-    }
-}
-```
+- **`Resolve ban appeal`** on command `ResolveBanAppeal`
+  - Realizes: REQ-RDR-026, REQ-RDR-NFR-004.
+  - Precondition `appealUnderReview`: `Rider.status = appealInReview`.
+  - State changes: when outcome is `approved`, `status = active` and `appeal.status = approved`; otherwise `status = permanentlyBanned` and `appeal.status = rejected`.
+  - Emits: `BanAppealResolved` with `riderId`, `operatorId`, `outcome`, `resolvedAt`.
 
 ---
 
 ## Aggregates
 
-| Aggregate | Root Entity | Owned Values | Rationale |
-|---|---|---|---|
-| Rider | Rider | SavedAddress, PaymentMethodRef, Rating, VerificationAttempt, VerificationCode, Appeal | Rider is the single aggregate root. All rider-related values are owned by and accessed through the Rider aggregate. Consistency boundary ensures atomic updates to profile, addresses, payment references, ratings, and ban state. |
+### `RiderAggregate`
+
+- **Root:** `Rider`. The aggregate enforces all rider-level invariants — the ready-to-ride gate, the no-government-ID rule at signup, and the consistency of `verificationAttempt` and `averageRating` recomputation.
 
 ---
 
-## Commands
+## State Machines
 
-### RegisterRider
-> realizes: REQ-RDR-001
+### `RiderLifecycle` on `Rider`
 
-```domain
-command RegisterRider {
-    fields {
-        phoneNumber : PhoneNumber
-    }
-}
-```
+- **Start state:** `unverified`.
+- **States:**
+  - `unverified` — rider profile created, code dispatched, no active payment method yet.
+  - `active` — state-scoped invariant `phoneVerified`: `Rider.phoneVerified = true`. The rider can request rides.
+  - `banned` — operator has applied a ban; the rider is in the appeal window.
+  - `appealInReview` — the rider has submitted an appeal within 30 days; an operator decision is pending.
+  - `permanentlyBanned` — the appeal was rejected (or no appeal was filed and the window closed). **Final state.**
+- **Transitions:**
+  - `unverified` &rarr; `active` on command `AddPaymentMethod` (the first active payment method completes the profile).
+  - `active` &rarr; `banned` on command `BanRider`.
+  - `banned` &rarr; `appealInReview` on command `SubmitBanAppeal`.
+  - `appealInReview` &rarr; `active` on command `ResolveBanAppeal` (outcome = approved).
+  - `appealInReview` &rarr; `permanentlyBanned` on command `ResolveBanAppeal` (outcome = rejected).
+- **Final state:** `permanentlyBanned`.
 
-### VerifyPhone
-> realizes: REQ-RDR-002
-
-```domain
-command VerifyPhone {
-    fields {
-        riderId : uuid
-        code : string minLength(4) maxLength(6)
-    }
-}
-```
-
-### SubmitInvalidVerificationCode
-> realizes: REQ-RDR-003
-
-```domain
-command SubmitInvalidVerificationCode {
-    fields {
-        riderId : uuid
-        code : string minLength(4) maxLength(6)
-    }
-}
-```
-
-### SaveAddress
-> realizes: REQ-RDR-004
-
-```domain
-command SaveAddress {
-    fields {
-        riderId : uuid
-        label : string minLength(1) maxLength(50)
-        street : string maxLength(200)
-        city : string maxLength(100)
-        zipCode : string maxLength(10)
-        country : string maxLength(100)
-        latitude : decimal optional
-        longitude : decimal optional
-    }
-}
-```
-
-### AddPaymentMethod
-> realizes: REQ-RDR-005
-
-```domain
-command AddPaymentMethod {
-    fields {
-        riderId : uuid
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        label : string maxLength(50)
-    }
-}
-```
-
-### RecordRiderRating
-> realizes: REQ-RDR-010
-
-```domain
-command RecordRiderRating {
-    fields {
-        riderId : uuid
-        rideId : uuid
-        driverId : uuid
-        score : int min(1) max(5)
-    }
-}
-```
-
-### WarnLowRating
-> realizes: REQ-RDR-011
-
-Internal command triggered by the RiderRated event.
-
-```domain
-command WarnLowRating {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-    }
-}
-```
-
-### BanRiderForLowRating
-> realizes: REQ-RDR-012
-
-Internal command triggered by the RiderRated event.
-
-```domain
-command BanRiderForLowRating {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-    }
-}
-```
-
-### SubmitBanAppeal
-> realizes: REQ-RDR-013
-
-```domain
-command SubmitBanAppeal {
-    fields {
-        riderId : uuid
-        reason : string minLength(10) maxLength(2000)
-    }
-}
-```
-
----
-
-## Events
-
-### RiderRegistered
-> realizes: REQ-RDR-001
-
-```domain
-event RiderRegistered {
-    fields {
-        riderId : uuid
-        phoneNumber : PhoneNumber
-        registeredAt : datetime
-    }
-}
-```
-
-### RiderPhoneVerified
-> realizes: REQ-RDR-002
-
-```domain
-event RiderPhoneVerified {
-    fields {
-        riderId : uuid
-        verifiedAt : datetime
-    }
-}
-```
-
-### VerificationFailed
-> realizes: REQ-RDR-003
-
-```domain
-event VerificationFailed {
-    fields {
-        riderId : uuid
-        failedCount : int
-        locked : boolean
-        failedAt : datetime
-    }
-}
-```
-
-### AddressSaved
-> realizes: REQ-RDR-004
-
-```domain
-event AddressSaved {
-    fields {
-        riderId : uuid
-        label : string
-        savedAt : datetime
-    }
-}
-```
-
-### PaymentMethodAdded
-> realizes: REQ-RDR-005
-
-```domain
-event PaymentMethodAdded {
-    fields {
-        riderId : uuid
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        addedAt : datetime
-    }
-}
-```
-
-### RiderRated
-> realizes: REQ-RDR-010, REQ-RDR-011, REQ-RDR-012
-
-```domain
-event RiderRated {
-    fields {
-        riderId : uuid
-        rideId : uuid
-        driverId : uuid
-        score : int
-        newAverageRating : decimal
-        totalRides : int
-        ratedAt : datetime
-    }
-}
-```
-
-### LowRatingWarningIssued
-> realizes: REQ-RDR-011
-
-```domain
-event LowRatingWarningIssued {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-        warnedAt : datetime
-    }
-}
-```
-
-### RiderBanned
-> realizes: REQ-RDR-012
-
-```domain
-event RiderBanned {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-        bannedAt : datetime
-    }
-}
-```
-
-### BanAppealSubmitted
-> realizes: REQ-RDR-013
-
-```domain
-event BanAppealSubmitted {
-    fields {
-        riderId : uuid
-        reason : string
-        submittedAt : datetime
-    }
-}
-```
-
----
-
-## Queries
-
-### GetRiderProfile
-> realizes: REQ-RDR-006
-
-```domain
-query GetRiderProfile {
-    fields {
-        riderId : uuid
-    }
-    returns {
-        rider : Rider
-        isProfileComplete : boolean
-    }
-}
-```
-
-### GetRiderRatingHistory
-> realizes: REQ-RDR-010
-
-```domain
-query GetRiderRatingHistory {
-    fields {
-        riderId : uuid
-        limit : int optional default("20")
-        offset : int optional default("0")
-    }
-    returns {
-        ratings : list<Rating>
-        averageRating : decimal
-        totalRides : int
-    }
-}
-```
-
-### GetSavedAddresses
-> realizes: REQ-RDR-004
-
-```domain
-query GetSavedAddresses {
-    fields {
-        riderId : uuid
-    }
-    returns {
-        addresses : list<SavedAddress>
-    }
-}
-```
+The `phoneVerified` invariant on `active` works in concert with the entity-level `readyToRideRequiresVerifiedPhoneAndPayment` invariant — together they guarantee that no rider can hold the `active` status without a verified phone and at least one active payment method.
 
 ---
 
 ## Domain Services
 
-### RatingCalculator
-> realizes: REQ-RDR-010, REQ-RDR-011, REQ-RDR-012
+### `RiderRatingCalculator`
 
-Stateless computation service for rider rating aggregation.
+*Recomputes the rider average rating when a new score arrives.*
 
-```domain
-service RatingCalculator {
-    operations {
-        computeAverage(existingRatings: list<Rating>, newScore: int) : decimal
-            :: "Recompute the rider average rating including the new score" {
-            returns (sum(existingRatings.score) + newScore) / (count(existingRatings) + 1)
-        }
-    }
-}
-```
-
----
-
-## Policies
-
-### File-Level Policies
-
-#### riderEligibleForWarning
-> realizes: REQ-RDR-011
-
-```domain
-precondition riderEligibleForWarning(rider: Rider) :: "A rider is eligible for a low rating warning when they have completed more than 10 rides and their average rating drops below 4.0" {
-    rider.totalRides > 10
-    and rider.averageRating < 4.0
-    and rider.status = active
-}
-```
-
-#### riderEligibleForBan
-> realizes: REQ-RDR-012
-
-```domain
-precondition riderEligibleForBan(rider: Rider) :: "A rider must be banned when they have completed more than 10 rides and their average rating drops below 3.5" {
-    rider.totalRides > 10
-    and rider.averageRating < 3.5
-    and rider.status = active
-}
-```
-
-#### riderProfileComplete
-> realizes: REQ-RDR-006
-
-```domain
-precondition riderProfileComplete(rider: Rider) :: "Rider must have a verified phone and at least one active payment method to request a ride" {
-    rider.status = active
-    and isNotEmpty(rider.paymentMethods)
-    and some pm in rider.paymentMethods { pm.isActive = true }
-}
-```
+- **Operations:**
+  - `recompute(prior: AverageRiderRating, newScore: RatingScore) : AverageRiderRating` — increments `totalRatings`, blends the new score into the running average.
+- **Realizes:** REQ-RDR-020.
 
 ---
 
 ## Infrastructure Services
 
-### PaymentValidationService (ACL to Payment BC)
-> realizes: REQ-RDR-005
+### `VerificationCodeChannel`
 
-Anti-Corruption Layer that validates payment methods against the Payment bounded context. Translates Payment BC responses into Rider Management domain language.
+*Telephony provider for SMS verification codes — infrastructure boundary.*
 
-```domain
-service PaymentValidationService {
-    operations {
-        validatePaymentMethod(paymentMethodId: uuid) : boolean
-            :: "Validate a payment method with the Payment bounded context" {
-            // ACL — calls Payment BC to verify the payment method is valid and active
-        }
-    }
-}
-```
+- **Operations:**
+  - `sendCode(phoneNumber: PhoneNumber, code: string) : void` — wraps an external SMS API.
+- **Realizes:** REQ-RDR-001, REQ-RDR-NFR-003 (signup-success-rate budget excludes telephony failures).
 
-### NotificationService
-> realizes: REQ-RDR-001, REQ-RDR-011, REQ-RDR-012
+### `PaymentValidationGateway`
 
-Infrastructure service for sending notifications to riders.
+*Anti-Corruption Layer to the Payment context for method validation — infrastructure boundary.*
 
-```domain
-service NotificationService {
-    operations {
-        sendVerificationCode(phoneNumber: PhoneNumber, code: string) : void
-            :: "Send a verification code via SMS to the rider's phone" {
-        }
+- **Operations:**
+  - `validatePaymentMethod(paymentMethodId: uuid) : boolean` — calls the Payment context's validation API and returns the boolean outcome. RDR persists the method as `isActive = true` only when validation succeeds.
+- **Realizes:** REQ-RDR-006.
 
-        sendLowRatingWarning(riderId: uuid, averageRating: decimal) : void
-            :: "Notify rider that their rating is below acceptable threshold" {
-        }
+### `RiderNotificationService`
 
-        sendBanNotification(riderId: uuid, averageRating: decimal) : void
-            :: "Notify rider that their account has been banned due to low rating" {
-        }
-    }
-}
-```
+*Push, SMS, and email channel for rider-facing notifications — infrastructure boundary.*
+
+- **Operations:**
+  - `notifyRider(riderId: uuid, subject: string, message: string) : void` — wraps an external push/SMS/email provider.
+- **Realizes:** REQ-RDR-022, REQ-RDR-024, REQ-RDR-026.
+
+---
+
+## Commands
+
+| Command | Fields | Realizes |
+|---|---|---|
+| `RegisterRider` | `phoneNumber`, `correlationId` | REQ-RDR-001, REQ-RDR-004 |
+| `VerifyPhone` | `riderId`, `submittedCode`, `correlationId` | REQ-RDR-002 |
+| `SubmitInvalidVerificationCode` | `riderId`, `correlationId` | REQ-RDR-003 |
+| `AddPaymentMethod` | `riderId`, `method`, `correlationId` | REQ-RDR-006 |
+| `SaveAddress` | `riderId`, `address`, `correlationId` | REQ-RDR-010 |
+| `SetAccessibilityPreference` | `riderId`, `accessibility`, `correlationId` | REQ-RDR-013 |
+| `RecordRiderRating` | `riderId`, `rideId`, `score`, `comment?`, `correlationId` | REQ-RDR-020, REQ-RDR-021 |
+| `WarnLowRating` | `riderId`, `correlationId` | REQ-RDR-022 |
+| `ProposeRiderBan` | `riderId`, `correlationId` | REQ-RDR-023 |
+| `BanRider` | `riderId`, `operatorId`, `reason`, `correlationId` | REQ-RDR-024 |
+| `SubmitBanAppeal` | `riderId`, `reason`, `correlationId` | REQ-RDR-025 |
+| `RejectLateAppeal` | `riderId`, `correlationId` | REQ-RDR-027 |
+| `ResolveBanAppeal` | `riderId`, `operatorId`, `outcome`, `correlationId` | REQ-RDR-026 |
+
+---
+
+## Events
+
+### Internal events
+
+| Event | Fields | Realizes |
+|---|---|---|
+| `RiderRegistered` | `riderId`, `phoneNumber`, `code`, `registeredAt` | REQ-RDR-001 |
+| `RiderPhoneVerified` | `riderId`, `verifiedAt` | REQ-RDR-002 |
+| `VerificationFailed` | `riderId`, `failedCount`, `lockedUntil?`, `failedAt` | REQ-RDR-003 |
+| `PaymentMethodAdded` | `riderId`, `method`, `addedAt` | REQ-RDR-006 |
+| `AddressSaved` | `riderId`, `address`, `savedAt` | REQ-RDR-010 |
+| `AccessibilityPreferenceUpdated` | `riderId`, `preference`, `updatedAt` | REQ-RDR-013 |
+| `RiderRated` | `riderId`, `rideId`, `score`, `comment?`, `newAverage`, `totalRides`, `submittedAt` | REQ-RDR-020 |
+| `LowRatingWarningIssued` | `riderId`, `averageRating`, `issuedAt` | REQ-RDR-022 |
+| `RiderBanProposalCreated` | `riderId`, `averageRating`, `proposedAt` | REQ-RDR-023 |
+| `RiderBanned` | `riderId`, `operatorId`, `reason`, `bannedAt` | REQ-RDR-024, REQ-RDR-NFR-004 |
+| `BanAppealSubmitted` | `riderId`, `submittedAt` | REQ-RDR-025 |
+| `RiderBanAppealRejectedAsLate` | `riderId`, `rejectedAt` | REQ-RDR-027 |
+| `BanAppealResolved` | `riderId`, `operatorId`, `outcome`, `resolvedAt` | REQ-RDR-026, REQ-RDR-NFR-004 |
+
+### External-bound events (Published Language)
+
+`RiderBanned` and `BanAppealResolved` are append-only audit-trail entries (`REQ-RDR-NFR-004`) and are made available to the Trust &amp; Safety operator workflow shared with Driver Management. `RiderRegistered` and `RiderPhoneVerified` are available to other contexts that care about identity provenance (e.g., Payment may key risk scores on the verified-phone signal).
+
+### External-consumed events
+
+| Event | Source context | Consumed via |
+|---|---|---|
+| `RideCompleted` | Ride Management (RIDE) | `external-event RideCompleted from RideManagement` — bridged into `RecordRiderRating` by the reaction `recordRatingOnRideCompleted` when the carried `riderRating` is defined |
+| `PaymentMethodValidated` | Payment (PAY) | `external-event PaymentMethodValidated from Payment` — confirms the validation handshake initiated by `AddPaymentMethod` &rarr; `PaymentValidationGateway.validatePaymentMethod(...)` |
+
+---
+
+## Reactions
+
+### `sendCodeOnRegistration`
+
+*"Dispatch SMS code immediately on signup."*
+
+- **Trigger:** event `RiderRegistered`.
+- **Effect:** `VerificationCodeChannel.sendCode(phoneNumber = event.phoneNumber, code = event.code.code)`.
+- **Realizes:** REQ-RDR-001.
+
+### `warnRiderOnLowRating`
+
+*"Warn at avg &lt; 4.0 with 10+ rides."*
+
+- **Trigger:** event `RiderRated`.
+- **Guard:** `event.totalRides > 10 and event.newAverage.value < 4.0 and event.newAverage.value >= 3.5`.
+- **Effect:** issue command `WarnLowRating(riderId = event.riderId)`.
+- **Realizes:** REQ-RDR-022.
+
+### `proposeBanOnVeryLowRating`
+
+*"Queue ban proposal at avg &lt; 3.5 with 10+ rides."*
+
+- **Trigger:** event `RiderRated`.
+- **Guard:** `event.totalRides > 10 and event.newAverage.value < 3.5`.
+- **Effect:** issue command `ProposeRiderBan(riderId = event.riderId)`.
+- **Realizes:** REQ-RDR-023.
+
+### `recordRatingOnRideCompleted`
+
+*"Bridge from Ride Management — record driver rating of rider."*
+
+- **Trigger:** external event `RideCompleted` (from `RideManagement`).
+- **Guard:** `event.riderRating is defined`.
+- **Effect:** issue command `RecordRiderRating(riderId = event.riderId, rideId = event.rideId, score = event.riderRating.score, comment = event.riderRating.comment)`.
+- **Realizes:** REQ-RDR-020. This is the one cross-context bridge reaction in RDR — RIDE owns ride completion and carries the optional `riderRating` payload; RDR owns rating ingestion and the average computation.
+
+### `notifyOnBan`
+
+*"Notify rider of ban with reason and appeal path."*
+
+- **Trigger:** event `RiderBanned`.
+- **Effect:** `RiderNotificationService.notifyRider(riderId = event.riderId, subject = "Account banned", message = event.reason + " You may appeal within 30 days.")`.
+- **Realizes:** REQ-RDR-024.
+
+### `notifyOnAppealResolution`
+
+*"Notify rider of appeal outcome."*
+
+- **Trigger:** event `BanAppealResolved`.
+- **Effect:** `RiderNotificationService.notifyRider(riderId = event.riderId, subject = "Appeal resolved", message = "Outcome: " + event.outcome)`.
+- **Realizes:** REQ-RDR-026.
 
 ---
 
 ## Traceability Matrix
 
-| Requirement | Realized By |
+| Requirement | Realized by |
 |---|---|
-| REQ-RDR-001 | RegisterRider (command), RiderRegistered (event), Rider."Register a new rider" (operation), PhoneNumber (value), VerificationCode (value), NotificationService.sendVerificationCode |
-| REQ-RDR-002 | VerifyPhone (command), RiderPhoneVerified (event), Rider."Verify rider phone number" (operation) |
-| REQ-RDR-003 | SubmitInvalidVerificationCode (command), VerificationFailed (event), Rider."Reject invalid verification code" (operation), VerificationAttempt (value), verificationNotLocked (precondition) |
-| REQ-RDR-004 | SaveAddress (command), AddressSaved (event), Rider."Save an address to rider profile" (operation), SavedAddress (value) |
-| REQ-RDR-005 | AddPaymentMethod (command), PaymentMethodAdded (event), Rider."Add a payment method to rider profile" (operation), PaymentMethodRef (value), PaymentValidationService (infrastructure service) |
-| REQ-RDR-006 | riderProfileComplete (precondition), Rider.riderProfileComplete (entity precondition), GetRiderProfile (query) |
-| REQ-RDR-010 | RecordRiderRating (command), RiderRated (event), Rider."Record a rating for a rider" (operation), Rating (value), RatingCalculator (domain service) |
-| REQ-RDR-011 | WarnLowRating (command), LowRatingWarningIssued (event), Rider."Warn rider of low rating" (operation), riderEligibleForWarning (precondition), NotificationService.sendLowRatingWarning |
-| REQ-RDR-012 | BanRiderForLowRating (command), RiderBanned (event), Rider."Ban rider due to critically low rating" (operation), riderEligibleForBan (precondition), NotificationService.sendBanNotification |
-| REQ-RDR-013 | SubmitBanAppeal (command), BanAppealSubmitted (event), Rider."Submit a ban appeal" (operation), Appeal (value), AppealStatus (enum) |
+| `REQ-RDR-001` | `PhoneNumber`, `VerificationCode`, `Rider`, command `RegisterRider`, op *Sign up rider*, event `RiderRegistered`, `VerificationCodeChannel.sendCode`, reaction `sendCodeOnRegistration` |
+| `REQ-RDR-002` | `VerificationCode`, `Rider`, command `VerifyPhone`, op *Verify phone* (preconditions `codeOutstanding`, `codeNotExpired`, `notLocked`, `codeMatches`), event `RiderPhoneVerified` |
+| `REQ-RDR-003` | `VerificationAttempt` (invariant `lockoutTriggered`), command `SubmitInvalidVerificationCode`, op *Submit invalid verification code*, event `VerificationFailed` |
+| `REQ-RDR-004` | `Rider` (invariant `noGovernmentIdAtSignup`), op *Sign up rider* |
+| `REQ-RDR-005` | `Rider` (invariant `readyToRideRequiresVerifiedPhoneAndPayment`), `RiderStatus.active`, statemachine `RiderLifecycle` (state `active`) |
+| `REQ-RDR-006` | `PaymentMethodRef`, `Rider`, command `AddPaymentMethod`, op *Add payment method*, event `PaymentMethodAdded`, `PaymentValidationGateway.validatePaymentMethod`, external-event `PaymentMethodValidated` |
+| `REQ-RDR-010` | `SavedAddress`, `Rider`, command `SaveAddress`, op *Save address*, event `AddressSaved` |
+| `REQ-RDR-011` | `SavedAddress`, `Rider` (edit/delete operations on `savedAddresses` list) |
+| `REQ-RDR-012` | `SavedAddress` (consumed by the rider app for one-tap selection) |
+| `REQ-RDR-013` | `AccessibilityPreference`, command `SetAccessibilityPreference`, op *Set accessibility preference*, event `AccessibilityPreferenceUpdated` |
+| `REQ-RDR-020` | `RatingScore`, `AverageRiderRating`, `RiderRatingCalculator.recompute`, command `RecordRiderRating`, op *Record rider rating*, event `RiderRated`, reaction `recordRatingOnRideCompleted`, external-event `RideCompleted` |
+| `REQ-RDR-021` | `RatingScore` (`value` `min(1) max(5)`), `AverageRiderRating`, op *Record rider rating* (precondition `validRange`) |
+| `REQ-RDR-022` | command `WarnLowRating`, op *Issue low-rating warning* (preconditions `matureRider`, `belowWarningThreshold`), event `LowRatingWarningIssued`, reaction `warnRiderOnLowRating`, `RiderNotificationService.notifyRider` |
+| `REQ-RDR-023` | command `ProposeRiderBan`, op *Propose ban* (preconditions `matureRider`, `belowBanThreshold`), event `RiderBanProposalCreated`, reaction `proposeBanOnVeryLowRating` |
+| `REQ-RDR-024` | `RiderStatus.banned`, command `BanRider`, op *Apply rider ban*, event `RiderBanned`, statemachine transition `active -> banned`, reaction `notifyOnBan`, `RiderNotificationService.notifyRider` |
+| `REQ-RDR-025` | `Appeal`, `RiderStatus.appealInReview`, command `SubmitBanAppeal`, op *Submit ban appeal* (precondition `withinAppealWindow`), event `BanAppealSubmitted`, statemachine transition `banned -> appealInReview` |
+| `REQ-RDR-026` | `AppealStatus`, command `ResolveBanAppeal`, op *Resolve ban appeal*, event `BanAppealResolved`, statemachine transitions `appealInReview -> active` and `appealInReview -> permanentlyBanned`, reaction `notifyOnAppealResolution` |
+| `REQ-RDR-027` | `Appeal`, command `RejectLateAppeal`, op *Reject late appeal* (precondition `outsideWindow`), event `RiderBanAppealRejectedAsLate` |
+| `REQ-RDR-NFR-001` | (operational policy — implementation concern: AES-256 encryption at rest for `Rider`, `PhoneNumber`, `SavedAddress`) |
+| `REQ-RDR-NFR-002` | (operational policy — implementation concern: 30-day erasure pipeline coordinated across contexts) |
+| `REQ-RDR-NFR-003` | `VerificationCodeChannel` (telephony-failure exclusion clause), op *Sign up rider* |
+| `REQ-RDR-NFR-004` | event `RiderBanned`, event `BanAppealResolved`, op *Apply rider ban*, op *Resolve ban appeal* (append-only audit log retained &ge; 7 years) |
 
 ---
 
 ## Concrete syntax (`.domain` DSL) {#dsl}
 
-The full `.domain` file that formalizes everything above as Specy DSL. Entity declarations, value types, commands, events, invariants, preconditions, postconditions, and reactions appear in parse order.
+The full `.domain` source that this page narrates. Entity declarations, value types, commands, events, invariants, preconditions, services, state machine, external events, and reactions appear in parse order.
 
 ```domain
-module RiderManagement
-uses module Payment // ACL — validates payment methods via Payment BC
+context RiderManagement :: "Rider signup, phone verification, profile, ratings, bans, appeals" {
+    requirements-source "rider-management.sysreq"
 
-// =============================================================================
-// Enums
-// =============================================================================
+    enum RiderStatus { unverified, active, banned, appealInReview, permanentlyBanned }
+    enum PaymentMethodType { creditCard, debitCard, paypal, applePay, googlePay }
+    enum AppealStatus { pending, approved, rejected }
 
-// source: rider-management.model.md
-enum RiderStatus {
-    unverified
-    active
-    banned
-    appealInReview
-}
+    // -----------------------------------------------------------------
+    // Value types
+    // -----------------------------------------------------------------
 
-// source: rider-management.model.md
-enum PaymentMethodType {
-    creditCard
-    debitCard
-    paypal
-    applePay
-    googlePay
-}
-
-// source: rider-management.model.md
-enum AppealStatus {
-    pending
-    approved
-    rejected
-}
-
-// =============================================================================
-// Value Objects
-// =============================================================================
-
-// source: rider-management.model.md
-value PhoneNumber {
-    fields {
-        countryCode : string minLength(1) maxLength(4)
-        number : string minLength(6) maxLength(15) pattern("^[0-9]+$")
-    }
-}
-
-// source: rider-management.model.md
-value VerificationCode {
-    fields {
-        code : string minLength(4) maxLength(6)
-        expiresAt : datetime futureOrPresent
-    }
-}
-
-// source: rider-management.model.md
-value VerificationAttempt {
-    fields {
-        failedCount : int default("0") min(0) max(3)
-        lockedUntil : datetime optional
+    value PhoneNumber {
+        fields { countryCode : string; number : string }
     }
 
-    invariants {
-        maxFailedAttempts :: "Failed count cannot exceed 3 before lock" {
-            failedCount <= 3
+    value VerificationCode {
+        satisfies [REQ-RDR-001, REQ-RDR-002]
+        fields {
+            code : string minLength(4) maxLength(6)
+            issuedAt : datetime
+            expiresAt : datetime
+        }
+        invariants {
+            shortLifetime { expiresAt <= issuedAt + 10min }
         }
     }
-}
 
-// source: rider-management.model.md
-value SavedAddress {
-    fields {
-        label : string minLength(1) maxLength(50)
-        street : string maxLength(200)
-        city : string maxLength(100)
-        zipCode : string maxLength(10)
-        country : string maxLength(100)
-        latitude : decimal optional
-        longitude : decimal optional
-    }
-}
-
-// source: rider-management.model.md
-value PaymentMethodRef {
-    fields {
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        label : string maxLength(50)
-        isActive : boolean default("true")
-        addedAt : datetime immutable pastOrPresent
-    }
-}
-
-// source: rider-management.model.md
-value Rating {
-    fields {
-        rideId : uuid
-        driverId : uuid
-        score : int min(1) max(5)
-        submittedAt : datetime immutable pastOrPresent
-    }
-
-    invariants {
-        scoreInRange :: "Rating score must be between 1 and 5" {
-            score >= 1 and score <= 5
+    value VerificationAttempt {
+        satisfies [REQ-RDR-003]
+        fields {
+            failedCount : int min(0) max(3)
+            lockedUntil : datetime optional
         }
-    }
-}
-
-// source: rider-management.model.md
-value Appeal {
-    fields {
-        reason : string minLength(10) maxLength(2000)
-        submittedAt : datetime immutable pastOrPresent
-        status : AppealStatus default("pending")
-    }
-}
-
-// =============================================================================
-// Services
-// =============================================================================
-
-// source: rider-management.model.md
-service RatingCalculator {
-    operations {
-        computeAverage(existingRatings: list<Rating>, newScore: int) : decimal
-            :: "Recompute the rider average rating including the new score" {
-            returns (sum(existingRatings.score) + newScore) / (count(existingRatings) + 1)
-        }
-    }
-}
-
-// source: rider-management.model.md
-service PaymentValidationService {
-    operations {
-        validatePaymentMethod(paymentMethodId: uuid) : boolean
-            :: "Validate a payment method with the Payment bounded context" {
-            // ACL — calls Payment BC to verify the payment method is valid and active
-        }
-    }
-}
-
-// source: rider-management.model.md
-service NotificationService {
-    operations {
-        sendVerificationCode(phoneNumber: PhoneNumber, code: string) : void
-            :: "Send a verification code via SMS to the rider's phone" {
-        }
-
-        sendLowRatingWarning(riderId: uuid, averageRating: decimal) : void
-            :: "Notify rider that their rating is below acceptable threshold" {
-        }
-
-        sendBanNotification(riderId: uuid, averageRating: decimal) : void
-            :: "Notify rider that their account has been banned due to low rating" {
-        }
-    }
-}
-
-// =============================================================================
-// Entities
-// =============================================================================
-
-// source: rider-management.model.md
-entity Rider :: "A person who uses RideNow to request rides" {
-    identifier id : UUID
-
-    fields {
-        phoneNumber : PhoneNumber
-        firstName : string optional maxLength(100)
-        lastName : string optional maxLength(100)
-        email : string optional maxLength(255)
-        status : RiderStatus default("unverified")
-        verificationCode : VerificationCode optional
-        verificationAttempt : VerificationAttempt default("VerificationAttempt()")
-        averageRating : decimal optional min(1) max(5)
-        totalRides : int default("0") min(0)
-        createdAt : datetime immutable pastOrPresent
-        updatedAt : datetime pastOrPresent
-    }
-
-    references {
-        savedAddresses : SavedAddress 0..N
-        paymentMethods : PaymentMethodRef 0..N
-        ratings : Rating 0..N
-        appeal : Appeal 0..1
-    }
-
-    invariants {
-        averageRatingRange :: "Average rating must be between 1.0 and 5.0 when defined" {
-            if averageRating is defined {
-                averageRating >= 1.0 and averageRating <= 5.0
-            }
-        }
-
-        totalRidesNonNegative :: "Total rides count is never negative" {
-            totalRides >= 0
-        }
-
-        profileCompletenessForActive :: "An active rider must have a verified phone (status implies verification)" {
-            if status = active {
-                verificationCode is not defined
+        invariants {
+            lockoutTriggered :: "Three failures locks the phone for 15 minutes" enforcement reject {
+                if failedCount >= 3 { lockedUntil is defined }
             }
         }
     }
 
-    operations {
-        "Register a new rider" on RegisterRider {
-            creates Rider {
-                phoneNumber = registerRider.phoneNumber
-                status = unverified
-                verificationCode = generateVerificationCode()
-                verificationAttempt = VerificationAttempt()
-                createdAt = now()
-                updatedAt = now()
-            }
+    value SavedAddress {
+        satisfies [REQ-RDR-010, REQ-RDR-011, REQ-RDR-012]
+        fields {
+            label : string maxLength(50)
+            street : string
+            city : string
+            zipCode : string
+            country : string
+            latitude : decimal
+            longitude : decimal
+        }
+    }
 
-            postcondition riderIsUnverified :: "A freshly registered rider starts in unverified status with a verification code" {
-                state_after.status = unverified
-                state_after.verificationCode is defined
-                state_after.totalRides = 0
-            }
+    value PaymentMethodRef {
+        satisfies [REQ-RDR-006]
+        fields {
+            paymentMethodId : uuid
+            type : PaymentMethodType
+            label : string
+            isActive : boolean default(false)
+            addedAt : datetime
+        }
+    }
 
-            NotificationService.sendVerificationCode(Rider.phoneNumber, Rider.verificationCode.code)
+    value RatingScore {
+        fields { value : int min(1) max(5) }
+    }
 
-            emits RiderRegistered {
-                riderId = Rider.id
-                phoneNumber = Rider.phoneNumber
-                registeredAt = Rider.createdAt
-            }
+    value AverageRiderRating {
+        satisfies [REQ-RDR-020, REQ-RDR-021]
+        fields {
+            value : decimal min(1.0) max(5.0)
+            totalRatings : int min(0)
+        }
+    }
+
+    value AccessibilityPreference {
+        satisfies [REQ-RDR-013]
+        fields {
+            wheelchairAccessible : boolean default(false)
+            quietRide : boolean default(false)
+            largerVehicle : boolean default(false)
+        }
+    }
+
+    value Appeal {
+        satisfies [REQ-RDR-025, REQ-RDR-026, REQ-RDR-027]
+        fields {
+            reason : string maxLength(2000)
+            submittedAt : datetime
+            status : AppealStatus default("pending")
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // Entities
+    // -----------------------------------------------------------------
+
+    entity Rider :: "Rider lifecycle root — signup, profile, ratings, bans" {
+        satisfies [REQ-RDR-001, REQ-RDR-002, REQ-RDR-003, REQ-RDR-004, REQ-RDR-005,
+                   REQ-RDR-006, REQ-RDR-010, REQ-RDR-011, REQ-RDR-012, REQ-RDR-013,
+                   REQ-RDR-020, REQ-RDR-021, REQ-RDR-022, REQ-RDR-023, REQ-RDR-024,
+                   REQ-RDR-025, REQ-RDR-026, REQ-RDR-027]
+
+        identifier riderId : UUID
+
+        fields {
+            phoneNumber : PhoneNumber
+            phoneVerified : boolean default(false)
+            firstName : string optional
+            lastName : string optional
+            email : string optional
+            status : RiderStatus default("unverified")
+            verificationCode : VerificationCode optional
+            verificationAttempt : VerificationAttempt
+            savedAddresses : list<SavedAddress>
+            paymentMethods : list<PaymentMethodRef>
+            accessibility : AccessibilityPreference
+            averageRating : AverageRiderRating optional
+            totalRides : int min(0) default(0)
+            appeal : Appeal optional
+            createdAt : datetime
+            updatedAt : datetime
         }
 
-        "Verify rider phone number" on VerifyPhone {
-            resolves Rider from verifyPhone.riderId
-
-            precondition riderMustBeUnverified :: "Only unverified riders can submit a verification code" {
-                Rider.status = unverified
-            }
-            precondition verificationNotLocked :: "Verification must not be locked due to too many failed attempts" {
-                Rider.verificationAttempt.lockedUntil is not defined
-                or Rider.verificationAttempt.lockedUntil < now()
-            }
-
-            // Happy path: code matches
-            sets Rider {
-                status = active
-                verificationCode = cleared
-                verificationAttempt = VerificationAttempt()
-                updatedAt = now()
-            }
-
-            postcondition riderBecomesActive :: "After phone verification the rider is active with no pending verification code" {
-                state_after.status = active
-                state_after.verificationCode is not defined
-                state_after.verificationAttempt.failedCount = 0
-            }
-
-            emits RiderPhoneVerified {
-                riderId = Rider.id
-                verifiedAt = now()
-            }
-        }
-
-        "Reject invalid verification code" on SubmitInvalidVerificationCode {
-            resolves Rider from submitInvalidVerificationCode.riderId
-
-            precondition riderMustBeUnverified :: "Only unverified riders can submit a verification code" {
-                Rider.status = unverified
-            }
-            precondition verificationNotLocked :: "Verification must not be locked due to too many failed attempts" {
-                Rider.verificationAttempt.lockedUntil is not defined
-                or Rider.verificationAttempt.lockedUntil < now()
-            }
-
-            sets Rider {
-                verificationAttempt = VerificationAttempt {
-                    failedCount = Rider.verificationAttempt.failedCount + 1
-                    lockedUntil = if Rider.verificationAttempt.failedCount + 1 >= 3
-                                  then now() + 15 minutes
-                                  else Rider.verificationAttempt.lockedUntil
+        invariants {
+            readyToRideRequiresVerifiedPhoneAndPayment :: "Active rider must have verified phone + active payment" enforcement reject {
+                if status = active {
+                    phoneVerified = true
+                    and exists pm in paymentMethods where pm.isActive = true
                 }
-                updatedAt = now()
             }
+            noGovernmentIdAtSignup :: "Government ID is not collected at signup" enforcement reject {
+                if status = unverified { firstName is null and lastName is null }
+            }
+        }
 
-            postcondition failedCountIncrementedAndLockedIfThresholdReached :: "Failed count advances by one; lockout engages at three failed attempts" {
-                state_after.verificationAttempt.failedCount = state_before.verificationAttempt.failedCount + 1
-                if state_after.verificationAttempt.failedCount >= 3 {
-                    state_after.verificationAttempt.lockedUntil is defined
+        operations {
+            "Sign up rider" on RegisterRider {
+                satisfies [REQ-RDR-001, REQ-RDR-004]
+                sets Rider {
+                    phoneNumber = registerRider.phoneNumber
+                    status = unverified
+                    verificationCode = generateCode()
+                    verificationAttempt = VerificationAttempt(failedCount = 0)
+                    createdAt = now()
+                    updatedAt = now()
+                }
+                emits RiderRegistered {
+                    riderId = Rider.riderId
+                    phoneNumber = Rider.phoneNumber
+                    code = Rider.verificationCode
+                    registeredAt = Rider.createdAt
                 }
             }
 
-            emits VerificationFailed {
-                riderId = Rider.id
-                failedCount = Rider.verificationAttempt.failedCount
-                locked = Rider.verificationAttempt.lockedUntil is defined
-                failedAt = now()
-            }
-        }
-
-        "Save an address to rider profile" on SaveAddress {
-            resolves Rider from saveAddress.riderId
-
-            precondition riderMustBeActive :: "Only active riders can save addresses" {
-                Rider.status = active
-            }
-            precondition maxSavedAddresses :: "A rider can have at most 20 saved addresses" {
-                count(Rider.savedAddresses) < 20
-            }
-
-            sets Rider {
-                savedAddresses = Rider.savedAddresses + SavedAddress {
-                    label = saveAddress.label
-                    street = saveAddress.street
-                    city = saveAddress.city
-                    zipCode = saveAddress.zipCode
-                    country = saveAddress.country
-                    latitude = saveAddress.latitude
-                    longitude = saveAddress.longitude
+            "Verify phone" on VerifyPhone {
+                satisfies [REQ-RDR-002]
+                precondition codeOutstanding { Rider.verificationCode is defined }
+                precondition codeNotExpired { Rider.verificationCode.expiresAt > now() }
+                precondition notLocked {
+                    Rider.verificationAttempt.lockedUntil is null
+                    or Rider.verificationAttempt.lockedUntil <= now()
                 }
-                updatedAt = now()
+                precondition codeMatches { verifyPhone.submittedCode = Rider.verificationCode.code }
+
+                sets Rider {
+                    phoneVerified = true
+                    verificationCode = null
+                    verificationAttempt = VerificationAttempt(failedCount = 0)
+                }
+                emits RiderPhoneVerified {
+                    riderId = Rider.riderId
+                    verifiedAt = now()
+                }
             }
 
-            postcondition addressAppended :: "The new address is appended to the rider's saved addresses" {
-                count(state_after.savedAddresses) = count(state_before.savedAddresses) + 1
+            "Submit invalid verification code" on SubmitInvalidVerificationCode {
+                satisfies [REQ-RDR-003]
+                sets Rider {
+                    verificationAttempt = VerificationAttempt(
+                        failedCount = Rider.verificationAttempt.failedCount + 1,
+                        lockedUntil = if Rider.verificationAttempt.failedCount + 1 >= 3 then now() + 15min else null
+                    )
+                }
+                emits VerificationFailed {
+                    riderId = Rider.riderId
+                    failedCount = Rider.verificationAttempt.failedCount
+                    lockedUntil = Rider.verificationAttempt.lockedUntil
+                    failedAt = now()
+                }
             }
 
-            emits AddressSaved {
-                riderId = Rider.id
-                label = saveAddress.label
-                savedAt = now()
-            }
-        }
-
-        "Add a payment method to rider profile" on AddPaymentMethod {
-            resolves Rider from addPaymentMethod.riderId
-
-            precondition riderMustBeActive :: "Only active riders can add payment methods" {
-                Rider.status = active
-            }
-
-            PaymentValidationService.validatePaymentMethod(addPaymentMethod.paymentMethodId)
-
-            sets Rider {
-                paymentMethods = Rider.paymentMethods + PaymentMethodRef {
-                    paymentMethodId = addPaymentMethod.paymentMethodId
-                    type = addPaymentMethod.type
-                    label = addPaymentMethod.label
-                    isActive = true
+            "Add payment method" on AddPaymentMethod {
+                satisfies [REQ-RDR-006]
+                precondition phoneVerified { Rider.phoneVerified = true }
+                sets Rider {
+                    paymentMethods = Rider.paymentMethods + addPaymentMethod.method
+                    status = if Rider.status = unverified then active else Rider.status
+                }
+                emits PaymentMethodAdded {
+                    riderId = Rider.riderId
+                    method = addPaymentMethod.method
                     addedAt = now()
                 }
-                updatedAt = now()
             }
 
-            postcondition paymentMethodAppended :: "The new payment-method reference is appended, active by default" {
-                count(state_after.paymentMethods) = count(state_before.paymentMethods) + 1
-                some pm in state_after.paymentMethods {
-                    pm.paymentMethodId = addPaymentMethod.paymentMethodId and pm.isActive = true
+            "Save address" on SaveAddress {
+                satisfies [REQ-RDR-010]
+                sets Rider {
+                    savedAddresses = Rider.savedAddresses + saveAddress.address
+                }
+                emits AddressSaved {
+                    riderId = Rider.riderId
+                    address = saveAddress.address
+                    savedAt = now()
                 }
             }
 
-            emits PaymentMethodAdded {
-                riderId = Rider.id
-                paymentMethodId = addPaymentMethod.paymentMethodId
-                type = addPaymentMethod.type
-                addedAt = now()
+            "Set accessibility preference" on SetAccessibilityPreference {
+                satisfies [REQ-RDR-013]
+                sets Rider { accessibility = setAccessibilityPreference.accessibility }
+                emits AccessibilityPreferenceUpdated {
+                    riderId = Rider.riderId
+                    preference = Rider.accessibility
+                    updatedAt = now()
+                }
             }
-        }
 
-        "Record a rating for a rider" on RecordRiderRating {
-            resolves Rider from recordRiderRating.riderId
-
-            sets Rider {
-                ratings = Rider.ratings + Rating {
+            "Record rider rating" on RecordRiderRating {
+                satisfies [REQ-RDR-020, REQ-RDR-021]
+                precondition validRange {
+                    recordRiderRating.score.value >= 1 and recordRiderRating.score.value <= 5
+                }
+                sets Rider {
+                    averageRating = recompute(Rider.averageRating, recordRiderRating.score)
+                    totalRides = Rider.totalRides + 1
+                }
+                emits RiderRated {
+                    riderId = Rider.riderId
                     rideId = recordRiderRating.rideId
-                    driverId = recordRiderRating.driverId
                     score = recordRiderRating.score
+                    comment = recordRiderRating.comment
+                    newAverage = Rider.averageRating
+                    totalRides = Rider.totalRides
                     submittedAt = now()
                 }
-                totalRides = Rider.totalRides + 1
-                averageRating = RatingCalculator.computeAverage(Rider.ratings, recordRiderRating.score)
-                updatedAt = now()
             }
 
-            postcondition ratingCountsUpdated :: "Total-rides is incremented and the average rating is recomputed over all ratings" {
-                state_after.totalRides = state_before.totalRides + 1
-                count(state_after.ratings) = count(state_before.ratings) + 1
-                state_after.averageRating = (sum(state_after.ratings.score)) / count(state_after.ratings)
-            }
-
-            emits RiderRated {
-                riderId = Rider.id
-                rideId = recordRiderRating.rideId
-                driverId = recordRiderRating.driverId
-                score = recordRiderRating.score
-                newAverageRating = Rider.averageRating
-                totalRides = Rider.totalRides
-                ratedAt = now()
-            }
-        }
-
-        "Warn rider of low rating" on WarnLowRating {
-            resolves Rider from warnLowRating.riderId
-
-            precondition riderMustBeActive :: "Only active riders can receive a low-rating warning" {
-                Rider.status = active
-            }
-
-            NotificationService.sendLowRatingWarning(Rider.id, Rider.averageRating)
-
-            emits LowRatingWarningIssued {
-                riderId = Rider.id
-                averageRating = Rider.averageRating
-                totalRides = Rider.totalRides
-                warnedAt = now()
-            }
-        }
-
-        "Ban rider for critically low rating" on BanRiderForLowRating {
-            resolves Rider from banRiderForLowRating.riderId
-
-            precondition riderMustBeActive :: "Only an active rider can be banned (no double-ban)" {
-                Rider.status = active
-            }
-
-            sets Rider {
-                status = banned
-                updatedAt = now()
-            }
-
-            postcondition statusBecomesBanned :: "A banned rider lands in the banned status" {
-                state_after.status = banned
-            }
-
-            NotificationService.sendBanNotification(Rider.id, Rider.averageRating)
-
-            emits RiderBanned {
-                riderId = Rider.id
-                averageRating = Rider.averageRating
-                totalRides = Rider.totalRides
-                bannedAt = now()
-            }
-        }
-
-        "Submit a ban appeal" on SubmitBanAppeal {
-            resolves Rider from submitBanAppeal.riderId
-
-            precondition riderMustBeBanned :: "Only banned riders can submit an appeal" {
-                Rider.status = banned
-            }
-
-            sets Rider {
-                status = appealInReview
-                appeal = Appeal {
-                    reason = submitBanAppeal.reason
-                    submittedAt = now()
-                    status = pending
+            "Issue low-rating warning" on WarnLowRating {
+                satisfies [REQ-RDR-022]
+                precondition matureRider { Rider.totalRides > 10 }
+                precondition belowWarningThreshold { Rider.averageRating.value < 4.0 }
+                emits LowRatingWarningIssued {
+                    riderId = Rider.riderId
+                    averageRating = Rider.averageRating
+                    issuedAt = now()
                 }
-                updatedAt = now()
             }
 
-            postcondition statusBecomesAppealInReview :: "A submitted appeal moves the rider to appeal-in-review with a recorded appeal" {
-                state_after.status = appealInReview
-                state_after.appeal is defined
-                state_after.appeal.status = pending
+            "Propose ban" on ProposeRiderBan {
+                satisfies [REQ-RDR-023]
+                precondition matureRider { Rider.totalRides > 10 }
+                precondition belowBanThreshold { Rider.averageRating.value < 3.5 }
+                emits RiderBanProposalCreated {
+                    riderId = Rider.riderId
+                    averageRating = Rider.averageRating
+                    proposedAt = now()
+                }
             }
 
-            emits BanAppealSubmitted {
-                riderId = Rider.id
-                reason = submitBanAppeal.reason
-                submittedAt = now()
+            "Apply rider ban" on BanRider {
+                satisfies [REQ-RDR-024, REQ-RDR-NFR-004]
+                precondition operatorApproved { banRider.operatorId is defined }
+                sets Rider { status = banned }
+                emits RiderBanned {
+                    riderId = Rider.riderId
+                    operatorId = banRider.operatorId
+                    reason = banRider.reason
+                    bannedAt = now()
+                }
+            }
+
+            "Submit ban appeal" on SubmitBanAppeal {
+                satisfies [REQ-RDR-025]
+                precondition isBanned { Rider.status = banned }
+                precondition withinAppealWindow {
+                    now() - banAppealWindowStart(Rider) <= 30days
+                }
+                sets Rider {
+                    status = appealInReview
+                    appeal = Appeal(reason = submitBanAppeal.reason, submittedAt = now(), status = pending)
+                }
+                emits BanAppealSubmitted {
+                    riderId = Rider.riderId
+                    submittedAt = now()
+                }
+            }
+
+            "Reject late appeal" on RejectLateAppeal {
+                satisfies [REQ-RDR-027]
+                precondition isBanned { Rider.status = banned }
+                precondition outsideWindow {
+                    now() - banAppealWindowStart(Rider) > 30days
+                }
+                emits RiderBanAppealRejectedAsLate {
+                    riderId = Rider.riderId
+                    rejectedAt = now()
+                }
+            }
+
+            "Resolve ban appeal" on ResolveBanAppeal {
+                satisfies [REQ-RDR-026, REQ-RDR-NFR-004]
+                precondition appealUnderReview { Rider.status = appealInReview }
+                sets Rider {
+                    status = if resolveBanAppeal.outcome = approved then active else permanentlyBanned
+                    appeal = Appeal(
+                        reason = Rider.appeal.reason,
+                        submittedAt = Rider.appeal.submittedAt,
+                        status = if resolveBanAppeal.outcome = approved then approved else rejected
+                    )
+                }
+                emits BanAppealResolved {
+                    riderId = Rider.riderId
+                    operatorId = resolveBanAppeal.operatorId
+                    outcome = resolveBanAppeal.outcome
+                    resolvedAt = now()
+                }
             }
         }
     }
 
-    transitions {
-        [*] --> unverified on "Register a new rider"
-        unverified --> active on "Verify rider phone number"
-        active --> banned on "Ban rider for critically low rating"
-        banned --> appealInReview on "Submit a ban appeal"
+    aggregate RiderAggregate root Rider
+
+    statemachine RiderLifecycle on Rider {
+        start unverified
+        state unverified {}
+        state active {
+            invariant phoneVerified { Rider.phoneVerified = true }
+        }
+        state banned {}
+        state appealInReview {}
+        state permanentlyBanned {}
+
+        transition unverified -> active on AddPaymentMethod                // first active payment method completes profile
+        transition active -> banned on BanRider
+        transition banned -> appealInReview on SubmitBanAppeal
+        transition appealInReview -> active on ResolveBanAppeal             // outcome = approved
+        transition appealInReview -> permanentlyBanned on ResolveBanAppeal  // outcome = rejected
+
+        final permanentlyBanned
     }
-}
 
-// =============================================================================
-// Reactions (top-level, asynchronous, cross-aggregate)
-// =============================================================================
+    // -----------------------------------------------------------------
+    // Domain services
+    // -----------------------------------------------------------------
 
-// source: rider-management.model.md — formalizes REQ-RDR-011
-reaction warnRiderOnLowRating triggered by RiderRated
-    :: "When rider ratings fall below 4.0 after more than 10 rides, send a warning before we consider a ban" {
-    guard {
-        riderRated.totalRides > 10
-        and riderRated.newAverageRating < 4.0
-        and riderRated.newAverageRating >= 3.5
+    service RiderRatingCalculator :: "Recomputes rider average rating" {
+        satisfies [REQ-RDR-020]
+        operations {
+            recompute(prior: AverageRiderRating, newScore: RatingScore) : AverageRiderRating
+        }
     }
-    effect command WarnLowRating {
-        riderId = riderRated.riderId
-        averageRating = riderRated.newAverageRating
-        totalRides = riderRated.totalRides
+
+    // -----------------------------------------------------------------
+    // Infrastructure services
+    // -----------------------------------------------------------------
+
+    infrastructure-service VerificationCodeChannel :: "Telephony provider for SMS verification codes" {
+        satisfies [REQ-RDR-001, REQ-RDR-NFR-003]
+        operations {
+            sendCode(phoneNumber: PhoneNumber, code: string) : void
+        }
     }
-}
 
-// source: rider-management.model.md — formalizes REQ-RDR-012
-reaction banRiderOnCriticallyLowRating triggered by RiderRated
-    :: "When rider ratings fall below 3.5 after more than 10 rides, ban the rider to protect drivers" {
-    guard {
-        riderRated.totalRides > 10
-        and riderRated.newAverageRating < 3.5
+    infrastructure-service PaymentValidationGateway :: "ACL to Payment for method validation" {
+        satisfies [REQ-RDR-006]
+        operations {
+            validatePaymentMethod(paymentMethodId: uuid) : boolean
+        }
     }
-    effect command BanRiderForLowRating {
-        riderId = riderRated.riderId
-        averageRating = riderRated.newAverageRating
-        totalRides = riderRated.totalRides
+
+    infrastructure-service RiderNotificationService :: "Push, SMS, email to riders" {
+        satisfies [REQ-RDR-022, REQ-RDR-024, REQ-RDR-026]
+        operations {
+            notifyRider(riderId: uuid, subject: string, message: string) : void
+        }
     }
-}
 
-// =============================================================================
-// Commands
-// =============================================================================
+    // -----------------------------------------------------------------
+    // Commands
+    // -----------------------------------------------------------------
 
-// source: rider-management.model.md
-command RegisterRider {
-    fields {
-        phoneNumber : PhoneNumber
+    command RegisterRider { fields { phoneNumber: PhoneNumber; correlationId: uuid } }
+    command VerifyPhone { fields { riderId: uuid; submittedCode: string; correlationId: uuid } }
+    command SubmitInvalidVerificationCode { fields { riderId: uuid; correlationId: uuid } }
+    command AddPaymentMethod { fields { riderId: uuid; method: PaymentMethodRef; correlationId: uuid } }
+    command SaveAddress { fields { riderId: uuid; address: SavedAddress; correlationId: uuid } }
+    command SetAccessibilityPreference { fields { riderId: uuid; accessibility: AccessibilityPreference; correlationId: uuid } }
+    command RecordRiderRating { fields { riderId: uuid; rideId: uuid; score: RatingScore; comment: string optional; correlationId: uuid } }
+    command WarnLowRating { fields { riderId: uuid; correlationId: uuid } }
+    command ProposeRiderBan { fields { riderId: uuid; correlationId: uuid } }
+    command BanRider { fields { riderId: uuid; operatorId: uuid; reason: string; correlationId: uuid } }
+    command SubmitBanAppeal { fields { riderId: uuid; reason: string; correlationId: uuid } }
+    command RejectLateAppeal { fields { riderId: uuid; correlationId: uuid } }
+    command ResolveBanAppeal { fields { riderId: uuid; operatorId: uuid; outcome: AppealStatus; correlationId: uuid } }
+
+    // -----------------------------------------------------------------
+    // Events
+    // -----------------------------------------------------------------
+
+    event RiderRegistered { satisfies [REQ-RDR-001] fields { riderId: uuid; phoneNumber: PhoneNumber; code: VerificationCode; registeredAt: datetime } }
+    event RiderPhoneVerified { satisfies [REQ-RDR-002] fields { riderId: uuid; verifiedAt: datetime } }
+    event VerificationFailed { satisfies [REQ-RDR-003] fields { riderId: uuid; failedCount: int; lockedUntil: datetime optional; failedAt: datetime } }
+    event PaymentMethodAdded { satisfies [REQ-RDR-006] fields { riderId: uuid; method: PaymentMethodRef; addedAt: datetime } }
+    event AddressSaved { satisfies [REQ-RDR-010] fields { riderId: uuid; address: SavedAddress; savedAt: datetime } }
+    event AccessibilityPreferenceUpdated { satisfies [REQ-RDR-013] fields { riderId: uuid; preference: AccessibilityPreference; updatedAt: datetime } }
+    event RiderRated { satisfies [REQ-RDR-020] fields { riderId: uuid; rideId: uuid; score: RatingScore; comment: string optional; newAverage: AverageRiderRating; totalRides: int; submittedAt: datetime } }
+    event LowRatingWarningIssued { satisfies [REQ-RDR-022] fields { riderId: uuid; averageRating: AverageRiderRating; issuedAt: datetime } }
+    event RiderBanProposalCreated { satisfies [REQ-RDR-023] fields { riderId: uuid; averageRating: AverageRiderRating; proposedAt: datetime } }
+    event RiderBanned { satisfies [REQ-RDR-024, REQ-RDR-NFR-004] fields { riderId: uuid; operatorId: uuid; reason: string; bannedAt: datetime } }
+    event BanAppealSubmitted { satisfies [REQ-RDR-025] fields { riderId: uuid; submittedAt: datetime } }
+    event RiderBanAppealRejectedAsLate { satisfies [REQ-RDR-027] fields { riderId: uuid; rejectedAt: datetime } }
+    event BanAppealResolved { satisfies [REQ-RDR-026, REQ-RDR-NFR-004] fields { riderId: uuid; operatorId: uuid; outcome: AppealStatus; resolvedAt: datetime } }
+
+    // -----------------------------------------------------------------
+    // External events (consumed)
+    // -----------------------------------------------------------------
+
+    external-event RideCompleted from RideManagement
+    external-event PaymentMethodValidated from Payment
+
+    // -----------------------------------------------------------------
+    // Reactions
+    // -----------------------------------------------------------------
+
+    reaction sendCodeOnRegistration :: "Dispatch SMS code immediately on signup" {
+        satisfies [REQ-RDR-001]
+        trigger RiderRegistered
+        effect VerificationCodeChannel.sendCode(phoneNumber = event.phoneNumber, code = event.code.code)
     }
-}
 
-// source: rider-management.model.md
-command VerifyPhone {
-    fields {
-        riderId : uuid
-        code : string minLength(4) maxLength(6)
+    reaction warnRiderOnLowRating :: "Warn at avg < 4.0 with 10+ rides" {
+        satisfies [REQ-RDR-022]
+        trigger RiderRated
+        guard event.totalRides > 10 and event.newAverage.value < 4.0 and event.newAverage.value >= 3.5
+        effect WarnLowRating(riderId = event.riderId)
     }
-}
 
-// source: rider-management.model.md
-command SubmitInvalidVerificationCode {
-    fields {
-        riderId : uuid
-        code : string minLength(4) maxLength(6)
+    reaction proposeBanOnVeryLowRating :: "Queue ban proposal at avg < 3.5 with 10+ rides" {
+        satisfies [REQ-RDR-023]
+        trigger RiderRated
+        guard event.totalRides > 10 and event.newAverage.value < 3.5
+        effect ProposeRiderBan(riderId = event.riderId)
     }
-}
 
-// source: rider-management.model.md
-command SaveAddress {
-    fields {
-        riderId : uuid
-        label : string minLength(1) maxLength(50)
-        street : string maxLength(200)
-        city : string maxLength(100)
-        zipCode : string maxLength(10)
-        country : string maxLength(100)
-        latitude : decimal optional
-        longitude : decimal optional
+    reaction recordRatingOnRideCompleted :: "Bridge from RideManagement — record driver rating of rider" {
+        satisfies [REQ-RDR-020]
+        trigger RideCompleted
+        guard event.riderRating is defined
+        effect RecordRiderRating(
+            riderId = event.riderId,
+            rideId = event.rideId,
+            score = event.riderRating.score,
+            comment = event.riderRating.comment
+        )
     }
-}
 
-// source: rider-management.model.md
-command AddPaymentMethod {
-    fields {
-        riderId : uuid
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        label : string maxLength(50)
+    reaction notifyOnBan :: "Notify rider of ban with reason and appeal path" {
+        satisfies [REQ-RDR-024]
+        trigger RiderBanned
+        effect RiderNotificationService.notifyRider(
+            riderId = event.riderId,
+            subject = "Account banned",
+            message = event.reason + " You may appeal within 30 days."
+        )
     }
-}
 
-// source: rider-management.model.md
-command RecordRiderRating {
-    fields {
-        riderId : uuid
-        rideId : uuid
-        driverId : uuid
-        score : int min(1) max(5)
-    }
-}
-
-// source: rider-management.model.md
-command WarnLowRating {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-    }
-}
-
-// source: rider-management.model.md
-command BanRiderForLowRating {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-    }
-}
-
-// source: rider-management.model.md
-command SubmitBanAppeal {
-    fields {
-        riderId : uuid
-        reason : string minLength(10) maxLength(2000)
-    }
-}
-
-// =============================================================================
-// Events
-// =============================================================================
-
-// source: rider-management.model.md
-event RiderRegistered {
-    fields {
-        riderId : uuid
-        phoneNumber : PhoneNumber
-        registeredAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event RiderPhoneVerified {
-    fields {
-        riderId : uuid
-        verifiedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event VerificationFailed {
-    fields {
-        riderId : uuid
-        failedCount : int
-        locked : boolean
-        failedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event AddressSaved {
-    fields {
-        riderId : uuid
-        label : string
-        savedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event PaymentMethodAdded {
-    fields {
-        riderId : uuid
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        addedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event RiderRated {
-    fields {
-        riderId : uuid
-        rideId : uuid
-        driverId : uuid
-        score : int
-        newAverageRating : decimal
-        totalRides : int
-        ratedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event LowRatingWarningIssued {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-        warnedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event RiderBanned {
-    fields {
-        riderId : uuid
-        averageRating : decimal
-        totalRides : int
-        bannedAt : datetime
-    }
-}
-
-// source: rider-management.model.md
-event BanAppealSubmitted {
-    fields {
-        riderId : uuid
-        reason : string
-        submittedAt : datetime
+    reaction notifyOnAppealResolution :: "Notify rider of appeal outcome" {
+        satisfies [REQ-RDR-026]
+        trigger BanAppealResolved
+        effect RiderNotificationService.notifyRider(
+            riderId = event.riderId,
+            subject = "Appeal resolved",
+            message = "Outcome: " + event.outcome
+        )
     }
 }
 ```

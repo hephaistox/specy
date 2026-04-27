@@ -3,7 +3,7 @@ title: "What makes a domain concept"
 description: "A concept without behavior is just data with a name."
 date: 2026-03-20
 author: "Jeremie GRODZISKI"
-avatar: "/img/authors/JGR.jpg"
+avatar: "/img/authors/JGR-2.png"
 tags: ["domain modeling"]
 ---
 

@@ -1,4191 +1,1744 @@
 ---
 title: "Domain Model — Payment"
-description: "Payment, RiderAccount, PromotionalCredit, DriverBalance, RefundRequest, Receipt entities. Authorization/capture state machine, weekly payout reconciliation, refund classification. Narrative model with concrete .domain DSL."
+description: "RiderAccount, Payment, DriverBalance, RefundRequest, and Receipt aggregates spanning method validation, fare calculation, pre-authorization/capture/debt, driver earnings and payouts, refunds and disputes, and receipts. Payment, RefundRequest, and Receipt state machines; weekly and instant payout orchestration; PCI-DSS-bounded processor integration. Per-element narrative model derived from the .domain DSL."
 layout: "single"
 type: "examples"
 ---
 
 Bounded Context: **Payment** (PAY)
 
-Responsibility: Fare calculation, payment processing, driver payouts, refunds, promotional credits, invoicing.
+Responsibility: Payment-method validation, fare calculation, pre-authorization and capture, driver earnings and payouts (weekly + instant), refund classification and execution, receipt generation and correction. The largest context in RideNow and the only one with a direct PCI-DSS Level 1 obligation.
+
+<nav class="concept-toc" aria-label="On this page">
+  <p class="concept-toc__label">Sections</p>
+  <ol class="concept-toc__list">
+    <li><a href="#context-map"><span class="concept-toc__num">01</span>Context Map</a></li>
+    <li><a href="#enums"><span class="concept-toc__num">02</span>Enums</a></li>
+    <li><a href="#value-types"><span class="concept-toc__num">03</span>Value Types</a></li>
+    <li><a href="#entities"><span class="concept-toc__num">04</span>Entities</a></li>
+    <li><a href="#aggregates"><span class="concept-toc__num">05</span>Aggregates</a></li>
+    <li><a href="#state-machines"><span class="concept-toc__num">06</span>State Machines</a></li>
+    <li><a href="#domain-services"><span class="concept-toc__num">07</span>Domain Services</a></li>
+    <li><a href="#infrastructure-services"><span class="concept-toc__num">08</span>Infrastructure Services</a></li>
+    <li><a href="#commands"><span class="concept-toc__num">09</span>Commands</a></li>
+    <li><a href="#events"><span class="concept-toc__num">10</span>Events</a></li>
+    <li><a href="#reactions"><span class="concept-toc__num">11</span>Reactions</a></li>
+    <li><a href="#traceability-matrix"><span class="concept-toc__num">12</span>Traceability Matrix</a></li>
+    <li><a href="#dsl"><span class="concept-toc__num">13</span>Concrete syntax (.domain DSL)</a></li>
+  </ol>
+</nav>
 
 ---
 
 ## Context Map
 
-| Relationship | Direction | Pattern | Description |
-|---|---|---|---|
-| Payment → Ride Management | upstream | OHS | Payment exposes fare calculation and payment processing APIs consumed by Ride Management. Ride Management triggers fare estimates, authorization holds, captures, and cancellation fees through Payment's published interface. |
-| Payment → Driver Management | downstream | ACL | Payment reads driver bank account details and commission tier from Driver Management. An anti-corruption layer translates Driver Management's model into Payment's own `DriverBalance` and `BankAccount` representations. |
-| Payment → Notification | downstream | C/S | Payment requests delivery of receipts, payment failure alerts, payout confirmations, and refund notifications through the Notification bounded context. |
-
----
-
-## Value Types
-
-### Money
-realizes: REQ-PAY-001, REQ-PAY-002, REQ-PAY-003, REQ-PAY-004
-
-Immutable monetary amount with currency. All fare calculations, charges, refunds, and payouts are expressed as `Money`.
-
-| Field | Type | Constraints |
-|---|---|---|
-| amount | decimal | min(0) |
-| currency | string | maxLength(3), default("USD") |
-
-**Invariant — nonNegativeAmount**: "A monetary amount must not be negative" — `amount >= 0`.
-
----
-
-### Currency
-realizes: REQ-PAY-001
-
-Enumeration of supported ISO 4217 currency codes.
-
-| Value |
-|---|
-| usd |
-| eur |
-| gbp |
-
----
-
-### FareBreakdown
-realizes: REQ-PAY-004, REQ-PAY-040
-
-Immutable decomposition of a fare into its constituent charges. Used in receipts and rider-facing displays.
-
-| Field | Type | Constraints |
-|---|---|---|
-| baseFare | Money | required |
-| distanceCharge | Money | required |
-| timeCharge | Money | required |
-| surgeCharge | Money | required |
-| tolls | Money | required |
-| promotionDiscount | Money | required |
-| cancellationFee | Money | optional |
-| total | Money | required |
-
-**Invariant — totalConsistency**: "Total must equal the sum of all components minus promotions" — `total.amount = baseFare.amount + distanceCharge.amount + timeCharge.amount + surgeCharge.amount + tolls.amount - promotionDiscount.amount + cancellationFee.amount`.
-
----
-
-### CommissionRate
-realizes: REQ-PAY-021
-
-Immutable platform commission percentage applied to a fare.
-
-| Field | Type | Constraints |
-|---|---|---|
-| percentage | decimal | min(0), max(100) |
-
-**Invariant — validPercentage**: "Commission rate must be between 0 and 100" — `percentage >= 0 AND percentage <= 100`.
-
----
-
-### FareParameters
-realizes: REQ-PAY-001, REQ-PAY-002
-
-Immutable set of parameters used by `FareCalculationService` to compute a fare.
-
-| Field | Type | Constraints |
-|---|---|---|
-| baseFare | Money | required |
-| perKmRate | Money | required |
-| perMinuteRate | Money | required |
-| surgeMultiplier | decimal | min(1.0), default(1.0) |
-| minimumFare | Money | required |
-
----
-
-### PaymentMethodInfo
-realizes: REQ-PAY-010, REQ-PAY-015
-
-Immutable snapshot of a payment method used in a transaction.
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentMethodId | uuid | required |
-| type | PaymentMethodType | required |
-| last4 | string | maxLength(4) |
-| isDefault | boolean | required |
-| priority | int | min(1) |
-
----
-
-### PayoutDetails
-realizes: REQ-PAY-022, REQ-PAY-023
-
-Immutable record of a single payout transfer.
-
-| Field | Type | Constraints |
-|---|---|---|
-| payoutId | uuid | required |
-| amount | Money | required |
-| fee | Money | required |
-| netAmount | Money | required |
-| transferredAt | datetime | required |
-
-**Invariant — netAmountConsistency**: "Net amount must equal amount minus fee" — `netAmount.amount = amount.amount - fee.amount`.
+| Relation | Other Bounded Context | Position | Pattern | Description |
+|---|---|---|---|---|
+| PAY &harr; RideManagement | Ride Management (RIDE) | downstream / upstream | Customer/Supplier &amp; Published Language | PAY consumes `RideRequested`, `RideRequestCancelledByRider`, `RideCompleted`, `RideCancelledByRider`, `RideCancelledRiderNoShow`, `NoDriverAvailable` from RIDE. PAY publishes `PaymentAuthorized`, `PaymentCaptured`, `PaymentFailed`, `FullRefundProcessed`, `PartialRefundProcessed` so RIDE can advance the ride lifecycle and surface receipts. |
+| PAY &rarr; DriverManagement | Driver Management (DRV) | upstream | Published Language | PAY publishes `DriverEarningsCredited`, `WeeklyPayoutInitiated`, `PayoutCompleted`, `InstantPayoutProcessed`, `DriverBalanceDeducted` to DRV for the driver app's earnings view and for driver-state effects on deduction. |
+| PAY &rarr; RiderManagement | Rider Management (RDR) | upstream | Published Language | PAY publishes `PaymentMethodAdded`, `PaymentMethodValidated`, `DebtSettled` so RDR knows whether the rider account has a usable method. |
+| PAY &rarr; PaymentProcessor | external infrastructure | downstream | Conformist (infrastructure) | PCI-DSS Level 1 certified processor (primary + failover) wrapped behind `PaymentProcessor`. Card data never leaves the processor boundary. |
+| PAY &rarr; BankTransferService | external infrastructure | downstream | Conformist (infrastructure) | ACH/SEPA bank transfers for weekly payouts wrapped behind `BankTransferService`; settlement callback drives `BankTransferCompleted`. |
+| PAY &rarr; InstantPayoutNetwork | external infrastructure | downstream | Conformist (infrastructure) | Push-to-card debit-card instant transfer wrapped behind `InstantPayoutNetwork`. |
 
 ---
 
 ## Enums
 
-### PaymentStatus
-realizes: REQ-PAY-010, REQ-PAY-011, REQ-PAY-012
+### `Currency`
 
-| Value | Description |
-|---|---|
-| authorized | Hold placed on rider's payment method for estimated fare |
-| captured | Final fare charged successfully |
-| failed | Charge attempt failed after all retries and fallbacks |
-| partiallyRefunded | A partial refund has been issued |
-| fullyRefunded | The full amount has been refunded |
+- Values: `usd`, `eur`, `gbp`, `cad`, `aud`.
 
----
+### `PaymentStatus`
 
-### PaymentMethodType
-realizes: REQ-PAY-010, REQ-PAY-015
+- Values: `authorized`, `captured`, `partiallyRefunded`, `fullyRefunded`, `failed`.
+- Realizes: REQ-PAY-020, REQ-PAY-022, REQ-PAY-023, REQ-PAY-060, REQ-PAY-063.
 
-| Value |
-|---|
-| creditCard |
-| debitCard |
-| paypal |
-| applePay |
-| googlePay |
+### `PaymentMethodType`
 
----
+- Values: `creditCard`, `debitCard`, `paypal`, `applePay`, `googlePay`.
 
-### RefundRequestStatus
-realizes: REQ-PAY-030, REQ-PAY-031, REQ-PAY-032
+### `PaymentMethodValidationStatus`
 
-| Value | Description |
-|---|---|
-| pending | Submitted, awaiting review |
-| underReview | Assigned to a backoffice agent |
-| approved | Refund approved — processing |
-| rejected | Refund denied |
-| processed | Refund executed on payment method |
+- Values: `pending`, `valid`, `invalid`, `expired`.
+- Realizes: REQ-PAY-001, REQ-PAY-002.
 
----
+### `RefundRequestStatus`
 
-### RefundFaultType
-realizes: REQ-PAY-032, REQ-PAY-033
+- Values: `pending`, `underReview`, `approved`, `rejected`, `executed`.
+- Realizes: REQ-PAY-061, REQ-PAY-062, REQ-PAY-063.
 
-| Value | Description |
-|---|---|
-| driverFault | Driver caused the issue — deducted from driver balance |
-| platformFault | Platform caused the issue — absorbed by platform |
-| disputed | Fault undetermined — under review |
+### `RefundFaultType`
+
+- Values: `driverFault`, `riderFault`, `platformFault`, `disputed`.
+- Realizes: REQ-PAY-063, REQ-PAY-064.
+
+### `PayoutType`
+
+- Values: `weekly`, `instant`.
+- Realizes: REQ-PAY-043, REQ-PAY-047.
+
+### `PayoutStatus`
+
+- Values: `initiated`, `inFlight`, `settled`, `failed`.
+- Realizes: REQ-PAY-043, REQ-PAY-045.
+
+### `ReceiptStatus`
+
+- Values: `generated`, `corrected`.
+- Realizes: REQ-PAY-080, REQ-PAY-081.
 
 ---
 
-### PromotionalCreditStatus
-realizes: REQ-PAY-034, REQ-PAY-035
+## Value Types
 
-| Value |
-|---|
-| active |
-| applied |
-| expired |
-| voided |
+### `Money`
 
----
+- **Fields:**
+  - `amount`: Decimal — `min(0)`
+  - `currency`: `Currency`
+- **Invariants:**
+  - `nonNegative`: `amount >= 0` — enforcement: **reject**.
 
-### PayoutType
-realizes: REQ-PAY-022, REQ-PAY-023
+### `FareBreakdown`
 
-| Value |
-|---|
-| weekly |
-| instant |
+*The full fare decomposition shown to riders and bound into receipts.*
 
----
+- **Fields:**
+  - `baseFare`: Decimal — `min(0)`
+  - `distanceCharge`: Decimal — `min(0)`
+  - `timeCharge`: Decimal — `min(0)`
+  - `surgeCharge`: Decimal — `min(0)`
+  - `tolls`: Decimal — `min(0)`
+  - `promotionDiscount`: Decimal — `min(0)`
+  - `cancellationFee`: Decimal optional — `min(0)`
+  - `fees`: Decimal — `min(0)`
+  - `total`: Decimal — `min(0)`
+  - `currency`: `Currency`
+- **Invariants:**
+  - `componentsSumToTotal`: `total = baseFare + distanceCharge + timeCharge + surgeCharge + tolls + fees - promotionDiscount + (cancellationFee ?: 0)` — enforcement: **reject**.
+- **Realizes:** REQ-PAY-014.
 
-### ReceiptStatus
-realizes: REQ-PAY-040, REQ-PAY-042
+### `FareParameters`
 
-| Value |
-|---|
-| generated |
-| corrected |
+*Per-market fare engine inputs.*
+
+- **Fields:**
+  - `baseFare`: Decimal — `min(0)`
+  - `perKmRate`: Decimal — `min(0)`
+  - `perMinuteRate`: Decimal — `min(0)`
+  - `surgeMultiplier`: Decimal — `min(1.0)`, `max(5.0)`
+  - `minimumFare`: Decimal — `min(0)`
+  - `currency`: `Currency`
+  - `market`: String
+
+### `CommissionRate`
+
+- **Fields:**
+  - `percentage`: Decimal — `min(0)`, `max(100)`
+- **Realizes:** REQ-PAY-042.
+
+### `PaymentMethodInfo`
+
+- **Fields:**
+  - `paymentMethodId`: UUID
+  - `type`: `PaymentMethodType`
+  - `last4`: String
+  - `isDefault`: Boolean
+  - `priority`: Integer
+  - `validationStatus`: `PaymentMethodValidationStatus`
+  - `validatedAt`: DateTime optional
+- **Realizes:** REQ-PAY-001, REQ-PAY-002.
+
+### `PayoutDetails`
+
+- **Fields:**
+  - `payoutId`: UUID
+  - `type`: `PayoutType`
+  - `amount`: `Money`
+  - `fee`: `Money` optional
+  - `netAmount`: `Money`
+  - `initiatedAt`: DateTime
+  - `expectedArrivalAt`: DateTime
+  - `settledAt`: DateTime optional
+- **Invariants:**
+  - `netConsistency`: `netAmount.amount = amount.amount - (fee?.amount ?: 0)`.
+- **Realizes:** REQ-PAY-043, REQ-PAY-045, REQ-PAY-047.
 
 ---
 
 ## Entities
 
-### Payment
-realizes: REQ-PAY-010, REQ-PAY-011, REQ-PAY-012, REQ-PAY-014, REQ-PAY-015
-
-The core entity tracking a financial transaction for a ride. Follows a state machine from authorization through capture to potential refund. Each ride has exactly one Payment.
-
-| Field | Type | Constraints |
-|---|---|---|
-| id | uuid | identifier |
-| rideId | uuid | required, immutable |
-| riderId | uuid | required, immutable |
-| status | PaymentStatus | default("authorized") |
-| estimatedAmount | Money | required |
-| finalAmount | Money | optional |
-| fareBreakdown | FareBreakdown | optional |
-| paymentMethodUsed | PaymentMethodInfo | required |
-| refundedAmount | Money | optional |
-| retryCount | int | default(0), min(0), max(3) |
-| debtRecorded | boolean | default(false) |
-| authorizedAt | datetime | required, immutable |
-| capturedAt | datetime | optional |
-| failedAt | datetime | optional |
-| failureReason | string | optional, maxLength(500) |
-| createdAt | datetime | immutable |
-
-**References:**
-
-| Reference | Target | Cardinality |
-|---|---|---|
-| riderAccount | RiderAccount | 1..1 |
-
-**Policies:**
-
-- **paymentMustBeAuthorized**(payment: Payment) — realizes: REQ-PAY-010 — "Payment must be in authorized status to capture" — `payment.status = authorized`.
-- **retryLimitNotExceeded**(payment: Payment) — realizes: REQ-PAY-014 — "Payment retry count must not exceed 3" — `payment.retryCount < 3`.
-- **riderHasNoOutstandingDebt**(riderAccount: RiderAccount) — realizes: REQ-PAY-013 — "Rider must not have outstanding debt to authorize new payments" — `riderAccount.outstandingDebt.amount = 0`.
-
-**Invariants:**
-
-- **finalAmountNonNegative**: "Final amount must not be negative" — `if finalAmount is defined { finalAmount.amount >= 0 }`.
-- **refundDoesNotExceedCapture**: "Refunded amount must not exceed captured amount" — `if refundedAmount is defined AND finalAmount is defined { refundedAmount.amount <= finalAmount.amount }`.
-
-**State Machine:**
-
-```domain
-[*] --> authorized          on "Authorize payment for ride"
-authorized --> captured     on "Capture payment after ride completion"
-authorized --> fullyRefunded on "Release hold on system cancellation"
-captured --> partiallyRefunded on "Process partial refund"
-captured --> fullyRefunded  on "Process full refund"
-captured --> failed         on "Record payment failure"
-authorized --> failed       on "Record payment failure"
-partiallyRefunded --> fullyRefunded on "Process full refund"
-```
-
-**Operations:**
-
-#### "Authorize payment for ride" on AuthorizePayment
-realizes: REQ-PAY-011, REQ-PAY-013
-
-```domain
-resolves RiderAccount from authorizePayment.riderId
-precondition riderHasNoOutstandingDebt(RiderAccount)
-
-creates Payment {
-    rideId = authorizePayment.rideId
-    riderId = authorizePayment.riderId
-    status = authorized
-    estimatedAmount = authorizePayment.estimatedAmount
-    paymentMethodUsed = RiderAccount.defaultPaymentMethod
-    authorizedAt = now()
-}
-
-PaymentGateway.placeHold(Payment.paymentMethodUsed, Payment.estimatedAmount)
-
-emits PaymentAuthorized {
-    paymentId = Payment.id
-    rideId = Payment.rideId
-    riderId = Payment.riderId
-    amount = Payment.estimatedAmount
-    authorizedAt = Payment.authorizedAt
-}
-```
-
-#### "Capture payment after ride completion" on CapturePayment
-realizes: REQ-PAY-010, REQ-PAY-002, REQ-PAY-003, REQ-PAY-004
-
-```domain
-resolves Payment from capturePayment.paymentId
-resolves RiderAccount from Payment.riderId
-
-precondition paymentMustBeAuthorized(Payment)
-
-sets Payment {
-    status = captured
-    finalAmount = capturePayment.finalAmount
-    fareBreakdown = capturePayment.fareBreakdown
-    capturedAt = now()
-}
-
-PaymentGateway.captureCharge(Payment.paymentMethodUsed, Payment.finalAmount)
-
-emits PaymentCaptured {
-    paymentId = Payment.id
-    rideId = Payment.rideId
-    riderId = Payment.riderId
-    amount = Payment.finalAmount
-    fareBreakdown = Payment.fareBreakdown
-    capturedAt = Payment.capturedAt
-}
-```
-
-#### "Retry failed payment" on RetryPayment
-realizes: REQ-PAY-014, REQ-PAY-015
-
-```domain
-resolves Payment from retryPayment.paymentId
-resolves RiderAccount from Payment.riderId
-
-precondition retryLimitNotExceeded(Payment)
-
-sets Payment {
-    retryCount = Payment.retryCount + 1
-}
-
-PaymentGateway.captureCharge(Payment.paymentMethodUsed, Payment.finalAmount)
-// NOTE: on transient failure, exponential backoff is handled by infrastructure
-// NOTE: on permanent failure after retries, falls back to next payment method per REQ-PAY-015
-
-emits PaymentRetryAttempted {
-    paymentId = Payment.id
-    retryCount = Payment.retryCount
-    attemptedAt = now()
-}
-```
-
-#### "Fall back to next payment method" when PaymentRetryExhausted then FallbackPaymentMethod
-realizes: REQ-PAY-015
-
-```domain
-resolves Payment from fallbackPaymentMethod.paymentId
-resolves RiderAccount from Payment.riderId
-
-sets Payment {
-    paymentMethodUsed = RiderAccount.nextActivePaymentMethod(Payment.paymentMethodUsed)
-    retryCount = 0
-}
-
-PaymentGateway.captureCharge(Payment.paymentMethodUsed, Payment.finalAmount)
-
-emits PaymentMethodFallback {
-    paymentId = Payment.id
-    newPaymentMethodId = Payment.paymentMethodUsed.paymentMethodId
-    attemptedAt = now()
-}
-```
-
-#### "Record payment failure" when AllPaymentMethodsExhausted then RecordPaymentFailure
-realizes: REQ-PAY-012
-
-```domain
-resolves Payment from recordPaymentFailure.paymentId
-resolves RiderAccount from Payment.riderId
-
-sets Payment {
-    status = failed
-    debtRecorded = true
-    failedAt = now()
-    failureReason = recordPaymentFailure.reason
-}
-
-sets RiderAccount {
-    outstandingDebt = RiderAccount.outstandingDebt.amount + Payment.finalAmount.amount
-}
-
-emits PaymentFailed {
-    paymentId = Payment.id
-    rideId = Payment.rideId
-    riderId = Payment.riderId
-    amount = Payment.finalAmount
-    reason = Payment.failureReason
-    failedAt = Payment.failedAt
-}
-```
-
-#### "Release hold on system cancellation" when RideCancelledBySystem then ReleasePaymentHold
-realizes: REQ-PAY-031
-
-```domain
-resolves Payment from releasePaymentHold.paymentId
-
-sets Payment {
-    status = fullyRefunded
-    refundedAmount = Payment.estimatedAmount
-}
-
-PaymentGateway.releaseHold(Payment.paymentMethodUsed, Payment.estimatedAmount)
-
-emits PaymentHoldReleased {
-    paymentId = Payment.id
-    rideId = Payment.rideId
-    riderId = Payment.riderId
-    amount = Payment.estimatedAmount
-    releasedAt = now()
-}
-```
-
-#### "Process partial refund" on ProcessPartialRefund
-realizes: REQ-PAY-032
-
-```domain
-resolves Payment from processPartialRefund.paymentId
-
-sets Payment {
-    status = partiallyRefunded
-    refundedAmount = processPartialRefund.refundAmount
-}
-
-PaymentGateway.refund(Payment.paymentMethodUsed, processPartialRefund.refundAmount)
-
-emits PartialRefundProcessed {
-    paymentId = Payment.id
-    rideId = Payment.rideId
-    riderId = Payment.riderId
-    refundAmount = processPartialRefund.refundAmount
-    refundedAt = now()
-}
-```
-
-#### "Process full refund" on ProcessFullRefund
-realizes: REQ-PAY-031
-
-```domain
-resolves Payment from processFullRefund.paymentId
-
-sets Payment {
-    status = fullyRefunded
-    refundedAmount = Payment.finalAmount
-}
-
-PaymentGateway.refund(Payment.paymentMethodUsed, Payment.finalAmount)
-
-emits FullRefundProcessed {
-    paymentId = Payment.id
-    rideId = Payment.rideId
-    riderId = Payment.riderId
-    refundAmount = Payment.finalAmount
-    refundedAt = now()
-}
-```
-
----
-
-### RiderAccount
-realizes: REQ-PAY-012, REQ-PAY-013, REQ-PAY-015, REQ-PAY-034
-
-Tracks a rider's payment methods, outstanding debt, and promotional credits. The `outstandingDebt` field gates new ride authorizations.
-
-| Field | Type | Constraints |
-|---|---|---|
-| id | uuid | identifier |
-| riderId | uuid | required, unique, immutable |
-| outstandingDebt | Money | default(0) |
-| createdAt | datetime | immutable |
-
-**References:**
-
-| Reference | Target | Cardinality |
-|---|---|---|
-| paymentMethods | PaymentMethodInfo | 1..N |
-| promotionalCredits | PromotionalCredit | 0..N |
-
-**Policies:**
-
-- **hasAtLeastOnePaymentMethod**(riderAccount: RiderAccount) — realizes: REQ-PAY-010 — "Rider must have at least one active payment method" — `isNotEmpty(riderAccount.paymentMethods)`.
-
-**Invariants:**
-
-- **debtNonNegative**: "Outstanding debt must not be negative" — `outstandingDebt.amount >= 0`.
-
-**Operations:**
-
-#### "Add payment method" on AddPaymentMethod
-realizes: REQ-PAY-015
-
-```domain
-resolves RiderAccount from addPaymentMethod.riderId
-
-sets RiderAccount {
-    paymentMethods = append(RiderAccount.paymentMethods, addPaymentMethod.paymentMethod)
-}
-
-emits PaymentMethodAdded {
-    riderId = RiderAccount.riderId
-    paymentMethodId = addPaymentMethod.paymentMethod.paymentMethodId
-    addedAt = now()
-}
-```
-
-#### "Settle outstanding debt" on SettleDebt
-realizes: REQ-PAY-013
-
-```domain
-resolves RiderAccount from settleDebt.riderId
-
-sets RiderAccount {
-    outstandingDebt = Money { amount = 0, currency = RiderAccount.outstandingDebt.currency }
-}
-
-PaymentGateway.captureCharge(RiderAccount.defaultPaymentMethod, settleDebt.amount)
-
-emits DebtSettled {
-    riderId = RiderAccount.riderId
-    amount = settleDebt.amount
-    settledAt = now()
-}
-```
-
----
-
-### PromotionalCredit
-realizes: REQ-PAY-034, REQ-PAY-035
-
-A time-limited credit on a rider's account. Auto-applied to the next eligible ride fare. Voided on expiry.
-
-| Field | Type | Constraints |
-|---|---|---|
-| id | uuid | identifier |
-| riderId | uuid | required, immutable |
-| amount | Money | required |
-| remainingAmount | Money | required |
-| status | PromotionalCreditStatus | default("active") |
-| reason | string | maxLength(200) |
-| expiresAt | datetime | required |
-| appliedAt | datetime | optional |
-| voidedAt | datetime | optional |
-| createdAt | datetime | immutable |
-
-**Invariants:**
-
-- **remainingDoesNotExceedOriginal**: "Remaining amount must not exceed original credit amount" — `remainingAmount.amount <= amount.amount`.
-- **expiryInFuture**: "Credit expiry must be in the future at creation" — `expiresAt > createdAt`.
-
-**State Machine:**
-
-```domain
-[*] --> active      on "Grant promotional credit"
-active --> applied  on "Apply promotional credit to fare"
-active --> expired  on "Expire promotional credit"
-active --> voided   on "Void promotional credit"
-```
-
-**Operations:**
-
-#### "Grant promotional credit" on GrantPromotionalCredit
-realizes: REQ-PAY-034
-
-```domain
-resolves RiderAccount from grantPromotionalCredit.riderId
-
-creates PromotionalCredit {
-    riderId = grantPromotionalCredit.riderId
-    amount = grantPromotionalCredit.amount
-    remainingAmount = grantPromotionalCredit.amount
-    status = active
-    reason = grantPromotionalCredit.reason
-    expiresAt = grantPromotionalCredit.expiresAt
-}
-
-emits PromotionalCreditGranted {
-    creditId = PromotionalCredit.id
-    riderId = PromotionalCredit.riderId
-    amount = PromotionalCredit.amount
-    expiresAt = PromotionalCredit.expiresAt
-    grantedAt = now()
-}
-```
-
-#### "Apply promotional credit to fare" on ApplyPromotionalCredit
-realizes: REQ-PAY-034
-
-```domain
-resolves PromotionalCredit from applyPromotionalCredit.creditId
-
-sets PromotionalCredit {
-    status = applied
-    remainingAmount = PromotionalCredit.remainingAmount.amount - applyPromotionalCredit.appliedAmount.amount
-    appliedAt = now()
-}
-
-emits PromotionalCreditApplied {
-    creditId = PromotionalCredit.id
-    riderId = PromotionalCredit.riderId
-    appliedAmount = applyPromotionalCredit.appliedAmount
-    remainingAmount = PromotionalCredit.remainingAmount
-    rideId = applyPromotionalCredit.rideId
-    appliedAt = PromotionalCredit.appliedAt
-}
-```
-
-#### "Expire promotional credit" when CreditExpiryReached then ExpirePromotionalCredit
-realizes: REQ-PAY-035
-
-```domain
-resolves PromotionalCredit from expirePromotionalCredit.creditId
-
-sets PromotionalCredit {
-    status = expired
-    voidedAt = now()
-}
-
-emits PromotionalCreditExpired {
-    creditId = PromotionalCredit.id
-    riderId = PromotionalCredit.riderId
-    amount = PromotionalCredit.remainingAmount
-    expiredAt = now()
-}
-```
-
-#### "Void promotional credit" on VoidPromotionalCredit
-realizes: REQ-PAY-035
-
-```domain
-resolves PromotionalCredit from voidPromotionalCredit.creditId
-
-sets PromotionalCredit {
-    status = voided
-    voidedAt = now()
-}
-
-emits PromotionalCreditVoided {
-    creditId = PromotionalCredit.id
-    riderId = PromotionalCredit.riderId
-    amount = PromotionalCredit.remainingAmount
-    voidedAt = now()
-}
-```
-
----
-
-### DriverBalance
-realizes: REQ-PAY-020, REQ-PAY-021, REQ-PAY-022, REQ-PAY-023, REQ-PAY-024, REQ-PAY-033
-
-Tracks a driver's accumulated earnings from completed rides. Handles weekly and instant payouts. Driver-fault refunds deduct from this balance.
-
-| Field | Type | Constraints |
-|---|---|---|
-| id | uuid | identifier |
-| driverId | uuid | required, unique, immutable |
-| availableBalance | Money | default(0) |
-| pendingBalance | Money | default(0) |
-| totalEarnings | Money | default(0) |
-| totalPayouts | Money | default(0) |
-| lastPayoutAt | datetime | optional |
-| createdAt | datetime | immutable |
-
-**References:**
-
-| Reference | Target | Cardinality |
-|---|---|---|
-| bankAccount | BankAccount | 1..1 |
-
-**Policies:**
-
-- **balanceExceedsPayoutMinimum**(driverBalance: DriverBalance, minimumThreshold: Money) — realizes: REQ-PAY-024 — "Driver balance must exceed the minimum payout threshold" — `driverBalance.availableBalance.amount >= minimumThreshold.amount`.
-- **hasSufficientBalance**(driverBalance: DriverBalance, amount: Money) — realizes: REQ-PAY-033 — "Driver must have sufficient balance for deduction" — `driverBalance.availableBalance.amount >= amount.amount`.
-
-**Invariants:**
-
-- **balanceNonNegative**: "Available balance must not be negative" — `availableBalance.amount >= 0`.
-- **earningsConsistency**: "Total earnings must equal available balance plus total payouts plus pending balance" — `totalEarnings.amount = availableBalance.amount + totalPayouts.amount + pendingBalance.amount`.
-
-**Operations:**
-
-#### "Credit driver earnings for ride" on CreditDriverEarnings
-realizes: REQ-PAY-020, REQ-PAY-021
-
-```domain
-resolves DriverBalance from creditDriverEarnings.driverId
-
-sets DriverBalance {
-    availableBalance = DriverBalance.availableBalance.amount + creditDriverEarnings.driverEarnings.amount
-    totalEarnings = DriverBalance.totalEarnings.amount + creditDriverEarnings.driverEarnings.amount
-}
-
-emits DriverEarningsCredited {
-    driverId = DriverBalance.driverId
-    rideId = creditDriverEarnings.rideId
-    fareAmount = creditDriverEarnings.fareAmount
-    commissionDeducted = creditDriverEarnings.commissionAmount
-    driverEarnings = creditDriverEarnings.driverEarnings
-    newBalance = DriverBalance.availableBalance
-    creditedAt = now()
-}
-```
-
-#### "Process weekly payout" on ProcessWeeklyPayout
-realizes: REQ-PAY-022, REQ-PAY-024
-
-```domain
-resolves DriverBalance from processWeeklyPayout.driverId
-
-precondition balanceExceedsPayoutMinimum(DriverBalance, processWeeklyPayout.minimumThreshold)
-
-sets DriverBalance {
-    pendingBalance = DriverBalance.availableBalance
-    availableBalance = Money { amount = 0, currency = DriverBalance.availableBalance.currency }
-}
-
-BankTransferService.transferToBank(DriverBalance.bankAccount, DriverBalance.pendingBalance)
-
-emits WeeklyPayoutInitiated {
-    driverId = DriverBalance.driverId
-    amount = DriverBalance.pendingBalance
-    initiatedAt = now()
-}
-```
-
-#### "Complete payout" when BankTransferCompleted then CompletePayout
-realizes: REQ-PAY-022
-
-```domain
-resolves DriverBalance from completePayout.driverId
-
-sets DriverBalance {
-    totalPayouts = DriverBalance.totalPayouts.amount + completePayout.transferredAmount.amount
-    pendingBalance = Money { amount = 0, currency = DriverBalance.pendingBalance.currency }
-    lastPayoutAt = now()
-}
-
-emits PayoutCompleted {
-    driverId = DriverBalance.driverId
-    amount = completePayout.transferredAmount
-    payoutType = weekly
-    completedAt = now()
-}
-```
-
-#### "Process instant payout" on ProcessInstantPayout
-realizes: REQ-PAY-023, REQ-PAY-024
-
-```domain
-resolves DriverBalance from processInstantPayout.driverId
-
-precondition balanceExceedsPayoutMinimum(DriverBalance, processInstantPayout.minimumThreshold)
-
-sets DriverBalance {
-    availableBalance = Money { amount = 0, currency = DriverBalance.availableBalance.currency }
-    totalPayouts = DriverBalance.totalPayouts.amount + DriverBalance.availableBalance.amount - processInstantPayout.instantPayoutFee.amount
-}
-
-BankTransferService.transferToBank(DriverBalance.bankAccount, DriverBalance.availableBalance - processInstantPayout.instantPayoutFee)
-
-emits InstantPayoutProcessed {
-    driverId = DriverBalance.driverId
-    grossAmount = DriverBalance.availableBalance
-    fee = processInstantPayout.instantPayoutFee
-    netAmount = DriverBalance.availableBalance.amount - processInstantPayout.instantPayoutFee.amount
-    payoutType = instant
-    processedAt = now()
-}
-```
-
-#### "Deduct driver balance for driver-fault refund" on DeductDriverBalance
-realizes: REQ-PAY-033
-
-```domain
-resolves DriverBalance from deductDriverBalance.driverId
-
-precondition hasSufficientBalance(DriverBalance, deductDriverBalance.amount)
-
-sets DriverBalance {
-    availableBalance = DriverBalance.availableBalance.amount - deductDriverBalance.amount.amount
-    totalEarnings = DriverBalance.totalEarnings.amount - deductDriverBalance.amount.amount
-}
-
-emits DriverBalanceDeducted {
-    driverId = DriverBalance.driverId
-    rideId = deductDriverBalance.rideId
-    amount = deductDriverBalance.amount
-    reason = "driver-fault refund"
-    deductedAt = now()
-}
-```
-
----
-
-### RefundRequest
-realizes: REQ-PAY-030, REQ-PAY-031, REQ-PAY-032, REQ-PAY-033
-
-A rider's request for a refund on a completed ride. Follows a review state machine. Approved refunds trigger payment refunds and driver balance adjustments.
-
-| Field | Type | Constraints |
-|---|---|---|
-| id | uuid | identifier |
-| rideId | uuid | required, immutable |
-| riderId | uuid | required, immutable |
-| paymentId | uuid | required, immutable |
-| driverId | uuid | required, immutable |
-| requestedAmount | Money | required |
-| approvedAmount | Money | optional |
-| status | RefundRequestStatus | default("pending") |
-| faultType | RefundFaultType | optional |
-| reason | string | maxLength(500) |
-| reviewerNotes | string | optional, maxLength(1000) |
-| requestedAt | datetime | immutable |
-| reviewedAt | datetime | optional |
-| processedAt | datetime | optional |
-
-**Policies:**
-
-- **refundMustBePending**(refundRequest: RefundRequest) — realizes: REQ-PAY-030 — "Refund must be in pending status to begin review" — `refundRequest.status = pending`.
-- **refundMustBeUnderReview**(refundRequest: RefundRequest) — realizes: REQ-PAY-032 — "Refund must be under review to approve or reject" — `refundRequest.status = underReview`.
-- **approvedAmountDoesNotExceedRequested**(refundRequest: RefundRequest) — realizes: REQ-PAY-032 — "Approved amount must not exceed the requested refund" — `refundRequest.approvedAmount.amount <= refundRequest.requestedAmount.amount`.
-
-**State Machine:**
-
-```domain
-[*] --> pending              on "Request refund"
-pending --> underReview      on "Begin refund review"
-underReview --> approved     on "Approve refund"
-underReview --> rejected     on "Reject refund"
-approved --> processed       on "Execute approved refund"
-```
-
-**Operations:**
-
-#### "Request refund" on RequestRefund
-realizes: REQ-PAY-030
-
-```domain
-creates RefundRequest {
-    rideId = requestRefund.rideId
-    riderId = requestRefund.riderId
-    paymentId = requestRefund.paymentId
-    driverId = requestRefund.driverId
-    requestedAmount = requestRefund.requestedAmount
-    status = pending
-    reason = requestRefund.reason
-    requestedAt = now()
-}
-
-emits RefundRequested {
-    refundRequestId = RefundRequest.id
-    rideId = RefundRequest.rideId
-    riderId = RefundRequest.riderId
-    requestedAmount = RefundRequest.requestedAmount
-    requestedAt = RefundRequest.requestedAt
-}
-```
-
-#### "Begin refund review" on BeginRefundReview
-realizes: REQ-PAY-030
-
-```domain
-resolves RefundRequest from beginRefundReview.refundRequestId
-
-precondition refundMustBePending(RefundRequest)
-
-sets RefundRequest {
-    status = underReview
-}
-
-emits RefundReviewStarted {
-    refundRequestId = RefundRequest.id
-    startedAt = now()
-}
-```
-
-#### "Approve refund" on ApproveRefund
-realizes: REQ-PAY-032, REQ-PAY-033
-
-```domain
-resolves RefundRequest from approveRefund.refundRequestId
-
-precondition refundMustBeUnderReview(RefundRequest)
-
-sets RefundRequest {
-    status = approved
-    approvedAmount = approveRefund.approvedAmount
-    faultType = approveRefund.faultType
-    reviewerNotes = approveRefund.reviewerNotes
-    reviewedAt = now()
-}
-
-precondition approvedAmountDoesNotExceedRequested(RefundRequest)
-
-emits RefundApproved {
-    refundRequestId = RefundRequest.id
-    rideId = RefundRequest.rideId
-    riderId = RefundRequest.riderId
-    paymentId = RefundRequest.paymentId
-    approvedAmount = RefundRequest.approvedAmount
-    faultType = RefundRequest.faultType
-    approvedAt = RefundRequest.reviewedAt
-}
-```
-
-#### "Reject refund" on RejectRefund
-realizes: REQ-PAY-030
-
-```domain
-resolves RefundRequest from rejectRefund.refundRequestId
-
-precondition refundMustBeUnderReview(RefundRequest)
-
-sets RefundRequest {
-    status = rejected
-    reviewerNotes = rejectRefund.reviewerNotes
-    reviewedAt = now()
-}
-
-emits RefundRejected {
-    refundRequestId = RefundRequest.id
-    rideId = RefundRequest.rideId
-    riderId = RefundRequest.riderId
-    rejectedAt = RefundRequest.reviewedAt
-}
-```
-
-#### "Execute approved refund" when RefundApproved then ExecuteRefund
-realizes: REQ-PAY-032, REQ-PAY-033
-
-```domain
-resolves RefundRequest from executeRefund.refundRequestId
-resolves Payment from RefundRequest.paymentId
-
-sets RefundRequest {
-    status = processed
-    processedAt = now()
-}
-
-// Determine if partial or full refund and process accordingly
-if RefundRequest.approvedAmount.amount < Payment.finalAmount.amount {
-    Payment.processPartialRefund(RefundRequest.approvedAmount)
-} else {
-    Payment.processFullRefund()
-}
-
-// If driver-fault, deduct from driver balance
-if RefundRequest.faultType = driverFault {
-    DriverBalance.deductDriverBalance(RefundRequest.driverId, RefundRequest.approvedAmount, RefundRequest.rideId)
-}
-
-emits RefundExecuted {
-    refundRequestId = RefundRequest.id
-    paymentId = RefundRequest.paymentId
-    amount = RefundRequest.approvedAmount
-    faultType = RefundRequest.faultType
-    processedAt = RefundRequest.processedAt
-}
-```
-
----
-
-### Receipt
-realizes: REQ-PAY-040, REQ-PAY-041, REQ-PAY-042
-
-A financial document generated after payment capture. Contains fare breakdown, route, driver details, and payment method. Can be corrected after a refund.
-
-| Field | Type | Constraints |
-|---|---|---|
-| id | uuid | identifier |
-| rideId | uuid | required, immutable |
-| riderId | uuid | required, immutable |
-| driverId | uuid | required, immutable |
-| paymentId | uuid | required, immutable |
-| fareBreakdown | FareBreakdown | required |
-| routeSummary | string | required, maxLength(2000) |
-| driverName | string | required, maxLength(200) |
-| driverLicensePlate | string | required, maxLength(20) |
-| paymentMethodUsed | PaymentMethodInfo | required |
-| originalTotal | Money | required |
-| adjustedTotal | Money | optional |
-| refundAmount | Money | optional |
-| status | ReceiptStatus | default("generated") |
-| generatedAt | datetime | immutable |
-| correctedAt | datetime | optional |
-
-**Invariants:**
-
-- **adjustedTotalConsistency**: "Adjusted total must equal original total minus refund amount" — `if adjustedTotal is defined AND refundAmount is defined { adjustedTotal.amount = originalTotal.amount - refundAmount.amount }`.
-
-**State Machine:**
-
-```domain
-[*] --> generated   on "Generate ride receipt"
-generated --> corrected on "Correct receipt after refund"
-```
-
-**Operations:**
-
-#### "Generate ride receipt" when PaymentCaptured then GenerateReceipt
-realizes: REQ-PAY-040
-
-```domain
-creates Receipt {
-    rideId = generateReceipt.rideId
-    riderId = generateReceipt.riderId
-    driverId = generateReceipt.driverId
-    paymentId = generateReceipt.paymentId
-    fareBreakdown = generateReceipt.fareBreakdown
-    routeSummary = generateReceipt.routeSummary
-    driverName = generateReceipt.driverName
-    driverLicensePlate = generateReceipt.driverLicensePlate
-    paymentMethodUsed = generateReceipt.paymentMethodUsed
-    originalTotal = generateReceipt.fareBreakdown.total
-    status = generated
-    generatedAt = now()
-}
-
-// NOTE: receipt delivery to rider handled by Notification BC
-
-emits ReceiptGenerated {
-    receiptId = Receipt.id
-    rideId = Receipt.rideId
-    riderId = Receipt.riderId
-    generatedAt = Receipt.generatedAt
-}
-```
-
-#### "Correct receipt after refund" when RefundExecuted then CorrectReceipt
-realizes: REQ-PAY-042
-
-```domain
-resolves Receipt from correctReceipt.paymentId
-
-sets Receipt {
-    status = corrected
-    refundAmount = correctReceipt.refundAmount
-    adjustedTotal = Receipt.originalTotal.amount - correctReceipt.refundAmount.amount
-    correctedAt = now()
-}
-
-// NOTE: corrected receipt delivery to rider handled by Notification BC
-
-emits ReceiptCorrected {
-    receiptId = Receipt.id
-    rideId = Receipt.rideId
-    riderId = Receipt.riderId
-    originalTotal = Receipt.originalTotal
-    adjustedTotal = Receipt.adjustedTotal
-    refundAmount = Receipt.refundAmount
-    correctedAt = Receipt.correctedAt
-}
-```
+### `RiderAccount`
+
+*Rider's payment-method registry and outstanding debt.*
+
+- **Identifier:** `accountId : UUID`
+- **Fields:**
+  - `riderId`: UUID unique
+  - `paymentMethods`: `list<PaymentMethodInfo>`
+  - `outstandingDebt`: `Money` — default `0`
+  - `createdAt`: DateTime
+- **Invariants:**
+  - `debtNonNegative`: `outstandingDebt.amount >= 0` — enforcement: **reject**.
+- **Operations:**
+  - **`Add payment method`** on command `AddPaymentMethod`
+    - Realizes: REQ-PAY-001
+    - State change: `paymentMethods = paymentMethods + addPaymentMethod.method`.
+    - Emits: `PaymentMethodAdded`.
+  - **`Validate stored method (zero-value auth)`** on command `ValidatePaymentMethod`
+    - Realizes: REQ-PAY-001, REQ-PAY-002
+    - Emits: `PaymentMethodValidated` with the processor outcome.
+  - **`Settle outstanding debt`** on command `SettleDebt`
+    - Realizes: REQ-PAY-024
+    - Precondition `hasDebt`: `outstandingDebt.amount > 0`
+    - State change: `outstandingDebt = Money(0, currency)`.
+    - Emits: `DebtSettled`.
+- **Realizes:** REQ-PAY-001, REQ-PAY-002, REQ-PAY-003, REQ-PAY-024, REQ-PAY-NFR-004.
+
+### `Payment`
+
+*Single ride's payment lifecycle — pre-auth &rarr; capture or refund.*
+
+- **Identifier:** `paymentId : UUID`
+- **Fields:**
+  - `rideRequestId`: UUID
+  - `rideId`: UUID optional
+  - `riderId`: UUID
+  - `status`: `PaymentStatus` — default `authorized`
+  - `committedFare`: `Money`
+  - `finalFare`: `Money` optional
+  - `fareBreakdown`: `FareBreakdown` optional
+  - `paymentMethodUsed`: `PaymentMethodInfo`
+  - `refundedAmount`: `Money` — default `0`
+  - `retryCount`: Integer — `min(0)`, default `0`
+  - `debtRecorded`: Boolean — default `false`
+  - `authorizedAt`: DateTime
+  - `capturedAt`: DateTime optional
+  - `failedAt`: DateTime optional
+  - `failureReason`: String optional
+  - `createdAt`: DateTime
+- **Invariants:**
+  - `refundDoesNotExceedCapture`: when `finalFare` is defined, `refundedAmount.amount <= finalFare.amount` — enforcement: **reject**.
+- **Operations:**
+  - **`Authorize payment at request`** on `AuthorizePayment`
+    - Realizes: REQ-PAY-020
+    - State changes: `rideRequestId`, `riderId`, `committedFare`, `paymentMethodUsed`, `status = authorized`, `authorizedAt = now()`, `createdAt = now()`.
+    - Emits: `PaymentAuthorized`.
+  - **`Release pre-auth on free cancellation`** on `ReleasePaymentHold`
+    - Realizes: REQ-PAY-021, REQ-PAY-060
+    - Precondition `isAuthorized`: `Payment.status = authorized`.
+    - State change: `status = fullyRefunded`.
+    - Emits: `PaymentHoldReleased`.
+  - **`Capture on completion`** on `CapturePayment`
+    - Realizes: REQ-PAY-022, REQ-PAY-NFR-002, REQ-PAY-NFR-003
+    - Precondition `isAuthorized`: `Payment.status = authorized`.
+    - State changes: `rideId`, `finalFare`, `fareBreakdown`, `status = captured`, `capturedAt = now()`.
+    - Emits: `PaymentCaptured`.
+  - **`Retry capture after transient failure`** on `RetryPayment`
+    - Realizes: REQ-PAY-025
+    - Precondition `retriesLeft`: `retryCount < 3`.
+    - State change: `retryCount = retryCount + 1`.
+    - Emits: `PaymentRetryAttempted`.
+  - **`Fall back to next active method`** on `FallbackPaymentMethod`
+    - Realizes: REQ-PAY-026
+    - Precondition `retriesExhausted`: `retryCount >= 3`.
+    - State changes: `paymentMethodUsed = nextMethod`, `retryCount = 0`.
+    - Emits: `PaymentMethodFallback`.
+  - **`Record payment failure as debt`** on `RecordPaymentFailure`
+    - Realizes: REQ-PAY-023
+    - State changes: `status = failed`, `failedAt = now()`, `failureReason`, `debtRecorded = true`.
+    - Emits: `PaymentFailed`.
+  - **`Process partial refund`** on `ProcessPartialRefund`
+    - Realizes: REQ-PAY-063, REQ-PAY-NFR-003
+    - Precondition `isCaptured`: `status = captured` or `status = partiallyRefunded`.
+    - State changes: `refundedAmount += amount`; `status = fullyRefunded` if total refund &ge; final fare, else `partiallyRefunded`.
+    - Emits: `PartialRefundProcessed`.
+  - **`Process full refund`** on `ProcessFullRefund`
+    - Realizes: REQ-PAY-060, REQ-PAY-063
+    - State changes: `refundedAmount = finalFare ?: committedFare`, `status = fullyRefunded`.
+    - Emits: `FullRefundProcessed`.
+- **Realizes:** REQ-PAY-020, REQ-PAY-021, REQ-PAY-022, REQ-PAY-023, REQ-PAY-025, REQ-PAY-026, REQ-PAY-NFR-002, REQ-PAY-NFR-003.
+
+### `DriverBalance`
+
+*Driver's earnings balance and payout history.*
+
+- **Identifier:** `balanceId : UUID`
+- **Fields:**
+  - `driverId`: UUID unique
+  - `availableBalance`: `Money` — default `0`
+  - `pendingBalance`: `Money` — default `0`
+  - `totalEarnings`: `Money` — default `0`
+  - `totalPayouts`: `Money` — default `0`
+  - `instantPayoutsTodayAmount`: `Money` — default `0`
+  - `instantPayoutsTodayDate`: Date
+  - `lastWeeklyPayoutAt`: DateTime optional
+  - `createdAt`: DateTime
+- **Invariants:**
+  - `balanceNonNegative`: `availableBalance.amount >= 0` — enforcement: **reject**.
+  - `earningsConsistency`: `totalEarnings = availableBalance + totalPayouts + pendingBalance` — enforcement: **alert**.
+- **Operations:**
+  - **`Credit driver earnings on capture`** on `CreditDriverEarnings`
+    - Realizes: REQ-PAY-040, REQ-PAY-041, REQ-PAY-042
+    - State changes: `availableBalance += netEarnings`, `totalEarnings += netEarnings`.
+    - Emits: `DriverEarningsCredited`.
+  - **`Initiate weekly payout`** on `InitiateWeeklyPayout`
+    - Realizes: REQ-PAY-043, REQ-PAY-044, REQ-PAY-045, REQ-PAY-046
+    - Precondition `aboveMinimum`: `availableBalance > weeklyPayoutThreshold(driverId)`.
+    - State changes: `pendingBalance = availableBalance`, `availableBalance = 0`, `lastWeeklyPayoutAt = now()`.
+    - Emits: `WeeklyPayoutInitiated` with `expectedArrivalAt = now() + 2 business days`.
+  - **`Complete payout on bank settlement`** on `CompletePayout`
+    - Realizes: REQ-PAY-045, REQ-PAY-NFR-006
+    - State changes: `pendingBalance = 0`, `totalPayouts += amount`.
+    - Emits: `PayoutCompleted`.
+  - **`Process instant payout`** on `ProcessInstantPayout`
+    - Realizes: REQ-PAY-047, REQ-PAY-048, REQ-PAY-049
+    - Preconditions:
+      - `belowDailyCap`: `instantPayoutsTodayAmount + amount <= instantPayoutDailyCap(driverId)`.
+      - `feeAndArrivalQuoted`: both `feeQuoted` and `expectedArrival` are defined.
+    - State changes: `availableBalance -= amount`, `instantPayoutsTodayAmount += amount`, `totalPayouts += amount - feeQuoted`.
+    - Emits: `InstantPayoutProcessed`.
+  - **`Deduct driver-fault refund from balance`** on `DeductDriverBalance`
+    - Realizes: REQ-PAY-064
+    - State change: `availableBalance -= deductDriverBalance.amount`.
+    - Emits: `DriverBalanceDeducted` with reason `"driver-fault refund"`.
+- **Realizes:** REQ-PAY-040, REQ-PAY-041, REQ-PAY-042, REQ-PAY-043, REQ-PAY-044, REQ-PAY-045, REQ-PAY-046, REQ-PAY-047, REQ-PAY-048, REQ-PAY-049, REQ-PAY-064, REQ-PAY-NFR-006.
+
+### `RefundRequest`
+
+*Rider-filed refund dispute reviewed by a trust-and-safety operator.*
+
+- **Identifier:** `refundRequestId : UUID`
+- **Fields:**
+  - `rideId`: UUID
+  - `riderId`: UUID
+  - `paymentId`: UUID
+  - `driverId`: UUID
+  - `requestedAmount`: `Money`
+  - `approvedAmount`: `Money` optional
+  - `status`: `RefundRequestStatus` — default `pending`
+  - `faultType`: `RefundFaultType` optional
+  - `reason`: String — `maxLength(2000)`
+  - `reviewerNotes`: String optional
+  - `requestedAt`: DateTime
+  - `reviewedAt`: DateTime optional
+  - `executedAt`: DateTime optional
+- **Operations:**
+  - **`File refund request`** on `RequestRefund`
+    - Realizes: REQ-PAY-061
+    - State changes: capture all request fields, `status = pending`, `requestedAt = now()`.
+    - Emits: `RefundRequested`.
+  - **`Approve refund`** on `ApproveRefund`
+    - Realizes: REQ-PAY-062, REQ-PAY-063
+    - Precondition `pendingOrUnderReview`: `status = pending or status = underReview`.
+    - State changes: `status = approved`, `approvedAmount`, `faultType`, `reviewerNotes`, `reviewedAt = now()`.
+    - Emits: `RefundApproved`.
+  - **`Reject refund`** on `RejectRefund`
+    - Realizes: REQ-PAY-062
+    - Precondition `pendingOrUnderReview`: `status = pending or status = underReview`.
+    - State changes: `status = rejected`, `reviewerNotes`, `reviewedAt = now()`.
+    - Emits: `RefundRejected`.
+  - **`Execute approved refund`** on `ExecuteRefund`
+    - Realizes: REQ-PAY-063
+    - Precondition `approved`: `status = approved`.
+    - State changes: `status = executed`, `executedAt = now()`.
+    - Emits: `RefundExecuted`.
+- **Realizes:** REQ-PAY-061, REQ-PAY-062, REQ-PAY-063, REQ-PAY-064, REQ-PAY-065.
+
+### `Receipt`
+
+*Per-ride receipt; corrected on refund.*
+
+- **Identifier:** `receiptId : UUID`
+- **Fields:**
+  - `rideId`: UUID
+  - `riderId`: UUID
+  - `driverId`: UUID
+  - `paymentId`: UUID
+  - `fareBreakdown`: `FareBreakdown`
+  - `originalTotal`: `Money`
+  - `adjustedTotal`: `Money` optional
+  - `refundAmount`: `Money` — default `0`
+  - `status`: `ReceiptStatus` — default `generated`
+  - `generatedAt`: DateTime
+  - `correctedAt`: DateTime optional
+- **Operations:**
+  - **`Generate receipt within 60s of capture`** on `GenerateReceipt`
+    - Realizes: REQ-PAY-080
+    - State changes: capture ride/rider/driver/payment ids, fare breakdown, `originalTotal`, `status = generated`, `generatedAt = now()`.
+    - Postcondition `deliveredWithin60s`: `now() - generateReceipt.capturedAt <= 60s`.
+    - Emits: `ReceiptGenerated`.
+  - **`Correct receipt after refund`** on `CorrectReceipt`
+    - Realizes: REQ-PAY-081
+    - State changes: `refundAmount`, `adjustedTotal = originalTotal - refundAmount`, `status = corrected`, `correctedAt = now()`.
+    - Emits: `ReceiptCorrected`.
+- **Realizes:** REQ-PAY-080, REQ-PAY-081.
 
 ---
 
 ## Aggregates
 
-### PaymentAggregate
-Root: **Payment**
-Contains: Payment
-
-The Payment entity is its own aggregate root. Each payment is an independent transactional boundary scoped to one ride.
-
----
-
-### RiderAccountAggregate
-Root: **RiderAccount**
-Contains: RiderAccount, PromotionalCredit
-
-The RiderAccount owns the rider's payment methods, debt, and promotional credits. PromotionalCredit lifecycle is managed through the RiderAccount boundary.
-
----
-
-### DriverBalanceAggregate
-Root: **DriverBalance**
-Contains: DriverBalance
-
-Each driver's financial balance is an independent aggregate. Earnings, deductions, and payouts are all managed through the DriverBalance root.
-
----
-
-### RefundRequestAggregate
-Root: **RefundRequest**
-Contains: RefundRequest
-
-Each refund request is an independent aggregate with its own review lifecycle.
-
----
-
-### ReceiptAggregate
-Root: **Receipt**
-Contains: Receipt
-
-Each receipt is an independent aggregate. Correction creates a new version within the same aggregate.
-
----
-
-## Commands
-
-### AuthorizePayment
-realizes: REQ-PAY-011
-
-| Field | Type | Constraints |
-|---|---|---|
-| rideId | uuid | required |
-| riderId | uuid | required |
-| estimatedAmount | Money | required |
-
----
-
-### CapturePayment
-realizes: REQ-PAY-010
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-| finalAmount | Money | required |
-| fareBreakdown | FareBreakdown | required |
-
----
-
-### RetryPayment
-realizes: REQ-PAY-014
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-
----
-
-### FallbackPaymentMethod
-realizes: REQ-PAY-015
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-
----
-
-### RecordPaymentFailure
-realizes: REQ-PAY-012
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-| reason | string | maxLength(500) |
-
----
-
-### ReleasePaymentHold
-realizes: REQ-PAY-031
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-
----
-
-### ProcessPartialRefund
-realizes: REQ-PAY-032
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-| refundAmount | Money | required |
-
----
-
-### ProcessFullRefund
-realizes: REQ-PAY-031
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-
----
-
-### AddPaymentMethod
-realizes: REQ-PAY-015
-
-| Field | Type | Constraints |
-|---|---|---|
-| riderId | uuid | required |
-| paymentMethod | PaymentMethodInfo | required |
-
----
-
-### SettleDebt
-realizes: REQ-PAY-013
-
-| Field | Type | Constraints |
-|---|---|---|
-| riderId | uuid | required |
-| amount | Money | required |
-
----
-
-### GrantPromotionalCredit
-realizes: REQ-PAY-034
-
-| Field | Type | Constraints |
-|---|---|---|
-| riderId | uuid | required |
-| amount | Money | required |
-| reason | string | maxLength(200) |
-| expiresAt | datetime | required, future |
-
----
-
-### ApplyPromotionalCredit
-realizes: REQ-PAY-034
-
-| Field | Type | Constraints |
-|---|---|---|
-| creditId | uuid | required |
-| rideId | uuid | required |
-| appliedAmount | Money | required |
-
----
-
-### ExpirePromotionalCredit
-realizes: REQ-PAY-035
-
-| Field | Type | Constraints |
-|---|---|---|
-| creditId | uuid | required |
-
----
-
-### VoidPromotionalCredit
-realizes: REQ-PAY-035
-
-| Field | Type | Constraints |
-|---|---|---|
-| creditId | uuid | required |
-
----
-
-### CreditDriverEarnings
-realizes: REQ-PAY-020, REQ-PAY-021
-
-| Field | Type | Constraints |
-|---|---|---|
-| driverId | uuid | required |
-| rideId | uuid | required |
-| fareAmount | Money | required |
-| commissionAmount | Money | required |
-| driverEarnings | Money | required |
-
----
-
-### ProcessWeeklyPayout
-realizes: REQ-PAY-022, REQ-PAY-024
-
-| Field | Type | Constraints |
-|---|---|---|
-| driverId | uuid | required |
-| minimumThreshold | Money | required |
-
----
-
-### CompletePayout
-realizes: REQ-PAY-022
-
-| Field | Type | Constraints |
-|---|---|---|
-| driverId | uuid | required |
-| transferredAmount | Money | required |
-
----
-
-### ProcessInstantPayout
-realizes: REQ-PAY-023, REQ-PAY-024
-
-| Field | Type | Constraints |
-|---|---|---|
-| driverId | uuid | required |
-| minimumThreshold | Money | required |
-| instantPayoutFee | Money | required |
-
----
-
-### DeductDriverBalance
-realizes: REQ-PAY-033
-
-| Field | Type | Constraints |
-|---|---|---|
-| driverId | uuid | required |
-| rideId | uuid | required |
-| amount | Money | required |
-
----
-
-### RequestRefund
-realizes: REQ-PAY-030
-
-| Field | Type | Constraints |
-|---|---|---|
-| rideId | uuid | required |
-| riderId | uuid | required |
-| paymentId | uuid | required |
-| driverId | uuid | required |
-| requestedAmount | Money | required |
-| reason | string | maxLength(500) |
-
----
-
-### BeginRefundReview
-realizes: REQ-PAY-030
-
-| Field | Type | Constraints |
-|---|---|---|
-| refundRequestId | uuid | required |
-
----
-
-### ApproveRefund
-realizes: REQ-PAY-032, REQ-PAY-033
-
-| Field | Type | Constraints |
-|---|---|---|
-| refundRequestId | uuid | required |
-| approvedAmount | Money | required |
-| faultType | RefundFaultType | required |
-| reviewerNotes | string | optional, maxLength(1000) |
-
----
-
-### RejectRefund
-realizes: REQ-PAY-030
-
-| Field | Type | Constraints |
-|---|---|---|
-| refundRequestId | uuid | required |
-| reviewerNotes | string | optional, maxLength(1000) |
-
----
-
-### ExecuteRefund
-realizes: REQ-PAY-032
-
-| Field | Type | Constraints |
-|---|---|---|
-| refundRequestId | uuid | required |
-
----
-
-### GenerateReceipt
-realizes: REQ-PAY-040
-
-| Field | Type | Constraints |
-|---|---|---|
-| rideId | uuid | required |
-| riderId | uuid | required |
-| driverId | uuid | required |
-| paymentId | uuid | required |
-| fareBreakdown | FareBreakdown | required |
-| routeSummary | string | maxLength(2000) |
-| driverName | string | maxLength(200) |
-| driverLicensePlate | string | maxLength(20) |
-| paymentMethodUsed | PaymentMethodInfo | required |
-
----
-
-### CorrectReceipt
-realizes: REQ-PAY-042
-
-| Field | Type | Constraints |
-|---|---|---|
-| paymentId | uuid | required |
-| refundAmount | Money | required |
-
----
-
-### ComputeFareEstimate
-realizes: REQ-PAY-001
-
-| Field | Type | Constraints |
-|---|---|---|
-| pickupLocation | string | required |
-| dropoffLocation | string | required |
-| rideType | string | required |
-| distanceKm | decimal | required, min(0) |
-| estimatedMinutes | decimal | required, min(0) |
-| fareParameters | FareParameters | required |
-
----
-
-### ComputeFinalFare
-realizes: REQ-PAY-002
-
-| Field | Type | Constraints |
-|---|---|---|
-| rideId | uuid | required |
-| actualDistanceKm | decimal | required, min(0) |
-| actualMinutes | decimal | required, min(0) |
-| fareParameters | FareParameters | required |
-| tolls | Money | optional |
-| promotionDiscount | Money | optional |
-
----
-
-### ComputeCancellationFee
-realizes: REQ-PAY-005
-
-| Field | Type | Constraints |
-|---|---|---|
-| rideId | uuid | required |
-| minutesSinceAssignment | decimal | required, min(0) |
-| cancellationPolicy | string | required |
-
----
-
-## Events
-
-### PaymentAuthorized
-realizes: REQ-PAY-011
-
-| Field | Type |
+| Aggregate | Root |
 |---|---|
-| paymentId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| amount | Money |
-| authorizedAt | datetime |
+| `PaymentAggregate` | `Payment` |
+| `DriverBalanceAggregate` | `DriverBalance` |
+| `RefundRequestAggregate` | `RefundRequest` |
+| `ReceiptAggregate` | `Receipt` |
+| `RiderAccountAggregate` | `RiderAccount` |
 
 ---
 
-### PaymentCaptured
-realizes: REQ-PAY-010
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| amount | Money |
-| fareBreakdown | FareBreakdown |
-| capturedAt | datetime |
-
----
-
-### PaymentRetryAttempted
-realizes: REQ-PAY-014
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| retryCount | int |
-| attemptedAt | datetime |
-
----
-
-### PaymentRetryExhausted
-realizes: REQ-PAY-014, REQ-PAY-015
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| totalRetries | int |
-| exhaustedAt | datetime |
-
----
-
-### PaymentMethodFallback
-realizes: REQ-PAY-015
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| newPaymentMethodId | uuid |
-| attemptedAt | datetime |
-
----
-
-### AllPaymentMethodsExhausted
-realizes: REQ-PAY-012
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| reason | string |
-| exhaustedAt | datetime |
-
----
-
-### PaymentFailed
-realizes: REQ-PAY-012
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| amount | Money |
-| reason | string |
-| failedAt | datetime |
-
----
-
-### PaymentHoldReleased
-realizes: REQ-PAY-031
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| amount | Money |
-| releasedAt | datetime |
-
----
-
-### PartialRefundProcessed
-realizes: REQ-PAY-032
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| refundAmount | Money |
-| refundedAt | datetime |
-
----
-
-### FullRefundProcessed
-realizes: REQ-PAY-031
-
-| Field | Type |
-|---|---|
-| paymentId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| refundAmount | Money |
-| refundedAt | datetime |
-
----
-
-### PaymentMethodAdded
-realizes: REQ-PAY-015
-
-| Field | Type |
-|---|---|
-| riderId | uuid |
-| paymentMethodId | uuid |
-| addedAt | datetime |
-
----
-
-### DebtSettled
-realizes: REQ-PAY-013
-
-| Field | Type |
-|---|---|
-| riderId | uuid |
-| amount | Money |
-| settledAt | datetime |
-
----
-
-### PromotionalCreditGranted
-realizes: REQ-PAY-034
-
-| Field | Type |
-|---|---|
-| creditId | uuid |
-| riderId | uuid |
-| amount | Money |
-| expiresAt | datetime |
-| grantedAt | datetime |
-
----
-
-### PromotionalCreditApplied
-realizes: REQ-PAY-034
-
-| Field | Type |
-|---|---|
-| creditId | uuid |
-| riderId | uuid |
-| appliedAmount | Money |
-| remainingAmount | Money |
-| rideId | uuid |
-| appliedAt | datetime |
-
----
-
-### PromotionalCreditExpired
-realizes: REQ-PAY-035
-
-| Field | Type |
-|---|---|
-| creditId | uuid |
-| riderId | uuid |
-| amount | Money |
-| expiredAt | datetime |
-
----
-
-### PromotionalCreditVoided
-realizes: REQ-PAY-035
-
-| Field | Type |
-|---|---|
-| creditId | uuid |
-| riderId | uuid |
-| amount | Money |
-| voidedAt | datetime |
-
----
-
-### DriverEarningsCredited
-realizes: REQ-PAY-020, REQ-PAY-021
-
-| Field | Type |
-|---|---|
-| driverId | uuid |
-| rideId | uuid |
-| fareAmount | Money |
-| commissionDeducted | Money |
-| driverEarnings | Money |
-| newBalance | Money |
-| creditedAt | datetime |
-
----
-
-### WeeklyPayoutInitiated
-realizes: REQ-PAY-022
-
-| Field | Type |
-|---|---|
-| driverId | uuid |
-| amount | Money |
-| initiatedAt | datetime |
-
----
-
-### PayoutCompleted
-realizes: REQ-PAY-022
-
-| Field | Type |
-|---|---|
-| driverId | uuid |
-| amount | Money |
-| payoutType | PayoutType |
-| completedAt | datetime |
-
----
-
-### InstantPayoutProcessed
-realizes: REQ-PAY-023
-
-| Field | Type |
-|---|---|
-| driverId | uuid |
-| grossAmount | Money |
-| fee | Money |
-| netAmount | Money |
-| payoutType | PayoutType |
-| processedAt | datetime |
-
----
-
-### BankTransferCompleted
-realizes: REQ-PAY-022
-
-External event from BankTransferService infrastructure.
-
-| Field | Type |
-|---|---|
-| driverId | uuid |
-| transferredAmount | Money |
-| completedAt | datetime |
-
----
-
-### DriverBalanceDeducted
-realizes: REQ-PAY-033
-
-| Field | Type |
-|---|---|
-| driverId | uuid |
-| rideId | uuid |
-| amount | Money |
-| reason | string |
-| deductedAt | datetime |
-
----
-
-### RefundRequested
-realizes: REQ-PAY-030
-
-| Field | Type |
-|---|---|
-| refundRequestId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| requestedAmount | Money |
-| requestedAt | datetime |
-
----
-
-### RefundReviewStarted
-realizes: REQ-PAY-030
-
-| Field | Type |
-|---|---|
-| refundRequestId | uuid |
-| startedAt | datetime |
-
----
-
-### RefundApproved
-realizes: REQ-PAY-032, REQ-PAY-033
-
-| Field | Type |
-|---|---|
-| refundRequestId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| paymentId | uuid |
-| approvedAmount | Money |
-| faultType | RefundFaultType |
-| approvedAt | datetime |
-
----
-
-### RefundRejected
-realizes: REQ-PAY-030
-
-| Field | Type |
-|---|---|
-| refundRequestId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| rejectedAt | datetime |
-
----
-
-### RefundExecuted
-realizes: REQ-PAY-032
-
-| Field | Type |
-|---|---|
-| refundRequestId | uuid |
-| paymentId | uuid |
-| amount | Money |
-| faultType | RefundFaultType |
-| processedAt | datetime |
-
----
-
-### ReceiptGenerated
-realizes: REQ-PAY-040
-
-| Field | Type |
-|---|---|
-| receiptId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| generatedAt | datetime |
-
----
-
-### ReceiptCorrected
-realizes: REQ-PAY-042
-
-| Field | Type |
-|---|---|
-| receiptId | uuid |
-| rideId | uuid |
-| riderId | uuid |
-| originalTotal | Money |
-| adjustedTotal | Money |
-| refundAmount | Money |
-| correctedAt | datetime |
-
----
-
-### RideCancelledBySystem
-realizes: REQ-PAY-031
-
-External event from Ride Management BC.
-
-| Field | Type |
-|---|---|
-| rideId | uuid |
-| paymentId | uuid |
-| reason | string |
-| cancelledAt | datetime |
-
----
-
-### CreditExpiryReached
-realizes: REQ-PAY-035
-
-**This is now modeled as a temporal event** — see Temporal Events section below.
-
----
-
-## Temporal Events
-
-```domain
-// =============================================================================
-// Temporal Events — time-triggered domain facts
-// =============================================================================
-
-// realizes: REQ-PAY-035
-// Fires when a promotional credit reaches its expiry date.
-// Replaces the previous "Scheduler-triggered event" modeling.
-temporal event CreditExpiryReached {
-    trigger : absolute
-    instant : credit.expiresAt
-    guard   : credit.status = active
-    // If the credit was already applied or voided, the guard is false → suppressed
-}
-
-// realizes: REQ-PAY-022
-// Fires every Monday at midnight UTC to trigger the weekly payout cycle.
-temporal event WeeklyPayoutCycleDue {
-    trigger  : recurring
-    schedule : "0 0 * * MON"       // every Monday at 00:00 UTC
-    guard    : true                 // always fires on schedule
-}
-```
-
-### Temporal event → reaction → command chains
-
-| Temporal Event | Triggers Policy | Policy Effects Command |
-|---|---|---|
-| `CreditExpiryReached` | `ExpirePromotionalCreditsOnSchedule` | `ExpirePromotionalCredit` |
-| `WeeklyPayoutCycleDue` | `initiateWeeklyPayouts` | `ProcessWeeklyPayout` (for each eligible driver) |
-
-```domain
-// realizes: REQ-PAY-035
-// Already defined in Policies section as ExpirePromotionalCreditsOnSchedule.
-// Trigger updated from "scheduled event" to temporal event CreditExpiryReached.
-
-// realizes: REQ-PAY-022
-reaction initiateWeeklyPayouts {
-    trigger : WeeklyPayoutCycleDue
-    guard   : true
-    effect  : ProcessWeeklyPayout { for each DriverBalance where balance > minimumPayoutThreshold }
-    :: "Weekly payout cycle — transfer accumulated balances to drivers"
-}
-```
-
----
-
-## Queries
-
-### GetFareEstimate
-realizes: REQ-PAY-001
-
-Returns the estimated fare breakdown for a prospective ride.
-
-| Parameter | Type |
-|---|---|
-| pickupLocation | string |
-| dropoffLocation | string |
-| rideType | string |
-
-Returns: `FareBreakdown`
-
----
-
-### GetPaymentByRide
-realizes: REQ-PAY-010
-
-Returns the payment record for a given ride.
-
-| Parameter | Type |
-|---|---|
-| rideId | uuid |
-
-Returns: `Payment`
-
----
-
-### GetFareBreakdown
-realizes: REQ-PAY-004
-
-Returns the detailed fare breakdown for a completed ride payment.
-
-| Parameter | Type |
-|---|---|
-| paymentId | uuid |
-
-Returns: `FareBreakdown`
-
----
-
-### GetDriverBalance
-realizes: REQ-PAY-020
-
-Returns the current balance and earnings summary for a driver.
-
-| Parameter | Type |
-|---|---|
-| driverId | uuid |
-
-Returns: `DriverBalance`
-
----
-
-### GetDriverPayoutHistory
-realizes: REQ-PAY-022, REQ-PAY-023
-
-Returns the list of completed payouts for a driver.
-
-| Parameter | Type |
-|---|---|
-| driverId | uuid |
-| fromDate | datetime |
-| toDate | datetime |
-
-Returns: `list<PayoutDetails>`
-
----
-
-### GetRiderOutstandingDebt
-realizes: REQ-PAY-013
-
-Returns the rider's current outstanding debt amount.
-
-| Parameter | Type |
-|---|---|
-| riderId | uuid |
-
-Returns: `Money`
-
----
-
-### GetRefundRequest
-realizes: REQ-PAY-030
-
-Returns a refund request by its identifier.
-
-| Parameter | Type |
-|---|---|
-| refundRequestId | uuid |
-
-Returns: `RefundRequest`
-
----
-
-### FindPendingRefundRequests
-realizes: REQ-PAY-030
-
-Returns all refund requests in the review queue (pending or under review).
-
-| Parameter | Type |
-|---|---|
-| status | RefundRequestStatus | optional |
-| page | int |
-| pageSize | int |
-
-Returns: `list<RefundRequest>`
-
----
-
-### GetReceipt
-realizes: REQ-PAY-040
-
-Returns the receipt for a given ride.
-
-| Parameter | Type |
-|---|---|
-| rideId | uuid |
-
-Returns: `Receipt`
-
----
-
-### GetRiderPromotionalCredits
-realizes: REQ-PAY-034
-
-Returns all active promotional credits for a rider.
-
-| Parameter | Type |
-|---|---|
-| riderId | uuid |
-
-Returns: `list<PromotionalCredit>`
-
----
-
-### GetMonthlyInvoice
-realizes: REQ-PAY-041
-
-Returns a consolidated monthly invoice for a business account.
-
-| Parameter | Type |
-|---|---|
-| businessAccountId | uuid |
-| month | int |
-| year | int |
-
-Returns: `MonthlyInvoice`
+## State Machines
+
+### `PaymentLifecycle` on `Payment`
+
+- **Start state:** `authorized`.
+- **States:** `authorized`, `captured`, `partiallyRefunded`, `fullyRefunded`, `failed`.
+- **Transitions:**
+  - `authorized` &rarr; `captured` on `CapturePayment`
+  - `authorized` &rarr; `fullyRefunded` on `ReleasePaymentHold`
+  - `authorized` &rarr; `failed` on `RecordPaymentFailure`
+  - `captured` &rarr; `partiallyRefunded` on `ProcessPartialRefund`
+  - `captured` &rarr; `fullyRefunded` on `ProcessFullRefund`
+  - `partiallyRefunded` &rarr; `fullyRefunded` on `ProcessFullRefund`
+  - `partiallyRefunded` &rarr; `partiallyRefunded` on `ProcessPartialRefund`
+- **Final states:** `fullyRefunded`, `failed`.
+
+### `RefundRequestLifecycle` on `RefundRequest`
+
+- **Start state:** `pending`.
+- **States:** `pending`, `underReview`, `approved`, `rejected`, `executed`.
+- **Transitions:**
+  - `pending` &rarr; `underReview` on `BeginRefundReview`
+  - `pending` &rarr; `approved` on `ApproveRefund`
+  - `underReview` &rarr; `approved` on `ApproveRefund`
+  - `underReview` &rarr; `rejected` on `RejectRefund`
+  - `approved` &rarr; `executed` on `ExecuteRefund`
+- **Final states:** `rejected`, `executed`.
+
+### `ReceiptLifecycle` on `Receipt`
+
+- **Start state:** `generated`.
+- **States:** `generated`, `corrected`.
+- **Transitions:**
+  - `generated` &rarr; `corrected` on `CorrectReceipt`
+  - `corrected` &rarr; `corrected` on `CorrectReceipt`
 
 ---
 
 ## Domain Services
 
-### FareCalculationService
-realizes: REQ-PAY-001, REQ-PAY-002, REQ-PAY-003, REQ-PAY-004, REQ-PAY-005
+### `FareCalculationService`
 
-Stateless service that computes fare estimates, final fares, and cancellation fees. Enforces minimum fare and produces fare breakdowns.
+*Compute estimates, final fares, cancellation fees, and driver earnings.*
 
-**Operations:**
+- **Operations:**
+  - `computeEstimate(pickup, dropoff, params: FareParameters) : FareBreakdown`
+  - `computeFinalFare(rideId: uuid, actualDistance: decimal, actualDuration: int, params: FareParameters) : FareBreakdown`
+  - `computeCancellationFee(rideId: uuid, minutesSinceAssignment: int, params: FareParameters) : Money`
+  - `computeDriverEarnings(grossFare: Money, commission: CommissionRate) : Money`
+- **Realizes:** REQ-PAY-010, REQ-PAY-011, REQ-PAY-012, REQ-PAY-013, REQ-PAY-014, REQ-PAY-015, REQ-PAY-040, REQ-PAY-042.
 
-#### computeEstimate(distanceKm: decimal, estimatedMinutes: decimal, fareParameters: FareParameters): FareBreakdown
-realizes: REQ-PAY-001, REQ-PAY-003, REQ-PAY-004
+### `PayoutBatchOrchestrator`
 
-"Compute an upfront fare estimate for a prospective ride."
+*Mondays at 00:00 local market time — sweep balances, initiate payouts, reconcile against bank settlement.*
 
-```domain
-baseFare = fareParameters.baseFare
-distanceCharge = fareParameters.perKmRate.amount * distanceKm
-timeCharge = fareParameters.perMinuteRate.amount * estimatedMinutes
-surgeCharge = (baseFare.amount + distanceCharge + timeCharge) * (fareParameters.surgeMultiplier - 1)
-rawTotal = baseFare.amount + distanceCharge + timeCharge + surgeCharge
+- **Operations:**
+  - `runWeeklyBatch(market: string, cutoffAt: datetime) : void`
+  - `reconcileBatch(batchId: uuid) : void`
+- **Realizes:** REQ-PAY-043, REQ-PAY-044, REQ-PAY-045, REQ-PAY-046, REQ-PAY-NFR-006.
 
-// REQ-PAY-003: enforce minimum fare
-total = max(rawTotal, fareParameters.minimumFare.amount)
+### `FraudScoringService`
 
-returns FareBreakdown {
-    baseFare = fareParameters.baseFare
-    distanceCharge = Money { amount = distanceCharge, currency = fareParameters.baseFare.currency }
-    timeCharge = Money { amount = timeCharge, currency = fareParameters.baseFare.currency }
-    surgeCharge = Money { amount = surgeCharge, currency = fareParameters.baseFare.currency }
-    tolls = Money { amount = 0, currency = fareParameters.baseFare.currency }
-    promotionDiscount = Money { amount = 0, currency = fareParameters.baseFare.currency }
-    total = Money { amount = total, currency = fareParameters.baseFare.currency }
-}
-```
+*Risk score for new authorizations and instant payouts; consumed by the `PaymentAggregate` and `DriverBalanceAggregate`.*
 
----
-
-#### computeFinalFare(actualDistanceKm: decimal, actualMinutes: decimal, fareParameters: FareParameters, tolls: Money, promotionDiscount: Money): FareBreakdown
-realizes: REQ-PAY-002, REQ-PAY-003, REQ-PAY-004
-
-"Compute the final fare after ride completion using actual distance and duration."
-
-```domain
-baseFare = fareParameters.baseFare
-distanceCharge = fareParameters.perKmRate.amount * actualDistanceKm
-timeCharge = fareParameters.perMinuteRate.amount * actualMinutes
-surgeCharge = (baseFare.amount + distanceCharge + timeCharge) * (fareParameters.surgeMultiplier - 1)
-rawTotal = baseFare.amount + distanceCharge + timeCharge + surgeCharge + tolls.amount - promotionDiscount.amount
-
-// REQ-PAY-003: enforce minimum fare
-total = max(rawTotal, fareParameters.minimumFare.amount)
-
-returns FareBreakdown {
-    baseFare = fareParameters.baseFare
-    distanceCharge = Money { amount = distanceCharge, currency = fareParameters.baseFare.currency }
-    timeCharge = Money { amount = timeCharge, currency = fareParameters.baseFare.currency }
-    surgeCharge = Money { amount = surgeCharge, currency = fareParameters.baseFare.currency }
-    tolls = tolls
-    promotionDiscount = promotionDiscount
-    total = Money { amount = total, currency = fareParameters.baseFare.currency }
-}
-```
-
----
-
-#### computeCancellationFee(minutesSinceAssignment: decimal, cancellationPolicy: string): Money
-realizes: REQ-PAY-005
-
-"Compute the cancellation fee based on elapsed time and the applicable cancellation policy."
-
-```domain
-// NOTE: cancellation policy details (grace period, fee tiers) are configuration-driven
-// Typical: no fee if cancelled within 2 minutes, flat fee otherwise
-returns Money { amount = computedFee, currency = "USD" }
-```
-
----
-
-#### computeDriverEarnings(fareAmount: Money, commissionRate: CommissionRate): Money
-realizes: REQ-PAY-020, REQ-PAY-021
-
-"Compute driver earnings by deducting the platform commission from the fare."
-
-```domain
-commissionAmount = fareAmount.amount * (commissionRate.percentage / 100)
-driverEarnings = fareAmount.amount - commissionAmount
-
-returns Money { amount = driverEarnings, currency = fareAmount.currency }
-```
-
----
-
-## Policies
-
-### AutoApplyPromotionalCredit
-realizes: REQ-PAY-034
-
-**Trigger:** PaymentAuthorized
-**Guard:** RiderAccount has at least one active PromotionalCredit not yet expired.
-**Effect:** ApplyPromotionalCredit — apply the oldest active credit to the fare, reducing the capture amount.
-
----
-
-### RecordDebtOnPaymentFailure
-realizes: REQ-PAY-012
-
-**Trigger:** PaymentFailed
-**Guard:** Payment.debtRecorded = true.
-**Effect:** Notification BC is invoked to notify the rider of the outstanding debt and available settlement options.
-
----
-
-### BlockNewRidesOnDebt
-realizes: REQ-PAY-013
-
-**Trigger:** AuthorizePayment (precondition)
-**Guard:** RiderAccount.outstandingDebt.amount > 0.
-**Effect:** Reject the authorization — the rider must settle the debt before requesting a new ride.
-
----
-
-### AutoRefundOnSystemCancellation
-realizes: REQ-PAY-031
-
-**Trigger:** RideCancelledBySystem (external event from Ride Management)
-**Guard:** Payment exists and status = authorized.
-**Effect:** ReleasePaymentHold — release the authorization hold and, if a charge occurred, issue a full refund.
-
----
-
-### CreditDriverAfterCapture
-realizes: REQ-PAY-020, REQ-PAY-021
-
-**Trigger:** PaymentCaptured
-**Guard:** Always fires.
-**Effect:** CreditDriverEarnings — compute driver earnings (fare minus commission) and credit the driver's balance.
-
----
-
-### DeductDriverOnFaultRefund
-realizes: REQ-PAY-033
-
-**Trigger:** RefundApproved where faultType = driverFault.
-**Guard:** RefundRequest.faultType = driverFault.
-**Effect:** DeductDriverBalance — deduct the refund amount from the driver's available balance.
-
----
-
-### GenerateReceiptAfterCapture
-realizes: REQ-PAY-040
-
-**Trigger:** PaymentCaptured
-**Guard:** Always fires.
-**Effect:** GenerateReceipt — create a receipt with fare breakdown, route, driver details, and payment method.
-
----
-
-### CorrectReceiptAfterRefund
-realizes: REQ-PAY-042
-
-**Trigger:** RefundExecuted
-**Guard:** Receipt exists for the payment.
-**Effect:** CorrectReceipt — generate a corrected receipt reflecting the adjusted fare.
-
----
-
-### ExpirePromotionalCreditsOnSchedule
-realizes: REQ-PAY-035
-
-**Trigger:** CreditExpiryReached (scheduled event)
-**Guard:** PromotionalCredit.status = active AND PromotionalCredit.expiresAt <= now().
-**Effect:** ExpirePromotionalCredit — void the credit and remove it from the rider's available balance.
-
----
-
-### RetryPaymentOnTransientFailure
-realizes: REQ-PAY-014
-
-**Trigger:** PaymentRetryAttempted (when capture fails with transient error)
-**Guard:** Payment.retryCount < 3.
-**Effect:** RetryPayment — retry the charge with exponential backoff (infrastructure-managed delay).
-
----
-
-### FallbackOnRetryExhaustion
-realizes: REQ-PAY-015
-
-**Trigger:** PaymentRetryExhausted
-**Guard:** RiderAccount has additional active payment methods.
-**Effect:** FallbackPaymentMethod — switch to the next active payment method and reset retry count.
+- **Operations:**
+  - `scoreAuthorization(payment: Payment) : decimal`
+  - `scoreInstantPayout(driverId: uuid, amount: Money) : decimal`
+- **Realizes:** REQ-NFR-031.
 
 ---
 
 ## Infrastructure Services
 
-### PaymentGateway
-realizes: REQ-PAY-010, REQ-PAY-011, REQ-PAY-014, REQ-PAY-015, REQ-PAY-031, REQ-PAY-032
+### `PaymentProcessor`
 
-External payment processor adapter (Stripe, Braintree, Adyen, etc.). Handles authorization holds, charge captures, refunds, and payment method validation.
+*PCI-DSS Level 1 certified processor (primary + failover) — card data never crosses the boundary.*
 
-**Operations:**
+- **Operations:**
+  - `zeroValueAuthorize(method: PaymentMethodInfo) : PaymentMethodValidationStatus`
+  - `placeHold(method: PaymentMethodInfo, amount: Money, idempotencyKey: uuid) : void`
+  - `captureCharge(method: PaymentMethodInfo, amount: Money, idempotencyKey: uuid) : void`
+  - `releaseHold(method: PaymentMethodInfo, holdId: uuid) : void`
+  - `refund(method: PaymentMethodInfo, amount: Money, idempotencyKey: uuid) : void`
+- **Realizes:** REQ-PAY-NFR-001, REQ-PAY-NFR-005, REQ-NFR-030.
 
-| Operation | Signature | Description |
-|---|---|---|
-| placeHold | (paymentMethod: PaymentMethodInfo, amount: Money): void | Place an authorization hold on the rider's payment method for the estimated fare. |
-| captureCharge | (paymentMethod: PaymentMethodInfo, amount: Money): void | Capture (finalize) a charge on the rider's payment method. |
-| releaseHold | (paymentMethod: PaymentMethodInfo, amount: Money): void | Release a previously placed authorization hold without charging. |
-| refund | (paymentMethod: PaymentMethodInfo, amount: Money): void | Refund a specified amount to the rider's original payment method. |
-| validatePaymentMethod | (paymentMethod: PaymentMethodInfo): boolean | Verify that a payment method is valid and active with the payment processor. |
+### `BankTransferService`
+
+*Bank ACH/SEPA payouts to driver accounts; settlement callback drives `BankTransferCompleted`.*
+
+- **Operations:**
+  - `transferToBank(bankAccount, amount: Money, idempotencyKey: uuid) : uuid`
+  - `getTransferStatus(transferId: uuid) : PayoutStatus`
+- **Realizes:** REQ-PAY-043, REQ-PAY-045, REQ-PAY-NFR-006.
+
+### `InstantPayoutNetwork`
+
+*Push-to-card debit-card instant transfer.*
+
+- **Operations:**
+  - `transferToDebitCard(card, amount: Money, idempotencyKey: uuid) : uuid`
+  - `getQuotedFee(card, amount: Money) : Money`
+  - `getEstimatedArrival(card) : Duration`
+- **Realizes:** REQ-PAY-047, REQ-PAY-048.
+
+### `PaymentNotificationService`
+
+*Rider debt notifications, driver payout notifications, receipt delivery.*
+
+- **Operations:**
+  - `notifyRiderOfDebt(riderId: uuid, amount: Money) : void`
+  - `notifyDriverOfPayout(driverId: uuid, amount: Money, expectedArrival: datetime) : void`
+  - `deliverReceipt(riderId: uuid, receiptId: uuid) : void`
+- **Realizes:** REQ-PAY-023, REQ-PAY-046, REQ-PAY-080.
 
 ---
 
-### BankTransferService
-realizes: REQ-PAY-022, REQ-PAY-023
+## Commands
 
-External banking adapter for driver payouts. Handles ACH transfers, wire transfers, and instant transfer providers.
-
-**Operations:**
-
-| Operation | Signature | Description |
+| Command | Fields | Realizes |
 |---|---|---|
-| transferToBank | (bankAccount: BankAccount, amount: Money): void | Initiate a bank transfer of the specified amount to the driver's registered bank account. Publishes BankTransferCompleted on success. |
-| getTransferStatus | (transferId: uuid): string | Query the status of a pending bank transfer. |
+| `AddPaymentMethod` | `accountId`, `riderId`, `method`, `correlationId` | REQ-PAY-001 |
+| `ValidatePaymentMethod` | `accountId`, `paymentMethodId`, `outcome`, `correlationId` | REQ-PAY-001, REQ-PAY-002 |
+| `SettleDebt` | `accountId`, `amount`, `correlationId` | REQ-PAY-024 |
+| `AuthorizePayment` | `rideRequestId`, `riderId`, `committedFare`, `method`, `correlationId` | REQ-PAY-020 |
+| `ReleasePaymentHold` | `paymentId`, `correlationId` | REQ-PAY-021, REQ-PAY-060 |
+| `CapturePayment` | `paymentId`, `rideId`, `finalFare`, `fareBreakdown`, `correlationId` | REQ-PAY-022, REQ-PAY-NFR-002, REQ-PAY-NFR-003 |
+| `RetryPayment` | `paymentId`, `correlationId` | REQ-PAY-025 |
+| `FallbackPaymentMethod` | `paymentId`, `nextMethod`, `correlationId` | REQ-PAY-026 |
+| `RecordPaymentFailure` | `paymentId`, `reason`, `correlationId` | REQ-PAY-023 |
+| `ProcessPartialRefund` | `paymentId`, `amount`, `faultType`, `correlationId` | REQ-PAY-063 |
+| `ProcessFullRefund` | `paymentId`, `correlationId` | REQ-PAY-060, REQ-PAY-063 |
+| `CreditDriverEarnings` | `driverId`, `rideId`, `grossFare`, `commission`, `netEarnings`, `correlationId` | REQ-PAY-040, REQ-PAY-041, REQ-PAY-042 |
+| `InitiateWeeklyPayout` | `driverId`, `amount`, `correlationId` | REQ-PAY-043, REQ-PAY-044, REQ-PAY-045, REQ-PAY-046 |
+| `CompletePayout` | `driverId`, `payoutId`, `amount`, `correlationId` | REQ-PAY-045, REQ-PAY-NFR-006 |
+| `ProcessInstantPayout` | `driverId`, `amount`, `feeQuoted`, `expectedArrival`, `correlationId` | REQ-PAY-047, REQ-PAY-048, REQ-PAY-049 |
+| `DeductDriverBalance` | `driverId`, `rideId`, `amount`, `correlationId` | REQ-PAY-064 |
+| `RequestRefund` | `rideId`, `riderId`, `paymentId`, `driverId`, `amount`, `reason`, `correlationId` | REQ-PAY-061 |
+| `BeginRefundReview` | `refundRequestId`, `correlationId` | REQ-PAY-062 |
+| `ApproveRefund` | `refundRequestId`, `approvedAmount`, `faultType`, `notes`, `correlationId` | REQ-PAY-062, REQ-PAY-063 |
+| `RejectRefund` | `refundRequestId`, `notes`, `correlationId` | REQ-PAY-062 |
+| `ExecuteRefund` | `refundRequestId`, `correlationId` | REQ-PAY-063 |
+| `GenerateReceipt` | `rideId`, `riderId`, `driverId`, `paymentId`, `fareBreakdown`, `capturedAt`, `correlationId` | REQ-PAY-080 |
+| `CorrectReceipt` | `receiptId`, `refundAmount`, `correlationId` | REQ-PAY-081 |
 
 ---
 
-### InvoicingService
-realizes: REQ-PAY-041
+## Events
 
-External or internal invoicing adapter for generating consolidated monthly invoices for business accounts.
+### Internal events
 
-**Operations:**
-
-| Operation | Signature | Description |
+| Event | Fields | Realizes |
 |---|---|---|
-| generateMonthlyInvoice | (businessAccountId: uuid, month: int, year: int): MonthlyInvoice | Generate a consolidated invoice covering all rides for a business account in the given month. |
+| `PaymentMethodAdded` | `accountId`, `riderId`, `method`, `addedAt` | REQ-PAY-001 |
+| `PaymentMethodValidated` | `accountId`, `paymentMethodId`, `status`, `validatedAt` | REQ-PAY-001, REQ-PAY-002 |
+| `DebtSettled` | `accountId`, `settledAmount`, `settledAt` | REQ-PAY-024 |
+| `PaymentAuthorized` | `paymentId`, `rideRequestId`, `riderId`, `amount`, `authorizedAt` | REQ-PAY-020 |
+| `PaymentHoldReleased` | `paymentId`, `rideRequestId`, `releasedAt` | REQ-PAY-021 |
+| `PaymentCaptured` | `paymentId`, `rideId`, `riderId`, `finalFare`, `fareBreakdown`, `paymentMethodUsed`, `capturedAt` | REQ-PAY-022, REQ-PAY-NFR-002 |
+| `PaymentRetryAttempted` | `paymentId`, `attempt`, `attemptedAt` | REQ-PAY-025 |
+| `PaymentRetryExhausted` | `paymentId`, `exhaustedAt` | REQ-PAY-025 |
+| `PaymentMethodFallback` | `paymentId`, `newMethod`, `fallbackAt` | REQ-PAY-026 |
+| `PaymentFailed` | `paymentId`, `riderId`, `debtAmount`, `reason`, `failedAt` | REQ-PAY-023 |
+| `PartialRefundProcessed` | `paymentId`, `riderId`, `amount`, `faultType`, `refundedAt` | REQ-PAY-063 |
+| `FullRefundProcessed` | `paymentId`, `riderId`, `amount`, `refundedAt` | REQ-PAY-060, REQ-PAY-063 |
+| `DriverEarningsCredited` | `driverId`, `rideId`, `grossFare`, `commission`, `netEarnings`, `creditedAt` | REQ-PAY-040, REQ-PAY-041 |
+| `WeeklyPayoutInitiated` | `driverId`, `amount`, `expectedArrivalAt`, `initiatedAt` | REQ-PAY-043, REQ-PAY-046 |
+| `PayoutCompleted` | `driverId`, `payoutId`, `amount`, `settledAt` | REQ-PAY-045 |
+| `InstantPayoutProcessed` | `driverId`, `amount`, `fee`, `expectedArrival`, `initiatedAt` | REQ-PAY-047, REQ-PAY-048, REQ-PAY-049 |
+| `DriverBalanceDeducted` | `driverId`, `rideId`, `amount`, `reason`, `deductedAt` | REQ-PAY-064 |
+| `RefundRequested` | `refundRequestId`, `rideId`, `riderId`, `requestedAt` | REQ-PAY-061 |
+| `RefundApproved` | `refundRequestId`, `rideId`, `riderId`, `driverId`, `approvedAmount`, `faultType`, `reviewedAt` | REQ-PAY-062, REQ-PAY-063 |
+| `RefundRejected` | `refundRequestId`, `rejectedAt` | REQ-PAY-062 |
+| `RefundExecuted` | `refundRequestId`, `paymentId`, `amount`, `faultType`, `executedAt` | REQ-PAY-063 |
+| `ReceiptGenerated` | `receiptId`, `rideId`, `riderId`, `total`, `generatedAt` | REQ-PAY-080 |
+| `ReceiptCorrected` | `receiptId`, `rideId`, `refundAmount`, `adjustedTotal`, `correctedAt` | REQ-PAY-081 |
+
+### Temporal events
+
+| Event | Schedule | Realizes |
+|---|---|---|
+| `WeeklyPayoutCycleDue` | recurring `0 0 * * MON` per-market | REQ-PAY-043 |
+| `PreAuthReleaseDeadline` | relative-to `PaymentHoldReleased` offset 1 business day; guard `not (Payment.status = fullyRefunded)` — alert if hold not actually released by processor by deadline | REQ-PAY-021 |
+| `InstantPayoutDailyReset` | recurring `0 0 * * *` per-market | REQ-PAY-049 |
+
+### External-bound events (Published Language)
+
+`PaymentAuthorized`, `PaymentCaptured`, `PaymentFailed`, `FullRefundProcessed`, `PartialRefundProcessed` cross the boundary to **Ride Management** so the ride lifecycle can advance and the receipt can be surfaced. `DriverEarningsCredited`, `WeeklyPayoutInitiated`, `PayoutCompleted`, `InstantPayoutProcessed`, `DriverBalanceDeducted` cross to **Driver Management** for the driver-app earnings view. `PaymentMethodAdded`, `PaymentMethodValidated`, `DebtSettled` cross to **Rider Management**.
+
+### External-consumed events
+
+| Event | From | Triggers |
+|---|---|---|
+| `RideRequested` | Ride Management | reaction `preAuthorizeOnRideRequested` |
+| `RideRequestCancelledByRider` | Ride Management | reaction `releaseOnFreeCancellation` |
+| `RideCompleted` | Ride Management | reaction `captureOnRideCompleted` |
+| `RideCancelledByRider` | Ride Management | downstream cancellation flows (cancellation fee + capture) |
+| `RideCancelledRiderNoShow` | Ride Management | downstream no-show fee flow |
+| `NoDriverAvailable` | Ride Management | reaction `autoRefundOnSystemCancellation` |
+| `BankTransferCompleted` | `BankTransferService` | reaction `completePayoutOnBankSettlement` |
 
 ---
 
-## Requirements Traceability Matrix
+## Reactions
 
-| Requirement | Realized By |
+### `preAuthorizeOnRideRequested`
+
+*"Place hold on ride request."*
+
+- **Trigger:** event `RideRequested`
+- **Effect:** `AuthorizePayment(rideRequestId, riderId, committedFare = Money(event.committedFare.amount, event.committedFare.currency), method = lookupDefaultMethod(event.riderId))`
+- **Realizes:** REQ-PAY-020
+
+### `releaseOnFreeCancellation`
+
+*"Release hold within 1 business day of rider cancel before assignment."*
+
+- **Trigger:** event `RideRequestCancelledByRider`
+- **Effect:** `ReleasePaymentHold(paymentId = lookupPaymentByRequest(event.requestId))`
+- **Realizes:** REQ-PAY-021
+
+### `captureOnRideCompleted`
+
+*"Capture committed fare with adjustments."*
+
+- **Trigger:** event `RideCompleted`
+- **Effect:** `CapturePayment(paymentId = lookupPaymentByRide(event.rideId), rideId, finalFare = FareCalculationService.computeFinalFare(...).total, fareBreakdown = FareCalculationService.computeFinalFare(...))`
+- **Realizes:** REQ-PAY-022, REQ-PAY-NFR-002
+
+### `creditDriverAfterCapture`
+
+*"Credit driver net earnings after fare capture."*
+
+- **Trigger:** event `PaymentCaptured`
+- **Effect:** `CreditDriverEarnings(driverId = lookupDriver(event.rideId), rideId, grossFare = event.finalFare, commission = computeCommission(event.finalFare, event.rideId), netEarnings = computeNet(event.finalFare, event.rideId))`
+- **Realizes:** REQ-PAY-040, REQ-PAY-041, REQ-PAY-042
+
+### `generateReceiptAfterCapture`
+
+*"Receipt is delivered within 60s of capture."*
+
+- **Trigger:** event `PaymentCaptured`
+- **Effect:** `GenerateReceipt(rideId, riderId, driverId = lookupDriver(event.rideId), paymentId, fareBreakdown = event.fareBreakdown, capturedAt = event.capturedAt)`
+- **Realizes:** REQ-PAY-080
+
+### `autoRefundOnSystemCancellation`
+
+*"Full refund within 5 minutes of system-driven cancellation."*
+
+- **Trigger:** event `NoDriverAvailable`
+- **Effect:** `ReleasePaymentHold(paymentId = lookupPaymentByRequest(event.requestId))`
+- **Realizes:** REQ-PAY-060
+
+### `retryOnTransientFailure`
+
+*"Retry up to 3 times with exponential backoff."*
+
+- **Trigger:** event `PaymentRetryAttempted`
+- **Guard:** `event.attempt < 3`
+- **Effect:** `RetryPayment(paymentId = event.paymentId)`
+- **Realizes:** REQ-PAY-025
+
+### `fallbackOnRetryExhaustion`
+
+*"Fall back to next active method when retries exhausted."*
+
+- **Trigger:** event `PaymentRetryExhausted`
+- **Effect:** `FallbackPaymentMethod(paymentId = event.paymentId, nextMethod = lookupNextMethod(event.paymentId))`
+- **Realizes:** REQ-PAY-026
+
+### `recordDebtOnFinalFailure`
+
+*"Record debt and notify rider when all methods exhausted."*
+
+- **Trigger:** event `PaymentFailed`
+- **Effect:** `PaymentNotificationService.notifyRiderOfDebt(riderId = event.riderId, amount = event.debtAmount)`
+- **Realizes:** REQ-PAY-023
+
+### `executeRefundOnApproval`
+
+*"Execute refund and trigger downstream effects."*
+
+- **Trigger:** event `RefundApproved`
+- **Effect:** `ExecuteRefund(refundRequestId = event.refundRequestId)`
+- **Realizes:** REQ-PAY-063
+
+### `deductDriverOnFaultRefund`
+
+*"Driver-fault refund deducts from driver balance."*
+
+- **Trigger:** event `RefundExecuted`
+- **Guard:** `event.faultType = driverFault`
+- **Effect:** `DeductDriverBalance(driverId = lookupDriver(event.refundRequestId), rideId = lookupRide(event.refundRequestId), amount = event.amount)`
+- **Realizes:** REQ-PAY-064
+
+### `correctReceiptAfterRefund`
+
+*"Reissue corrected receipt to rider."*
+
+- **Trigger:** event `RefundExecuted`
+- **Effect:** `CorrectReceipt(receiptId = lookupReceiptByPayment(event.paymentId), refundAmount = event.amount)`
+- **Realizes:** REQ-PAY-081
+
+### `completePayoutOnBankSettlement`
+
+*"Mark payout complete when bank settlement confirmed."*
+
+- **Trigger:** event `BankTransferCompleted`
+- **Effect:** `CompletePayout(driverId = event.driverId, payoutId = event.payoutId, amount = event.amount)`
+- **Realizes:** REQ-PAY-045
+
+### `initiateWeeklyPayouts`
+
+*"Sweep eligible balances on weekly cutoff."*
+
+- **Trigger:** temporal event `WeeklyPayoutCycleDue`
+- **Effect:** `PayoutBatchOrchestrator.runWeeklyBatch(market = event.market, cutoffAt = event.referenceTime)`
+- **Realizes:** REQ-PAY-043, REQ-PAY-044
+
+### `notifyDriverOfPayout`
+
+*"Tell driver about scheduled payout amount and arrival."*
+
+- **Trigger:** event `WeeklyPayoutInitiated`
+- **Effect:** `PaymentNotificationService.notifyDriverOfPayout(driverId = event.driverId, amount = event.amount, expectedArrival = event.expectedArrivalAt)`
+- **Realizes:** REQ-PAY-046
+
+### `resetInstantPayoutCounter`
+
+*"Reset per-driver daily counters."*
+
+- **Trigger:** temporal event `InstantPayoutDailyReset`
+- **Effect:** `resetInstantPayoutTotals(market = event.market)`
+- **Realizes:** REQ-PAY-049
+
+---
+
+## Traceability Matrix
+
+| Requirement | Realized by |
 |---|---|
-| REQ-PAY-001 | FareCalculationService.computeEstimate, FareParameters, FareBreakdown, GetFareEstimate, ComputeFareEstimate |
-| REQ-PAY-002 | FareCalculationService.computeFinalFare, CapturePayment, ComputeFinalFare |
-| REQ-PAY-003 | FareCalculationService.computeEstimate, FareCalculationService.computeFinalFare (minimum fare enforcement) |
-| REQ-PAY-004 | FareBreakdown, FareCalculationService, GetFareBreakdown |
-| REQ-PAY-005 | FareCalculationService.computeCancellationFee, ComputeCancellationFee |
-| REQ-PAY-010 | Payment, CapturePayment, PaymentCaptured, PaymentGateway.captureCharge |
-| REQ-PAY-011 | Payment, AuthorizePayment, PaymentAuthorized, PaymentGateway.placeHold |
-| REQ-PAY-012 | Payment (RecordPaymentFailure), RiderAccount (outstandingDebt), PaymentFailed, RecordDebtOnPaymentFailure |
-| REQ-PAY-013 | RiderAccount (outstandingDebt), riderHasNoOutstandingDebt precondition, BlockNewRidesOnDebt, SettleDebt |
-| REQ-PAY-014 | Payment (RetryPayment), retryLimitNotExceeded precondition, RetryPaymentOnTransientFailure |
-| REQ-PAY-015 | Payment (FallbackPaymentMethod), RiderAccount (paymentMethods), FallbackOnRetryExhaustion |
-| REQ-PAY-020 | DriverBalance (CreditDriverEarnings), FareCalculationService.computeDriverEarnings, CreditDriverAfterCapture |
-| REQ-PAY-021 | CommissionRate, FareCalculationService.computeDriverEarnings, DriverBalance (CreditDriverEarnings) |
-| REQ-PAY-022 | DriverBalance (ProcessWeeklyPayout, CompletePayout), PayoutCompleted, BankTransferService |
-| REQ-PAY-023 | DriverBalance (ProcessInstantPayout), InstantPayoutProcessed, BankTransferService |
-| REQ-PAY-024 | balanceExceedsPayoutMinimum precondition, ProcessWeeklyPayout, ProcessInstantPayout |
-| REQ-PAY-030 | RefundRequest (RequestRefund, BeginRefundReview, RejectRefund), FindPendingRefundRequests |
-| REQ-PAY-031 | Payment (ReleasePaymentHold, ProcessFullRefund), AutoRefundOnSystemCancellation |
-| REQ-PAY-032 | Payment (ProcessPartialRefund), RefundRequest (ApproveRefund, ExecuteRefund), PartialRefundProcessed |
-| REQ-PAY-033 | DriverBalance (DeductDriverBalance), RefundRequest (faultType = driverFault), DeductDriverOnFaultRefund |
-| REQ-PAY-034 | PromotionalCredit (GrantPromotionalCredit, ApplyPromotionalCredit), AutoApplyPromotionalCredit |
-| REQ-PAY-035 | PromotionalCredit (ExpirePromotionalCredit, VoidPromotionalCredit), ExpirePromotionalCreditsOnSchedule |
-| REQ-PAY-040 | Receipt (GenerateReceipt), GenerateReceiptAfterCapture, GetReceipt |
-| REQ-PAY-041 | InvoicingService.generateMonthlyInvoice, GetMonthlyInvoice |
-| REQ-PAY-042 | Receipt (CorrectReceipt), CorrectReceiptAfterRefund, ReceiptCorrected |
+| `REQ-PAY-001` | `RiderAccount`, `PaymentMethodInfo`, ops *Add payment method* and *Validate stored method*, events `PaymentMethodAdded`, `PaymentMethodValidated`, `PaymentProcessor.zeroValueAuthorize` |
+| `REQ-PAY-002` | `RiderAccount`, op *Validate stored method*, event `PaymentMethodValidated` |
+| `REQ-PAY-003` | `RiderAccount` (cross-context: RIDE rejects request when default method invalid) |
+| `REQ-PAY-010` | `FareCalculationService.computeEstimate`, `FareBreakdown`, `FareParameters` |
+| `REQ-PAY-011` | `Payment.committedFare`, op *Authorize payment at request* |
+| `REQ-PAY-012` | `FareCalculationService.computeFinalFare`, `Payment.finalFare`, op *Capture on completion* |
+| `REQ-PAY-013` | `FareParameters.minimumFare`, `FareCalculationService` |
+| `REQ-PAY-014` | `FareBreakdown` (invariant `componentsSumToTotal`), `FareCalculationService` |
+| `REQ-PAY-015` | `FareCalculationService.computeCancellationFee` |
+| `REQ-PAY-020` | `Payment`, op *Authorize payment at request*, command `AuthorizePayment`, event `PaymentAuthorized`, reaction `preAuthorizeOnRideRequested`, `PaymentProcessor.placeHold` |
+| `REQ-PAY-021` | op *Release pre-auth on free cancellation*, event `PaymentHoldReleased`, reaction `releaseOnFreeCancellation`, temporal `PreAuthReleaseDeadline` |
+| `REQ-PAY-022` | op *Capture on completion*, event `PaymentCaptured`, reaction `captureOnRideCompleted`, `PaymentProcessor.captureCharge` |
+| `REQ-PAY-023` | op *Record payment failure as debt*, event `PaymentFailed`, reaction `recordDebtOnFinalFailure` |
+| `REQ-PAY-024` | `RiderAccount.outstandingDebt`, op *Settle outstanding debt* |
+| `REQ-PAY-025` | op *Retry capture after transient failure*, event `PaymentRetryAttempted`, reaction `retryOnTransientFailure` |
+| `REQ-PAY-026` | op *Fall back to next active method*, event `PaymentMethodFallback`, reaction `fallbackOnRetryExhaustion` |
+| `REQ-PAY-040` | `DriverBalance`, op *Credit driver earnings on capture*, `FareCalculationService.computeDriverEarnings`, event `DriverEarningsCredited`, reaction `creditDriverAfterCapture` |
+| `REQ-PAY-041` | op *Credit driver earnings on capture* (publishes within 5s), event `DriverEarningsCredited` |
+| `REQ-PAY-042` | `CommissionRate`, `FareCalculationService.computeDriverEarnings` |
+| `REQ-PAY-043` | temporal `WeeklyPayoutCycleDue`, op *Initiate weekly payout*, event `WeeklyPayoutInitiated`, `PayoutBatchOrchestrator.runWeeklyBatch`, reaction `initiateWeeklyPayouts` |
+| `REQ-PAY-044` | op *Initiate weekly payout* (precondition `aboveMinimum`) |
+| `REQ-PAY-045` | op *Complete payout on bank settlement*, event `PayoutCompleted`, reaction `completePayoutOnBankSettlement`, `BankTransferService` |
+| `REQ-PAY-046` | event `WeeklyPayoutInitiated`, reaction `notifyDriverOfPayout`, `PaymentNotificationService.notifyDriverOfPayout` |
+| `REQ-PAY-047` | op *Process instant payout*, event `InstantPayoutProcessed`, `InstantPayoutNetwork.transferToDebitCard` |
+| `REQ-PAY-048` | op *Process instant payout* (`expectedArrival` ≤ 30 min), `InstantPayoutNetwork.getEstimatedArrival` |
+| `REQ-PAY-049` | op *Process instant payout* (precondition `belowDailyCap`), temporal `InstantPayoutDailyReset`, reaction `resetInstantPayoutCounter` |
+| `REQ-PAY-060` | reaction `autoRefundOnSystemCancellation`, op *Process full refund*, event `FullRefundProcessed` |
+| `REQ-PAY-061` | `RefundRequest`, op *File refund request*, event `RefundRequested` |
+| `REQ-PAY-062` | ops *Approve refund* / *Reject refund*, events `RefundApproved`, `RefundRejected`, state machine `RefundRequestLifecycle` |
+| `REQ-PAY-063` | op *Process partial refund*, op *Execute approved refund*, events `PartialRefundProcessed`, `RefundExecuted`, reaction `executeRefundOnApproval` |
+| `REQ-PAY-064` | op *Deduct driver-fault refund from balance*, event `DriverBalanceDeducted`, reaction `deductDriverOnFaultRefund` |
+| `REQ-PAY-065` | (operational policy — refund issuance presents the processor's standard arrival window) |
+| `REQ-PAY-080` | `Receipt`, op *Generate receipt within 60s of capture*, event `ReceiptGenerated`, reaction `generateReceiptAfterCapture`, `PaymentNotificationService.deliverReceipt` |
+| `REQ-PAY-081` | op *Correct receipt after refund*, event `ReceiptCorrected`, reaction `correctReceiptAfterRefund` |
+| `REQ-PAY-NFR-001` | `PaymentProcessor` (PCI-DSS Level 1 boundary) |
+| `REQ-PAY-NFR-002` | op *Capture on completion* (latency budget), event `PaymentCaptured` |
+| `REQ-PAY-NFR-003` | `PaymentProcessor` idempotencyKey on `placeHold`/`captureCharge`/`refund`; ops *Capture on completion*, *Process partial refund* |
+| `REQ-PAY-NFR-004` | append-only audit log on every authorization, capture, refund, deduction, payout (operational concern across all aggregates) |
+| `REQ-PAY-NFR-005` | `PaymentProcessor` failover within 30s of primary outage detection |
+| `REQ-PAY-NFR-006` | `PayoutBatchOrchestrator.reconcileBatch`, op *Complete payout on bank settlement* |
 
 ---
 
 ## Concrete syntax (`.domain` DSL) {#dsl}
 
-The full `.domain` file that formalizes everything above as Specy DSL. Entity declarations, value types, commands, events, invariants, preconditions, postconditions, and reactions appear in parse order.
+The full `.domain` source that this page narrates. Entity declarations, value types, commands, events, invariants, preconditions, postconditions, services, state machines, temporal events, external events, and reactions appear in parse order.
 
 ```domain
-module Payment
-uses module RideManagement   // consumes RideCancelledBySystem event
-uses module DriverManagement // reads driver bank account details via ACL
+context Payment :: "Method validation, fares, pre-auth/capture, payouts, refunds, receipts" {
+    requirements-source "payment.sysreq"
 
-// =============================================================================
-// Enums
-// =============================================================================
+    enum Currency { usd, eur, gbp, cad, aud }
+    enum PaymentStatus { authorized, captured, partiallyRefunded, fullyRefunded, failed }
+    enum PaymentMethodType { creditCard, debitCard, paypal, applePay, googlePay }
+    enum PaymentMethodValidationStatus { pending, valid, invalid, expired }
+    enum RefundRequestStatus { pending, underReview, approved, rejected, executed }
+    enum RefundFaultType { driverFault, riderFault, platformFault, disputed }
+    enum PayoutType { weekly, instant }
+    enum PayoutStatus { initiated, inFlight, settled, failed }
+    enum ReceiptStatus { generated, corrected }
 
-// source: payment.model.md
-enum Currency {
-    usd
-    eur
-    gbp
-}
+    // -----------------------------------------------------------------
+    // Value types
+    // -----------------------------------------------------------------
 
-// source: payment.model.md
-enum PaymentStatus {
-    authorized
-    captured
-    failed
-    partiallyRefunded
-    fullyRefunded
-}
-
-// source: payment.model.md
-enum PaymentMethodType {
-    creditCard
-    debitCard
-    paypal
-    applePay
-    googlePay
-}
-
-// source: payment.model.md
-enum RefundRequestStatus {
-    pending
-    underReview
-    approved
-    rejected
-    processed
-}
-
-// source: payment.model.md
-enum RefundFaultType {
-    driverFault
-    platformFault
-    disputed
-}
-
-// source: payment.model.md
-enum PromotionalCreditStatus {
-    active
-    applied
-    expired
-    voided
-}
-
-// source: payment.model.md
-enum PayoutType {
-    weekly
-    instant
-}
-
-// source: payment.model.md
-enum ReceiptStatus {
-    generated
-    corrected
-}
-
-// =============================================================================
-// Value Objects
-// =============================================================================
-
-// source: payment.model.md
-value Money {
-    fields {
-        amount : decimal min(0)
-        currency : string maxLength(3) default("USD")
-    }
-    invariants {
-        nonNegativeAmount :: "A monetary amount must not be negative" {
-            amount >= 0
-        }
-    }
-}
-
-// source: payment.model.md
-value FareBreakdown {
-    fields {
-        baseFare : Money
-        distanceCharge : Money
-        timeCharge : Money
-        surgeCharge : Money
-        tolls : Money
-        promotionDiscount : Money
-        cancellationFee : Money optional
-        total : Money
-    }
-    invariants {
-        totalConsistency :: "Total must equal the sum of all components minus promotions" {
-            total.amount = baseFare.amount + distanceCharge.amount + timeCharge.amount + surgeCharge.amount + tolls.amount - promotionDiscount.amount + cancellationFee.amount
-        }
-    }
-}
-
-// source: payment.model.md
-value CommissionRate {
-    fields {
-        percentage : decimal min(0) max(100)
-    }
-    invariants {
-        validPercentage :: "Commission rate must be between 0 and 100" {
-            percentage >= 0 and percentage <= 100
-        }
-    }
-}
-
-// source: payment.model.md
-value FareParameters {
-    fields {
-        baseFare : Money
-        perKmRate : Money
-        perMinuteRate : Money
-        surgeMultiplier : decimal min(1.0) default("1.0")
-        minimumFare : Money
-    }
-}
-
-// source: payment.model.md
-value PaymentMethodInfo {
-    fields {
-        paymentMethodId : uuid
-        type : PaymentMethodType
-        last4 : string maxLength(4)
-        isDefault : boolean
-        priority : int min(1)
-    }
-}
-
-// source: payment.model.md
-value PayoutDetails {
-    fields {
-        payoutId : uuid
-        amount : Money
-        fee : Money
-        netAmount : Money
-        transferredAt : datetime
-    }
-    invariants {
-        netAmountConsistency :: "Net amount must equal amount minus fee" {
-            netAmount.amount = amount.amount - fee.amount
-        }
-    }
-}
-
-// NOTE: BankAccount not modelled in this context — referenced from Driver Management
-
-// =============================================================================
-// Services
-// =============================================================================
-
-// source: payment.model.md
-service FareCalculationService {
-    operations {
-        computeEstimate(distanceKm: decimal, estimatedMinutes: decimal, fareParameters: FareParameters) : FareBreakdown
-            :: "Compute an upfront fare estimate for a prospective ride" {
-            returns FareBreakdown
-        }
-
-        computeFinalFare(actualDistanceKm: decimal, actualMinutes: decimal, fareParameters: FareParameters, tolls: Money, promotionDiscount: Money) : FareBreakdown
-            :: "Compute the final fare after ride completion using actual distance and duration" {
-            returns FareBreakdown
-        }
-
-        computeCancellationFee(minutesSinceAssignment: decimal, cancellationPolicy: string) : Money
-            :: "Compute the cancellation fee based on elapsed time and the applicable cancellation policy" {
-            // NOTE: cancellation policy details (grace period, fee tiers) are configuration-driven
-            returns Money
-        }
-
-        computeDriverEarnings(fareAmount: Money, commissionRate: CommissionRate) : Money
-            :: "Compute driver earnings by deducting the platform commission from the fare" {
-            returns Money
-        }
-    }
-}
-
-// =============================================================================
-// Infrastructure Services
-// =============================================================================
-
-// source: payment.model.md
-service PaymentGateway {
-    operations {
-        placeHold(paymentMethod: PaymentMethodInfo, amount: Money) : void
-            :: "Place an authorization hold on the rider's payment method" {
-        }
-        captureCharge(paymentMethod: PaymentMethodInfo, amount: Money) : void
-            :: "Capture a charge on the rider's payment method" {
-        }
-        releaseHold(paymentMethod: PaymentMethodInfo, amount: Money) : void
-            :: "Release a previously placed authorization hold without charging" {
-        }
-        refund(paymentMethod: PaymentMethodInfo, amount: Money) : void
-            :: "Refund a specified amount to the rider's original payment method" {
-        }
-        validatePaymentMethod(paymentMethod: PaymentMethodInfo) : boolean
-            :: "Verify that a payment method is valid and active" {
-        }
-    }
-}
-
-// source: payment.model.md
-service BankTransferService {
-    operations {
-        transferToBank(bankAccount: string, amount: Money) : void
-            :: "Initiate a bank transfer to the driver's registered bank account" {
-            // NOTE: bankAccount type simplified — actual type from Driver Management
-        }
-        getTransferStatus(transferId: uuid) : string
-            :: "Query the status of a pending bank transfer" {
-        }
-    }
-}
-
-// source: payment.model.md
-service InvoicingService {
-    operations {
-        generateMonthlyInvoice(businessAccountId: uuid, month: int, year: int) : string
-            :: "Generate a consolidated invoice for a business account" {
-            // NOTE: returns MonthlyInvoice (not modelled)
-        }
-    }
-}
-
-// source: payment.model.md
-service NotificationService {
-    operations {
-        notifyRiderOfDebt(riderId: uuid, amount: Money) : void
-            :: "Notify the rider that a payment has failed and debt has been recorded" {
-        }
-    }
-}
-
-// =============================================================================
-// Entities
-// =============================================================================
-
-// source: payment.model.md
-entity Payment :: "A financial transaction for a ride" {
-    identifier id : UUID
-    fields {
-        rideId : uuid immutable
-        riderId : uuid immutable
-        status : PaymentStatus default("authorized")
-        estimatedAmount : Money
-        finalAmount : Money optional
-        fareBreakdown : FareBreakdown optional
-        paymentMethodUsed : PaymentMethodInfo
-        refundedAmount : Money optional
-        retryCount : int default("0") min(0) max(3)
-        debtRecorded : boolean default("false")
-        authorizedAt : datetime immutable
-        capturedAt : datetime optional
-        failedAt : datetime optional
-        failureReason : string optional maxLength(500)
-        createdAt : datetime immutable
-    }
-    references {
-        riderAccount : RiderAccount 1..1
-    }
-
-    invariants {
-        finalAmountNonNegative :: "Final amount must not be negative" {
-            if finalAmount is defined { finalAmount.amount >= 0 }
-        }
-        refundDoesNotExceedCapture :: "Refunded amount must not exceed captured amount" {
-            if refundedAmount is defined and finalAmount is defined { refundedAmount.amount <= finalAmount.amount }
+    value Money {
+        fields { amount : decimal min(0); currency : Currency }
+        invariants {
+            nonNegative :: "Amount is non-negative" enforcement reject { amount >= 0 }
         }
     }
 
-    operations {
-        "Authorize payment for ride" on AuthorizePayment {
-            resolves RiderAccount from authorizePayment.riderId
-
-            precondition riderHasNoOutstandingDebt :: "Rider must not have outstanding debt to authorize new payments (formalizes BlockNewRidesOnDebt)" {
-                RiderAccount.outstandingDebt.amount = 0
-            }
-
-            creates Payment {
-                rideId = authorizePayment.rideId
-                riderId = authorizePayment.riderId
-                status = authorized
-                estimatedAmount = authorizePayment.estimatedAmount
-                paymentMethodUsed = RiderAccount.defaultPaymentMethod
-                authorizedAt = now()
-            }
-
-            postcondition paymentStartsAuthorized :: "A freshly authorized payment is in authorized status with the estimated amount recorded" {
-                state_after.status = authorized
-                state_after.estimatedAmount = authorizePayment.estimatedAmount
-                state_after.authorizedAt is defined
-            }
-
-            PaymentGateway.placeHold(Payment.paymentMethodUsed, Payment.estimatedAmount)
-
-            emits PaymentAuthorized {
-                paymentId = Payment.id
-                rideId = Payment.rideId
-                riderId = Payment.riderId
-                amount = Payment.estimatedAmount
-                authorizedAt = Payment.authorizedAt
-            }
+    value FareBreakdown {
+        satisfies [REQ-PAY-014]
+        fields {
+            baseFare : decimal min(0)
+            distanceCharge : decimal min(0)
+            timeCharge : decimal min(0)
+            surgeCharge : decimal min(0)
+            tolls : decimal min(0)
+            promotionDiscount : decimal min(0)
+            cancellationFee : decimal min(0) optional
+            fees : decimal min(0)
+            total : decimal min(0)
+            currency : Currency
         }
-
-        "Capture payment after ride completion" on CapturePayment {
-            resolves Payment from capturePayment.paymentId
-            resolves RiderAccount from Payment.riderId
-
-            precondition paymentMustBeAuthorized :: "Payment must be in authorized status to capture" {
-                Payment.status = authorized
-            }
-
-            sets Payment {
-                status = captured
-                finalAmount = capturePayment.finalAmount
-                fareBreakdown = capturePayment.fareBreakdown
-                capturedAt = now()
-            }
-
-            postcondition paymentCaptured :: "After capture the payment records the final amount, breakdown, and a capture timestamp" {
-                state_after.status = captured
-                state_after.finalAmount = capturePayment.finalAmount
-                state_after.fareBreakdown = capturePayment.fareBreakdown
-                state_after.capturedAt is defined
-            }
-
-            PaymentGateway.captureCharge(Payment.paymentMethodUsed, Payment.finalAmount)
-
-            emits PaymentCaptured {
-                paymentId = Payment.id
-                rideId = Payment.rideId
-                riderId = Payment.riderId
-                amount = Payment.finalAmount
-                fareBreakdown = Payment.fareBreakdown
-                capturedAt = Payment.capturedAt
-            }
-        }
-
-        "Retry failed payment" on RetryPayment {
-            resolves Payment from retryPayment.paymentId
-            resolves RiderAccount from Payment.riderId
-
-            precondition retryLimitNotExceeded :: "Payment retry count must not exceed 3" {
-                Payment.retryCount < 3
-            }
-
-            sets Payment {
-                retryCount = Payment.retryCount + 1
-            }
-
-            postcondition retryCounterIncremented :: "Retry count advances by one" {
-                state_after.retryCount = state_before.retryCount + 1
-            }
-
-            PaymentGateway.captureCharge(Payment.paymentMethodUsed, Payment.finalAmount)
-
-            emits PaymentRetryAttempted {
-                paymentId = Payment.id
-                retryCount = Payment.retryCount
-                attemptedAt = now()
-            }
-        }
-
-        "Fall back to next payment method" on FallbackPaymentMethod {
-            resolves Payment from fallbackPaymentMethod.paymentId
-            resolves RiderAccount from Payment.riderId
-
-            sets Payment {
-                paymentMethodUsed = RiderAccount.nextActivePaymentMethod(Payment.paymentMethodUsed)
-                retryCount = 0
-            }
-
-            postcondition paymentMethodSwitched :: "After fallback the payment method is different and the retry count is reset to zero" {
-                state_after.paymentMethodUsed != state_before.paymentMethodUsed
-                state_after.retryCount = 0
-            }
-
-            PaymentGateway.captureCharge(Payment.paymentMethodUsed, Payment.finalAmount)
-
-            emits PaymentMethodFallback {
-                paymentId = Payment.id
-                newPaymentMethodId = Payment.paymentMethodUsed.paymentMethodId
-                attemptedAt = now()
-            }
-        }
-
-        "Record payment failure" on RecordPaymentFailure {
-            resolves Payment from recordPaymentFailure.paymentId
-            resolves RiderAccount from Payment.riderId
-
-            sets Payment {
-                status = failed
-                debtRecorded = true
-                failedAt = now()
-                failureReason = recordPaymentFailure.reason
-            }
-
-            sets RiderAccount {
-                outstandingDebt = RiderAccount.outstandingDebt.amount + Payment.finalAmount.amount
-            }
-
-            postcondition paymentFailedAndDebtRecorded :: "Payment moves to failed with a reason; rider's outstanding debt grows by the unpaid amount" {
-                state_after.status = failed
-                state_after.debtRecorded = true
-                state_after.failureReason is defined
-            }
-
-            emits PaymentFailed {
-                paymentId = Payment.id
-                rideId = Payment.rideId
-                riderId = Payment.riderId
-                amount = Payment.finalAmount
-                reason = Payment.failureReason
-                failedAt = Payment.failedAt
-            }
-        }
-
-        "Release hold on system cancellation" on ReleasePaymentHold {
-            resolves Payment from releasePaymentHold.paymentId
-
-            sets Payment {
-                status = fullyRefunded
-                refundedAmount = Payment.estimatedAmount
-            }
-
-            postcondition holdReleasedAsFullRefund :: "A released hold leaves the payment in fullyRefunded with the estimated amount recorded as refunded" {
-                state_after.status = fullyRefunded
-                state_after.refundedAmount.amount = state_before.estimatedAmount.amount
-            }
-
-            PaymentGateway.releaseHold(Payment.paymentMethodUsed, Payment.estimatedAmount)
-
-            emits PaymentHoldReleased {
-                paymentId = Payment.id
-                rideId = Payment.rideId
-                riderId = Payment.riderId
-                amount = Payment.estimatedAmount
-                releasedAt = now()
-            }
-        }
-
-        "Process partial refund" on ProcessPartialRefund {
-            resolves Payment from processPartialRefund.paymentId
-
-            sets Payment {
-                status = partiallyRefunded
-                refundedAmount = processPartialRefund.refundAmount
-            }
-
-            postcondition partialRefundRecorded :: "Payment moves to partiallyRefunded with the partial refund amount recorded" {
-                state_after.status = partiallyRefunded
-                state_after.refundedAmount.amount = processPartialRefund.refundAmount.amount
-            }
-
-            PaymentGateway.refund(Payment.paymentMethodUsed, processPartialRefund.refundAmount)
-
-            emits PartialRefundProcessed {
-                paymentId = Payment.id
-                rideId = Payment.rideId
-                riderId = Payment.riderId
-                refundAmount = processPartialRefund.refundAmount
-                refundedAt = now()
-            }
-        }
-
-        "Process full refund" on ProcessFullRefund {
-            resolves Payment from processFullRefund.paymentId
-
-            sets Payment {
-                status = fullyRefunded
-                refundedAmount = Payment.finalAmount
-            }
-
-            postcondition fullRefundRecorded :: "Payment moves to fullyRefunded with the final amount recorded as refunded" {
-                state_after.status = fullyRefunded
-                state_after.refundedAmount.amount = state_before.finalAmount.amount
-            }
-
-            PaymentGateway.refund(Payment.paymentMethodUsed, Payment.finalAmount)
-
-            emits FullRefundProcessed {
-                paymentId = Payment.id
-                rideId = Payment.rideId
-                riderId = Payment.riderId
-                refundAmount = Payment.finalAmount
-                refundedAt = now()
+        invariants {
+            componentsSumToTotal :: "Total equals sum of components minus discounts" enforcement reject {
+                total = baseFare + distanceCharge + timeCharge + surgeCharge + tolls + fees - promotionDiscount + (cancellationFee ?: 0)
             }
         }
     }
 
-    transitions {
-        [*] --> authorized on "Authorize payment for ride"
-        authorized --> captured on "Capture payment after ride completion"
-        authorized --> fullyRefunded on "Release hold on system cancellation"
-        captured --> partiallyRefunded on "Process partial refund"
-        captured --> fullyRefunded on "Process full refund"
-        captured --> failed on "Record payment failure"
-        authorized --> failed on "Record payment failure"
-        partiallyRefunded --> fullyRefunded on "Process full refund"
-    }
-}
-
-// source: payment.model.md
-entity RiderAccount :: "Tracks a rider's payment methods, outstanding debt, and promotional credits" {
-    identifier id : UUID
-    fields {
-        riderId : uuid unique immutable
-        outstandingDebt : Money default("0")
-        createdAt : datetime immutable
-    }
-    references {
-        paymentMethods : PaymentMethodInfo 1..N
-        promotionalCredits : PromotionalCredit 0..N
-    }
-
-    invariants {
-        debtNonNegative :: "Outstanding debt must not be negative" {
-            outstandingDebt.amount >= 0
+    value FareParameters {
+        fields {
+            baseFare : decimal min(0)
+            perKmRate : decimal min(0)
+            perMinuteRate : decimal min(0)
+            surgeMultiplier : decimal min(1.0) max(5.0)
+            minimumFare : decimal min(0)
+            currency : Currency
+            market : string
         }
     }
 
-    operations {
-        "Add payment method" on AddPaymentMethod {
-            resolves RiderAccount from addPaymentMethod.riderId
-
-            sets RiderAccount {
-                paymentMethods = append(RiderAccount.paymentMethods, addPaymentMethod.paymentMethod)
-            }
-
-            postcondition paymentMethodAppended :: "The new payment method is appended to the rider's list" {
-                count(state_after.paymentMethods) = count(state_before.paymentMethods) + 1
-            }
-
-            emits PaymentMethodAdded {
-                riderId = RiderAccount.riderId
-                paymentMethodId = addPaymentMethod.paymentMethod.paymentMethodId
-                addedAt = now()
-            }
-        }
-
-        "Settle outstanding debt" on SettleDebt {
-            resolves RiderAccount from settleDebt.riderId
-
-            precondition hasOutstandingDebt :: "There must be a positive outstanding debt to settle" {
-                RiderAccount.outstandingDebt.amount > 0
-            }
-
-            sets RiderAccount {
-                outstandingDebt = Money { amount = 0, currency = RiderAccount.outstandingDebt.currency }
-            }
-
-            postcondition debtCleared :: "After settlement the rider's outstanding debt is zero" {
-                state_after.outstandingDebt.amount = 0
-            }
-
-            PaymentGateway.captureCharge(RiderAccount.defaultPaymentMethod, settleDebt.amount)
-
-            emits DebtSettled {
-                riderId = RiderAccount.riderId
-                amount = settleDebt.amount
-                settledAt = now()
-            }
-        }
-    }
-}
-
-// source: payment.model.md
-entity PromotionalCredit :: "A time-limited credit on a rider's account" {
-    identifier id : UUID
-    fields {
-        riderId : uuid immutable
-        amount : Money
-        remainingAmount : Money
-        status : PromotionalCreditStatus default("active")
-        reason : string maxLength(200)
-        expiresAt : datetime
-        appliedAt : datetime optional
-        voidedAt : datetime optional
-        createdAt : datetime immutable
+    value CommissionRate {
+        satisfies [REQ-PAY-042]
+        fields { percentage : decimal min(0) max(100) }
     }
 
-    invariants {
-        remainingDoesNotExceedOriginal :: "Remaining amount must not exceed original credit amount" {
-            remainingAmount.amount <= amount.amount
-        }
-        expiryInFuture :: "Credit expiry must be in the future at creation" {
-            expiresAt > createdAt
+    value PaymentMethodInfo {
+        satisfies [REQ-PAY-001, REQ-PAY-002]
+        fields {
+            paymentMethodId : uuid
+            type : PaymentMethodType
+            last4 : string
+            isDefault : boolean
+            priority : int
+            validationStatus : PaymentMethodValidationStatus
+            validatedAt : datetime optional
         }
     }
 
-    operations {
-        "Grant promotional credit" on GrantPromotionalCredit {
-            resolves RiderAccount from grantPromotionalCredit.riderId
+    value PayoutDetails {
+        satisfies [REQ-PAY-043, REQ-PAY-045, REQ-PAY-047]
+        fields {
+            payoutId : uuid
+            type : PayoutType
+            amount : Money
+            fee : Money optional
+            netAmount : Money
+            initiatedAt : datetime
+            expectedArrivalAt : datetime
+            settledAt : datetime optional
+        }
+        invariants {
+            netConsistency { netAmount.amount = amount.amount - (fee?.amount ?: 0) }
+        }
+    }
 
-            creates PromotionalCredit {
-                riderId = grantPromotionalCredit.riderId
-                amount = grantPromotionalCredit.amount
-                remainingAmount = grantPromotionalCredit.amount
-                status = active
-                reason = grantPromotionalCredit.reason
-                expiresAt = grantPromotionalCredit.expiresAt
-            }
+    // -----------------------------------------------------------------
+    // Entities
+    // -----------------------------------------------------------------
 
-            postcondition creditStartsActive :: "A freshly granted credit is active with remaining equal to the granted amount" {
-                state_after.status = active
-                state_after.remainingAmount.amount = state_after.amount.amount
-            }
-
-            emits PromotionalCreditGranted {
-                creditId = PromotionalCredit.id
-                riderId = PromotionalCredit.riderId
-                amount = PromotionalCredit.amount
-                expiresAt = PromotionalCredit.expiresAt
-                grantedAt = now()
+    entity RiderAccount :: "Rider's outstanding debt and method registry" {
+        satisfies [REQ-PAY-001, REQ-PAY-002, REQ-PAY-003, REQ-PAY-024, REQ-PAY-NFR-004]
+        identifier accountId : UUID
+        fields {
+            riderId : UUID unique
+            paymentMethods : list<PaymentMethodInfo>
+            outstandingDebt : Money default("0")
+            createdAt : datetime
+        }
+        invariants {
+            debtNonNegative :: "Debt is never negative" enforcement reject {
+                outstandingDebt.amount >= 0
             }
         }
 
-        "Apply promotional credit to fare" on ApplyPromotionalCredit {
-            resolves PromotionalCredit from applyPromotionalCredit.creditId
-
-            precondition creditMustBeActive :: "Only active credits can be applied" {
-                PromotionalCredit.status = active
-            }
-            precondition appliedAmountAvailable :: "Applied amount must not exceed remaining credit" {
-                applyPromotionalCredit.appliedAmount.amount <= PromotionalCredit.remainingAmount.amount
-            }
-
-            sets PromotionalCredit {
-                status = applied
-                remainingAmount = PromotionalCredit.remainingAmount.amount - applyPromotionalCredit.appliedAmount.amount
-                appliedAt = now()
+        operations {
+            "Add payment method" on AddPaymentMethod {
+                satisfies [REQ-PAY-001]
+                sets RiderAccount {
+                    paymentMethods = RiderAccount.paymentMethods + addPaymentMethod.method
+                }
+                emits PaymentMethodAdded {
+                    accountId = RiderAccount.accountId
+                    riderId = RiderAccount.riderId
+                    method = addPaymentMethod.method
+                    addedAt = now()
+                }
             }
 
-            postcondition creditDebited :: "Remaining amount decreases by exactly the applied amount; credit moves to applied" {
-                state_after.status = applied
-                state_after.remainingAmount.amount = state_before.remainingAmount.amount - applyPromotionalCredit.appliedAmount.amount
-                state_after.appliedAt is defined
+            "Validate stored method (zero-value auth)" on ValidatePaymentMethod {
+                satisfies [REQ-PAY-001, REQ-PAY-002]
+                emits PaymentMethodValidated {
+                    accountId = RiderAccount.accountId
+                    paymentMethodId = validatePaymentMethod.paymentMethodId
+                    status = validatePaymentMethod.outcome
+                    validatedAt = now()
+                }
             }
 
-            emits PromotionalCreditApplied {
-                creditId = PromotionalCredit.id
-                riderId = PromotionalCredit.riderId
-                appliedAmount = applyPromotionalCredit.appliedAmount
-                remainingAmount = PromotionalCredit.remainingAmount
-                rideId = applyPromotionalCredit.rideId
-                appliedAt = PromotionalCredit.appliedAt
-            }
-        }
-
-        "Expire promotional credit" on ExpirePromotionalCredit {
-            resolves PromotionalCredit from expirePromotionalCredit.creditId
-
-            sets PromotionalCredit {
-                status = expired
-                voidedAt = now()
-            }
-
-            postcondition creditExpired :: "Credit moves to expired with an expiry timestamp" {
-                state_after.status = expired
-                state_after.voidedAt is defined
-            }
-
-            emits PromotionalCreditExpired {
-                creditId = PromotionalCredit.id
-                riderId = PromotionalCredit.riderId
-                amount = PromotionalCredit.remainingAmount
-                expiredAt = now()
-            }
-        }
-
-        "Void promotional credit" on VoidPromotionalCredit {
-            resolves PromotionalCredit from voidPromotionalCredit.creditId
-
-            sets PromotionalCredit {
-                status = voided
-                voidedAt = now()
-            }
-
-            postcondition creditVoided :: "Credit moves to voided with a void timestamp" {
-                state_after.status = voided
-                state_after.voidedAt is defined
-            }
-
-            emits PromotionalCreditVoided {
-                creditId = PromotionalCredit.id
-                riderId = PromotionalCredit.riderId
-                amount = PromotionalCredit.remainingAmount
-                voidedAt = now()
+            "Settle outstanding debt" on SettleDebt {
+                satisfies [REQ-PAY-024]
+                precondition hasDebt { RiderAccount.outstandingDebt.amount > 0 }
+                sets RiderAccount {
+                    outstandingDebt = Money(amount = 0, currency = RiderAccount.outstandingDebt.currency)
+                }
+                emits DebtSettled {
+                    accountId = RiderAccount.accountId
+                    settledAmount = settleDebt.amount
+                    settledAt = now()
+                }
             }
         }
     }
 
-    transitions {
-        [*] --> active on "Grant promotional credit"
-        active --> applied on "Apply promotional credit to fare"
-        active --> expired on "Expire promotional credit"
-        active --> voided on "Void promotional credit"
-    }
-}
+    entity Payment :: "Single ride's payment lifecycle — pre-auth → capture or refund" {
+        satisfies [REQ-PAY-020, REQ-PAY-021, REQ-PAY-022, REQ-PAY-023, REQ-PAY-025, REQ-PAY-026,
+                   REQ-PAY-NFR-002, REQ-PAY-NFR-003]
 
-// source: payment.model.md
-entity DriverBalance :: "Tracks a driver's accumulated earnings from completed rides" {
-    identifier id : UUID
-    fields {
-        driverId : uuid unique immutable
-        availableBalance : Money default("0")
-        pendingBalance : Money default("0")
-        totalEarnings : Money default("0")
-        totalPayouts : Money default("0")
-        lastPayoutAt : datetime optional
-        createdAt : datetime immutable
-    }
-    // NOTE: bankAccount (BankAccount from DriverManagement — not modelled in this context)
-
-    invariants {
-        balanceNonNegative :: "Available balance must not be negative" {
-            availableBalance.amount >= 0
+        identifier paymentId : UUID
+        fields {
+            rideRequestId : UUID
+            rideId : UUID optional
+            riderId : UUID
+            status : PaymentStatus default("authorized")
+            committedFare : Money
+            finalFare : Money optional
+            fareBreakdown : FareBreakdown optional
+            paymentMethodUsed : PaymentMethodInfo
+            refundedAmount : Money default("0")
+            retryCount : int min(0) default(0)
+            debtRecorded : boolean default(false)
+            authorizedAt : datetime
+            capturedAt : datetime optional
+            failedAt : datetime optional
+            failureReason : string optional
+            createdAt : datetime
         }
-        earningsConsistency :: "Total earnings must equal available balance plus total payouts plus pending balance" {
-            totalEarnings.amount = availableBalance.amount + totalPayouts.amount + pendingBalance.amount
-        }
-    }
 
-    operations {
-        "Credit driver earnings for ride" on CreditDriverEarnings {
-            resolves DriverBalance from creditDriverEarnings.driverId
-
-            sets DriverBalance {
-                availableBalance = DriverBalance.availableBalance.amount + creditDriverEarnings.driverEarnings.amount
-                totalEarnings = DriverBalance.totalEarnings.amount + creditDriverEarnings.driverEarnings.amount
-            }
-
-            postcondition balanceIncreasedByEarnings :: "Available balance and total earnings grow by exactly the credited amount" {
-                state_after.availableBalance.amount = state_before.availableBalance.amount + creditDriverEarnings.driverEarnings.amount
-                state_after.totalEarnings.amount = state_before.totalEarnings.amount + creditDriverEarnings.driverEarnings.amount
-            }
-
-            emits DriverEarningsCredited {
-                driverId = DriverBalance.driverId
-                rideId = creditDriverEarnings.rideId
-                fareAmount = creditDriverEarnings.fareAmount
-                commissionDeducted = creditDriverEarnings.commissionAmount
-                driverEarnings = creditDriverEarnings.driverEarnings
-                newBalance = DriverBalance.availableBalance
-                creditedAt = now()
+        invariants {
+            refundDoesNotExceedCapture :: "Refunded amount cannot exceed final fare" enforcement reject {
+                if finalFare is defined { refundedAmount.amount <= finalFare.amount }
             }
         }
 
-        "Process weekly payout" on ProcessWeeklyPayout {
-            resolves DriverBalance from processWeeklyPayout.driverId
-
-            precondition balanceExceedsPayoutMinimum :: "Driver balance must exceed the minimum payout threshold" {
-                DriverBalance.availableBalance.amount >= processWeeklyPayout.minimumThreshold.amount
+        operations {
+            "Authorize payment at request" on AuthorizePayment {
+                satisfies [REQ-PAY-020]
+                sets Payment {
+                    rideRequestId = authorizePayment.rideRequestId
+                    riderId = authorizePayment.riderId
+                    committedFare = authorizePayment.committedFare
+                    paymentMethodUsed = authorizePayment.method
+                    status = authorized
+                    authorizedAt = now()
+                    createdAt = now()
+                }
+                emits PaymentAuthorized {
+                    paymentId = Payment.paymentId
+                    rideRequestId = Payment.rideRequestId
+                    riderId = Payment.riderId
+                    amount = Payment.committedFare
+                    authorizedAt = Payment.authorizedAt
+                }
             }
 
-            sets DriverBalance {
-                pendingBalance = DriverBalance.availableBalance
-                availableBalance = Money { amount = 0, currency = DriverBalance.availableBalance.currency }
+            "Release pre-auth on free cancellation" on ReleasePaymentHold {
+                satisfies [REQ-PAY-021, REQ-PAY-060]
+                precondition isAuthorized { Payment.status = authorized }
+                sets Payment { status = fullyRefunded }
+                emits PaymentHoldReleased {
+                    paymentId = Payment.paymentId
+                    rideRequestId = Payment.rideRequestId
+                    releasedAt = now()
+                }
             }
 
-            postcondition balanceMovedToPending :: "Available balance transfers to pending; available is zeroed" {
-                state_after.pendingBalance.amount = state_before.availableBalance.amount
-                state_after.availableBalance.amount = 0
+            "Capture on completion" on CapturePayment {
+                satisfies [REQ-PAY-022, REQ-PAY-NFR-002, REQ-PAY-NFR-003]
+                precondition isAuthorized { Payment.status = authorized }
+                sets Payment {
+                    rideId = capturePayment.rideId
+                    finalFare = capturePayment.finalFare
+                    fareBreakdown = capturePayment.fareBreakdown
+                    status = captured
+                    capturedAt = now()
+                }
+                emits PaymentCaptured {
+                    paymentId = Payment.paymentId
+                    rideId = Payment.rideId
+                    riderId = Payment.riderId
+                    finalFare = Payment.finalFare
+                    fareBreakdown = Payment.fareBreakdown
+                    paymentMethodUsed = Payment.paymentMethodUsed
+                    capturedAt = Payment.capturedAt
+                }
             }
 
-            BankTransferService.transferToBank(DriverBalance.bankAccount, DriverBalance.pendingBalance)
-
-            emits WeeklyPayoutInitiated {
-                driverId = DriverBalance.driverId
-                amount = DriverBalance.pendingBalance
-                initiatedAt = now()
-            }
-        }
-
-        "Complete payout" on CompletePayout {
-            resolves DriverBalance from completePayout.driverId
-
-            sets DriverBalance {
-                totalPayouts = DriverBalance.totalPayouts.amount + completePayout.transferredAmount.amount
-                pendingBalance = Money { amount = 0, currency = DriverBalance.pendingBalance.currency }
-                lastPayoutAt = now()
+            "Retry capture after transient failure" on RetryPayment {
+                satisfies [REQ-PAY-025]
+                precondition retriesLeft { Payment.retryCount < 3 }
+                sets Payment { retryCount = Payment.retryCount + 1 }
+                emits PaymentRetryAttempted {
+                    paymentId = Payment.paymentId
+                    attempt = Payment.retryCount
+                    attemptedAt = now()
+                }
             }
 
-            postcondition payoutAccounted :: "Total payouts grow by the transferred amount; pending balance is cleared" {
-                state_after.totalPayouts.amount = state_before.totalPayouts.amount + completePayout.transferredAmount.amount
-                state_after.pendingBalance.amount = 0
-                state_after.lastPayoutAt is defined
+            "Fall back to next active method" on FallbackPaymentMethod {
+                satisfies [REQ-PAY-026]
+                precondition retriesExhausted { Payment.retryCount >= 3 }
+                sets Payment {
+                    paymentMethodUsed = fallbackPaymentMethod.nextMethod
+                    retryCount = 0
+                }
+                emits PaymentMethodFallback {
+                    paymentId = Payment.paymentId
+                    newMethod = Payment.paymentMethodUsed
+                    fallbackAt = now()
+                }
             }
 
-            emits PayoutCompleted {
-                driverId = DriverBalance.driverId
-                amount = completePayout.transferredAmount
-                payoutType = weekly
-                completedAt = now()
-            }
-        }
-
-        "Process instant payout" on ProcessInstantPayout {
-            resolves DriverBalance from processInstantPayout.driverId
-
-            precondition balanceExceedsPayoutMinimum :: "Driver balance must exceed the minimum payout threshold" {
-                DriverBalance.availableBalance.amount >= processInstantPayout.minimumThreshold.amount
-            }
-            precondition balanceCoversFee :: "Available balance must cover the instant-payout fee" {
-                DriverBalance.availableBalance.amount >= processInstantPayout.instantPayoutFee.amount
-            }
-
-            sets DriverBalance {
-                availableBalance = Money { amount = 0, currency = DriverBalance.availableBalance.currency }
-                totalPayouts = DriverBalance.totalPayouts.amount + DriverBalance.availableBalance.amount - processInstantPayout.instantPayoutFee.amount
+            "Record payment failure as debt" on RecordPaymentFailure {
+                satisfies [REQ-PAY-023]
+                sets Payment {
+                    status = failed
+                    failedAt = now()
+                    failureReason = recordPaymentFailure.reason
+                    debtRecorded = true
+                }
+                emits PaymentFailed {
+                    paymentId = Payment.paymentId
+                    riderId = Payment.riderId
+                    debtAmount = Payment.committedFare
+                    reason = Payment.failureReason
+                    failedAt = Payment.failedAt
+                }
             }
 
-            postcondition instantPayoutAccounted :: "Available balance is zeroed; total payouts grow by gross minus fee" {
-                state_after.availableBalance.amount = 0
-                state_after.totalPayouts.amount = state_before.totalPayouts.amount + state_before.availableBalance.amount - processInstantPayout.instantPayoutFee.amount
+            "Process partial refund" on ProcessPartialRefund {
+                satisfies [REQ-PAY-063, REQ-PAY-NFR-003]
+                precondition isCaptured { Payment.status = captured or Payment.status = partiallyRefunded }
+                sets Payment {
+                    refundedAmount = Money(
+                        amount = Payment.refundedAmount.amount + processPartialRefund.amount.amount,
+                        currency = Payment.refundedAmount.currency
+                    )
+                    status = if Payment.refundedAmount.amount + processPartialRefund.amount.amount >= Payment.finalFare.amount then fullyRefunded else partiallyRefunded
+                }
+                emits PartialRefundProcessed {
+                    paymentId = Payment.paymentId
+                    riderId = Payment.riderId
+                    amount = processPartialRefund.amount
+                    faultType = processPartialRefund.faultType
+                    refundedAt = now()
+                }
             }
 
-            BankTransferService.transferToBank(DriverBalance.bankAccount, DriverBalance.availableBalance - processInstantPayout.instantPayoutFee)
-
-            emits InstantPayoutProcessed {
-                driverId = DriverBalance.driverId
-                grossAmount = DriverBalance.availableBalance
-                fee = processInstantPayout.instantPayoutFee
-                netAmount = DriverBalance.availableBalance.amount - processInstantPayout.instantPayoutFee.amount
-                payoutType = instant
-                processedAt = now()
-            }
-        }
-
-        "Deduct driver balance for driver-fault refund" on DeductDriverBalance {
-            resolves DriverBalance from deductDriverBalance.driverId
-
-            precondition hasSufficientBalance :: "Driver must have sufficient balance for deduction" {
-                DriverBalance.availableBalance.amount >= deductDriverBalance.amount.amount
-            }
-
-            sets DriverBalance {
-                availableBalance = DriverBalance.availableBalance.amount - deductDriverBalance.amount.amount
-                totalEarnings = DriverBalance.totalEarnings.amount - deductDriverBalance.amount.amount
-            }
-
-            postcondition balanceDecreasedByDeduction :: "Available balance and total earnings shrink by exactly the deducted amount" {
-                state_after.availableBalance.amount = state_before.availableBalance.amount - deductDriverBalance.amount.amount
-                state_after.totalEarnings.amount = state_before.totalEarnings.amount - deductDriverBalance.amount.amount
-            }
-
-            emits DriverBalanceDeducted {
-                driverId = DriverBalance.driverId
-                rideId = deductDriverBalance.rideId
-                amount = deductDriverBalance.amount
-                reason = "driver-fault refund"
-                deductedAt = now()
-            }
-        }
-    }
-}
-
-// source: payment.model.md
-entity RefundRequest :: "A rider's request for a refund on a completed ride" {
-    identifier id : UUID
-    fields {
-        rideId : uuid immutable
-        riderId : uuid immutable
-        paymentId : uuid immutable
-        driverId : uuid immutable
-        requestedAmount : Money
-        approvedAmount : Money optional
-        status : RefundRequestStatus default("pending")
-        faultType : RefundFaultType optional
-        reason : string maxLength(500)
-        reviewerNotes : string optional maxLength(1000)
-        requestedAt : datetime immutable
-        reviewedAt : datetime optional
-        processedAt : datetime optional
-    }
-
-    operations {
-        "Request refund" on RequestRefund {
-            creates RefundRequest {
-                rideId = requestRefund.rideId
-                riderId = requestRefund.riderId
-                paymentId = requestRefund.paymentId
-                driverId = requestRefund.driverId
-                requestedAmount = requestRefund.requestedAmount
-                status = pending
-                reason = requestRefund.reason
-                requestedAt = now()
-            }
-
-            postcondition refundStartsPending :: "A freshly submitted refund request is in pending with a requested amount and timestamp" {
-                state_after.status = pending
-                state_after.requestedAmount.amount > 0
-                state_after.requestedAt is defined
-            }
-
-            emits RefundRequested {
-                refundRequestId = RefundRequest.id
-                rideId = RefundRequest.rideId
-                riderId = RefundRequest.riderId
-                requestedAmount = RefundRequest.requestedAmount
-                requestedAt = RefundRequest.requestedAt
-            }
-        }
-
-        "Begin refund review" on BeginRefundReview {
-            resolves RefundRequest from beginRefundReview.refundRequestId
-
-            precondition refundMustBePending :: "Refund must be in pending status to begin review" {
-                RefundRequest.status = pending
-            }
-
-            sets RefundRequest {
-                status = underReview
-            }
-
-            postcondition refundUnderReview :: "Refund transitions to underReview" {
-                state_after.status = underReview
-            }
-
-            emits RefundReviewStarted {
-                refundRequestId = RefundRequest.id
-                startedAt = now()
-            }
-        }
-
-        "Approve refund" on ApproveRefund {
-            resolves RefundRequest from approveRefund.refundRequestId
-
-            precondition refundMustBeUnderReview :: "Refund must be under review to approve" {
-                RefundRequest.status = underReview
-            }
-            precondition approvedAmountDoesNotExceedRequested :: "Approved amount must not exceed the requested refund" {
-                approveRefund.approvedAmount.amount <= RefundRequest.requestedAmount.amount
-            }
-
-            sets RefundRequest {
-                status = approved
-                approvedAmount = approveRefund.approvedAmount
-                faultType = approveRefund.faultType
-                reviewerNotes = approveRefund.reviewerNotes
-                reviewedAt = now()
-            }
-
-            postcondition refundApproved :: "Refund moves to approved with approved amount, fault type, and reviewed timestamp recorded" {
-                state_after.status = approved
-                state_after.approvedAmount = approveRefund.approvedAmount
-                state_after.faultType = approveRefund.faultType
-                state_after.reviewedAt is defined
-            }
-
-            emits RefundApproved {
-                refundRequestId = RefundRequest.id
-                rideId = RefundRequest.rideId
-                riderId = RefundRequest.riderId
-                paymentId = RefundRequest.paymentId
-                approvedAmount = RefundRequest.approvedAmount
-                faultType = RefundRequest.faultType
-                approvedAt = RefundRequest.reviewedAt
-            }
-        }
-
-        "Reject refund" on RejectRefund {
-            resolves RefundRequest from rejectRefund.refundRequestId
-
-            precondition refundMustBeUnderReview :: "Refund must be under review to reject" {
-                RefundRequest.status = underReview
-            }
-
-            sets RefundRequest {
-                status = rejected
-                reviewerNotes = rejectRefund.reviewerNotes
-                reviewedAt = now()
-            }
-
-            postcondition refundRejected :: "Refund moves to rejected with reviewer notes recorded" {
-                state_after.status = rejected
-                state_after.reviewedAt is defined
-            }
-
-            emits RefundRejected {
-                refundRequestId = RefundRequest.id
-                rideId = RefundRequest.rideId
-                riderId = RefundRequest.riderId
-                rejectedAt = RefundRequest.reviewedAt
-            }
-        }
-
-        "Execute approved refund" on ExecuteRefund {
-            resolves RefundRequest from executeRefund.refundRequestId
-            resolves Payment from RefundRequest.paymentId
-
-            precondition refundMustBeApproved :: "Refund must be approved before it can be executed" {
-                RefundRequest.status = approved
-            }
-
-            sets RefundRequest {
-                status = processed
-                processedAt = now()
-            }
-
-            postcondition refundProcessed :: "Refund moves to processed with a processed timestamp" {
-                state_after.status = processed
-                state_after.processedAt is defined
-            }
-
-            emits RefundExecuted {
-                refundRequestId = RefundRequest.id
-                paymentId = RefundRequest.paymentId
-                amount = RefundRequest.approvedAmount
-                faultType = RefundRequest.faultType
-                processedAt = RefundRequest.processedAt
+            "Process full refund" on ProcessFullRefund {
+                satisfies [REQ-PAY-060, REQ-PAY-063]
+                sets Payment {
+                    refundedAmount = Payment.finalFare ?: Payment.committedFare
+                    status = fullyRefunded
+                }
+                emits FullRefundProcessed {
+                    paymentId = Payment.paymentId
+                    riderId = Payment.riderId
+                    amount = Payment.refundedAmount
+                    refundedAt = now()
+                }
             }
         }
     }
 
-    transitions {
-        [*] --> pending on "Request refund"
-        pending --> underReview on "Begin refund review"
-        underReview --> approved on "Approve refund"
-        underReview --> rejected on "Reject refund"
-        approved --> processed on "Execute approved refund"
-    }
-}
+    entity DriverBalance :: "Driver's earnings balance and payout history" {
+        satisfies [REQ-PAY-040, REQ-PAY-041, REQ-PAY-042, REQ-PAY-043, REQ-PAY-044,
+                   REQ-PAY-045, REQ-PAY-046, REQ-PAY-047, REQ-PAY-048, REQ-PAY-049,
+                   REQ-PAY-064, REQ-PAY-NFR-006]
 
-// source: payment.model.md
-entity Receipt :: "A financial document generated after payment capture" {
-    identifier id : UUID
-    fields {
-        rideId : uuid immutable
-        riderId : uuid immutable
-        driverId : uuid immutable
-        paymentId : uuid immutable
-        fareBreakdown : FareBreakdown
-        routeSummary : string maxLength(2000)
-        driverName : string maxLength(200)
-        driverLicensePlate : string maxLength(20)
-        paymentMethodUsed : PaymentMethodInfo
-        originalTotal : Money
-        adjustedTotal : Money optional
-        refundAmount : Money optional
-        status : ReceiptStatus default("generated")
-        generatedAt : datetime immutable
-        correctedAt : datetime optional
-    }
+        identifier balanceId : UUID
+        fields {
+            driverId : UUID unique
+            availableBalance : Money default("0")
+            pendingBalance : Money default("0")
+            totalEarnings : Money default("0")
+            totalPayouts : Money default("0")
+            instantPayoutsTodayAmount : Money default("0")
+            instantPayoutsTodayDate : date
+            lastWeeklyPayoutAt : datetime optional
+            createdAt : datetime
+        }
 
-    invariants {
-        adjustedTotalConsistency :: "Adjusted total must equal original total minus refund amount" {
-            if adjustedTotal is defined and refundAmount is defined {
-                adjustedTotal.amount = originalTotal.amount - refundAmount.amount
+        invariants {
+            balanceNonNegative :: "Available balance ≥ 0" enforcement reject {
+                availableBalance.amount >= 0
+            }
+            earningsConsistency :: "Total earnings equal balance + payouts + pending" enforcement alert {
+                totalEarnings.amount = availableBalance.amount + totalPayouts.amount + pendingBalance.amount
+            }
+        }
+
+        operations {
+            "Credit driver earnings on capture" on CreditDriverEarnings {
+                satisfies [REQ-PAY-040, REQ-PAY-041, REQ-PAY-042]
+                sets DriverBalance {
+                    availableBalance = Money(
+                        amount = DriverBalance.availableBalance.amount + creditDriverEarnings.netEarnings.amount,
+                        currency = DriverBalance.availableBalance.currency
+                    )
+                    totalEarnings = Money(
+                        amount = DriverBalance.totalEarnings.amount + creditDriverEarnings.netEarnings.amount,
+                        currency = DriverBalance.totalEarnings.currency
+                    )
+                }
+                emits DriverEarningsCredited {
+                    driverId = DriverBalance.driverId
+                    rideId = creditDriverEarnings.rideId
+                    grossFare = creditDriverEarnings.grossFare
+                    commission = creditDriverEarnings.commission
+                    netEarnings = creditDriverEarnings.netEarnings
+                    creditedAt = now()
+                }
+            }
+
+            "Initiate weekly payout" on InitiateWeeklyPayout {
+                satisfies [REQ-PAY-043, REQ-PAY-044, REQ-PAY-045, REQ-PAY-046]
+                precondition aboveMinimum {
+                    DriverBalance.availableBalance.amount > weeklyPayoutThreshold(DriverBalance.driverId)
+                }
+                sets DriverBalance {
+                    pendingBalance = DriverBalance.availableBalance
+                    availableBalance = Money(amount = 0, currency = DriverBalance.availableBalance.currency)
+                    lastWeeklyPayoutAt = now()
+                }
+                emits WeeklyPayoutInitiated {
+                    driverId = DriverBalance.driverId
+                    amount = initiateWeeklyPayout.amount
+                    expectedArrivalAt = now() + 2businessDays
+                    initiatedAt = now()
+                }
+            }
+
+            "Complete payout on bank settlement" on CompletePayout {
+                satisfies [REQ-PAY-045, REQ-PAY-NFR-006]
+                sets DriverBalance {
+                    pendingBalance = Money(amount = 0, currency = DriverBalance.pendingBalance.currency)
+                    totalPayouts = Money(
+                        amount = DriverBalance.totalPayouts.amount + completePayout.amount.amount,
+                        currency = DriverBalance.totalPayouts.currency
+                    )
+                }
+                emits PayoutCompleted {
+                    driverId = DriverBalance.driverId
+                    payoutId = completePayout.payoutId
+                    amount = completePayout.amount
+                    settledAt = now()
+                }
+            }
+
+            "Process instant payout" on ProcessInstantPayout {
+                satisfies [REQ-PAY-047, REQ-PAY-048, REQ-PAY-049]
+                precondition belowDailyCap {
+                    DriverBalance.instantPayoutsTodayAmount.amount + processInstantPayout.amount.amount <= instantPayoutDailyCap(DriverBalance.driverId)
+                }
+                precondition feeAndArrivalQuoted {
+                    processInstantPayout.feeQuoted is defined
+                    and processInstantPayout.expectedArrival is defined
+                }
+                sets DriverBalance {
+                    availableBalance = Money(
+                        amount = DriverBalance.availableBalance.amount - processInstantPayout.amount.amount,
+                        currency = DriverBalance.availableBalance.currency
+                    )
+                    instantPayoutsTodayAmount = Money(
+                        amount = DriverBalance.instantPayoutsTodayAmount.amount + processInstantPayout.amount.amount,
+                        currency = DriverBalance.instantPayoutsTodayAmount.currency
+                    )
+                    totalPayouts = Money(
+                        amount = DriverBalance.totalPayouts.amount + processInstantPayout.amount.amount - processInstantPayout.feeQuoted.amount,
+                        currency = DriverBalance.totalPayouts.currency
+                    )
+                }
+                emits InstantPayoutProcessed {
+                    driverId = DriverBalance.driverId
+                    amount = processInstantPayout.amount
+                    fee = processInstantPayout.feeQuoted
+                    expectedArrival = processInstantPayout.expectedArrival
+                    initiatedAt = now()
+                }
+            }
+
+            "Deduct driver-fault refund from balance" on DeductDriverBalance {
+                satisfies [REQ-PAY-064]
+                sets DriverBalance {
+                    availableBalance = Money(
+                        amount = DriverBalance.availableBalance.amount - deductDriverBalance.amount.amount,
+                        currency = DriverBalance.availableBalance.currency
+                    )
+                }
+                emits DriverBalanceDeducted {
+                    driverId = DriverBalance.driverId
+                    rideId = deductDriverBalance.rideId
+                    amount = deductDriverBalance.amount
+                    reason = "driver-fault refund"
+                    deductedAt = now()
+                }
             }
         }
     }
 
-    operations {
-        "Generate ride receipt" on GenerateReceipt {
-            creates Receipt {
-                rideId = generateReceipt.rideId
-                riderId = generateReceipt.riderId
-                driverId = generateReceipt.driverId
-                paymentId = generateReceipt.paymentId
-                fareBreakdown = generateReceipt.fareBreakdown
-                routeSummary = generateReceipt.routeSummary
-                driverName = generateReceipt.driverName
-                driverLicensePlate = generateReceipt.driverLicensePlate
-                paymentMethodUsed = generateReceipt.paymentMethodUsed
-                originalTotal = generateReceipt.fareBreakdown.total
-                status = generated
-                generatedAt = now()
-            }
+    entity RefundRequest :: "Rider-filed refund dispute" {
+        satisfies [REQ-PAY-061, REQ-PAY-062, REQ-PAY-063, REQ-PAY-064, REQ-PAY-065]
 
-            postcondition receiptGenerated :: "Receipt is generated with original total equal to the breakdown's total" {
-                state_after.status = generated
-                state_after.originalTotal = state_after.fareBreakdown.total
-                state_after.generatedAt is defined
-            }
-
-            // NOTE: receipt delivery to rider handled by Notification BC
-
-            emits ReceiptGenerated {
-                receiptId = Receipt.id
-                rideId = Receipt.rideId
-                riderId = Receipt.riderId
-                generatedAt = Receipt.generatedAt
-            }
+        identifier refundRequestId : UUID
+        fields {
+            rideId : UUID
+            riderId : UUID
+            paymentId : UUID
+            driverId : UUID
+            requestedAmount : Money
+            approvedAmount : Money optional
+            status : RefundRequestStatus default("pending")
+            faultType : RefundFaultType optional
+            reason : string maxLength(2000)
+            reviewerNotes : string optional
+            requestedAt : datetime
+            reviewedAt : datetime optional
+            executedAt : datetime optional
         }
 
-        "Correct receipt after refund" on CorrectReceipt {
-            resolves Receipt from correctReceipt.paymentId
-
-            sets Receipt {
-                status = corrected
-                refundAmount = correctReceipt.refundAmount
-                adjustedTotal = Receipt.originalTotal.amount - correctReceipt.refundAmount.amount
-                correctedAt = now()
+        operations {
+            "File refund request" on RequestRefund {
+                satisfies [REQ-PAY-061]
+                sets RefundRequest {
+                    rideId = requestRefund.rideId
+                    riderId = requestRefund.riderId
+                    paymentId = requestRefund.paymentId
+                    driverId = requestRefund.driverId
+                    requestedAmount = requestRefund.amount
+                    reason = requestRefund.reason
+                    status = pending
+                    requestedAt = now()
+                }
+                emits RefundRequested {
+                    refundRequestId = RefundRequest.refundRequestId
+                    rideId = RefundRequest.rideId
+                    riderId = RefundRequest.riderId
+                    requestedAt = RefundRequest.requestedAt
+                }
             }
 
-            postcondition receiptCorrected :: "Receipt moves to corrected; adjusted total equals original minus refund" {
-                state_after.status = corrected
-                state_after.refundAmount = correctReceipt.refundAmount
-                state_after.adjustedTotal.amount = state_before.originalTotal.amount - correctReceipt.refundAmount.amount
+            "Approve refund" on ApproveRefund {
+                satisfies [REQ-PAY-062, REQ-PAY-063]
+                precondition pendingOrUnderReview {
+                    RefundRequest.status = pending or RefundRequest.status = underReview
+                }
+                sets RefundRequest {
+                    status = approved
+                    approvedAmount = approveRefund.approvedAmount
+                    faultType = approveRefund.faultType
+                    reviewerNotes = approveRefund.notes
+                    reviewedAt = now()
+                }
+                emits RefundApproved {
+                    refundRequestId = RefundRequest.refundRequestId
+                    rideId = RefundRequest.rideId
+                    riderId = RefundRequest.riderId
+                    driverId = RefundRequest.driverId
+                    approvedAmount = RefundRequest.approvedAmount
+                    faultType = RefundRequest.faultType
+                    reviewedAt = RefundRequest.reviewedAt
+                }
             }
 
-            // NOTE: corrected receipt delivery to rider handled by Notification BC
+            "Reject refund" on RejectRefund {
+                satisfies [REQ-PAY-062]
+                precondition pendingOrUnderReview {
+                    RefundRequest.status = pending or RefundRequest.status = underReview
+                }
+                sets RefundRequest {
+                    status = rejected
+                    reviewerNotes = rejectRefund.notes
+                    reviewedAt = now()
+                }
+                emits RefundRejected {
+                    refundRequestId = RefundRequest.refundRequestId
+                    rejectedAt = RefundRequest.reviewedAt
+                }
+            }
 
-            emits ReceiptCorrected {
-                receiptId = Receipt.id
-                rideId = Receipt.rideId
-                riderId = Receipt.riderId
-                originalTotal = Receipt.originalTotal
-                adjustedTotal = Receipt.adjustedTotal
-                refundAmount = Receipt.refundAmount
-                correctedAt = Receipt.correctedAt
+            "Execute approved refund" on ExecuteRefund {
+                satisfies [REQ-PAY-063]
+                precondition approved { RefundRequest.status = approved }
+                sets RefundRequest { status = executed; executedAt = now() }
+                emits RefundExecuted {
+                    refundRequestId = RefundRequest.refundRequestId
+                    paymentId = RefundRequest.paymentId
+                    amount = RefundRequest.approvedAmount
+                    faultType = RefundRequest.faultType
+                    executedAt = RefundRequest.executedAt
+                }
             }
         }
     }
 
-    transitions {
-        [*] --> generated on "Generate ride receipt"
-        generated --> corrected on "Correct receipt after refund"
-    }
-}
-
-// =============================================================================
-// Reactions (top-level, asynchronous, cross-aggregate)
-// =============================================================================
-//
-// These reactions formalize the behaviors previously documented only as NOTE
-// comments in the file-level reactions section. Each has an explicit trigger,
-// guard, and effect.
-//
-
-// source: payment.model.md — formalizes AutoApplyPromotionalCredit NOTE
-reaction autoApplyPromotionalCredit triggered by PaymentAuthorized
-    :: "When a payment is authorized, apply the rider's oldest active promotional credit to the fare" {
-    guard {
-        // The oldest-active-credit check is performed by the command handler
-        // based on the rider's promotional-credit list.
-    }
-    effect command ApplyPromotionalCredit {
-        creditId      = paymentAuthorized.oldestActiveCreditId
-        rideId        = paymentAuthorized.rideId
-        appliedAmount = paymentAuthorized.oldestActiveCreditAmount
-    }
-}
-
-// source: payment.model.md — formalizes RecordDebtOnPaymentFailure NOTE
-reaction notifyRiderOfDebtOnPaymentFailure triggered by PaymentFailed
-    :: "On payment failure, notify the rider that a debt has been recorded against their account" {
-    effect {
-        NotificationService.notifyRiderOfDebt(paymentFailed.riderId, paymentFailed.amount)
-    }
-}
-
-// source: payment.model.md — formalizes AutoRefundOnSystemCancellation NOTE
-reaction autoRefundOnSystemCancellation triggered by RideCancelledBySystem
-    :: "A system-cancelled ride triggers an automatic release of the payment hold" {
-    effect command ReleasePaymentHold {
-        paymentId = rideCancelledBySystem.paymentId
-    }
-}
-
-// source: payment.model.md — formalizes CreditDriverAfterCapture NOTE
-reaction creditDriverAfterCapture triggered by PaymentCaptured
-    :: "After a successful capture, credit the driver's earnings (fare minus platform commission)" {
-    effect command CreditDriverEarnings {
-        driverId         = paymentCaptured.driverId
-        rideId           = paymentCaptured.rideId
-        fareAmount       = paymentCaptured.amount
-        commissionAmount = paymentCaptured.commissionAmount
-        driverEarnings   = paymentCaptured.driverEarnings
-    }
-}
-
-// source: payment.model.md — formalizes DeductDriverOnFaultRefund NOTE
-reaction deductDriverOnFaultRefund triggered by RefundApproved
-    :: "When a refund is classified as driver-fault, deduct the refund amount from the driver's balance" {
-    guard {
-        refundApproved.faultType = driverFault
-    }
-    effect command DeductDriverBalance {
-        driverId = refundApproved.driverId
-        rideId   = refundApproved.rideId
-        amount   = refundApproved.approvedAmount
-    }
-}
-
-// source: payment.model.md — formalizes GenerateReceiptAfterCapture NOTE
-reaction generateReceiptAfterCapture triggered by PaymentCaptured
-    :: "Every successful capture produces a ride receipt for the rider" {
-    effect command GenerateReceipt {
-        rideId             = paymentCaptured.rideId
-        riderId            = paymentCaptured.riderId
-        driverId           = paymentCaptured.driverId
-        paymentId          = paymentCaptured.paymentId
-        fareBreakdown      = paymentCaptured.fareBreakdown
-        routeSummary       = paymentCaptured.routeSummary
-        driverName         = paymentCaptured.driverName
-        driverLicensePlate = paymentCaptured.driverLicensePlate
-        paymentMethodUsed  = paymentCaptured.paymentMethodUsed
-    }
-}
-
-// source: payment.model.md — formalizes CorrectReceiptAfterRefund NOTE
-reaction correctReceiptAfterRefund triggered by RefundExecuted
-    :: "After a refund is executed, correct the previously generated receipt" {
-    effect command CorrectReceipt {
-        paymentId    = refundExecuted.paymentId
-        refundAmount = refundExecuted.amount
-    }
-}
-
-// source: payment.model.md — formalizes RetryPaymentOnTransientFailure NOTE
-reaction retryPaymentOnTransientFailure triggered by PaymentRetryAttempted
-    :: "Retry a transient payment failure up to three times" {
-    guard {
-        paymentRetryAttempted.retryCount < 3
-    }
-    effect command RetryPayment {
-        paymentId = paymentRetryAttempted.paymentId
-    }
-}
-
-// source: payment.model.md — formalizes FallbackOnRetryExhaustion NOTE
-reaction fallbackOnRetryExhaustion triggered by PaymentRetryExhausted
-    :: "After retries are exhausted, switch to the rider's next active payment method" {
-    effect command FallbackPaymentMethod {
-        paymentId = paymentRetryExhausted.paymentId
-    }
-}
-
-// source: payment.model.md — formalizes ExpirePromotionalCreditsOnSchedule NOTE (temporal)
-reaction expirePromotionalCreditsOnSchedule triggered by CreditExpiryReached
-    :: "When a promotional credit reaches its expiry instant, void the remaining balance" {
-    guard {
-        creditExpiryReached.credit.status = active
-    }
-    effect command ExpirePromotionalCredit {
-        creditId = creditExpiryReached.credit.id
-    }
-}
-
-// source: payment.model.md — the original `when PaymentCaptured then GenerateReceipt` operation pattern
-// Note: autoApplyPromotionalCredit, creditDriverAfterCapture and generateReceiptAfterCapture
-// all trigger on PaymentCaptured. Their guards differentiate which fires for which subscriber.
-
-// source: payment.model.md — formalizes RefundApproved → ExecuteRefund chain (previously when/then)
-reaction executeRefundOnApproval triggered by RefundApproved
-    :: "When a refund is approved, execute the actual refund" {
-    effect command ExecuteRefund {
-        refundRequestId = refundApproved.refundRequestId
-    }
-}
-
-// source: payment.model.md — the original `when BankTransferCompleted then CompletePayout` operation pattern
-reaction completePayoutOnBankTransfer triggered by BankTransferCompleted
-    :: "When the bank confirms transfer, finalize the payout record on the driver's balance" {
-    effect command CompletePayout {
-        driverId          = bankTransferCompleted.driverId
-        transferredAmount = bankTransferCompleted.transferredAmount
-    }
-}
-
-// source: payment.model.md — formalizes the weekly payout cycle
-reaction initiateWeeklyPayouts triggered by WeeklyPayoutCycleDue
-    :: "On the weekly payout schedule, trigger payouts for every driver whose balance exceeds the threshold" {
-    effect {
-        // NOTE: for each DriverBalance where availableBalance > minimumPayoutThreshold
-        //       dispatch ProcessWeeklyPayout { driverId = balance.driverId, minimumThreshold }
-    }
-}
-
-// source: payment.model.md — payment-retry-exhaustion path (originally `when PaymentRetryExhausted then FallbackPaymentMethod`)
-// This chain is already covered by reaction `fallbackOnRetryExhaustion` above.
-
-// source: payment.model.md — payment-all-methods-exhausted path (originally `when AllPaymentMethodsExhausted then RecordPaymentFailure`)
-reaction recordFailureOnAllMethodsExhausted triggered by AllPaymentMethodsExhausted
-    :: "When every fallback method has failed, record the payment as failed and create debt" {
-    effect command RecordPaymentFailure {
-        paymentId = allPaymentMethodsExhausted.paymentId
-        reason    = allPaymentMethodsExhausted.reason
-    }
-}
-
-// =============================================================================
-// Temporal Events
-// =============================================================================
-
-// source: payment.model.md
-temporal event CreditExpiryReached {
-    trigger : absolute
-    instant : credit.expiresAt
-    guard   : credit.status = active
-}
-
-// source: payment.model.md
-temporal event WeeklyPayoutCycleDue {
-    trigger  : recurring
-    schedule : "0 0 * * MON"
-    guard    : true
-}
-
-// =============================================================================
-// Commands
-// =============================================================================
-
-// source: payment.model.md
-command AuthorizePayment {
-    fields {
-        rideId : uuid
-        riderId : uuid
-        estimatedAmount : Money
-    }
-}
-
-// source: payment.model.md
-command CapturePayment {
-    fields {
-        paymentId : uuid
-        finalAmount : Money
-        fareBreakdown : FareBreakdown
-    }
-}
-
-// source: payment.model.md
-command RetryPayment {
-    fields {
-        paymentId : uuid
-    }
-}
-
-// source: payment.model.md
-command FallbackPaymentMethod {
-    fields {
-        paymentId : uuid
-    }
-}
-
-// source: payment.model.md
-command RecordPaymentFailure {
-    fields {
-        paymentId : uuid
-        reason : string maxLength(500)
-    }
-}
-
-// source: payment.model.md
-command ReleasePaymentHold {
-    fields {
-        paymentId : uuid
-    }
-}
-
-// source: payment.model.md
-command ProcessPartialRefund {
-    fields {
-        paymentId : uuid
-        refundAmount : Money
-    }
-}
-
-// source: payment.model.md
-command ProcessFullRefund {
-    fields {
-        paymentId : uuid
-    }
-}
-
-// source: payment.model.md
-command AddPaymentMethod {
-    fields {
-        riderId : uuid
-        paymentMethod : PaymentMethodInfo
-    }
-}
-
-// source: payment.model.md
-command SettleDebt {
-    fields {
-        riderId : uuid
-        amount : Money
-    }
-}
-
-// source: payment.model.md
-command GrantPromotionalCredit {
-    fields {
-        riderId : uuid
-        amount : Money
-        reason : string maxLength(200)
-        expiresAt : datetime
-    }
-}
-
-// source: payment.model.md
-command ApplyPromotionalCredit {
-    fields {
-        creditId : uuid
-        rideId : uuid
-        appliedAmount : Money
-    }
-}
-
-// source: payment.model.md
-command ExpirePromotionalCredit {
-    fields {
-        creditId : uuid
-    }
-}
-
-// source: payment.model.md
-command VoidPromotionalCredit {
-    fields {
-        creditId : uuid
-    }
-}
-
-// source: payment.model.md
-command CreditDriverEarnings {
-    fields {
-        driverId : uuid
-        rideId : uuid
-        fareAmount : Money
-        commissionAmount : Money
-        driverEarnings : Money
-    }
-}
-
-// source: payment.model.md
-command ProcessWeeklyPayout {
-    fields {
-        driverId : uuid
-        minimumThreshold : Money
-    }
-}
-
-// source: payment.model.md
-command CompletePayout {
-    fields {
-        driverId : uuid
-        transferredAmount : Money
-    }
-}
-
-// source: payment.model.md
-command ProcessInstantPayout {
-    fields {
-        driverId : uuid
-        minimumThreshold : Money
-        instantPayoutFee : Money
-    }
-}
-
-// source: payment.model.md
-command DeductDriverBalance {
-    fields {
-        driverId : uuid
-        rideId : uuid
-        amount : Money
-    }
-}
-
-// source: payment.model.md
-command RequestRefund {
-    fields {
-        rideId : uuid
-        riderId : uuid
-        paymentId : uuid
-        driverId : uuid
-        requestedAmount : Money
-        reason : string maxLength(500)
-    }
-}
-
-// source: payment.model.md
-command BeginRefundReview {
-    fields {
-        refundRequestId : uuid
-    }
-}
-
-// source: payment.model.md
-command ApproveRefund {
-    fields {
-        refundRequestId : uuid
-        approvedAmount : Money
-        faultType : RefundFaultType
-        reviewerNotes : string optional maxLength(1000)
-    }
-}
-
-// source: payment.model.md
-command RejectRefund {
-    fields {
-        refundRequestId : uuid
-        reviewerNotes : string optional maxLength(1000)
-    }
-}
-
-// source: payment.model.md
-command ExecuteRefund {
-    fields {
-        refundRequestId : uuid
-    }
-}
-
-// source: payment.model.md
-command GenerateReceipt {
-    fields {
-        rideId : uuid
-        riderId : uuid
-        driverId : uuid
-        paymentId : uuid
-        fareBreakdown : FareBreakdown
-        routeSummary : string maxLength(2000)
-        driverName : string maxLength(200)
-        driverLicensePlate : string maxLength(20)
-        paymentMethodUsed : PaymentMethodInfo
-    }
-}
-
-// source: payment.model.md
-command CorrectReceipt {
-    fields {
-        paymentId : uuid
-        refundAmount : Money
-    }
-}
-
-// source: payment.model.md
-command ComputeFareEstimate {
-    fields {
-        pickupLocation : string
-        dropoffLocation : string
-        rideType : string
-        distanceKm : decimal min(0)
-        estimatedMinutes : decimal min(0)
-        fareParameters : FareParameters
-    }
-}
-
-// source: payment.model.md
-command ComputeFinalFare {
-    fields {
-        rideId : uuid
-        actualDistanceKm : decimal min(0)
-        actualMinutes : decimal min(0)
-        fareParameters : FareParameters
-        tolls : Money optional
-        promotionDiscount : Money optional
-    }
-}
-
-// source: payment.model.md
-command ComputeCancellationFee {
-    fields {
-        rideId : uuid
-        minutesSinceAssignment : decimal min(0)
-        cancellationPolicy : string
-    }
-}
-
-// =============================================================================
-// Events
-// =============================================================================
-
-// source: payment.model.md
-event PaymentAuthorized {
-    fields {
-        paymentId : uuid
-        rideId : uuid
-        riderId : uuid
-        amount : Money
-        authorizedAt : datetime
-        oldestActiveCreditId : uuid optional
-        oldestActiveCreditAmount : Money optional
-    }
-}
-
-// source: payment.model.md
-event PaymentCaptured {
-    fields {
-        paymentId : uuid
-        rideId : uuid
-        riderId : uuid
-        driverId : uuid
-        amount : Money
-        fareBreakdown : FareBreakdown
-        commissionAmount : Money
-        driverEarnings : Money
-        routeSummary : string
-        driverName : string
-        driverLicensePlate : string
-        paymentMethodUsed : PaymentMethodInfo
-        capturedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PaymentRetryAttempted {
-    fields {
-        paymentId : uuid
-        retryCount : int
-        attemptedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PaymentRetryExhausted {
-    fields {
-        paymentId : uuid
-        totalRetries : int
-        exhaustedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PaymentMethodFallback {
-    fields {
-        paymentId : uuid
-        newPaymentMethodId : uuid
-        attemptedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event AllPaymentMethodsExhausted {
-    fields {
-        paymentId : uuid
-        reason : string
-        exhaustedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PaymentFailed {
-    fields {
-        paymentId : uuid
-        rideId : uuid
-        riderId : uuid
-        amount : Money
-        reason : string
-        failedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PaymentHoldReleased {
-    fields {
-        paymentId : uuid
-        rideId : uuid
-        riderId : uuid
-        amount : Money
-        releasedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PartialRefundProcessed {
-    fields {
-        paymentId : uuid
-        rideId : uuid
-        riderId : uuid
-        refundAmount : Money
-        refundedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event FullRefundProcessed {
-    fields {
-        paymentId : uuid
-        rideId : uuid
-        riderId : uuid
-        refundAmount : Money
-        refundedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PaymentMethodAdded {
-    fields {
-        riderId : uuid
-        paymentMethodId : uuid
-        addedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event DebtSettled {
-    fields {
-        riderId : uuid
-        amount : Money
-        settledAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PromotionalCreditGranted {
-    fields {
-        creditId : uuid
-        riderId : uuid
-        amount : Money
-        expiresAt : datetime
-        grantedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PromotionalCreditApplied {
-    fields {
-        creditId : uuid
-        riderId : uuid
-        appliedAmount : Money
-        remainingAmount : Money
-        rideId : uuid
-        appliedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PromotionalCreditExpired {
-    fields {
-        creditId : uuid
-        riderId : uuid
-        amount : Money
-        expiredAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PromotionalCreditVoided {
-    fields {
-        creditId : uuid
-        riderId : uuid
-        amount : Money
-        voidedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event DriverEarningsCredited {
-    fields {
-        driverId : uuid
-        rideId : uuid
-        fareAmount : Money
-        commissionDeducted : Money
-        driverEarnings : Money
-        newBalance : Money
-        creditedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event WeeklyPayoutInitiated {
-    fields {
-        driverId : uuid
-        amount : Money
-        initiatedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event PayoutCompleted {
-    fields {
-        driverId : uuid
-        amount : Money
-        payoutType : PayoutType
-        completedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event InstantPayoutProcessed {
-    fields {
-        driverId : uuid
-        grossAmount : Money
-        fee : Money
-        netAmount : Money
-        payoutType : PayoutType
-        processedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event BankTransferCompleted {
-    fields {
-        driverId : uuid
-        transferredAmount : Money
-        completedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event DriverBalanceDeducted {
-    fields {
-        driverId : uuid
-        rideId : uuid
-        amount : Money
-        reason : string
-        deductedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event RefundRequested {
-    fields {
-        refundRequestId : uuid
-        rideId : uuid
-        riderId : uuid
-        requestedAmount : Money
-        requestedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event RefundReviewStarted {
-    fields {
-        refundRequestId : uuid
-        startedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event RefundApproved {
-    fields {
-        refundRequestId : uuid
-        rideId : uuid
-        riderId : uuid
-        driverId : uuid
-        paymentId : uuid
-        approvedAmount : Money
-        faultType : RefundFaultType
-        approvedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event RefundRejected {
-    fields {
-        refundRequestId : uuid
-        rideId : uuid
-        riderId : uuid
-        rejectedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event RefundExecuted {
-    fields {
-        refundRequestId : uuid
-        paymentId : uuid
-        amount : Money
-        faultType : RefundFaultType
-        processedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event ReceiptGenerated {
-    fields {
-        receiptId : uuid
-        rideId : uuid
-        riderId : uuid
-        generatedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event ReceiptCorrected {
-    fields {
-        receiptId : uuid
-        rideId : uuid
-        riderId : uuid
-        originalTotal : Money
-        adjustedTotal : Money
-        refundAmount : Money
-        correctedAt : datetime
-    }
-}
-
-// source: payment.model.md
-event RideCancelledBySystem {
-    fields {
-        rideId : uuid
-        paymentId : uuid
-        reason : string
-        cancelledAt : datetime
-    }
+    entity Receipt :: "Per-ride receipt; corrected on refund" {
+        satisfies [REQ-PAY-080, REQ-PAY-081]
+        identifier receiptId : UUID
+        fields {
+            rideId : UUID
+            riderId : UUID
+            driverId : UUID
+            paymentId : UUID
+            fareBreakdown : FareBreakdown
+            originalTotal : Money
+            adjustedTotal : Money optional
+            refundAmount : Money default("0")
+            status : ReceiptStatus default("generated")
+            generatedAt : datetime
+            correctedAt : datetime optional
+        }
+
+        operations {
+            "Generate receipt within 60s of capture" on GenerateReceipt {
+                satisfies [REQ-PAY-080]
+                sets Receipt {
+                    rideId = generateReceipt.rideId
+                    riderId = generateReceipt.riderId
+                    driverId = generateReceipt.driverId
+                    paymentId = generateReceipt.paymentId
+                    fareBreakdown = generateReceipt.fareBreakdown
+                    originalTotal = Money(amount = generateReceipt.fareBreakdown.total, currency = generateReceipt.fareBreakdown.currency)
+                    status = generated
+                    generatedAt = now()
+                }
+                postcondition deliveredWithin60s :: "Receipt is rendered to the rider app within 60s of capture" {
+                    now() - generateReceipt.capturedAt <= 60s
+                }
+                emits ReceiptGenerated {
+                    receiptId = Receipt.receiptId
+                    rideId = Receipt.rideId
+                    riderId = Receipt.riderId
+                    total = Receipt.originalTotal
+                    generatedAt = Receipt.generatedAt
+                }
+            }
+
+            "Correct receipt after refund" on CorrectReceipt {
+                satisfies [REQ-PAY-081]
+                sets Receipt {
+                    refundAmount = correctReceipt.refundAmount
+                    adjustedTotal = Money(
+                        amount = Receipt.originalTotal.amount - correctReceipt.refundAmount.amount,
+                        currency = Receipt.originalTotal.currency
+                    )
+                    status = corrected
+                    correctedAt = now()
+                }
+                emits ReceiptCorrected {
+                    receiptId = Receipt.receiptId
+                    rideId = Receipt.rideId
+                    refundAmount = Receipt.refundAmount
+                    adjustedTotal = Receipt.adjustedTotal
+                    correctedAt = Receipt.correctedAt
+                }
+            }
+        }
+    }
+
+    aggregate PaymentAggregate root Payment
+    aggregate DriverBalanceAggregate root DriverBalance
+    aggregate RefundRequestAggregate root RefundRequest
+    aggregate ReceiptAggregate root Receipt
+    aggregate RiderAccountAggregate root RiderAccount
+
+    statemachine PaymentLifecycle on Payment {
+        start authorized
+        state authorized {}
+        state captured {}
+        state partiallyRefunded {}
+        state fullyRefunded {}
+        state failed {}
+
+        transition authorized -> captured on CapturePayment
+        transition authorized -> fullyRefunded on ReleasePaymentHold
+        transition authorized -> failed on RecordPaymentFailure
+        transition captured -> partiallyRefunded on ProcessPartialRefund
+        transition captured -> fullyRefunded on ProcessFullRefund
+        transition partiallyRefunded -> fullyRefunded on ProcessFullRefund
+        transition partiallyRefunded -> partiallyRefunded on ProcessPartialRefund
+
+        final fullyRefunded
+        final failed
+    }
+
+    statemachine RefundRequestLifecycle on RefundRequest {
+        start pending
+        state pending {}
+        state underReview {}
+        state approved {}
+        state rejected {}
+        state executed {}
+        transition pending -> underReview on BeginRefundReview
+        transition pending -> approved on ApproveRefund
+        transition underReview -> approved on ApproveRefund
+        transition underReview -> rejected on RejectRefund
+        transition approved -> executed on ExecuteRefund
+        final rejected
+        final executed
+    }
+
+    statemachine ReceiptLifecycle on Receipt {
+        start generated
+        state generated {}
+        state corrected {}
+        transition generated -> corrected on CorrectReceipt
+        transition corrected -> corrected on CorrectReceipt
+    }
+
+    // -----------------------------------------------------------------
+    // Domain services
+    // -----------------------------------------------------------------
+
+    service FareCalculationService :: "Compute estimates, final fares, cancellation fees, driver earnings" {
+        satisfies [REQ-PAY-010, REQ-PAY-011, REQ-PAY-012, REQ-PAY-013, REQ-PAY-014, REQ-PAY-015,
+                   REQ-PAY-040, REQ-PAY-042]
+        operations {
+            computeEstimate(pickup: any, dropoff: any, params: FareParameters) : FareBreakdown
+            computeFinalFare(rideId: uuid, actualDistance: decimal, actualDuration: int, params: FareParameters) : FareBreakdown
+            computeCancellationFee(rideId: uuid, minutesSinceAssignment: int, params: FareParameters) : Money
+            computeDriverEarnings(grossFare: Money, commission: CommissionRate) : Money
+        }
+    }
+
+    service PayoutBatchOrchestrator :: "Mondays at 00:00 local market time — sweep balances, initiate payouts" {
+        satisfies [REQ-PAY-043, REQ-PAY-044, REQ-PAY-045, REQ-PAY-046, REQ-PAY-NFR-006]
+        operations {
+            runWeeklyBatch(market: string, cutoffAt: datetime) : void
+            reconcileBatch(batchId: uuid) : void
+        }
+    }
+
+    service FraudScoringService {
+        satisfies [REQ-NFR-031]
+        operations {
+            scoreAuthorization(payment: Payment) : decimal
+            scoreInstantPayout(driverId: uuid, amount: Money) : decimal
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // Infrastructure services
+    // -----------------------------------------------------------------
+
+    infrastructure-service PaymentProcessor :: "PCI-DSS Level 1 certified processor (primary + failover)" {
+        satisfies [REQ-PAY-NFR-001, REQ-PAY-NFR-005, REQ-NFR-030]
+        operations {
+            zeroValueAuthorize(method: PaymentMethodInfo) : PaymentMethodValidationStatus
+            placeHold(method: PaymentMethodInfo, amount: Money, idempotencyKey: uuid) : void
+            captureCharge(method: PaymentMethodInfo, amount: Money, idempotencyKey: uuid) : void
+            releaseHold(method: PaymentMethodInfo, holdId: uuid) : void
+            refund(method: PaymentMethodInfo, amount: Money, idempotencyKey: uuid) : void
+        }
+    }
+
+    infrastructure-service BankTransferService :: "Bank ACH/SEPA payouts to driver accounts" {
+        satisfies [REQ-PAY-043, REQ-PAY-045, REQ-PAY-NFR-006]
+        operations {
+            transferToBank(bankAccount: any, amount: Money, idempotencyKey: uuid) : uuid
+            getTransferStatus(transferId: uuid) : PayoutStatus
+        }
+    }
+
+    infrastructure-service InstantPayoutNetwork :: "Push-to-card debit-card instant transfer" {
+        satisfies [REQ-PAY-047, REQ-PAY-048]
+        operations {
+            transferToDebitCard(card: any, amount: Money, idempotencyKey: uuid) : uuid
+            getQuotedFee(card: any, amount: Money) : Money
+            getEstimatedArrival(card: any) : Duration
+        }
+    }
+
+    infrastructure-service PaymentNotificationService {
+        satisfies [REQ-PAY-023, REQ-PAY-046, REQ-PAY-080]
+        operations {
+            notifyRiderOfDebt(riderId: uuid, amount: Money) : void
+            notifyDriverOfPayout(driverId: uuid, amount: Money, expectedArrival: datetime) : void
+            deliverReceipt(riderId: uuid, receiptId: uuid) : void
+        }
+    }
+
+    // -----------------------------------------------------------------
+    // Commands
+    // -----------------------------------------------------------------
+
+    command AddPaymentMethod { fields { accountId: uuid; riderId: uuid; method: PaymentMethodInfo; correlationId: uuid } }
+    command ValidatePaymentMethod { fields { accountId: uuid; paymentMethodId: uuid; outcome: PaymentMethodValidationStatus; correlationId: uuid } }
+    command SettleDebt { fields { accountId: uuid; amount: Money; correlationId: uuid } }
+    command AuthorizePayment { fields { rideRequestId: uuid; riderId: uuid; committedFare: Money; method: PaymentMethodInfo; correlationId: uuid } }
+    command ReleasePaymentHold { fields { paymentId: uuid; correlationId: uuid } }
+    command CapturePayment { fields { paymentId: uuid; rideId: uuid; finalFare: Money; fareBreakdown: FareBreakdown; correlationId: uuid } }
+    command RetryPayment { fields { paymentId: uuid; correlationId: uuid } }
+    command FallbackPaymentMethod { fields { paymentId: uuid; nextMethod: PaymentMethodInfo; correlationId: uuid } }
+    command RecordPaymentFailure { fields { paymentId: uuid; reason: string; correlationId: uuid } }
+    command ProcessPartialRefund { fields { paymentId: uuid; amount: Money; faultType: RefundFaultType; correlationId: uuid } }
+    command ProcessFullRefund { fields { paymentId: uuid; correlationId: uuid } }
+    command CreditDriverEarnings { fields { driverId: uuid; rideId: uuid; grossFare: Money; commission: Money; netEarnings: Money; correlationId: uuid } }
+    command InitiateWeeklyPayout { fields { driverId: uuid; amount: Money; correlationId: uuid } }
+    command CompletePayout { fields { driverId: uuid; payoutId: uuid; amount: Money; correlationId: uuid } }
+    command ProcessInstantPayout { fields { driverId: uuid; amount: Money; feeQuoted: Money; expectedArrival: datetime; correlationId: uuid } }
+    command DeductDriverBalance { fields { driverId: uuid; rideId: uuid; amount: Money; correlationId: uuid } }
+    command RequestRefund { fields { rideId: uuid; riderId: uuid; paymentId: uuid; driverId: uuid; amount: Money; reason: string; correlationId: uuid } }
+    command BeginRefundReview { fields { refundRequestId: uuid; correlationId: uuid } }
+    command ApproveRefund { fields { refundRequestId: uuid; approvedAmount: Money; faultType: RefundFaultType; notes: string; correlationId: uuid } }
+    command RejectRefund { fields { refundRequestId: uuid; notes: string; correlationId: uuid } }
+    command ExecuteRefund { fields { refundRequestId: uuid; correlationId: uuid } }
+    command GenerateReceipt { fields { rideId: uuid; riderId: uuid; driverId: uuid; paymentId: uuid; fareBreakdown: FareBreakdown; capturedAt: datetime; correlationId: uuid } }
+    command CorrectReceipt { fields { receiptId: uuid; refundAmount: Money; correlationId: uuid } }
+
+    // -----------------------------------------------------------------
+    // Events — internal
+    // -----------------------------------------------------------------
+
+    event PaymentMethodAdded { satisfies [REQ-PAY-001] fields { accountId: uuid; riderId: uuid; method: PaymentMethodInfo; addedAt: datetime } }
+    event PaymentMethodValidated { satisfies [REQ-PAY-001, REQ-PAY-002] fields { accountId: uuid; paymentMethodId: uuid; status: PaymentMethodValidationStatus; validatedAt: datetime } }
+    event DebtSettled { satisfies [REQ-PAY-024] fields { accountId: uuid; settledAmount: Money; settledAt: datetime } }
+    event PaymentAuthorized { satisfies [REQ-PAY-020] fields { paymentId: uuid; rideRequestId: uuid; riderId: uuid; amount: Money; authorizedAt: datetime } }
+    event PaymentHoldReleased { satisfies [REQ-PAY-021] fields { paymentId: uuid; rideRequestId: uuid; releasedAt: datetime } }
+    event PaymentCaptured { satisfies [REQ-PAY-022, REQ-PAY-NFR-002] fields { paymentId: uuid; rideId: uuid; riderId: uuid; finalFare: Money; fareBreakdown: FareBreakdown; paymentMethodUsed: PaymentMethodInfo; capturedAt: datetime } }
+    event PaymentRetryAttempted { satisfies [REQ-PAY-025] fields { paymentId: uuid; attempt: int; attemptedAt: datetime } }
+    event PaymentRetryExhausted { satisfies [REQ-PAY-025] fields { paymentId: uuid; exhaustedAt: datetime } }
+    event PaymentMethodFallback { satisfies [REQ-PAY-026] fields { paymentId: uuid; newMethod: PaymentMethodInfo; fallbackAt: datetime } }
+    event PaymentFailed { satisfies [REQ-PAY-023] fields { paymentId: uuid; riderId: uuid; debtAmount: Money; reason: string; failedAt: datetime } }
+    event PartialRefundProcessed { satisfies [REQ-PAY-063] fields { paymentId: uuid; riderId: uuid; amount: Money; faultType: RefundFaultType; refundedAt: datetime } }
+    event FullRefundProcessed { satisfies [REQ-PAY-060, REQ-PAY-063] fields { paymentId: uuid; riderId: uuid; amount: Money; refundedAt: datetime } }
+    event DriverEarningsCredited { satisfies [REQ-PAY-040, REQ-PAY-041] fields { driverId: uuid; rideId: uuid; grossFare: Money; commission: Money; netEarnings: Money; creditedAt: datetime } }
+    event WeeklyPayoutInitiated { satisfies [REQ-PAY-043, REQ-PAY-046] fields { driverId: uuid; amount: Money; expectedArrivalAt: datetime; initiatedAt: datetime } }
+    event PayoutCompleted { satisfies [REQ-PAY-045] fields { driverId: uuid; payoutId: uuid; amount: Money; settledAt: datetime } }
+    event InstantPayoutProcessed { satisfies [REQ-PAY-047, REQ-PAY-048, REQ-PAY-049] fields { driverId: uuid; amount: Money; fee: Money; expectedArrival: datetime; initiatedAt: datetime } }
+    event DriverBalanceDeducted { satisfies [REQ-PAY-064] fields { driverId: uuid; rideId: uuid; amount: Money; reason: string; deductedAt: datetime } }
+    event RefundRequested { satisfies [REQ-PAY-061] fields { refundRequestId: uuid; rideId: uuid; riderId: uuid; requestedAt: datetime } }
+    event RefundApproved { satisfies [REQ-PAY-062, REQ-PAY-063] fields { refundRequestId: uuid; rideId: uuid; riderId: uuid; driverId: uuid; approvedAmount: Money; faultType: RefundFaultType; reviewedAt: datetime } }
+    event RefundRejected { satisfies [REQ-PAY-062] fields { refundRequestId: uuid; rejectedAt: datetime } }
+    event RefundExecuted { satisfies [REQ-PAY-063] fields { refundRequestId: uuid; paymentId: uuid; amount: Money; faultType: RefundFaultType; executedAt: datetime } }
+    event ReceiptGenerated { satisfies [REQ-PAY-080] fields { receiptId: uuid; rideId: uuid; riderId: uuid; total: Money; generatedAt: datetime } }
+    event ReceiptCorrected { satisfies [REQ-PAY-081] fields { receiptId: uuid; rideId: uuid; refundAmount: Money; adjustedTotal: Money; correctedAt: datetime } }
+
+    // -----------------------------------------------------------------
+    // Temporal events
+    // -----------------------------------------------------------------
+
+    temporal-event WeeklyPayoutCycleDue :: "Recurring weekly payout cutoff (Mondays 00:00 local market time)" {
+        satisfies [REQ-PAY-043]
+        recurring "0 0 * * MON" per-market
+    }
+
+    temporal-event PreAuthReleaseDeadline :: "Released within 1 business day of free cancellation" {
+        satisfies [REQ-PAY-021]
+        relative-to PaymentHoldReleased offset 1businessDay
+        guard not (Payment.status = fullyRefunded)
+        // alert if hold not actually released by processor by deadline
+    }
+
+    temporal-event InstantPayoutDailyReset :: "Reset per-driver instant-payout running total at local midnight" {
+        satisfies [REQ-PAY-049]
+        recurring "0 0 * * *" per-market
+    }
+
+    // -----------------------------------------------------------------
+    // External events (consumed)
+    // -----------------------------------------------------------------
+
+    external-event RideRequested from RideManagement
+    external-event RideRequestCancelledByRider from RideManagement
+    external-event RideCompleted from RideManagement
+    external-event RideCancelledByRider from RideManagement
+    external-event RideCancelledRiderNoShow from RideManagement
+    external-event NoDriverAvailable from RideManagement
+
+    // -----------------------------------------------------------------
+    // Reactions
+    // -----------------------------------------------------------------
+
+    reaction preAuthorizeOnRideRequested :: "Place hold on ride request" {
+        satisfies [REQ-PAY-020]
+        trigger RideRequested
+        effect AuthorizePayment(
+            rideRequestId = event.requestId,
+            riderId = event.riderId,
+            committedFare = Money(amount = event.committedFare.amount, currency = event.committedFare.currency),
+            method = lookupDefaultMethod(event.riderId)
+        )
+    }
+
+    reaction releaseOnFreeCancellation :: "Release hold within 1 business day of rider cancel before assignment" {
+        satisfies [REQ-PAY-021]
+        trigger RideRequestCancelledByRider
+        effect ReleasePaymentHold(paymentId = lookupPaymentByRequest(event.requestId))
+    }
+
+    reaction captureOnRideCompleted :: "Capture committed fare with adjustments" {
+        satisfies [REQ-PAY-022, REQ-PAY-NFR-002]
+        trigger RideCompleted
+        effect CapturePayment(
+            paymentId = lookupPaymentByRide(event.rideId),
+            rideId = event.rideId,
+            finalFare = FareCalculationService.computeFinalFare(event.rideId, event.actualDistanceMeters, event.actualDurationSeconds, marketParams(event.rideId)).total,
+            fareBreakdown = FareCalculationService.computeFinalFare(event.rideId, event.actualDistanceMeters, event.actualDurationSeconds, marketParams(event.rideId))
+        )
+    }
+
+    reaction creditDriverAfterCapture :: "Credit driver net earnings after fare capture" {
+        satisfies [REQ-PAY-040, REQ-PAY-041, REQ-PAY-042]
+        trigger PaymentCaptured
+        effect CreditDriverEarnings(
+            driverId = lookupDriver(event.rideId),
+            rideId = event.rideId,
+            grossFare = event.finalFare,
+            commission = computeCommission(event.finalFare, event.rideId),
+            netEarnings = computeNet(event.finalFare, event.rideId)
+        )
+    }
+
+    reaction generateReceiptAfterCapture :: "Receipt is delivered within 60s of capture" {
+        satisfies [REQ-PAY-080]
+        trigger PaymentCaptured
+        effect GenerateReceipt(
+            rideId = event.rideId,
+            riderId = event.riderId,
+            driverId = lookupDriver(event.rideId),
+            paymentId = event.paymentId,
+            fareBreakdown = event.fareBreakdown,
+            capturedAt = event.capturedAt
+        )
+    }
+
+    reaction autoRefundOnSystemCancellation :: "Full refund within 5 minutes of system-driven cancellation" {
+        satisfies [REQ-PAY-060]
+        trigger NoDriverAvailable
+        effect ReleasePaymentHold(paymentId = lookupPaymentByRequest(event.requestId))
+    }
+
+    reaction retryOnTransientFailure :: "Retry up to 3 times with exponential backoff" {
+        satisfies [REQ-PAY-025]
+        trigger PaymentRetryAttempted
+        guard event.attempt < 3
+        effect RetryPayment(paymentId = event.paymentId)
+    }
+
+    reaction fallbackOnRetryExhaustion :: "Fall back to next active method when retries exhausted" {
+        satisfies [REQ-PAY-026]
+        trigger PaymentRetryExhausted
+        effect FallbackPaymentMethod(paymentId = event.paymentId, nextMethod = lookupNextMethod(event.paymentId))
+    }
+
+    reaction recordDebtOnFinalFailure :: "Record debt and notify rider when all methods exhausted" {
+        satisfies [REQ-PAY-023]
+        trigger PaymentFailed
+        effect PaymentNotificationService.notifyRiderOfDebt(
+            riderId = event.riderId,
+            amount = event.debtAmount
+        )
+    }
+
+    reaction executeRefundOnApproval :: "Execute refund and trigger downstream effects" {
+        satisfies [REQ-PAY-063]
+        trigger RefundApproved
+        effect ExecuteRefund(refundRequestId = event.refundRequestId)
+    }
+
+    reaction deductDriverOnFaultRefund :: "Driver-fault refund deducts from driver balance" {
+        satisfies [REQ-PAY-064]
+        trigger RefundExecuted
+        guard event.faultType = driverFault
+        effect DeductDriverBalance(
+            driverId = lookupDriver(event.refundRequestId),
+            rideId = lookupRide(event.refundRequestId),
+            amount = event.amount
+        )
+    }
+
+    reaction correctReceiptAfterRefund :: "Reissue corrected receipt to rider" {
+        satisfies [REQ-PAY-081]
+        trigger RefundExecuted
+        effect CorrectReceipt(
+            receiptId = lookupReceiptByPayment(event.paymentId),
+            refundAmount = event.amount
+        )
+    }
+
+    reaction completePayoutOnBankSettlement :: "Mark payout complete when bank settlement confirmed" {
+        satisfies [REQ-PAY-045]
+        trigger BankTransferCompleted
+        effect CompletePayout(
+            driverId = event.driverId,
+            payoutId = event.payoutId,
+            amount = event.amount
+        )
+    }
+
+    reaction initiateWeeklyPayouts :: "Sweep eligible balances on weekly cutoff" {
+        satisfies [REQ-PAY-043, REQ-PAY-044]
+        trigger WeeklyPayoutCycleDue
+        effect PayoutBatchOrchestrator.runWeeklyBatch(market = event.market, cutoffAt = event.referenceTime)
+    }
+
+    reaction notifyDriverOfPayout :: "Tell driver about scheduled payout amount and arrival" {
+        satisfies [REQ-PAY-046]
+        trigger WeeklyPayoutInitiated
+        effect PaymentNotificationService.notifyDriverOfPayout(
+            driverId = event.driverId,
+            amount = event.amount,
+            expectedArrival = event.expectedArrivalAt
+        )
+    }
+
+    reaction resetInstantPayoutCounter :: "Reset per-driver daily counters" {
+        satisfies [REQ-PAY-049]
+        trigger InstantPayoutDailyReset
+        effect resetInstantPayoutTotals(market = event.market)
+    }
+
+    // -----------------------------------------------------------------
+    // External events (driven by infrastructure callbacks)
+    // -----------------------------------------------------------------
+
+    external-event BankTransferCompleted from BankTransferService
 }
 ```
