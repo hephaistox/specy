@@ -1954,11 +1954,27 @@ p {
 
 .blog-article-content ul,
 .blog-article-content ol {
-    @apply mb-6 pl-6;
+    list-style: none;
+    @apply mb-6;
+    padding-left: 0.25rem;
 }
 
 .blog-article-content li {
+    position: relative;
+    padding-left: 1.1rem;
     @apply mb-2;
+}
+
+.blog-article-content li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.72em;
+    width: 7px;
+    height: 1.5px;
+    background: #E46863;
+    border-radius: 1px;
+    opacity: 0.75;
 }
 
 .blog-article-content blockquote {
