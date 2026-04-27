@@ -7,7 +7,7 @@ avatar: "/img/authors/JGR-2.png"
 tags: ["AI", "specifications", "DDD", "rationale"]
 ---
 
-## 1. Position
+## Position
 
 Code has become a by-product of the specification. Previously, code served as the source of truth because it was executable: what couldn't fit in the code didn't exist. This made sense as long as writing code was the slow, deliberate step — a step that forced, through its duration, the clarification of underlying intent. With AI agents, this step becomes the fastest. The slow part is now deciding what you want, agreeing on it, and proving that the running system fulfills the intent after the automatic generation step. The specification takes the place of primary source; code becomes a by-product.
 
@@ -15,7 +15,7 @@ This shift from code to specification is only viable under one condition: the sp
 
 > **In RideNow.** The product decision *"the passenger can cancel free of charge before a driver is assigned"* exists simultaneously as a feature in a `.prd` file, as an EARS obligation in a `.sysreq` file, and as a command, event, and invariant in a `.domain` file. Three files that any agent can traverse, any human can read.
 
-## 2. Three Layers for Clean Separation of Abstraction Levels
+## Three Layers for Clean Separation of Abstraction Levels
 
 We structure the specification in three layers: a *Product Requirements Document*, a set of *System Requirements*, and a *Domain Model*. Each answers a distinct question, speaks a specific vocabulary, addresses a defined audience, and remains agnostic of decisions made in the downstream layer.
 
@@ -31,13 +31,14 @@ And each layer evolves at its own pace. Product strategy turns on quarters; syst
 
 > **In RideNow.** The product feature *"Cancellations with fair fees and penalties"* remained a paragraph in the PRD. It generates eight EARS requirements in the Ride Management context (`REQ-RIDE-060` to `REQ-RIDE-067`), three more in Payment (pre-auth release, post-assignment fee calculation) and Driver Management (driver suspension for excessive cancellations). These obligations were never going to fit in the same paragraph as the feature. The domain, for its part, implements them through a `CancelRequestByRider` command, a `RideRequestCancelledByRider` event, a `noFeeBeforeAssignment` invariant on the `RideRequest` aggregate, and a reaction that triggers the refund on the Payment side. The same intent, at three different granularities, in three vocabularies, without any loss of information.
 
-## 3. The Domain Metamodel
+## The Domain Metamodel
 
 A domain model is only exhaustive if it has three dimensions: **structure**, **behavior**, and **properties**. The first two are familiar in DDD; the third is what makes the model verifiable by construction, and it is in this dimension that most of the value of a metamodel designed to be read and written by AI agents resides.
 
 **Structure** describes what exists: entities with their identity, value types with their constraints, aggregates with their root and their transactional invariants, bounded contexts with their boundaries and their context-map patterns. This is the static dimension of the model.
 
 **Behavior** describes what happens in response to a stimulus (external, internal, or temporal):
+
 - operations on entities,
 - state machines that constrain lifecycle transitions,
 - domain services that orchestrate operations beyond the scope of a single aggregate,
@@ -56,7 +57,7 @@ The model thus enriched introduces a semantic dimension in the strong sense. Wit
 
 > **In RideNow.** On the `RideRequest` aggregate of the Ride Management context, all three dimensions coexist: **structure** declares the `RideRequest` entity, its fields, its aggregate root; **behavior** declares the `CancelRequestByRider` command and the state machine with the `unassigned → cancelled` and `assigned → cancelledAfterAssignment` transitions, as well as the `RideRequestCancelledByRider` and `RideRequestCancelledAfterAssignment` events, and the reaction that triggers the refund on the Payment side; **properties** declare the `noFeeBeforeAssignment` invariant (with enforcement strategy by rejection), the `cancellationAllowedFromCurrentState` precondition on the command, and the postcondition that constrains the resulting fee based on the prior state.
 
-## 4. Verifiability by Construction
+## Verifiability by Construction
 
 By *verifiability by construction*, we mean: every property declared in the model (invariant, agreement, precondition, postcondition, state constraint) carries an explicit predicate and an explicit scope, and can therefore be automatically verified by a generator without a human having to translate the business rule into test code. Property-based testing becomes an automatic reading of the model, not a parallel discipline.
 
@@ -74,7 +75,7 @@ The same declarations feed runtime observability. Invariants and agreements can 
 
 > **In RideNow.** The agreement *"weeklyPayoutBalancesCaptures"* declared in the Payment context states that the sum of captures for a given week must equal the sum of payments to drivers for that same week, with an explicit inconsistency window of six hours after Sunday 11:59 PM UTC. *Eventually consistent* is an auditable assertion, with a predicate (`sum(captures) == sum(payouts)`), a scope (the week), and a named time window. The reconciliation that maintains the agreement is declared alongside it; if it fails, the escalation chain takes over, with retry, alternative compensation, alert, suspension, manual intervention. The chain must terminate; the metamodel enforces this. None of the preceding assertions is prose — all are predicates the machine can execute.
 
-## 5. Traceability and Ubiquitous Language
+## Traceability and Ubiquitous Language
 
 Three layers linked by a file-level resolvable provenance chain, and a ubiquitous language whose consistency becomes automatically auditable by an agent. This is what transforms three separate areas of responsibility into a single coherent specification.
 
@@ -94,7 +95,7 @@ Traceability and *ubiquitous language* produce another benefit, more structural:
 
 > **In RideNow.** When we touched the cancellation policy during construction, we traversed the chain in seconds. *Cancellations with fair fees and penalties* &rarr; eight requirements in Ride Management &rarr; approximately fifteen domain elements spread across `RideRequest`, `Ride`, and the cancellation reactions &rarr; cross-context obligations on Payment (refund) and Driver Management (suspension threshold). No tool to install — the references were in the files. A ubiquitous language variation surfaced at the same time: the PRD spoke of *"cancellation fee"*, the domain of *"cancellationCharge"*. Two names for one thing. An alert that an agent could have raised during authoring.
 
-## 6. Consequence: The AI Agent in Both Directions
+## Consequence: The AI Agent in Both Directions
 
 The AI agent becomes useful in both directions of the chain. Downstream, it produces the artifact from structured intent; upstream, it verifies the artifact against the intent. This is the dual directionality that structured models — readable by the agent (structured text) and carrying verifiable predicates (the properties) — make possible.
 
