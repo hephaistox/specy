@@ -15,7 +15,7 @@
 {{- if not $data -}}
   {{- errorf "[diagram shortcode] no data found at site.Data.diagrams.%s — did you put the JSON in data/diagrams/%s.json?" $name $name -}}
 {{- end -}}
-{{- $id     := printf "mindmap-%s" $name -}}
+{{- $id     := printf "diagram-%s" $name -}}
 {{- $dataId := printf "%s-data" $id -}}
 
 <div id="{{ $id }}" style="width: 100%; height: {{ $height }};"></div>
@@ -23,7 +23,7 @@
 {{ $data | jsonify }}
 </script>
 <script>
-  window.MINDMAP = {
+  window.SPECY_DIAGRAM = {
     containerId: {{ $id | jsonify }},
     dataElementId: {{ $dataId | jsonify }},
     fitView: true

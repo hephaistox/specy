@@ -22,17 +22,17 @@ function showError(mountEl, msg) {
 }
 
 async function bootstrap() {
-  const containerId = window.MINDMAP?.containerId ?? 'mindmap';
+  const containerId = window.SPECY_DIAGRAM?.containerId ?? 'diagram';
   const mountEl = document.getElementById(containerId);
   if (!mountEl) {
     console.error(`[specy-diagram-engine] container #${containerId} not found`);
     return;
   }
 
-  if (window.MINDMAP?.height)    mountEl.style.height    = window.MINDMAP.height;
-  if (window.MINDMAP?.minHeight) mountEl.style.minHeight = window.MINDMAP.minHeight;
+  if (window.SPECY_DIAGRAM?.height)    mountEl.style.height    = window.SPECY_DIAGRAM.height;
+  if (window.SPECY_DIAGRAM?.minHeight) mountEl.style.minHeight = window.SPECY_DIAGRAM.minHeight;
 
-  const fitView = window.MINDMAP?.fitView ?? true;
+  const fitView = window.SPECY_DIAGRAM?.fitView ?? true;
 
   let appState;
   try {

@@ -18,6 +18,7 @@ const DELTA_KEYS = [
   `${STORAGE_PREFIX}-edge-points`,
 ];
 const IMPORTED_EVENT = 'entity-relation:imported';
+const RESET_EVENT = 'entity-relation:reset';
 
 const ACCENT = '#F65D60';
 
@@ -77,6 +78,12 @@ function FrameNode({ data, id }: NodeProps) {
 
   const handleImportClick = useCallback(() => {
     fileInputRef.current?.click();
+  }, []);
+
+  const handleClearModifications = useCallback(() => {
+    [MODEL_KEY, DIAGRAM_KEY, ...DELTA_KEYS].forEach((k) => localStorage.removeItem(k));
+    window.dispatchEvent(new CustomEvent(RESET_EVENT, { detail: { success: true } }));
+    setOpen(false);
   }, []);
 
   const handleFileChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
@@ -144,6 +151,9 @@ function FrameNode({ data, id }: NodeProps) {
                 <button className="er-frame__dropdown-item" onClick={handleExport}>
                   Export as JSON
                 </button>
+                <button className="er-frame__dropdown-item" onClick={handleClearModifications}>
+                  Clear modifications
+                </button>
               </div>
             )}
             <input
@@ -210,6 +220,16 @@ export default function EntityRelationApp({
     };
     window.addEventListener(IMPORTED_EVENT, onImported);
     return () => window.removeEventListener(IMPORTED_EVENT, onImported);
+  }, [initialDiagram]);
+
+  useEffect(() => {
+    const onReset = () => {
+      setDiagram(initialDiagram);
+      setReloadKey((k) => k + 1);
+      setToastMsg('Modifications cleared');
+    };
+    window.addEventListener(RESET_EVENT, onReset);
+    return () => window.removeEventListener(RESET_EVENT, onReset);
   }, [initialDiagram]);
 
   const dismissToast = useCallback(() => setToastMsg(null), []);

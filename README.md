@@ -23,7 +23,7 @@ Host page:
     "diagram": { "nodes": [...], "edges": [...] } }
 </script>
 <script>
-  window.MINDMAP = {
+  window.SPECY_DIAGRAM = {
     containerId: "diagram",
     dataElementId: "diagram-data",
     fitView: true
@@ -34,9 +34,9 @@ Host page:
 
 The data loader resolves sources in this order:
 
-1. `window.MINDMAP.data` — inline JS object.
+1. `window.SPECY_DIAGRAM.data` — inline JS object.
 2. `<script type="application/json" id="<dataElementId>">` — inline JSON block.
-3. `window.MINDMAP.dataUrl` — fetch fallback.
+3. `window.SPECY_DIAGRAM.dataUrl` — fetch fallback.
 4. Built-in mindmap fallback — for the dev server only.
 
 On unknown metamodel or malformed data, the engine renders a clear error

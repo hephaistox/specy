@@ -74,19 +74,19 @@ Optional height:
 
 The shortcode renders:
 
-1. A `<div id="mindmap-<name>">` container sized by `height`.
-2. A `<script type="application/json" id="mindmap-<name>-data">` block
+1. A `<div id="diagram-<name>">` container sized by `height`.
+2. A `<script type="application/json" id="diagram-<name>-data">` block
    containing the JSON (inlined via Hugo's `jsonify`).
-3. A small `<script>` that sets `window.MINDMAP` with the container id
-   and data element id.
+3. A small `<script>` that sets `window.SPECY_DIAGRAM` with the container
+   id and data element id.
 4. The engine bundle.
 
 The engine's data loader resolves sources in this order:
 
-1. `window.MINDMAP.data` — inline JS object (if a template sets one).
+1. `window.SPECY_DIAGRAM.data` — inline JS object (if a template sets one).
 2. `<script type="application/json" id="<dataElementId>">` — inline
    JSON block **(what the shortcode uses)**.
-3. `window.MINDMAP.dataUrl` — fetch fallback.
+3. `window.SPECY_DIAGRAM.dataUrl` — fetch fallback.
 4. Built-in fallback — only when running the dev server standalone.
 
 No extra HTTP round-trip, no CORS; the page is self-contained.

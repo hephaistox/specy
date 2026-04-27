@@ -29,6 +29,9 @@ export default defineConfig({
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
+  server: {
+    allowedHosts: ['hydrogen.tail5adb54.ts.net'],
+  },
   build: {
     assetsInlineLimit: 8192,
     outDir: 'dist',

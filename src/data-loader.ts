@@ -3,7 +3,7 @@ import { mindmapAppState } from './mindmap-data';
 
 declare global {
   interface Window {
-    MINDMAP?: {
+    SPECY_DIAGRAM?: {
       height?: string;
       minHeight?: string;
       fitView?: boolean;
@@ -58,14 +58,14 @@ function readInlineScriptBlock(elementId: string): unknown | null {
 }
 
 export async function loadAppState(): Promise<AppState> {
-  const cfg = typeof window !== 'undefined' ? window.MINDMAP : undefined;
+  const cfg = typeof window !== 'undefined' ? window.SPECY_DIAGRAM : undefined;
 
   if (cfg?.data !== undefined) {
     assertDiagramFile(cfg.data);
     return toAppState(cfg.data);
   }
 
-  const elementId = cfg?.dataElementId ?? 'mindmap-data';
+  const elementId = cfg?.dataElementId ?? 'diagram-data';
   const inline = readInlineScriptBlock(elementId);
   if (inline !== null) {
     assertDiagramFile(inline);
