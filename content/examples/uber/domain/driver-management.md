@@ -287,7 +287,7 @@ Responsibility: Driver onboarding, identity and background verification, vehicle
     - Realizes: REQ-DRV-044, REQ-DRV-045, REQ-DRV-046, REQ-DRV-NFR-005
     - Precondition `operatorApproved`: `suspendDriver.operatorId is defined`.
     - State changes: `verificationState = suspended`; `availability = offline`.
-    - Emits: `DriverSuspended` with `driverId`, `operatorId`, `reason`, `durationMinutes`, `suspendedAt = now()`.
+    - Emits: `DriverSuspended` with `driverId`, `operatorId`, `reason`, `duration` (Duration), `suspendedAt = now()`.
   - **`Submit suspension appeal`** on command `SubmitAppeal`
     - Realizes: REQ-DRV-047, REQ-DRV-048
     - Precondition `isSuspended`: `Driver.verificationState = suspended`.
@@ -405,7 +405,7 @@ The state-scoped invariants are conjoined with the entity-level invariants. `off
 | `SubmitRating` | `driverId`, `rideId`, `rating`, `correlationId` | REQ-DRV-040, REQ-DRV-041 |
 | `IssueRatingWarning` | `driverId`, `correlationId` | REQ-DRV-043 |
 | `ProposeSuspension` | `driverId`, `correlationId` | REQ-DRV-044, REQ-DRV-046 |
-| `SuspendDriver` | `driverId`, `operatorId`, `reason`, `durationMinutes`, `correlationId` | REQ-DRV-044, REQ-DRV-045 |
+| `SuspendDriver` | `driverId`, `operatorId`, `reason`, `duration`, `correlationId` | REQ-DRV-044, REQ-DRV-045 |
 | `SubmitAppeal` | `driverId`, `reason`, `correlationId` | REQ-DRV-047, REQ-DRV-048 |
 | `ResolveAppeal` | `driverId`, `operatorId`, `outcome`, `justification`, `correlationId` | REQ-DRV-049, REQ-DRV-NFR-005 |
 
@@ -429,7 +429,7 @@ The state-scoped invariants are conjoined with the entity-level invariants. `off
 | `RatingSubmitted` | `driverId`, `rating`, `newAverage`, `totalRides`, `submittedAt` | REQ-DRV-040 |
 | `RatingWarningIssued` | `driverId`, `averageRating`, `issuedAt` | REQ-DRV-043 |
 | `SuspensionProposalCreated` | `driverId`, `averageRating`, `cancellationCount`, `noShowCount`, `proposedAt` | REQ-DRV-044 |
-| `DriverSuspended` | `driverId`, `operatorId`, `reason`, `durationMinutes`, `suspendedAt` | REQ-DRV-044, REQ-DRV-045, REQ-DRV-NFR-005 |
+| `DriverSuspended` | `driverId`, `operatorId`, `reason`, `duration`, `suspendedAt` | REQ-DRV-044, REQ-DRV-045, REQ-DRV-NFR-005 |
 | `AppealSubmitted` | `driverId`, `submittedAt` | REQ-DRV-047, REQ-DRV-048 |
 | `AppealResolved` | `driverId`, `outcome`, `operatorId`, `resolvedAt` | REQ-DRV-049, REQ-DRV-NFR-005 |
 
@@ -898,7 +898,7 @@ context DriverManagement :: "Driver onboarding, identity, vehicles, availability
                     driverId = Driver.driverId
                     operatorId = suspendDriver.operatorId
                     reason = suspendDriver.reason
-                    durationMinutes = suspendDriver.durationMinutes
+                    duration = suspendDriver.duration
                     suspendedAt = now()
                 }
             }
@@ -1029,7 +1029,7 @@ context DriverManagement :: "Driver onboarding, identity, vehicles, availability
     command SubmitRating { fields { driverId: uuid; rideId: uuid; rating: Rating; correlationId: uuid } }
     command IssueRatingWarning { fields { driverId: uuid; correlationId: uuid } }
     command ProposeSuspension { fields { driverId: uuid; correlationId: uuid } }
-    command SuspendDriver { fields { driverId: uuid; operatorId: uuid; reason: string; durationMinutes: int; correlationId: uuid } }
+    command SuspendDriver { fields { driverId: uuid; operatorId: uuid; reason: string; duration: Duration; correlationId: uuid } }
     command SubmitAppeal { fields { driverId: uuid; reason: string; correlationId: uuid } }
     command ResolveAppeal { fields { driverId: uuid; operatorId: uuid; outcome: AppealOutcome; justification: string; correlationId: uuid } }
 
@@ -1049,7 +1049,7 @@ context DriverManagement :: "Driver onboarding, identity, vehicles, availability
     event RatingSubmitted { satisfies [REQ-DRV-040] fields { driverId: uuid; rating: Rating; newAverage: AverageRating; totalRides: int; submittedAt: datetime } }
     event RatingWarningIssued { satisfies [REQ-DRV-043] fields { driverId: uuid; averageRating: AverageRating; issuedAt: datetime } }
     event SuspensionProposalCreated { satisfies [REQ-DRV-044] fields { driverId: uuid; averageRating: AverageRating; cancellationCount: int; noShowCount: int; proposedAt: datetime } }
-    event DriverSuspended { satisfies [REQ-DRV-044, REQ-DRV-045, REQ-DRV-NFR-005] fields { driverId: uuid; operatorId: uuid; reason: string; durationMinutes: int; suspendedAt: datetime } }
+    event DriverSuspended { satisfies [REQ-DRV-044, REQ-DRV-045, REQ-DRV-NFR-005] fields { driverId: uuid; operatorId: uuid; reason: string; duration: Duration; suspendedAt: datetime } }
     event AppealSubmitted { satisfies [REQ-DRV-047, REQ-DRV-048] fields { driverId: uuid; submittedAt: datetime } }
     event AppealResolved { satisfies [REQ-DRV-049, REQ-DRV-NFR-005] fields { driverId: uuid; outcome: AppealOutcome; operatorId: uuid; resolvedAt: datetime } }
 

@@ -84,17 +84,9 @@ Responsibility: Real-time driver positioning, ETA computation, route calculation
   - `coordinates`: `list<GeoCoordinate>`
 - **Realizes:** REQ-GEO-012
 
-### `Distance`
+### `Distance`, `Duration`
 
-- **Fields:**
-  - `meters`: Decimal — `min(0)`
-- **Realizes:** REQ-GEO-012
-
-### `Duration`
-
-- **Fields:**
-  - `seconds`: Integer — `min(0)`
-- **Realizes:** REQ-GEO-011, REQ-GEO-012
+These value types are co-owned in the **Shared Kernel** — see [the Shared Kernel page](../shared/) for their fields and invariants. They are referenced unqualified throughout this context.
 
 ### `ETA`
 
@@ -376,7 +368,9 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
     enum SurgeZoneStatus { inactive, active }
     enum DriverAvailability { online, offline, onTrip }
 
+    // -----------------------------------------------------------------
     // Value types
+    // -----------------------------------------------------------------
 
     value GeoCoordinate :: "A point on Earth" {
         fields {
@@ -393,8 +387,7 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
         fields { encodedPath : string; coordinates : list<GeoCoordinate> }
     }
 
-    value Distance { fields { meters : decimal min(0) } }
-    value Duration { fields { seconds : int min(0) } }
+    // Distance and Duration are co-owned in the Shared context (see shared.domain).
 
     value ETA :: "Estimated time of arrival between two points" {
         satisfies [REQ-GEO-011, REQ-GEO-NFR-002]
@@ -419,7 +412,7 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
     }
 
     value SurgeMultiplier :: "Pricing multiplier during high demand" {
-        satisfies [REQ-GEO-022]
+        satisfies [REQ-GEO-022, REQ-NFR-051]
         fields { value : decimal min(1.0) max(5.0) }
         invariants {
             surgeMultiplierCap :: "Surge multiplier never exceeds 5.0x" enforcement reject {
@@ -430,7 +423,9 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
 
     value LocationAccuracy { fields { horizontalAccuracyMeters : decimal min(0) } }
 
+    // -----------------------------------------------------------------
     // Entities
+    // -----------------------------------------------------------------
 
     entity DriverPosition :: "Real-time geographic position of a driver" {
         satisfies [REQ-GEO-001, REQ-GEO-002, REQ-DRV-032]
@@ -459,7 +454,7 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
                 precondition locationFreshEnough :: "Discard updates older than 60 seconds" {
                     now() - updateDriverLocation.recordedAt <= 60s
                 }
-                precondition locationAccurateEnough :: "Discard updates with accuracy worse than 100m" {
+                precondition locationAccurateEnough :: "Discard updates with accuracy worse than 100m (REQ-GEO-004)" {
                     updateDriverLocation.accuracy.horizontalAccuracyMeters <= 100
                 }
 
@@ -602,12 +597,14 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
         transition active -> inactive on DeactivateSurge
     }
 
+    // -----------------------------------------------------------------
     // Domain services
+    // -----------------------------------------------------------------
 
     service ProximityService :: "Spatial queries over real-time driver positions" {
         satisfies [REQ-GEO-010, REQ-GEO-NFR-001, REQ-GEO-NFR-003]
         operations {
-            findNearbyDrivers(pickup: GeoCoordinate, radiusMeters: decimal, maxResults: int) : list<DriverPosition>
+            findNearbyDrivers(pickup: GeoCoordinate, radius: Distance, maxResults: int) : list<DriverPosition>
                 :: "Online, eligible drivers within radius, ordered by ETA to pickup"
         }
     }
@@ -636,7 +633,9 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
         }
     }
 
-    // Infrastructure services
+    // -----------------------------------------------------------------
+    // Infrastructure services (anti-corruption layer to external providers)
+    // -----------------------------------------------------------------
 
     infrastructure-service TrafficDataProvider :: "External traffic data API" {
         operations {
@@ -650,7 +649,9 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
         }
     }
 
+    // -----------------------------------------------------------------
     // Commands
+    // -----------------------------------------------------------------
 
     command UpdateDriverLocation {
         fields {
@@ -692,7 +693,9 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
         }
     }
 
+    // -----------------------------------------------------------------
     // Events
+    // -----------------------------------------------------------------
 
     event DriverLocationUpdated {
         satisfies [REQ-GEO-001]
@@ -734,7 +737,9 @@ context GeolocationRouting :: "Real-time positioning, proximity queries, ETA, ro
         fields { rideId : uuid; newRoute : Route; recalculatedAt : datetime }
     }
 
+    // -----------------------------------------------------------------
     // Reactions
+    // -----------------------------------------------------------------
 
     reaction notifyDriverManagementOnStale :: "Notify Driver Management when a driver position goes stale" {
         satisfies [REQ-GEO-003, REQ-DRV-034]

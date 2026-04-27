@@ -10,9 +10,11 @@ aliases: ["/reference/domain/entities-and-values/"]
   <p class="concept-toc__label">Table of Content</p>
   <ol class="concept-toc__list">
     <li><a href="#entity"><span class="concept-toc__num">01</span>Entity</a></li>
-    <li><a href="#aggregate"><span class="concept-toc__num">02</span>Aggregate</a></li>
-    <li><a href="#value-type"><span class="concept-toc__num">03</span>Value Type</a></li>
-    <li><a href="#state-machine"><span class="concept-toc__num">04</span>State Machine</a></li>
+    <li><a href="#read-only-entity"><span class="concept-toc__num">02</span>Read-only Entity (Master Data)</a></li>
+    <li><a href="#aggregate"><span class="concept-toc__num">03</span>Aggregate</a></li>
+    <li><a href="#value-type"><span class="concept-toc__num">04</span>Value Type</a></li>
+    <li><a href="#enums"><span class="concept-toc__num">05</span>Enums (Referential)</a></li>
+    <li><a href="#state-machine"><span class="concept-toc__num">06</span>State Machine</a></li>
   </ol>
 </nav>
 
@@ -63,6 +65,42 @@ entity Order {
 ```
 
 The `Order` entity holds embedded `LineItem` and `Money` value types, owns `place`/`addLine`/`cancel` operations, declares a duplicate-detection predicate, and carries a `placement` state machine for its lifecycle.
+
+## Read-only Entity (Master Data) {#read-only-entity}
+
+A **Read-only Entity** is an entity whose state is owned by another bounded context or an external system. Within *this* bounded context it is observable but never mutable — operations that change its state do not exist locally, and its repository exposes only read operations. Common examples are the master-data archetypes: `Customer`, `Supplier`, `Product`. They are referenced by higher-level operations of this context (e.g. an `Order` references a `Product`) but their lifecycle is governed elsewhere.
+
+A read-only entity is structural, not behavioural. All entity rules apply *except* that it owns no operations: the rule "an entity owns operations named with verbs" is replaced by "a read-only entity owns no operations". Domain operations defined locally on a read-only entity are forbidden.
+
+**Sync patterns.** A read-only entity is kept in sync with its source through one of two patterns, declared explicitly:
+
+- **Synchronous lookup** — this context issues a query to the upstream context every time it needs the entity's current state. There is no local copy. Best when the data is small, freshness matters more than availability, and the upstream is reachable.
+- **Asynchronous projection** — this context subscribes to the upstream context's events and maintains a local read-model, updated each time a relevant event arrives. Best when latency-tolerant freshness is acceptable, the upstream is high-volume, or local availability matters more than instant consistency.
+
+**Repository surface.** A read-only entity's repository derives only read operations — `getById`, `findByField`, `search`. There is no `store`, no `delete`, no `update`. Anything that would mutate state belongs in the source context, not here.
+
+**Example:**
+
+```domain
+entity Product {
+  satisfies [REQ-CAT-001]
+
+  read-only
+  sourced from CatalogContext
+  synced via async-projection
+
+  fields {
+    id: ProductId
+    sku: SKU
+    name: String
+    listPrice: Money
+  }
+}
+```
+
+`Product` is observable inside this bounded context — an `Order` can reference its `id` and read its `listPrice` — but no operation in this context can change its name or price. When `CatalogContext` emits `ProductRenamed` or `ProductPriceUpdated`, the local projection updates accordingly. The upstream is the only place where the product's lifecycle is governed.
+
+The read-only declaration also disciplines context-map decisions: a read-only entity is the structural fingerprint of an [Anti-Corruption Layer](/reference/domain/bounded-contexts-and-modules/#context-map-patterns) or a [Conformist](/reference/domain/bounded-contexts-and-modules/#context-map-patterns) relationship — both patterns flow upstream data into this context, and both must respect the "no local operations" rule.
 
 ## Aggregate {#aggregate}
 
@@ -125,6 +163,54 @@ value Money {
 ```
 
 `Money` is immutable. `Money.plus` returns a new `Money` value; the original is never modified. `Money` can be embedded as the `total` field of `Order`, the `price` field of `Product`, the `creditLimit` field of `Customer`, and so on — one definition, many hosts.
+
+## Enums (Referential) {#enums}
+
+An **Enum** is a closed, named set of values used to constrain a field to a known finite range. The values may be primitive (a string or a number) or instances of an existing [value type](#value-type). Enums have no identity and no lifecycle of their own — they are purely *referential*. Their job is to name the legal values a field can hold, so a reader of the model knows the exhaustive choice space without leaving the model.
+
+Two flavors:
+
+**1. Primitive-valued enums.** The closed set is a list of labels. Useful when the values carry no internal structure beyond their name.
+
+```domain
+enum Severity { low, medium, high, critical }
+enum PaymentMethodType { creditCard, debitCard, paypal, applePay, googlePay }
+```
+
+**2. Value-type-valued enums.** The closed set is a list of *value-type instances*. Useful when each value carries reference data (e.g., ISO codes, conversion factors, display labels) that other parts of the system need to read by name. When an enum's values are value-type instances, the value type **must declare a code field** (typically named `id`, `code`, or `symbol`) that serves as the unambiguous reference — it is what other parts of the system use to refer to the value, and it stays stable as the value type's other fields evolve.
+
+**Example.** A `Currency` value type carries a code (the ISO 4217 alphabetic code), a precision (the default number of fraction digits), a display name (e.g. *"US Dollar"*), and a symbol (e.g. *"$"*). The `Currencies` enum holds every defined `Currency` value:
+
+```domain
+value Currency {
+  fields {
+    code: ISO4217Code           // the code field — unambiguous reference
+    precision: Integer
+    displayName: String
+    symbol: String
+  }
+}
+
+enum Currencies references Currency {
+  USD, EUR, GBP, JPY, CHF, CAD, AUD, ...
+}
+
+value Amount {
+  fields {
+    value: Decimal
+    currency: Currency          // typed by the value type
+  }
+}
+
+// elsewhere — set the currency by code
+amount.currency = Currencies.USD
+```
+
+A field of type `currency: Currency` can be set with `Currencies.USD` — unambiguous, stable as the value type evolves, and discoverable from the model alone.
+
+**Naming.** Enums are named with a noun, typically pluralized when they hold value-type instances (`Currencies`, `Roles`, `Countries`) and singular when they hold a closed set of primitive labels (`Severity`, `PaymentMethodType`).
+
+**Why enums sit between value types and behavior.** A primitive-valued enum is a constrained string or number; a value-type-valued enum is a constrained selection from a value-type universe. In both cases the enum is structural — it tells the reader *which values are legal for this field* — and it has no behavior of its own. That is why enums live alongside value types in the structural layer of the domain model.
 
 ## State Machine {#state-machine}
 

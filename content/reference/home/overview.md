@@ -3,7 +3,7 @@ title: "Overview"
 description: "How Specy splits intent into three layers — Product Requirements, System Requirements, and Domain Model — and why the separation matters."
 ---
 
-**Specy** organizes software intent into three collaborating layers: a **Product Requirements Document (PRD)**, a set of **System Requirements** written in EARS, and a **Domain Model** built with Domain-Driven Design. Each layer speaks to a different audience and answers a different question, yet together they form a single provenance chain that connects product decisions to running code.
+**Specy** organizes software designer intent into three abstraction layers for a good separation of concerns: a **Product Requirements Document (PRD)**, a set of **System Requirements** written with the [EARS syntax](https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax), and a **Domain Model** that follows the Domain-Driven Design approach. Each layer speaks to a different audience and answers a different question, yet together they form a whole and a traceable chain that connects product decisions to running code.
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Table of Content</p>
@@ -83,7 +83,17 @@ A domain model declares:
 
 The domain model is **independent of the technology stack**. The same domain model can be realized as microservices, a monolith, an event-sourced system, or a classic CRUD application — those are delivery concerns, not modeling concerns.
 
-Concrete syntax lives in `.domain` files. See [Organization & Contexts](/reference/domain/bounded-contexts-and-modules/) for the entry point.
+The model is also **independently verifiable** by construction. Alongside structure and behavior, a Specy domain model exposes its own **verifiable surface**: a closed set of [Properties](/reference/domain/properties/) that turn the model into something a machine can check. Each property names a claim, scopes it precisely, and writes the predicate that must hold.
+
+- **Invariants** — synchronous state predicates that must hold at every observable point within an aggregate. Each invariant declares an enforcement strategy (rejection, compensation, or alert), so the response to a violation is part of the contract, not an implementation choice.
+- **Agreements** — cross-aggregate predicates that no single transaction can verify alone. Each agreement names its participants and its inconsistency window, and is maintained by exactly one [reconciliation](/reference/domain/properties/#reconciliation) — making *eventually consistent* an auditable claim rather than a hand-wave.
+- **Preconditions & postconditions** — the contract on every operation: what must hold to call it, what will hold once it returns. The pair is the operation's promise to its caller, independent of the body.
+- **State-machine constraints** — lifecycle properties on entities: which states are reachable, which transitions are legal, which guards must hold, which invariants apply only while the entity occupies a given state.
+- **Escalation chains** — what happens when a reconciliation fails: an ordered sequence of retry, alternative compensation, alert, suspend, or manual-intervention steps that must terminate.
+
+Because every property carries an explicit predicate and scope, the model is a direct target for **property-based testing**: a generator produces valid inputs from the declared types, the runner exercises operations and transitions, and the checker asserts each predicate after every observable point. There is no hidden rule for the test framework to discover — the contract is in the `.domain` file. The same declarations drive **runtime observability**: invariants and agreements can be evaluated against live event streams to detect drift between the model and production. *Built-in verifiability* means the metamodel doesn't just record what the system should do — it records the predicates that prove it does, in a form a machine can run.
+
+Concrete syntax lives in `.domain` files. See [Organization & Contexts](/reference/domain/bounded-contexts-and-modules/) for the entry point and [Properties](/reference/domain/properties/) for the verifiable surface.
 
 ## Separation of concerns {#separation}
 
@@ -175,7 +185,7 @@ Each layer applies the rule with its own grain:
 
 - **PRD** speaks the user-facing version of the language. A persona, a job, a feature, a user story — they should all use the same noun for *the same thing* the engineering team will model. *"Cancel a ride"* in the PRD is the same act that the domain model formalizes as `CancelRequestByRider` and that a system requirement obligates with *"the system shall terminate the request with no fee."* If product invents a new word for an existing concept, the trace from feature to requirement to code becomes a translation problem.
 - **System requirements** are the strictest test of language alignment. EARS sentences are short and literal — *"the system shall ..."* — so any drift between the noun in the requirement and the noun in the domain shows up immediately. If a requirement says *"the rider"* and the domain model has only `Customer`, one of the two is wrong.
-- **Domain models** are where the language is **defined**. Every entity, command, event, invariant carries a name; that name is the canonical form. The [bounded context](/reference/domain/bounded-contexts-and-modules/#bounded-context) is what scopes the language: inside one context, every word has one agreed meaning. When a word changes meaning at a context boundary — *"order"* in the order context vs *"order"* in the fulfillment context — the metamodel forces an explicit translation through a [context-map pattern](/reference/domain/bounded-contexts-and-modules/#context-map-patterns), most often an Anti-Corruption Layer.
+- **Domain models** form the semantic layer where the language is **defined**. Every entity, command, event, invariant carries a name; that name is the canonical form. The [bounded context](/reference/domain/bounded-contexts-and-modules/#bounded-context) is what scopes the language: inside one context, every word has one agreed meaning. When a word changes meaning at a context boundary — *"order"* in the order context vs *"order"* in the fulfillment context — the metamodel forces an explicit translation through a [context-map pattern](/reference/domain/bounded-contexts-and-modules/#context-map-patterns), most often an Anti-Corruption Layer.
 
 Why this matters in practice. Provenance lets you *trace* a feature to its requirements and its code; ubiquitous language lets you *read* the trace without a translation key. A team whose three layers share vocabulary can hold a conversation in one room — product, engineering, and ops nodding at the same nouns. A team whose layers each speak their own dialect spends meetings explaining what the other meant before any decision is made. The first habit compounds; the second taxes every conversation.
 

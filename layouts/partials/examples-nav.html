@@ -46,7 +46,7 @@
                     </details>
                 </li>
                 <li>
-                    <details class="ref-nav-group"{{ if or (or (or (or (eq $p "/examples/uber/domain/rider-management/") (eq $p "/examples/uber/domain/driver-management/")) (eq $p "/examples/uber/domain/ride-management/")) (eq $p "/examples/uber/domain/geolocation-routing/")) (eq $p "/examples/uber/domain/payment/") }} open{{ end }}>
+                    <details class="ref-nav-group"{{ if or (or (or (or (or (eq $p "/examples/uber/domain/rider-management/") (eq $p "/examples/uber/domain/driver-management/")) (eq $p "/examples/uber/domain/ride-management/")) (eq $p "/examples/uber/domain/geolocation-routing/")) (eq $p "/examples/uber/domain/payment/")) (eq $p "/examples/uber/domain/shared/") }} open{{ end }}>
                         <summary>
                             <span class="ref-nav-group-title">
                                 Domain Models
@@ -54,6 +54,7 @@
                             </span>
                         </summary>
                         <ul class="ref-nav-sublist">
+                            <li><a href="/examples/uber/domain/shared/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/shared/" }} ref-nav-item--active{{ end }}">Shared Kernel</a></li>
                             <li><a href="/examples/uber/domain/rider-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/rider-management/" }} ref-nav-item--active{{ end }}">Rider Management</a></li>
                             <li><a href="/examples/uber/domain/driver-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/driver-management/" }} ref-nav-item--active{{ end }}">Driver Management</a></li>
                             <li><a href="/examples/uber/domain/ride-management/" class="ref-nav-item ref-nav-item--sub{{ if eq $p "/examples/uber/domain/ride-management/" }} ref-nav-item--active{{ end }}">Ride Management</a></li>

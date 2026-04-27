@@ -45,9 +45,13 @@ This layer describes the *concepts with identity or value* — the nouns that ca
 
 **Entity** — a domain concept with a stable identity and a lifecycle; two entities are equal only if their identities match. See [Structures](/reference/domain/structures/#entity).
 
+**Read-only Entity (Master Data)** — an entity whose state is owned by another bounded context or external system; observable here, but never mutable. Common examples: `Customer`, `Supplier`, `Product`. Kept in sync via a synchronous lookup or an asynchronous projection. See [Structures](/reference/domain/structures/#read-only-entity).
+
 **Aggregate** — a cluster of entities behind a single root that enforces integrity; all mutations pass through the root and all invariants are evaluated there. See [Structures](/reference/domain/structures/#aggregate).
 
 **Value Type** — an immutable concept defined entirely by its attributes; two values are equal if their attributes are equal. Values compose and may be embedded in entities. See [Structures](/reference/domain/structures/#value-type).
+
+**Enum (Referential)** — a closed, named set of values used to constrain a field. Values may be primitive labels (`Severity`, `PaymentMethodType`) or instances of a value type (`Currencies` referencing `Currency`). When the values are value-type instances, the value type declares a *code field* that serves as the unambiguous reference. See [Structures](/reference/domain/structures/#enums).
 
 **Field**, **Identifier**, **Relationship** — the building blocks of entity structure: typed fields, the identity attribute, and typed links to other entities. See [Structures](/reference/domain/structures/#entity).
 
