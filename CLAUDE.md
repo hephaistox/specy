@@ -4,63 +4,73 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Specy.ai marketing website — a multilingual (EN/FR) static site built with Hugo, Tailwind CSS, and deployed to Cloudflare Workers.
+Specy.ai marketing website — a multilingual (EN/FR) static site built with Hugo + Tailwind CSS, deployed to Cloudflare Workers.
 
 ## Build & Development Commands
 
 ```bash
-npm run dev          # Start Hugo server + Tailwind watch (localhost:1313)
-npm run build        # Production build: minify CSS + Hugo build → /public
-npm run build:css    # Tailwind CSS only (minified)
-npm run dev:css      # Tailwind CSS watch mode only
+npm run dev          # Concurrent: Tailwind CLI watch + Hugo server (localhost:1313)
+npm run dev:css      # Tailwind CLI watch only (writes static/css/styles.css)
+npm run build:css    # Tailwind CLI minified one-shot
+npm run build        # Production: build:css then `hugo` → /public
 ./sync-mindmap.sh    # Sync mindmap JS from sibling open-domains/react-flow/dist/
 ```
 
-Hugo requires Go 1.21+ and Hugo v0.112.0+. Uses Hugo modules (not git submodules) for the PaperMod theme.
+Requires Go 1.21+ and Hugo (extended; uses Hugo modules for the PaperMod theme — declared in `go.mod` but the site overrides essentially every PaperMod template, so it acts as a stub theme rather than a visual base).
 
 ## Architecture
 
-**Static site generator**: Hugo with PaperMod theme (imported via Hugo modules in `go.mod`).
+**Static site generator**: Hugo. Markdown in `content/` → templates in `layouts/` → static HTML in `public/`.
 
-**Content pipeline**: Markdown in `content/` → Hugo templates in `layouts/` → static HTML in `public/`.
+**CSS pipeline** (the authoritative one): `assets/css/main.css` is the single source. `layouts/partials/head.html` invokes Hugo's asset pipe — `resources.Get "css/main.css" | css.PostCSS | fingerprint` — which loads `postcss.config.js` (Tailwind + autoprefixer) and emits a content-hashed `/css/main.<hash>.css` into `public/`. The `<link>` tag references that fingerprinted URL with an SRI integrity hash, so browsers re-fetch automatically when the source changes.
 
-**CSS pipeline**: `assets/css/main.css` (Tailwind + custom design system) → compiled by Tailwind CLI → `static/css/styles.css`. The compiled CSS is checked into git.
+The Tailwind CLI (`npm run build:css`) writes `static/css/styles.css` for the dev workflow, but this file is gitignored and **not** linked by any template — Hugo's pipeline is the one that actually serves CSS in dev and production alike.
 
-**Deployment**: Cloudflare Workers serves the `/public` directory (configured in `wrangler.jsonc`).
+**Deployment**: Cloudflare Workers serves `./public` (configured in `wrangler.jsonc`). `npm run build` must run before `wrangler deploy` so that Hugo regenerates `public/` (including the fingerprinted CSS).
 
-**i18n**: Two languages configured — English (default) and French. French content uses `.fr.md` suffix (e.g., `stay-in-the-friction.fr.md`).
+**i18n**: English (default) and French. French content uses the `.fr.md` suffix (e.g., `stay-in-the-friction.fr.md`). Default language is *not* under `/en/` — French lives at `/fr/...`.
+
+**Syntax highlighting**: Prism.js, with a custom Specy DSL grammar. Files under `static/js/prism/` and `static/css/prism-specy.css` are loaded by `head.html`.
 
 ### Key Directories
 
-- `layouts/` — Hugo templates: `index.html` (homepage), `partials/` (head, header, footer), section-specific templates under `blog/`, `reference/`, `_default/`, `taxonomy/`
-- `content/` — Hugo content: `_index.md` (homepage content), `blog/`, `reference/concepts/`
-- `content/blog/utils/` — Prompt files and writing utilities (not rendered by Hugo)
-- `assets/css/main.css` — Master stylesheet with the full Specy design system
-- `static/js/specy-mindmap.js` — Minified React Flow visualization (synced from external project, do not edit directly)
+- `content/`
+  - `_index.md`, `about.md` — site root
+  - `blog/` — articles (EN + `.fr.md` siblings); `*.draft.md` are ignored by Hugo (see `hugo.toml`)
+  - `examples/uber/` — worked-example walkthroughs (RideNow)
+  - `reference/` — concepts and metamodels: `concepts/`, `domain/`, `home/`, `prd/`, `sysreq/`
+- `layouts/`
+  - `index.html` — homepage (single large file)
+  - `_default/` — `baseof`, `single`, `about`, `reference-concept` and a `_markup/` overrides folder
+  - `blog/`, `examples/`, `reference/` — section list/single templates plus `*-content` and `*-mindmap` views
+  - `partials/` — `head.html`, `header.html`, `footer.html`, `blog-tag.html`, `examples-nav.html`, `reference-nav.html`
+  - `shortcodes/diagram.html` — invoked from reference/example pages to embed mermaid-style diagrams
+- `assets/css/main.css` — master stylesheet (design system + Tailwind directives)
+- `static/js/specy-mindmap.js` — minified React Flow visualization, **synced via `./sync-mindmap.sh`** from `../open-domains/react-flow/dist/`; do not edit directly
 - `static/img/` — SVG logos and feature icons
 
 ### Design System (in `assets/css/main.css`)
 
-- **Colors**: Accent coral `#E46863`, dark blue `#1B2A35` (specy-dark-blue), warm cream gradients
-- **Fonts**: EB Garamond (headings), IBM Plex Sans Condensed (body), Fira Code (code)
-- **Components**: `.specy-hero`, `.specy-btn-coral`, `.specy-btn-ghost`, `.specy-card`, `.specy-circle-card`, `.specy-usecase-item/.specy-usecase-panel`
-- **Animations**: `.scroll-reveal` with stagger delays via IntersectionObserver
+- **Colors**: coral accent `#E46863`, dark blue `#1B2A35` (Tailwind token `specy-dark-blue` in `tailwind.config.js`), warm cream gradients
+- **Fonts**: EB Garamond (headings), IBM Plex Sans Condensed (body, declared on `.specy-body`), Fira Code (code) — loaded from Google Fonts in `head.html`
+- **Component class families**: `.specy-hero`, `.specy-secondary-section`, `.specy-card`, `.specy-circle-card`, `.specy-btn-coral`/`.specy-btn-ghost`/`.specy-btn-header`, `.specy-usecase-*` (tabbed panels), `.specy-nav-*` (header + dropdown), `.blog-article-*`
+- **Animations**: `.scroll-reveal` with stagger delays, driven by IntersectionObserver in `index.html`'s inline JS
 
 ### Homepage Structure (`layouts/index.html`)
 
-Multi-section landing page: Hero → Vision (3D cube + 3-column cards) → Use Cases (tabbed panels) → Features (3 cards) → Contact form. Interactive elements use vanilla JS (no framework).
+Single ~44 KB file. Sections in order: Hero → Use Cases (tabbed panels) → Vision (3D cube + 3-column cards) → Features → Contact form. All interactive behavior is vanilla JS at the bottom of the file — no framework.
 
 ## Conventions
 
-- Hugo markdown rendering has `unsafe = true` enabled (raw HTML allowed in content files)
-- Hugo ignores `*.draft.md` files (`ignoreFiles` in `hugo.toml`). Prompt files use `.prompt.md` suffix and are stored in `content/blog/utils/`
-- Tailwind custom color `specy-dark-blue` is defined in `tailwind.config.js`
-- The mindmap visualization comes from the sibling `open-domains/react-flow` project — use `sync-mindmap.sh` to update it
-- No test framework or linter is configured
-- Review process for content/design decisions is documented in `TEAM.md`
+- Hugo markdown rendering has `unsafe = true` (raw HTML allowed in content).
+- Hugo ignores `*.draft.md` (`ignoreFiles` in `hugo.toml`).
+- Tailwind config (`tailwind.config.js`) is intentionally minimal — colors/typography live in `main.css`, not in the Tailwind theme.
+- The mindmap visualization is owned by the sibling `open-domains/react-flow` project — always update there and re-run `./sync-mindmap.sh`.
+- No test framework or linter is configured.
+- Review process for content/design decisions is documented in `TEAM.md`.
 
 ## Skills
 
-Project-level skills are in `.claude/skills/`:
+Project-level skills live in `.claude/skills/`:
 
-- `writing-review` — Reviews and critiques writing using Zinsser's *On Writing Well* principles (7-step structured review: clarity, clutter, verbs, adjectives, openings/closings, voice, verdict)
+- `writing-review` — reviews and critiques writing using Zinsser's *On Writing Well* principles (clarity, clutter, verbs, adjectives, openings/closings, voice, verdict)
