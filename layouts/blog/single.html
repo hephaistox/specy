@@ -1,5 +1,7 @@
 {{ define "main" }}
-<div style="padding-top: 68px; background: #FDFCFB; min-height: 100vh;">
+<div class="blog-concept-layout">
+    {{ partial "blog-nav.html" . }}
+    <div class="blog-concept-main">
     <article class="blog-article">
         <div class="blog-article-top-bar">
             <a href="/blog/" class="blog-back-link">
@@ -46,6 +48,7 @@
             {{ .Content }}
         </div>
     </article>
+    </div>
 </div>
 
 <script>

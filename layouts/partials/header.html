@@ -33,10 +33,29 @@
                 <a href="/#contact" class="specy-btn-header">
                     Get a demo
                 </a>
+                <button type="button" class="specy-mobile-burger md:hidden" aria-controls="specy-mobile-drawer" aria-expanded="false" aria-label="Open navigation">
+                    <svg class="specy-mobile-burger-icon specy-mobile-burger-icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                    <svg class="specy-mobile-burger-icon specy-mobile-burger-icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                </button>
             </div>
         </div>
     </nav>
 </header>
+
+<div class="specy-mobile-drawer-backdrop" hidden></div>
+<aside id="specy-mobile-drawer" class="specy-mobile-drawer" aria-hidden="true">
+    <nav class="specy-mobile-nav">
+        <a href="/#features" class="specy-mobile-nav-item">Features</a>
+        <div class="specy-mobile-nav-group">
+            <span class="specy-mobile-nav-label">Docs</span>
+            <a href="/reference/home/overview/" class="specy-mobile-nav-item specy-mobile-nav-item--sub">Reference</a>
+            <a href="/examples/uber/overview/" class="specy-mobile-nav-item specy-mobile-nav-item--sub">Examples</a>
+        </div>
+        <a href="/blog/" class="specy-mobile-nav-item">Blog</a>
+        <a href="/about/" class="specy-mobile-nav-item">About</a>
+        <a href="/#contact" class="specy-mobile-nav-cta">Get a demo</a>
+    </nav>
+</aside>
 <script>
 // On pages without a hero, force the header into scrolled (dark) mode immediately
 (function() {
@@ -83,6 +102,45 @@
                 trigger.setAttribute('aria-expanded', 'false');
             });
         });
+    });
+})();
+
+// Mobile burger drawer
+(function () {
+    var body = document.body;
+    var btn = document.querySelector('.specy-mobile-burger');
+    var backdrop = document.querySelector('.specy-mobile-drawer-backdrop');
+    var drawer = document.getElementById('specy-mobile-drawer');
+    if (!btn || !backdrop || !drawer) return;
+
+    function open() {
+        body.classList.add('specy-mobile-drawer-open');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Close navigation');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.hidden = false;
+    }
+    function close() {
+        body.classList.remove('specy-mobile-drawer-open');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Open navigation');
+        drawer.setAttribute('aria-hidden', 'true');
+        backdrop.hidden = true;
+    }
+    function toggle() {
+        if (body.classList.contains('specy-mobile-drawer-open')) close(); else open();
+    }
+
+    btn.addEventListener('click', toggle);
+    backdrop.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && body.classList.contains('specy-mobile-drawer-open')) close();
+    });
+    drawer.addEventListener('click', function (e) {
+        if (e.target.closest('a')) close();
+    });
+    window.addEventListener('resize', function () {
+        if (window.innerWidth >= 768 && body.classList.contains('specy-mobile-drawer-open')) close();
     });
 })();
 </script>

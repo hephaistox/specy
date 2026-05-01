@@ -1,0 +1,64 @@
+{{- $p := .RelPermalink -}}
+<button type="button" class="blog-nav-toggle" aria-controls="blog-sidebar" aria-expanded="false" aria-label="Open navigation">
+    <svg class="blog-nav-toggle-icon blog-nav-toggle-icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    <svg class="blog-nav-toggle-icon blog-nav-toggle-icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+</button>
+<div class="blog-nav-backdrop" hidden></div>
+<aside id="blog-sidebar" class="blog-sidebar">
+    <nav class="blog-nav">
+        <div class="blog-nav-section">
+            <span class="blog-nav-label">Blog</span>
+            <ul>
+                <li><a href="/blog/" class="blog-nav-item{{ if eq $p "/blog/" }} blog-nav-item--active{{ end }}">All posts</a></li>
+            </ul>
+        </div>
+
+        <div class="blog-nav-section">
+            <span class="blog-nav-label">Articles</span>
+            <ul>
+                {{ range (where site.RegularPages "Section" "blog").ByDate.Reverse }}
+                <li><a href="{{ .RelPermalink }}" class="blog-nav-item{{ if eq $p .RelPermalink }} blog-nav-item--active{{ end }}">{{ .Title }}</a></li>
+                {{ end }}
+            </ul>
+        </div>
+    </nav>
+</aside>
+
+<script>
+(function () {
+    var body = document.body;
+    var btn = document.querySelector('.blog-nav-toggle');
+    var backdrop = document.querySelector('.blog-nav-backdrop');
+    var sidebar = document.getElementById('blog-sidebar');
+    if (!btn || !backdrop || !sidebar) return;
+
+    function open() {
+        body.classList.add('blog-nav-open');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Close navigation');
+        backdrop.hidden = false;
+    }
+    function close() {
+        body.classList.remove('blog-nav-open');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Open navigation');
+        backdrop.hidden = true;
+    }
+    function toggle() {
+        if (body.classList.contains('blog-nav-open')) close(); else open();
+    }
+
+    btn.addEventListener('click', toggle);
+    backdrop.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && body.classList.contains('blog-nav-open')) close();
+    });
+    sidebar.addEventListener('click', function (e) {
+        var link = e.target.closest('a.blog-nav-item');
+        if (link) close();
+    });
+    window.addEventListener('resize', function () {
+        if (window.innerWidth > 1024 && body.classList.contains('blog-nav-open')) close();
+    });
+})();
+</script>
