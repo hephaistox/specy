@@ -9,10 +9,21 @@ tags: ["AI", "specifications", "DDD", "rationale"]
 
 ## Position
 
-Le code est devenu un produit dérivé de la spécification. Auparavant le code tenait lieu de source de vérité car il était exécutable : ce qui n'etait pas dans le code n'existait pas. Cela se comprenait tant que l'écriture du code était l'étape lente et délibérée, une étape qui forçait, par sa durée, à clarifier l'intention sous-jacente. Avec les agents IA, cette étape devient la plus rapide. La partie lente est désormais de décider ce que l'on veut, de s'accorder dessus, et de prouver que le système qui s'execute remplit l'intention après l'étape de génération automatique. La spécification devient la source de vérité, le code devient un produit dérivé sur lequel vont porter des vérifications de correctness
+Le code était auparavant considéré comme source de vérité car sa construction était lente car faite par des humains et cette lenteur, forçait, par sa durée, à clarifier l'intention initiale. Désormais avec les agents IA l'activité rapide est la génération du code, l'activité lente est de décider ce que l'on veut, de s'accorder sur cette intention, et le challenge devient de prouver que le code qui s'exécute remplit l'intention initiale. Le code est devenu un produit dérivé de la spécification, le vrai challenge devient d'intégrer les mécanismes de vérification dès la spécification de la structure et du comportement attendu du système. La source ultime de vérité était et reste toujours le comportement tangible et réel du système avec le code qui s'exécute en production sur des données concrètes. 
 
-Ce déplacement du code vers la spécification n'est viable qu'à une condition : la spécification doit être structurée pour être manipulée à la fois par un agent IA et lue par un humain. Des milliers de lignes de contenu textuel sans structures ne conviennent ni à l'humain, ni à l'agent. Notre proposition est de structurer cette spécification au format texte suivant un métamodèle explicite sous la forme d'un Domain-Specific Language (DSL).
-## 2. Trois couches pour bien séparer les niveaux d'abstraction
+Deux types de vérifications sont possibles pour mettre en relation intention initiale et comportement réel du code : vérification computationnelle et vérification inférentielle.
+
+La spécification d'un système logiciel est un ensemble vaste nécessitant de séparer différentes responsabilités (concerns).
+Les mécanismes de vérification computationnlle qui peuvent être présent dès la spécification. Cela nécessite des structurer fortement la spécification, notamment du domaine.
+
+Cette montée en abstraction, du code vers la spécification, n'est viable que si la spécification est structurée pour être manipulée à la fois par un agent IA et par un humain. Des milliers de lignes de contenu textuel sans structures ne conviennent ni à l'humain, ni à l'agent. 
+
+Notre proposition est de structurer cette spécification au format texte suivant un métamodèle explicite sous la forme d'un Domain-Specific Language (DSL).
+
+Le code devient un produit dérivé de la spécification. La spécification devient la source de vérité, le code devient un produit dérivé sur lequel vont porter des vérifications de validation du résultat vis à vis de l'intention.
+
+
+## Trois couches pour bien séparer les niveaux d'abstraction
 
 La spécification est structurée en trois couches : un *Product Requirements Document*, un ensemble de *System Requirements*, et un *Domain Model*. Chacune répond à une question distincte, utilise des concepts spécifiques, s'adresse à une audience déterminée, et reste agnostique des décisions prises dans la couche en aval.
 
