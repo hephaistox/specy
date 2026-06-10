@@ -7,6 +7,8 @@ description: "Every concept in the Specy domain metamodel at a glance — from t
 
 The diagram below maps every concept and its relationships in one place; each entry in the glossary underneath gives a one-sentence definition and a link to the detailed page.
 
+The full, authoritative specification is [`DOMAIN-METAMODEL.md`](https://github.com/specy-ai/skills/blob/main/src/metamodels/DOMAIN-METAMODEL.md) in the [specy-ai/skills](https://github.com/specy-ai/skills/) repository.
+
 {{< diagram name="domain-model-overview" height="560px" >}}
 
 <nav class="concept-toc" aria-label="On this page">
