@@ -10,22 +10,19 @@ title: "About LLMs and Agentic AI"
 - [Understanding GPT tokenizers](https://simonwillison.net/2023/Jun/8/gpt-tokenizers/)
 - [Prompt Caching](https://ngrok.com/blog/prompt-caching/)
 
-### LLM
+### Deep Learning & Transformers
 
+- [Mais, c'est quoi un réseau de neurones ? | Chapitre 1 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=aircAruvnKk)
+- [Descente de gradient, comment les réseaux de neurones apprennent | Chapitre 2 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=IHZwWFHWa-w)
+- [Que fait réellement la rétropropagation ? | Chapitre 3 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=Ilg3gGewQ5U)
+- [Les calculs derrière la rétropropagation | Chapitre 4 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=tIeHLnjs5U8)
+- [Mais c'est quoi, un GPT ? Introduction visuelle aux Transformers | Chapitre 5 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=wjZofJX0v4M)
+- [L'attention dans les transformers, expliquée visuellement | Chapitre 6 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=eMlx5fFNoYc)
+- [Comment les LLM stockent-ils les faits ? | Chapitre 7 — 3Blue1Brown [Vidéo]](https://www.youtube.com/watch?v=9-Jl0dxWQs8)
 - [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)
 - [The Q, K, V Matrices](https://arpitbhayani.me/blogs/qkv-matrices/)
-- [Let's build GPT from Scratch - Andrej Karpathy [VIDEO]](https://www.youtube.com/watch?v=kCc8FmEb1nY)
-- [Deep dive into LLMs - Andrej Karpathy [VIDEO]](https://www.youtube.com/watch?v=7xTGNNLPyMI)
-
-### Deep Learning & Transformers — 3Blue1Brown [VIDEO]
-
-- [Mais, c'est quoi un réseau de neurones ? | Chapitre 1](https://www.youtube.com/watch?v=aircAruvnKk)
-- [Descente de gradient, comment les réseaux de neurones apprennent | Chapitre 2](https://www.youtube.com/watch?v=IHZwWFHWa-w)
-- [Que fait réellement la rétropropagation ? | Chapitre 3](https://www.youtube.com/watch?v=Ilg3gGewQ5U)
-- [Les calculs derrière la rétropropagation | Chapitre 4](https://www.youtube.com/watch?v=tIeHLnjs5U8)
-- [Mais c'est quoi, un GPT ? Introduction visuelle aux Transformers | Chapitre 5](https://www.youtube.com/watch?v=wjZofJX0v4M)
-- [L'attention dans les transformers, expliquée visuellement | Chapitre 6](https://www.youtube.com/watch?v=eMlx5fFNoYc)
-- [Comment les LLM stockent-ils les faits ? | Chapitre 7](https://www.youtube.com/watch?v=9-Jl0dxWQs8)
+- [Let's build GPT from Scratch - Andrej Karpathy [Vidéo]](https://www.youtube.com/watch?v=kCc8FmEb1nY)
+- [Deep dive into LLMs - Andrej Karpathy [Vidéo]](https://www.youtube.com/watch?v=7xTGNNLPyMI)
 
 ### RAG
 
