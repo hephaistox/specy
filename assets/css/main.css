@@ -206,7 +206,7 @@
 .specy-gh-link {
     display: none;
     align-items: center;
-    justify-content: center;
+    gap: 0.45rem;
     color: rgba(255, 255, 255, 0.8);
     transition: color 0.2s ease, transform 0.2s ease;
 }
@@ -218,9 +218,16 @@
 }
 
 .specy-gh-link svg {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     display: block;
+}
+
+.specy-gh-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .specy-gh-link:hover {
@@ -2411,7 +2418,7 @@ p {
 }
 
 .specy-stack-layer--outer {
-    border: 2px dashed #cbd5e1;
+    border: 2px dashed #94a3b8;
     border-radius: 1rem;
     background: rgba(255, 255, 255, 0.55);
     padding: 1.1rem 1.5rem;
@@ -2422,7 +2429,7 @@ p {
 }
 
 .specy-stack-layer--outer p {
-    color: #94a3b8;
+    color: #475569;
     font-size: 0.95rem;
     margin: 0;
     text-align: right;
@@ -2434,7 +2441,7 @@ p {
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #334155;
     white-space: nowrap;
 }
 
@@ -2650,7 +2657,7 @@ a.specy-chain-card:hover {
     max-width: 720px;
     margin: 1rem auto 0;
     font-size: 0.85rem;
-    color: #94a3b8;
+    color: #475569;
 }
 
 .specy-stack-legend .specy-skill {
