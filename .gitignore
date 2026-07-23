@@ -30,3 +30,6 @@ Thumbs.db
 
 # Playwright
 .playwright-mcp
+
+# Cloudflare Wrangler (local dev cache/state)
+.wrangler/

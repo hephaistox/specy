@@ -658,6 +658,40 @@ body.specy-mobile-drawer-open { overflow: hidden; }
     @apply hover:bg-gray-800 hover:shadow-lg hover:transform hover:-translate-y-0.5;
 }
 
+.specy-btn-submit:disabled {
+    @apply opacity-60 cursor-not-allowed;
+}
+
+/* Honeypot — pulled off-screen rather than display:none, which bots skip */
+.specy-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+/* Contact form status message (success / error) */
+.specy-form-status {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.6rem;
+    font-size: 0.95rem;
+    text-align: center;
+}
+
+.specy-form-status--ok {
+    background: rgba(22, 163, 74, 0.1);
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    color: #15803d;
+}
+
+.specy-form-status--err {
+    background: rgba(228, 104, 99, 0.1);
+    border: 1px solid rgba(228, 104, 99, 0.4);
+    color: #c9524d;
+}
+
 /* Phase Carousel */
 .specy-phase-tab {
     @apply px-6 py-3 rounded-xl text-base font-medium text-gray-500 transition-all duration-200 cursor-pointer border border-gray-300;
