@@ -1199,6 +1199,7 @@ body.specy-mobile-drawer-open { overflow: hidden; }
 .specy-kw { color: #E46863; }           /* keywords: domain, entity, enum, value, interaction, policy, spec, narrative, etc. */
 .specy-type { color: #7EC8E3; }         /* types & annotations: uuid, string, decimal, required, existing, affected */
 .specy-str { color: #F0C674; }          /* strings: "..." */
+.specy-str-desc { color: #C9A867; }     /* description/label & value literals: state labels, "draft", "shipped" */
 .specy-comment { color: #6B7F8E; font-style: italic; }  /* comments: // ... */
 .specy-punct { color: #8899A6; }        /* braces, brackets */
 
@@ -2816,4 +2817,68 @@ a.specy-chain-card:hover {
 
 .specy-artifact--wide .specy-artifact-code {
     max-height: 480px;
+}
+
+/* Floating card: pronounced drop shadow for the landing data & operation example */
+.specy-artifact--floating {
+    box-shadow:
+        0 30px 60px -15px rgba(15, 23, 30, 0.55),
+        0 12px 24px -8px rgba(15, 23, 30, 0.40);
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.specy-artifact--floating:hover {
+    box-shadow:
+        0 40px 80px -18px rgba(15, 23, 30, 0.60),
+        0 16px 32px -10px rgba(15, 23, 30, 0.45);
+    transform: translateY(-4px);
+}
+
+/* Scrollable inline code: read the whole example without a modal */
+.specy-artifact--scroll .specy-artifact-code {
+    max-height: 480px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    overscroll-behavior: contain;
+}
+
+.specy-artifact--scroll .specy-artifact-code::-webkit-scrollbar {
+    width: 8px;
+}
+
+.specy-artifact--scroll .specy-artifact-code::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.specy-artifact--scroll .specy-artifact-code::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+
+.specy-artifact--scroll .specy-artifact-code::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+/* Pop-out button: expand the scrollable card to the full-screen overlay */
+.specy-artifact-popout {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.specy-artifact-popout:hover {
+    color: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(228, 104, 99, 0.6);
 }

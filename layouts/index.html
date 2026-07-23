@@ -95,7 +95,7 @@
                             </a>
                         </li>
                         <li class="specy-chain-step">
-                            <span class="specy-chain-card">
+                            <a class="specy-chain-card" href="https://github.com/specy-ai/skills/blob/main/src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md" target="_blank" rel="noopener">
                                 <span class="specy-chain-rank">04</span>
                                 <span class="specy-chain-body">
                                     <span class="specy-chain-name">Software Architecture <span class="specy-chain-ext">(.arch)</span></span>
@@ -107,10 +107,10 @@
                                     <span class="specy-skill specy-skill--down">&darr; generate</span>
                                     <span class="specy-skill specy-skill--side">dialogue</span>
                                 </span>
-                            </span>
+                            </a>
                         </li>
                         <li class="specy-chain-step">
-                            <span class="specy-chain-card">
+                            <a class="specy-chain-card" href="https://github.com/specy-ai/skills/blob/main/src/metamodels/DATA-OPERATION-METAMODEL.md" target="_blank" rel="noopener">
                                 <span class="specy-chain-rank">05</span>
                                 <span class="specy-chain-body">
                                     <span class="specy-chain-name">Data &amp; Operation <span class="specy-chain-ext">(.dataop)</span></span>
@@ -122,7 +122,7 @@
                                     <span class="specy-skill specy-skill--down">&darr; generate</span>
                                     <span class="specy-skill specy-skill--side">dialogue</span>
                                 </span>
-                            </span>
+                            </a>
                         </li>
                     </ol>
                     <p class="specy-stack-models-note">Each level traces to the one above. All five stay independent of any language or platform.</p>
@@ -226,50 +226,79 @@
 
                 <!-- Right: fixtures artifact -->
                 <div class="scroll-reveal stagger-1">
-                    <div class="specy-artifact specy-artifact--wide specy-artifact-expandable" data-expand-artifact data-expand-title="order.fixtures.specy">
+                    <div class="specy-artifact specy-artifact--wide specy-artifact--floating specy-artifact--scroll">
                         <div class="specy-artifact-header">
-                            <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.fixtures.specy</span>
+                            <span class="specy-artifact-tab specy-artifact-tab-active" style="cursor: default;">order.dataop</span>
+                            <button class="specy-artifact-popout" data-popout data-popout-title="order.dataop" aria-label="Expand code" title="Expand">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+                            </button>
                         </div>
-                        <span class="specy-artifact-expand-hint"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span>
-<pre class="specy-artifact-code"><code>fixtures Order
+<pre class="specy-artifact-code"><code>model orders implements sales {
 
-example "standard draft order"
-  :: "The happy path" {
-  given Order {
-    status = draft
-    total  = 24.90 EUR
+  module orders {
+
+    struct Money {
+      schema {
+        amount:   number
+        currency: string
+      }
+    }
+
+    struct OrderLine {
+      schema {
+        sku:       string
+        quantity:  number
+        unitPrice: Money
+      }
+    }
+
+    struct Order {
+      schema {
+        id:     string
+        lines:  vector&lt;OrderLine&gt;
+        total:  Money
+        status: string
+      }
+
+      // named conditions over the data,
+      // in the domain's own language
+      state {
+        "a draft order"       : _.status = "draft"
+        "a shipped order"     : _.status = "shipped"
+        "a cancelled order"   : _.status = "cancelled"
+        "a cancellable order" : _.status in { "draft", "confirmed" }
+      }
+    }
+
+    global orderBook: vector&lt;Order&gt; = []
+
+    operation findOrder(orderId: string): Order
+      errors { UnknownOrder }
+      reads { orderBook }
+
+    operation cancelOrder(orderId: string): Order
+      errors {
+        UnknownOrder
+        NotCancellable(status: string)
+      }
+      depends on { findOrder }
+      writes { orderBook }
+      implements sales.CancelOrder
+
+    // right state in, right state out:
+    // examples speak the states' language
+    example "cancel while still open" {
+      given Order is "a cancellable order"
+      when  cancelOrder
+      then  Order is "a cancelled order"
+    }
+
+    example "too late after shipping" {
+      given Order is "a shipped order"
+      when  cancelOrder
+      then  error NotCancellable
+    }
   }
-  when CancelOrder
-  then Order { status = cancelled }
-  emits OrderCancelled
-}
-
-example "shipped order"
-  :: "Cancellation must be refused" {
-  given Order { status = shipped }
-  when CancelOrder
-  then rejected by transitions
-}
-
-// production outlier INC-4812,
-// pseudonymized at the source
-example "zero-amount order"
-  :: "Free replacement orders exist" {
-  given Order {
-    items = [item("Replacement")]
-    total = 0.00 EUR
-  }
-  when CancelOrder
-  then Order { status = cancelled }
-}
-
-generator anyOrder {
-  items  : list&lt;OrderItem&gt; size 1..24
-  total  = sum(items.price)
-  status : OrderStatus
-
-  includes examples
-  seed 42
 }</code></pre>
                     </div>
                 </div>
@@ -422,12 +451,16 @@ generator anyOrder {
             'contradiction', 'gap', 'changes', 'modify', 'add', 'remove',
             'impact', 'operation',
             // fixtures & generators
-            'fixtures', 'example', 'given', 'generator', 'includes', 'seed', 'by'
+            'fixtures', 'example', 'given', 'generator', 'includes', 'seed', 'by',
+            // data & operation model
+            'model', 'struct', 'schema', 'state', 'global', 'errors', 'error',
+            'depends', 'reads', 'writes', 'implements', 'is', 'null'
         ];
         var types = [
             'uuid', 'string', 'decimal', 'int', 'boolean', 'date', 'datetime',
             'list', 'set', 'void', 'Money', 'Customer', 'Order',
-            'OrderItem', 'OrderStatus', 'EUR',
+            'OrderItem', 'OrderStatus', 'OrderLine', 'EUR',
+            'number', 'vector',
             'required', 'optional', 'unique', 'immutable',
             'min', 'max', 'range', 'minLength', 'maxLength', 'pattern',
             'past', 'future', 'pastOrPresent', 'futureOrPresent', 'default',
@@ -490,15 +523,30 @@ generator anyOrder {
 
         var overlayTitle = overlay.querySelector('.specy-code-overlay-header span');
 
+        function openOverlay(code, title) {
+            if (!code) return;
+            overlayTitle.textContent = title;
+            overlayBody.innerHTML = code.innerHTML;
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
         document.querySelectorAll('[data-expand-artifact]').forEach(function(artifact) {
             artifact.addEventListener('click', function() {
                 var code = artifact.querySelector('.specy-artifact-code');
-                if (!code) return;
                 var title = artifact.getAttribute('data-expand-title') || 'order.domain.specy';
-                overlayTitle.textContent = title;
-                overlayBody.innerHTML = code.innerHTML;
-                overlay.classList.add('active');
-                document.body.style.overflow = 'hidden';
+                openOverlay(code, title);
+            });
+        });
+
+        // Pop-out button: expand a scrollable inline artifact without hijacking its scroll
+        document.querySelectorAll('[data-popout]').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var artifact = btn.closest('.specy-artifact');
+                var code = artifact && artifact.querySelector('.specy-artifact-code');
+                var title = btn.getAttribute('data-popout-title') || 'order.dataop';
+                openOverlay(code, title);
             });
         });
 
