@@ -199,6 +199,43 @@
     font-style: italic;
 }
 
+/* GitHub icon link — inherits header colour via currentColor, so it tracks the
+   transparent/scrolled states the same way nav links do. Hidden below md, where
+   it lives in the mobile drawer instead; visibility is kept in this one rule so
+   no Tailwind utility can be overridden by source order. */
+.specy-gh-link {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.8);
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+@media (min-width: 768px) {
+    .specy-gh-link {
+        display: inline-flex;
+    }
+}
+
+.specy-gh-link svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+.specy-gh-link:hover {
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.scrolled .specy-gh-link {
+    color: #374151;
+}
+
+.scrolled .specy-gh-link:hover {
+    color: #111827;
+}
+
 .specy-btn-header {
     @apply bg-white text-gray-900 px-5 py-2.5 rounded-lg text-xl font-medium transition-all duration-200;
 }
@@ -299,6 +336,16 @@ body.specy-mobile-drawer-open { overflow: hidden; }
     font-size: 0.95rem;
     color: #4A5568;
     padding-left: 1.25rem;
+}
+.specy-mobile-nav-item--gh {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.specy-mobile-nav-item--gh svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
 }
 .specy-mobile-nav-group {
     display: flex;
@@ -2314,4 +2361,418 @@ p {
 
 .specy-about-founder-bio {
     @apply text-gray-600 leading-relaxed text-lg;
+}
+
+/* ============================================================
+   Landing — abstraction stack (#models)
+   ============================================================ */
+
+/* Lead-in qualities list: shares the lead paragraph's 48rem column so both left edges align */
+.specy-qualities {
+    list-style: none;
+    width: 100%;
+    max-width: 48rem;
+    margin: 0 auto 4rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+/* Type mirrors the lead paragraph above: text-xl → text-2xl, leading-relaxed, gray-600 */
+.specy-qualities li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 1.25rem;
+    line-height: 1.625;
+    color: #4b5563;
+    text-align: left;
+}
+
+.specy-qualities li::before {
+    content: '';
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.55em;
+    background-color: #E46863;
+}
+
+@media (min-width: 768px) {
+    .specy-qualities li {
+        font-size: 1.5rem;
+    }
+}
+
+.specy-stack {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.specy-stack-layer--outer {
+    border: 2px dashed #cbd5e1;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.55);
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.specy-stack-layer--outer p {
+    color: #94a3b8;
+    font-size: 0.95rem;
+    margin: 0;
+    text-align: right;
+}
+
+.specy-stack-layer-label {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.specy-stack-layer--models {
+    background: #1B2A35;
+    border: 2px solid #E46863;
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 32px rgba(27, 42, 53, 0.25);
+    padding: 1.5rem 1.75rem;
+}
+
+.specy-stack-layer--models .specy-stack-layer-label {
+    color: #E46863;
+}
+
+.specy-stack-models-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.specy-stack-models-note {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* Connector rows between layers — a vertical rail with an arrowhead */
+.specy-stack-link {
+    height: 2.25rem;
+    position: relative;
+}
+
+.specy-stack-link::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 6px;
+    left: 50%;
+    width: 2px;
+    transform: translateX(-50%);
+    background: #cbd5e1;
+}
+
+.specy-stack-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 7px solid #cbd5e1;
+}
+
+/* The spec chain — PRD → SysReq → Domain → Arch, top to bottom */
+.specy-chain {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.specy-chain-step {
+    position: relative;
+}
+
+/* Rail linking each step to the previous one */
+.specy-chain-step + .specy-chain-step {
+    padding-top: 1.5rem;
+}
+
+.specy-chain-step + .specy-chain-step::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    height: 1.5rem;
+    left: 1.85rem;
+    width: 2px;
+    background: linear-gradient(to bottom, rgba(228, 104, 99, 0.15), rgba(228, 104, 99, 0.75));
+}
+
+.specy-chain-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+        'rank body'
+        'rank skills';
+    align-items: center;
+    gap: 0.15rem 0.9rem;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+a.specy-chain-card:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(228, 104, 99, 0.6);
+    transform: translateX(3px);
+}
+
+.specy-chain-rank {
+    grid-area: rank;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1px solid rgba(228, 104, 99, 0.5);
+    background: rgba(228, 104, 99, 0.12);
+    font-family: 'Fira Code', monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #E46863;
+}
+
+.specy-chain-body {
+    grid-area: body;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.specy-chain-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.specy-chain-ext {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #E46863;
+    white-space: nowrap;
+}
+
+.specy-chain-role {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.specy-chain-skills {
+    grid-area: skills;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+}
+
+/* Skill chips — coloured by the direction the skill works in.
+   inline-flex + gap: the gap only appears between the marker and a label, so
+   marker-only chips (the legend) stay symmetrical. */
+.specy-skill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    vertical-align: middle;
+    font-family: 'Fira Code', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    line-height: 1;
+    padding: 0.3rem 0.5rem;
+    border-radius: 0.35rem;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+/* Neutral marker drawn in CSS — Fira Code's bullet is only ~2.6px at 0.7rem,
+   an eighth of an arrow's ink. Sized in em to match the arrow glyph (~0.65em
+   tall) and track the font; currentColor keeps it in step with each variant. */
+.specy-skill--side::before {
+    content: '';
+    flex-shrink: 0;
+    width: 0.65em;
+    height: 0.65em;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+
+.specy-skill--down {
+    color: #F2938F;
+    background: rgba(228, 104, 99, 0.16);
+    border-color: rgba(228, 104, 99, 0.45);
+}
+
+.specy-skill--up {
+    color: #7EC8E3;
+    background: rgba(126, 200, 227, 0.14);
+    border-color: rgba(126, 200, 227, 0.4);
+}
+
+.specy-skill--side {
+    color: rgba(255, 255, 255, 0.7);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Legend under the diagram */
+.specy-stack-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem 1.25rem;
+    max-width: 720px;
+    margin: 1rem auto 0;
+    font-size: 0.85rem;
+    color: #94a3b8;
+}
+
+.specy-stack-legend .specy-skill {
+    margin-right: 0.15rem;
+}
+
+/* The chips are tuned for the dark Specy band; restate them wherever they sit
+   on a light background — the legend and the skill cards. */
+.specy-stack-legend .specy-skill--down,
+.specy-verb-card .specy-skill--down {
+    color: #C9524D;
+    background: rgba(228, 104, 99, 0.14);
+    border-color: rgba(228, 104, 99, 0.5);
+}
+
+.specy-stack-legend .specy-skill--up,
+.specy-verb-card .specy-skill--up {
+    color: #2C7F9C;
+    background: rgba(44, 127, 156, 0.12);
+    border-color: rgba(44, 127, 156, 0.45);
+}
+
+.specy-stack-legend .specy-skill--side,
+.specy-verb-card .specy-skill--side {
+    color: #64748b;
+    background: rgba(100, 116, 139, 0.12);
+    border-color: rgba(100, 116, 139, 0.4);
+}
+
+/* Skills row (#models) */
+.specy-verbs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.specy-verb-card {
+    flex: 1 1 180px;
+    max-width: 220px;
+    /* Column so title + body sit at the top and the direction line can be
+       pushed to the bottom; cards stretch to equal height in their row, so
+       the pinned direction lines align across the row. */
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border: 1.5px solid rgba(0, 0, 0, 0.12);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.specy-verb-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(228, 104, 99, 0.5);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.specy-verb-name {
+    display: block;
+    font-family: 'Fira Code', monospace;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #1B2A35;
+    margin-bottom: 0.4rem;
+}
+
+.specy-verb-slash {
+    color: #E46863;
+}
+
+.specy-verb-desc {
+    font-size: 0.9rem;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Direction line — pinned to the bottom of the card by margin-top: auto */
+.specy-verb-dir {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 1rem 0 0;
+    margin-top: auto;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    font-family: 'Fira Code', monospace;
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+
+@media (max-width: 640px) {
+    .specy-verb-card {
+        max-width: none;
+        flex-basis: 100%;
+    }
+}
+
+/* Data section (#data) */
+.specy-tenet {
+    border-left: 3px solid #E46863;
+    padding-left: 1.25rem;
+}
+
+.specy-tenet h3 {
+    font-size: 1.4rem;
+    color: #1e293b;
+    margin-bottom: 0.4rem;
+}
+
+.specy-tenet p {
+    color: #475569;
+    font-size: 1.05rem;
+    margin: 0;
+}
+
+.specy-artifact--wide {
+    max-width: 400px;
+}
+
+.specy-artifact--wide .specy-artifact-code {
+    max-height: 480px;
 }

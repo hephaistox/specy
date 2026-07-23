@@ -58,7 +58,7 @@ The Tailwind CLI (`npm run build:css`) writes `static/css/styles.css` for the de
 
 ### Homepage Structure (`layouts/index.html`)
 
-Single ~44 KB file. Sections in order: Hero → Use Cases (tabbed panels) → Vision (3D cube + 3-column cards) → Features → Contact form. All interactive behavior is vanilla JS at the bottom of the file — no framework.
+Single large file. Sections in order: Hero → `#specs` (abstraction-stack diagram + skills row) → `#data` (fixtures artifact + tenets, plus the `#codeOverlay` modal used by expandable artifacts) → `#paths` (greenfield/brownfield tabbed panels) → Contact form. All interactive behavior is vanilla JS at the bottom of the file — no framework. The former Distill/Dialogue/Spec carousel section is parked in `partials/skills-in-action.html` (not rendered anywhere; see the usage comment in that file before re-including it).
 
 ## Conventions
 
