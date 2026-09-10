@@ -2882,3 +2882,248 @@ a.specy-chain-card:hover {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(228, 104, 99, 0.6);
 }
+
+/* ============================================================
+   Domain metamodel page (/domain-metamodel)
+   Layout: layouts/_default/domain-metamodel.html
+   Content synced by scripts/sync-domain-metamodel.sh
+   ============================================================ */
+
+.dm-hero {
+    padding: 8.5rem 0 4.5rem;
+}
+.dm-hero-kicker {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #E46863;
+    margin-bottom: 1.25rem;
+}
+.dm-hero-code {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.85em;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    padding: 0.05em 0.4em;
+}
+
+/* Diagram card */
+.dm-diagram-card {
+    max-width: 1400px;
+    margin: 3rem auto 0;
+    background: #EBEBEB;
+    border-radius: 14px;
+    padding: 0.35rem;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.dm-diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+}
+.dm-diagram-caption {
+    text-align: right;
+    padding: 0.5rem 0.75rem 0.35rem;
+}
+.dm-diagram-download {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    color: #5b6b78;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+}
+.dm-diagram-download:hover { color: #E46863; border-bottom-color: #E46863; }
+
+/* Clickable nodes */
+.dm-node { cursor: pointer; outline: none; }
+.dm-node path { transition: stroke 0.15s, fill 0.15s, filter 0.15s; }
+.dm-node:hover path,
+.dm-node:focus-visible path {
+    stroke: #E46863;
+    stroke-width: 3;
+    fill: #ffffff;
+}
+.dm-node:hover text,
+.dm-node:focus-visible text { fill: #E46863; }
+
+/* Body: light background, sidebar TOC + article */
+.dm-body {
+    background: linear-gradient(180deg, #FDFCFB 0%, #FEF9F5 60%, #FEF6F0 100%);
+    padding: 4rem 0 6rem;
+}
+.dm-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 780px);
+    justify-content: center;
+    gap: 3.5rem;
+    align-items: start;
+}
+.dm-toc {
+    position: sticky;
+    top: 80px;
+}
+.dm-toc-inner {
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 0.25rem 0.75rem 0.25rem 0;
+    scrollbar-width: thin;
+    scrollbar-color: #d9d4ce transparent;
+}
+.dm-toc-label {
+    display: block;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9A8F87;
+    margin-bottom: 0.75rem;
+}
+.dm-toc nav ul { list-style: none; margin: 0; padding: 0; }
+.dm-toc nav ul ul { padding-left: 0.85rem; }
+.dm-toc nav li { margin: 0; }
+.dm-toc nav a {
+    display: block;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: #4A5568;
+    text-decoration: none;
+    padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+    border-left: 2px solid #E8E4E0;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.dm-toc nav ul ul a { font-size: 0.8125rem; color: #6B7280; }
+.dm-toc nav a:hover { color: #1B2A35; background: #F3EFEA; }
+.dm-toc nav a.is-active { color: #1B2A35; border-left-color: #E46863; font-weight: 600; }
+
+/* Article typography (mirrors the reference section, plus tables and h3/h4/h5) */
+.dm-article {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    min-width: 0;
+}
+.dm-article h1 {
+    font-family: 'EB Garamond', 'Times New Roman', serif;
+    font-size: 2.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #0f1f34;
+    margin: 0 0 1.5rem;
+}
+.dm-article h2 {
+    font-family: 'EB Garamond', 'Times New Roman', serif;
+    font-size: 1.9rem;
+    font-weight: 600;
+    color: #0f1f34;
+    margin: 3.5rem 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid #e0dfda;
+}
+.dm-article h3 {
+    font-family: 'EB Garamond', 'Times New Roman', serif;
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: #0f1f34;
+    margin: 2.5rem 0 0.5rem;
+}
+.dm-article h4 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #1B2A35;
+    margin: 2rem 0 0.4rem;
+}
+.dm-article h5 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #1B2A35;
+    margin: 1.5rem 0 0.35rem;
+}
+.dm-article h1, .dm-article h2, .dm-article h3, .dm-article h4, .dm-article h5 { scroll-margin-top: 84px; }
+.dm-article p { font-size: 1rem; line-height: 1.75; color: #2d3746; margin: 0.75rem 0; }
+.dm-article strong { font-weight: 600; color: #0f1f34; }
+.dm-article em { font-style: italic; }
+.dm-article ul, .dm-article ol { margin: 0.5rem 0 0.9rem 0; padding-left: 0.25rem; }
+.dm-article ol { list-style: decimal inside; }
+.dm-article li { font-size: 1rem; line-height: 1.75; color: #2d3746; margin-bottom: 0.35rem; position: relative; padding-left: 1.1rem; }
+.dm-article ul { list-style: none; }
+.dm-article ul > li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.72em;
+    width: 7px;
+    height: 1.5px;
+    background: #E46863;
+    border-radius: 1px;
+    opacity: 0.75;
+}
+.dm-article ul ul { margin: 0.25rem 0 0.25rem 0; }
+.dm-article code {
+    font-family: 'Fira Code', 'IBM Plex Mono', monospace;
+    font-size: 0.85em;
+    background: #eceae4;
+    color: #0f1f34;
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+}
+.dm-article pre {
+    background: #253040;
+    border: 1px solid #3a4a5c;
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    margin: 1.25rem 0;
+    line-height: 1.6;
+}
+.dm-article pre code { background: none; color: #e6edf3; padding: 0; font-size: 0.875rem; }
+.dm-article a {
+    color: #1B2A35;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(228, 104, 99, 0.4);
+    transition: color 0.15s, border-color 0.15s;
+}
+.dm-article a:hover { color: #E46863; border-bottom-color: #E46863; }
+.dm-article hr { border: none; border-top: 1px solid #e0dfda; margin: 3rem 0; }
+.dm-article table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.25rem 0 1.75rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+.dm-article th, .dm-article td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid #e0dfda;
+    color: #2d3746;
+}
+.dm-article th {
+    background: #f3f0eb;
+    font-weight: 700;
+    color: #0f1f34;
+}
+.dm-article tr:nth-child(even) td { background: #faf8f5; }
+
+@media (max-width: 1100px) {
+    .dm-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 2.5rem; }
+}
+@media (max-width: 860px) {
+    .dm-hero { padding: 7rem 0 3rem; }
+    .dm-diagram-card { margin-top: 2rem; border-radius: 10px; }
+    .dm-layout { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .dm-toc { position: static; }
+    .dm-toc-inner { max-height: none; }
+    .dm-toc nav ul ul { display: none; }
+    .dm-article h1 { font-size: 2.1rem; }
+    .dm-article h2 { font-size: 1.55rem; }
+}
