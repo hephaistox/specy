@@ -51,11 +51,13 @@ NODE_ANCHORS = {
 svg = open(SRC, encoding="utf-8").read()
 
 # --- root element: responsive, labelled ---
-svg = re.sub(
-    r'<svg xmlns="http://www.w3.org/2000/svg" width="\d+" height="\d+"',
-    '<svg xmlns="http://www.w3.org/2000/svg" class="dm-diagram" role="img" '
-    'aria-label="Specy Domain-Driven Design metamodel diagram"',
-    svg, count=1)
+# keep every attribute of the root except the fixed width/height, add the responsive class
+root = re.match(r"<svg\b[^>]*>", svg).group(0)
+new_root = re.sub(r'\s(width|height)="\d+"', "", root)
+new_root = new_root.replace("<svg ", '<svg class="dm-diagram" role="img" '
+                            'aria-label="Specy Domain-Driven Design metamodel diagram" ', 1)
+assert 'class="dm-diagram"' in new_root and 'width="' not in new_root, "root element rewrite failed"
+svg = svg.replace(root, new_root, 1)
 
 # --- style: drop embedded fonts, namespace classes ---
 def fix_style(m):
