@@ -1,8 +1,9 @@
 ---
-title: "Domain-Driven Design Metamodel"
+title: "Domain-Driven Design Building Blocks"
 description: "The Specy DDD metamodel: every domain concept, its relations and its constraints — from organization and bounded context down to entities, events, properties and traceability."
 layout: "domain-metamodel"
 url: "/domain-metamodel/"
+markdownUrl: "/domain-metamodel.md"
 ---
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
