@@ -6,6 +6,15 @@ import { Algorithm } from '../edges/EditableEdge/constants';
 
 // -- Stable IDs for inactive (computed) control points ----------------------
 
+// crypto.randomUUID is only available in secure contexts (HTTPS / localhost).
+// Fall back to a Math.random-based id for plain-HTTP dev (e.g. tailnet hosts).
+function generateId(): string {
+  if (typeof window !== 'undefined' && window.crypto?.randomUUID) {
+    return window.crypto.randomUUID();
+  }
+  return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export const useIdsForInactiveControlPoints = (points: ControlPointData[]) => {
   const ids = useRef<string[]>([]);
 
@@ -17,7 +26,7 @@ export const useIdsForInactiveControlPoints = (points: ControlPointData[]) => {
     ids.current = [];
     return points.map((point, i) => {
       if (!point.id) {
-        const id = window.crypto.randomUUID();
+        const id = generateId();
         ids.current[i] = id;
         return { ...point, id };
       } else {
