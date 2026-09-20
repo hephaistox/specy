@@ -17,6 +17,8 @@ export type RendererProps = {
   model: Model;
   containerId: string;
   fitView: boolean;
+  /** localStorage namespace — the metamodel name, so renderers shared across metamodels don't collide. */
+  storagePrefix: string;
 };
 
 /**
@@ -29,6 +31,8 @@ export type RendererProps = {
 export const renderers: Record<string, ComponentType<RendererProps>> = {
   'mindmap': MindmapApp as ComponentType<RendererProps>,
   'entity-relation': EntityRelationApp as ComponentType<RendererProps>,
+  'product-req': EntityRelationApp as ComponentType<RendererProps>,
+  'system-req': EntityRelationApp as ComponentType<RendererProps>,
   'state-machine': StateMachineApp as ComponentType<RendererProps>,
 };
 

@@ -2,6 +2,7 @@ import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
 import type { DiagramEdge } from '../types';
 import { ControlPoint, type ControlPointData } from '../edges/EditableEdge/ControlPoint';
 import { useEditableBezier } from '../hooks/useEditableBezier';
+import { useStoragePrefix } from './StoragePrefixContext';
 
 // -- Label styles -----------------------------------------------------------
 
@@ -49,6 +50,8 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
     markerEnd,
   } = props;
 
+  const storagePrefix = useStoragePrefix();
+
   // ── Self-loop (non-editable) ────────────────────────────────────────────
   const isSelfLoop =
     Math.abs(sourceX - targetX) < 5 && Math.abs(sourceY - targetY) < 5;
@@ -88,7 +91,7 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
       sourceX, sourceY, sourcePosition,
       targetX, targetY, targetPosition,
       points,
-      storageKey: 'entity-relation-edge-points',
+      storageKey: `${storagePrefix}-edge-points`,
     });
 
   // ── Cardinality & relation labels ───────────────────────────────────────

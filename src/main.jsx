@@ -59,7 +59,13 @@ async function bootstrap() {
   createRoot(mountEl).render(
     <StrictMode>
       <ReactFlowProvider>
-        <App diagram={diagram} model={model} containerId={containerId} fitView={fitView} />
+        <App
+          diagram={diagram}
+          model={model}
+          containerId={containerId}
+          fitView={fitView}
+          storagePrefix={metamodelName}
+        />
       </ReactFlowProvider>
     </StrictMode>,
   )
