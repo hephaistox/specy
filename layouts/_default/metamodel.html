@@ -12,15 +12,15 @@
 <section class="specy-hero dm-hero">
     <div class="container mx-auto px-6">
         <div class="max-w-4xl mx-auto text-center">
-            <p class="dm-hero-kicker animate-fade-in-up delay-100">Reference</p>
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-white leading-tight animate-fade-in-up delay-200" style="font-family: 'EB Garamond', serif;">
+            <p class="dm-hero-kicker">Reference</p>
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-white leading-tight" style="font-family: 'EB Garamond', serif;">
                 {{ $m.heading }} <span style="color: #E46863;">{{ $m.accent }}</span>
             </h1>
-            <p class="text-lg md:text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed animate-fade-in-up delay-300">
+            <p class="text-lg md:text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
                 Every concept {{ $m.noun }} can express (for example, through a Specy <code class="dm-hero-code">{{ $m.ext }}</code> file).
                 Click any node of the diagram to jump to its definition.
             </p>
-            <nav class="dm-hero-nav animate-fade-in-up delay-300" aria-label="Metamodels">
+            <nav class="dm-hero-nav" aria-label="Metamodels">
                 {{ range $link := slice (dict "url" "/prd-metamodel/" "label" "Product requirements")
                                         (dict "url" "/sysreq-metamodel/" "label" "System requirements")
                                         (dict "url" "/domain-metamodel/" "label" "Domain model")
@@ -29,7 +29,7 @@
                 {{ end }}
             </nav>
         </div>
-        <figure class="dm-diagram-card animate-fade-in-up delay-300">
+        <figure class="dm-diagram-card">
             {{ $diagram.Content | safeHTML }}
             <figcaption class="dm-diagram-caption">
                 <a href="{{ $diagram.RelPermalink }}" class="dm-diagram-download" download="{{ $m.download }}">Download the diagram (SVG)</a>
