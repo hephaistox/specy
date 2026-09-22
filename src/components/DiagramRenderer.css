@@ -1,0 +1,41 @@
+/* Group level panel — sets every group to one level (rendered only when the
+   diagram has groups) */
+
+.group-level-panel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 12px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(26, 42, 54, 0.08));
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  color: var(--fg-muted, #4b5d6c);
+}
+
+.group-level-panel__label {
+  margin-right: 2px;
+}
+
+.group-level-panel__button {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 4px;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-default, #172741);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.group-level-panel__button:hover {
+  border-color: var(--ds-red-400, #f65e5e);
+  color: var(--ds-red-400, #f65e5e);
+}

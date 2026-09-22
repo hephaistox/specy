@@ -1,12 +1,14 @@
+import type { CSSProperties } from 'react';
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
 import type { DiagramEdge } from '../types';
 import { ControlPoint, type ControlPointData } from '../edges/EditableEdge/ControlPoint';
 import { useEditableBezier } from '../hooks/useEditableBezier';
 import { useStoragePrefix } from './StoragePrefixContext';
+import type { AggregatedMember } from '../utils/group-projection';
 
 // -- Label styles -----------------------------------------------------------
 
-const labelBase: React.CSSProperties = {
+const labelBase: CSSProperties = {
   fontSize: 10,
   fontWeight: 500,
   fontFamily: "'IBM Plex Sans Condensed', 'Inter', 'Segoe UI', system-ui, sans-serif",
@@ -14,13 +16,13 @@ const labelBase: React.CSSProperties = {
   position: 'absolute',
 };
 
-const cardinalityStyle: React.CSSProperties = {
+const cardinalityStyle: CSSProperties = {
   ...labelBase,
   color: '#F65D60',
   fontWeight: 600,
 };
 
-const relationLabelStyle: React.CSSProperties = {
+const relationLabelStyle: CSSProperties = {
   ...labelBase,
   color: '#F65D60',
   fontStyle: 'italic',
@@ -30,6 +32,9 @@ const relationLabelStyle: React.CSSProperties = {
 };
 
 const EDGE_COLOR = '#F65D60';
+
+/** Labels live outside the edge's SVG `<g>`, so they can't inherit `.is-dimmed`. */
+const DIMMED_OPACITY = 0.12;
 
 // -- Edge component ---------------------------------------------------------
 
@@ -51,6 +56,22 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
   } = props;
 
   const storagePrefix = useStoragePrefix();
+  const dim: CSSProperties | undefined = data.dimmed === true ? { opacity: DIMMED_OPACITY } : undefined;
+
+  // An aggregated edge stands for several edges folded into a group (see
+  // utils/group-projection.ts): plain bezier, no control points, a count badge.
+  const aggregated = data.aggregated === true;
+  const points = aggregated ? [] : ((data.points as ControlPointData[] | undefined) ?? []);
+
+  // Called before any early return so the hook order is stable.
+  const { path, setControlPoints, controlPointsWithIds } =
+    useEditableBezier({
+      id, selected, source, target,
+      sourceX, sourceY, sourcePosition,
+      targetX, targetY, targetPosition,
+      points,
+      storageKey: aggregated ? undefined : `${storagePrefix}-edge-points`,
+    });
 
   // ── Self-loop (non-editable) ────────────────────────────────────────────
   const isSelfLoop =
@@ -70,7 +91,7 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
         <EdgeLabelRenderer>
           {(srcCard || lbl) && (
             <div
-              style={{ ...relationLabelStyle, transform: `translate(-50%, -50%) translate(${lx}px,${ly}px)` }}
+              style={{ ...relationLabelStyle, ...dim, transform: `translate(-50%, -50%) translate(${lx}px,${ly}px)` }}
               className="nodrag nopan">
               {srcCard && <span>{srcCard} </span>}
               {lbl}
@@ -83,16 +104,32 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
 
   // ── Editable bezier path ────────────────────────────────────────────────
 
-  const points = (data.points as ControlPointData[] | undefined) ?? [];
+  const midLabelX = (sourceX + targetX) / 2;
+  const midLabelY = (sourceY + targetY) / 2;
 
-  const { path, shouldShowPoints, setControlPoints, controlPointsWithIds } =
-    useEditableBezier({
-      id, selected, source, target,
-      sourceX, sourceY, sourcePosition,
-      targetX, targetY, targetPosition,
-      points,
-      storageKey: `${storagePrefix}-edge-points`,
-    });
+  if (aggregated) {
+    const members = (data.members as AggregatedMember[] | undefined) ?? [];
+    const count = typeof data.count === 'number' ? data.count : members.length;
+    const summary = members.map((m) => `${m.sourceName} → ${m.targetName}${m.label ? ` (${m.label})` : ''}`);
+    return (
+      <>
+        <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} />
+        <EdgeLabelRenderer>
+          <div
+            className="er-edge__badge nodrag nopan"
+            style={{ ...dim, transform: `translate(-50%, -50%) translate(${midLabelX}px,${midLabelY}px)` }}
+            title={summary.join('\n')}>
+            <span className="er-edge__badge-count">{count}</span>
+            <div className="er-edge__badge-list" role="tooltip">
+              {members.map((m, i) => (
+                <div key={m.id}>{summary[i]}</div>
+              ))}
+            </div>
+          </div>
+        </EdgeLabelRenderer>
+      </>
+    );
+  }
 
   // ── Cardinality & relation labels ───────────────────────────────────────
 
@@ -104,8 +141,6 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
   const t2 = 0.85;
   const srcLabelX = sourceX + (targetX - sourceX) * t1;
   const srcLabelY = sourceY + (targetY - sourceY) * t1;
-  const midLabelX = (sourceX + targetX) / 2;
-  const midLabelY = (sourceY + targetY) / 2;
   const tgtLabelX = sourceX + (targetX - sourceX) * t2;
   const tgtLabelY = sourceY + (targetY - sourceY) * t2;
 
@@ -116,21 +151,21 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
       <EdgeLabelRenderer>
         {sourceCardinality && (
           <div
-            style={{ ...cardinalityStyle, transform: `translate(-50%, -100%) translate(${srcLabelX}px,${srcLabelY - 4}px)` }}
+            style={{ ...cardinalityStyle, ...dim, transform: `translate(-50%, -100%) translate(${srcLabelX}px,${srcLabelY - 4}px)` }}
             className="nodrag nopan">
             {sourceCardinality}
           </div>
         )}
         {label && (
           <div
-            style={{ ...relationLabelStyle, transform: `translate(-50%, -50%) translate(${midLabelX}px,${midLabelY}px)` }}
+            style={{ ...relationLabelStyle, ...dim, transform: `translate(-50%, -50%) translate(${midLabelX}px,${midLabelY}px)` }}
             className="nodrag nopan">
             {label}
           </div>
         )}
         {targetCardinality && (
           <div
-            style={{ ...cardinalityStyle, transform: `translate(-50%, 0%) translate(${tgtLabelX}px,${tgtLabelY + 4}px)` }}
+            style={{ ...cardinalityStyle, ...dim, transform: `translate(-50%, 0%) translate(${tgtLabelX}px,${tgtLabelY + 4}px)` }}
             className="nodrag nopan">
             {targetCardinality}
           </div>

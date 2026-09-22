@@ -3,8 +3,13 @@ import { NodeResizer, useReactFlow, type NodeTypes, type EdgeTypes, type NodePro
 import DiagramRenderer from './components/DiagramRenderer';
 import EntityRelationNode from './components/EntityRelationNode';
 import EntityRelationEdge from './components/EntityRelationEdge';
+import GroupNode from './components/GroupNode';
+import NodeActionMenu from './components/NodeActionMenu';
 import Toast from './components/Toast';
+import { useBaseGraph } from './components/BaseGraphContext';
+import { groupLevelsKey } from './utils/group-projection';
 import { entityRelationAppState } from './entity-relation-data';
+import type { NodeAction } from './actions';
 import type { Diagram, Model } from './types';
 import {
   DEFAULT_STORAGE_PREFIX,
@@ -32,6 +37,7 @@ function buildStorageKeys(prefix: string): StorageKeys {
       `${prefix}-node-sizes`,
       `${prefix}-edge-connections`,
       `${prefix}-edge-points`,
+      groupLevelsKey(prefix),
     ],
     importedEvent: `${prefix}:imported`,
     resetEvent: `${prefix}:reset`,
@@ -44,29 +50,12 @@ const SeedModelContext = createContext<Model>(entityRelationAppState.models[0]);
 function FrameNode({ data, id }: NodeProps) {
   const name = (data?.name as string) ?? '';
   const seedModel = useContext(SeedModelContext);
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  // Export the *base* graph: what React Flow holds is the group projection
+  // (hidden members, synthetic `agg:` edges).
+  const baseGraph = useBaseGraph();
   const { getNodes, getEdges } = useReactFlow();
   const storagePrefix = useStoragePrefix();
   const keys = useMemo(() => buildStorageKeys(storagePrefix), [storagePrefix]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener('pointerdown', onPointerDown, { capture: true });
-    return () => window.removeEventListener('pointerdown', onPointerDown, { capture: true });
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
 
   const handleResizeEnd = useCallback(
     (_: ResizeDragEvent, { width, height }: ResizeParams) => {
@@ -84,7 +73,10 @@ function FrameNode({ data, id }: NodeProps) {
       version: 1,
       exportedAt: new Date().toISOString(),
       model: storedModel ? JSON.parse(storedModel) : seedModel,
-      diagram: { nodes: getNodes(), edges: getEdges() },
+      diagram: {
+        nodes: baseGraph ? baseGraph.getNodes() : getNodes(),
+        edges: baseGraph ? baseGraph.getEdges() : getEdges(),
+      },
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -93,8 +85,7 @@ function FrameNode({ data, id }: NodeProps) {
     a.download = 'diagram-export.json';
     a.click();
     URL.revokeObjectURL(url);
-    setOpen(false);
-  }, [getNodes, getEdges, keys.modelKey, seedModel]);
+  }, [baseGraph, getNodes, getEdges, keys.modelKey, seedModel]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -105,7 +96,6 @@ function FrameNode({ data, id }: NodeProps) {
   const handleClearModifications = useCallback(() => {
     [keys.modelKey, keys.diagramKey, ...keys.deltaKeys].forEach((k) => localStorage.removeItem(k));
     window.dispatchEvent(new CustomEvent(keys.resetEvent, { detail: { success: true } }));
-    setOpen(false);
   }, [keys]);
 
   const handleFileChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
@@ -136,10 +126,20 @@ function FrameNode({ data, id }: NodeProps) {
         }),
       );
     } finally {
-      setOpen(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }, [keys]);
+
+  // Diagram-level actions (not node actions): the frame is decorative, so it
+  // gets neither the built-ins nor declared actions.
+  const frameActions = useMemo<NodeAction[]>(
+    () => [
+      { id: 'import', label: 'Import from JSON', run: handleImportClick },
+      { id: 'export', label: 'Export as JSON', run: handleExport },
+      { id: 'clear', label: 'Clear modifications', run: handleClearModifications },
+    ],
+    [handleImportClick, handleExport, handleClearModifications],
+  );
 
   return (
     <>
@@ -154,30 +154,8 @@ function FrameNode({ data, id }: NodeProps) {
       <div className="er-frame">
         <div className="er-frame__header">
           <div className="er-frame__title">{name}</div>
-          <div
-            ref={menuRef}
-            className="nodrag nopan er-frame__menu"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => e.stopPropagation()}>
-            <button
-              className="er-frame__menu-trigger"
-              title="Diagram actions"
-              onClick={() => setOpen((o) => !o)}>
-              ···
-            </button>
-            {open && (
-              <div className="er-frame__dropdown">
-                <button className="er-frame__dropdown-item" onClick={handleImportClick}>
-                  Import from JSON
-                </button>
-                <button className="er-frame__dropdown-item" onClick={handleExport}>
-                  Export as JSON
-                </button>
-                <button className="er-frame__dropdown-item" onClick={handleClearModifications}>
-                  Clear modifications
-                </button>
-              </div>
-            )}
+          <div className="er-frame__menu">
+            <NodeActionMenu placement="inline" align="right" title="Diagram actions" actions={frameActions} />
             <input
               ref={fileInputRef}
               type="file"
@@ -262,7 +240,7 @@ export default function EntityRelationApp({
   const dismissToast = useCallback(() => setToastMsg(null), []);
 
   const nodeTypes: NodeTypes = useMemo(
-    () => ({ 'er-concept': EntityRelationNode, 'er-frame': FrameNode }),
+    () => ({ 'er-concept': EntityRelationNode, 'er-frame': FrameNode, 'er-group': GroupNode }),
     [],
   );
   const edgeTypes: EdgeTypes = useMemo(

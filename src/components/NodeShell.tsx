@@ -1,6 +1,8 @@
 import { useCallback, type ReactNode } from 'react';
 import { Handle, NodeResizer, Position } from '@xyflow/react';
 import type { ResizeDragEvent, ResizeParams } from '@xyflow/react';
+import type { NodeAction } from '../actions';
+import NodeActionMenu from './NodeActionMenu';
 import { useEngineOptions } from './EngineOptionsContext';
 import './NodeShell.css';
 
@@ -18,7 +20,11 @@ type NodeShellProps = {
   storagePrefix: string;
   children: ReactNode;
   resizable?: boolean;
+  minWidth?: number;
+  minHeight?: number;
   className?: string;
+  /** When non-empty, a ⋯ action menu is rendered in the node's top-left corner. */
+  actions?: NodeAction[];
 };
 
 export default function NodeShell({
@@ -26,11 +32,15 @@ export default function NodeShell({
   storagePrefix,
   children,
   resizable = true,
+  minWidth,
+  minHeight,
   className,
+  actions,
 }: NodeShellProps) {
   // Read-only embeds (`interactive: false`) show no resizer and never persist sizes.
   const { interactive } = useEngineOptions();
   const canResize = resizable && interactive !== false;
+  const hasMenu = !!actions && actions.length > 0;
   const handleResizeEnd = useCallback(
     (_: ResizeDragEvent, { width, height }: ResizeParams) => {
       const key = `${storagePrefix}-node-sizes`;
@@ -47,10 +57,13 @@ export default function NodeShell({
         <NodeResizer
           lineClassName="node-shell__resize-line"
           handleClassName="node-shell__resize-handle"
+          minWidth={minWidth}
+          minHeight={minHeight}
           onResizeEnd={handleResizeEnd}
         />
       )}
-      <div className={`node-shell ${className ?? ''}`}>
+      <div className={`node-shell ${className ?? ''}${hasMenu ? ' node-shell--has-menu' : ''}`}>
+        {hasMenu && <NodeActionMenu actions={actions} title="Node actions" />}
         {children}
         {handleDirections.map(({ direction, position }) => (
           <Handle

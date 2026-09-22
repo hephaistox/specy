@@ -42,6 +42,7 @@
   flex: 1;
 }
 
+/* The Import / Export / Clear dropdown is a NodeActionMenu (inline, right-aligned) */
 .er-frame__menu {
   pointer-events: all;
   position: relative;
@@ -49,59 +50,11 @@
   margin-top: 4px;
 }
 
-.er-frame__menu-trigger {
+.er-frame__menu .node-action-menu__trigger {
   width: 26px;
   height: 26px;
-  border-radius: 5px;
-  border: 1px solid #c8c5bf;
-  background: rgba(255, 255, 255, 0.85);
-  cursor: pointer;
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #3a3f46;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   box-shadow: 0 2px 6px rgba(22, 32, 44, 0.12);
-  transition: border-color 0.12s ease, background 0.12s ease;
-}
-
-.er-frame__menu-trigger:hover {
-  background: #f5f4f1;
-  border-color: #F65D60;
-  color: #F65D60;
-}
-
-.er-frame__dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  background: #ffffff;
-  border: 1px solid #e0dfda;
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(22, 32, 44, 0.14);
-  min-width: 160px;
-  overflow: hidden;
-  z-index: 1000;
-}
-
-.er-frame__dropdown-item {
-  display: block;
-  width: 100%;
-  padding: 7px 12px;
-  text-align: left;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 12px;
-  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
-  color: #0f1f34;
-  transition: background 0.1s ease;
-}
-
-.er-frame__dropdown-item:hover {
-  background: #f5f4f1;
 }
 
 /* ── Node ── */
@@ -257,6 +210,111 @@
 .er-node--align-left .er-node__body {
   text-align: left;
   white-space: normal;
+}
+
+/* ── Element kind (software-architecture: person / externalSystem / container / component / channel) ── */
+
+.er-node__kind {
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-subtle, #7a8a98);
+  margin-bottom: 2px;
+  line-height: 1.1;
+}
+
+/* The corner action menu sits over the first row of left-aligned nodes */
+.er-node--align-left.node-shell--has-menu > .node-action-menu + * {
+  padding-left: 22px;
+}
+
+.er-node--kind-person {
+  background: var(--ds-blue-050, #d6dff0);
+  border-radius: 14px;
+  --node-border-color: var(--ds-blue-200, #9fb1d6);
+}
+
+.er-node--kind-externalSystem {
+  background: #ececec;
+  --node-border-color: #9a9a9a;
+}
+
+.er-node--kind-container {
+  background: #f7f9fc;
+  --node-border-color: var(--ds-blue-200, #9fb1d6);
+}
+
+.er-node--kind-component {
+  background: #ffffff;
+}
+
+.er-node--kind-channel {
+  background: var(--ds-beige-100, #f6efe2);
+  --node-border-color: var(--ds-beige-400, #b7a480);
+}
+
+/* ── Compact (member of a level-2 group): name only, fixed height ── */
+
+.er-node--compact,
+.er-node--align-left.er-node--compact {
+  padding: 2px 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.er-node--compact .er-node__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Aggregated edge badge (edges folded into a level-1 group) ── */
+
+.er-edge__badge {
+  position: absolute;
+  pointer-events: all;
+  z-index: 100;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F65D60;
+  color: #ffffff;
+  border-radius: 9px;
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(22, 32, 44, 0.18);
+  cursor: default;
+}
+
+.er-edge__badge-list {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 8px;
+  background: #ffffff;
+  color: #0f1f34;
+  border: 1px solid #e0dfda;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(22, 32, 44, 0.14);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.er-edge__badge:hover .er-edge__badge-list {
+  display: block;
 }
 
 /* Handles and resize controls are now in NodeShell.css */

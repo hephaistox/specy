@@ -1,0 +1,92 @@
+import type { DiagramEdge, DiagramNode } from '../types';
+
+/**
+ * Transient "highlight" view state (not persisted): a set of nodes and edges
+ * to keep lit while everything else is dimmed. Built from the *display* edges
+ * (what `<ReactFlow>` currently shows), so a folded neighbour lights its
+ * aggregated edge and the folded group box.
+ */
+
+export type HighlightMode = 'incoming' | 'outgoing' | 'isolate';
+
+export type Highlight = {
+  nodeIds: Set<string>;
+  edgeIds: Set<string>;
+  mode: HighlightMode;
+} | null;
+
+function visible(edges: DiagramEdge[]): DiagramEdge[] {
+  return edges.filter((e) => !e.hidden);
+}
+
+export function incomingOf(nodeId: string, edges: DiagramEdge[]): Highlight {
+  const hits = visible(edges).filter((e) => e.target === nodeId);
+  return {
+    mode: 'incoming',
+    nodeIds: new Set([nodeId, ...hits.map((e) => e.source)]),
+    edgeIds: new Set(hits.map((e) => e.id)),
+  };
+}
+
+export function outgoingOf(nodeId: string, edges: DiagramEdge[]): Highlight {
+  const hits = visible(edges).filter((e) => e.source === nodeId);
+  return {
+    mode: 'outgoing',
+    nodeIds: new Set([nodeId, ...hits.map((e) => e.target)]),
+    edgeIds: new Set(hits.map((e) => e.id)),
+  };
+}
+
+export function neighbourhoodOf(nodeId: string, edges: DiagramEdge[]): Highlight {
+  const hits = visible(edges).filter((e) => e.source === nodeId || e.target === nodeId);
+  return {
+    mode: 'isolate',
+    nodeIds: new Set([nodeId, ...hits.map((e) => (e.source === nodeId ? e.target : e.source))]),
+    edgeIds: new Set(hits.map((e) => e.id)),
+  };
+}
+
+const HIGHLIGHT_CLASSES = new Set(['is-highlighted', 'is-dimmed']);
+
+function withClass(existing: string | undefined, add: string): string {
+  const kept = (existing ?? '').split(/\s+/).filter((c) => c && !HIGHLIGHT_CLASSES.has(c));
+  return [...kept, add].join(' ');
+}
+
+/**
+ * Apply a highlight as `className` on nodes/edges (`is-highlighted` /
+ * `is-dimmed`). Non-selectable nodes (decorative frames) are left alone; a
+ * lit node lights its group box and a lit group lights its members. Dimmed
+ * edges also get `data.dimmed` because their labels render outside the SVG
+ * `<g>` and can't inherit the class.
+ */
+export function applyHighlight(
+  nodes: DiagramNode[],
+  edges: DiagramEdge[],
+  highlight: Highlight,
+): { nodes: DiagramNode[]; edges: DiagramEdge[] } {
+  if (!highlight) return { nodes, edges };
+
+  const direct = highlight.nodeIds;
+  const lit = new Set(direct);
+  for (const n of nodes) {
+    if (!n.parentId) continue;
+    // A lit member lights its group box (but not its siblings) …
+    if (direct.has(n.id)) lit.add(n.parentId);
+    // … and a group that is itself a highlight target (e.g. a folded group at
+    // the end of an aggregated edge) lights all its members.
+    if (direct.has(n.parentId)) lit.add(n.id);
+  }
+
+  return {
+    nodes: nodes.map((n) => {
+      if (n.selectable === false) return n;
+      return { ...n, className: withClass(n.className, lit.has(n.id) ? 'is-highlighted' : 'is-dimmed') };
+    }),
+    edges: edges.map((e) =>
+      highlight.edgeIds.has(e.id)
+        ? { ...e, className: withClass(e.className, 'is-highlighted') }
+        : { ...e, className: withClass(e.className, 'is-dimmed'), data: { ...e.data, dimmed: true } },
+    ),
+  };
+}

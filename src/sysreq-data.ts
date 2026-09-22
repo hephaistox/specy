@@ -10,6 +10,7 @@ import type {
   CanvasSide,
 } from './types';
 import { canvasDiagramToReactFlow } from './types';
+import { pickSides as pickSidesByGeometry } from './utils/edge-geometry';
 
 // ---------------------------------------------------------------------------
 // Metamodel — SYSREQ vocabulary, structurally similar to entity-relation/PRD
@@ -353,16 +354,10 @@ function pickSides(srcId: string, tgtId: string): { fromSide: CanvasSide; toSide
   const src = nodeLayout[srcId];
   const tgt = nodeLayout[tgtId];
   if (!src || !tgt) return { fromSide: 'right', toSide: 'left' };
-  const srcCx = src.x + src.w / 2;
-  const srcCy = src.y + src.h / 2;
-  const tgtCx = tgt.x + tgt.w / 2;
-  const tgtCy = tgt.y + tgt.h / 2;
-  const dx = tgtCx - srcCx;
-  const dy = tgtCy - srcCy;
-  if (Math.abs(dx) > Math.abs(dy)) {
-    return dx > 0 ? { fromSide: 'right', toSide: 'left' } : { fromSide: 'left', toSide: 'right' };
-  }
-  return dy > 0 ? { fromSide: 'bottom', toSide: 'top' } : { fromSide: 'top', toSide: 'bottom' };
+  return pickSidesByGeometry(
+    { x: src.x, y: src.y, width: src.w, height: src.h },
+    { x: tgt.x, y: tgt.y, width: tgt.w, height: tgt.h },
+  );
 }
 
 // ---------------------------------------------------------------------------

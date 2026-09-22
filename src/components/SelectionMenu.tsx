@@ -1,18 +1,22 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { EdgeLabelRenderer, useReactFlow } from '@xyflow/react';
+import type { Dispatch, SetStateAction } from 'react';
+import { EdgeLabelRenderer } from '@xyflow/react';
 import type { DiagramNode } from '../types';
 import './SelectionMenu.css';
 
 type SelectionMenuProps = {
   nodes: DiagramNode[];
+  /** Flow-space point the menu hangs from (right of the selection's bounding box). */
+  anchor: { x: number; y: number };
+  /** The renderer's *base* node setter — `useReactFlow().setNodes` would echo projected nodes back. */
+  setNodes: Dispatch<SetStateAction<DiagramNode[]>>;
   storagePrefix: string;
   takeSnapshot: () => void;
 };
 
-export default function SelectionMenu({ nodes, storagePrefix, takeSnapshot }: SelectionMenuProps) {
+export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, takeSnapshot }: SelectionMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { setNodes } = useReactFlow();
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -200,24 +204,31 @@ export default function SelectionMenu({ nodes, storagePrefix, takeSnapshot }: Se
 
   if (nodes.length === 0) return null;
 
-  // Bounding box of all selected nodes in flow coordinates
-  let minY = Infinity;
-  let maxX = -Infinity;
-  for (const node of nodes) {
-    const w = (node.style?.width as number) ?? 120;
-    maxX = Math.max(maxX, node.position.x + w);
-    minY = Math.min(minY, node.position.y);
-  }
+  // Member positions are parent-relative, so align / distribute / same-size
+  // only compare correctly within one group.
+  const mixedParents = nodes.some((n) => (n.parentId ?? null) !== (nodes[0].parentId ?? null));
+  const itemTitle = mixedParents ? 'Select nodes within the same group' : undefined;
 
   const isMulti = nodes.length >= 2;
   const isDistributable = nodes.length >= 3;
+
+  const items: { label: string; run: () => void; show: boolean }[] = [
+    { label: 'Align left', run: handleAlignLeft, show: isMulti },
+    { label: 'Align top', run: handleAlignTop, show: isMulti },
+    { label: 'Align right', run: handleAlignRight, show: isMulti },
+    { label: 'Align bottom', run: handleAlignBottom, show: isMulti },
+    { label: 'Distribute horizontally', run: handleDistributeHorizontally, show: isDistributable },
+    { label: 'Distribute vertically', run: handleDistributeVertically, show: isDistributable },
+    { label: 'Same width', run: handleSameWidth, show: isMulti },
+    { label: 'Same height', run: handleSameHeight, show: isMulti },
+  ];
 
   return (
     <EdgeLabelRenderer>
       <div
         ref={containerRef}
         className="nodrag nopan selection-menu"
-        style={{ transform: `translate(${maxX + 8}px, ${minY}px)` }}
+        style={{ transform: `translate(${anchor.x}px, ${anchor.y}px)` }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}>
         <button
@@ -228,46 +239,18 @@ export default function SelectionMenu({ nodes, storagePrefix, takeSnapshot }: Se
         </button>
         {open && (
           <div className="selection-menu__dropdown">
-            {isMulti && (
-              <button className="selection-menu__item" onClick={handleAlignLeft}>
-                Align left
-              </button>
-            )}
-            {isMulti && (
-              <button className="selection-menu__item" onClick={handleAlignTop}>
-                Align top
-              </button>
-            )}
-            {isMulti && (
-              <button className="selection-menu__item" onClick={handleAlignRight}>
-                Align right
-              </button>
-            )}
-            {isMulti && (
-              <button className="selection-menu__item" onClick={handleAlignBottom}>
-                Align bottom
-              </button>
-            )}
-            {isDistributable && (
-              <button className="selection-menu__item" onClick={handleDistributeHorizontally}>
-                Distribute horizontally
-              </button>
-            )}
-            {isDistributable && (
-              <button className="selection-menu__item" onClick={handleDistributeVertically}>
-                Distribute vertically
-              </button>
-            )}
-            {isMulti && (
-              <button className="selection-menu__item" onClick={handleSameWidth}>
-                Same width
-              </button>
-            )}
-            {isMulti && (
-              <button className="selection-menu__item" onClick={handleSameHeight}>
-                Same height
-              </button>
-            )}
+            {items
+              .filter((item) => item.show)
+              .map((item) => (
+                <button
+                  key={item.label}
+                  className="selection-menu__item"
+                  disabled={mixedParents}
+                  title={itemTitle}
+                  onClick={item.run}>
+                  {item.label}
+                </button>
+              ))}
           </div>
         )}
       </div>

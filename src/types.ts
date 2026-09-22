@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Node, Edge } from '@xyflow/react';
+import { orderParentsFirst } from './utils/node-order';
 
 // ---------------------------------------------------------------------------
 // Metamodel -- defines the vocabulary of element and relation types
@@ -71,6 +72,28 @@ export type RelationRef = {
   relationId: string;
 };
 
+/** Detail level of a group node: 1 = folded (name only), 2 = name-only members, 3 = full members. */
+export type GroupLevel = 1 | 2 | 3;
+
+/**
+ * An action a host declares on a node (`data.actions`); JSON-safe, no
+ * functions. `href` renders a link (new tab for absolute http(s) URLs, same
+ * tab otherwise — `target` overrides); `navigate: true` renders a command
+ * with the same effect as double-clicking the node (`onNavigate` + the
+ * `specy-diagram:navigate` event). Entries without `label`, or with neither
+ * `href` nor `navigate`, are ignored. See README "Node actions".
+ */
+export type DeclaredNodeAction = {
+  id?: string;
+  label: string;
+  href?: string;
+  target?: '_blank' | '_self';
+  navigate?: boolean;
+  /** Menu section (default `links`). */
+  group?: string;
+  title?: string;
+};
+
 /**
  * The `data` payload carried by every diagram node.
  * modelRef is optional so purely decorative/annotation nodes are allowed.
@@ -78,6 +101,14 @@ export type RelationRef = {
  */
 export type DiagramNodeData = {
   modelRef?: ElementRef;
+  /** Host-declared entries of the node's action menu. */
+  actions?: DeclaredNodeAction[];
+  /** Group nodes only: authored default detail level (default 3). */
+  level?: GroupLevel;
+  /** Group nodes only: width of the folded (level 1) box. */
+  foldedWidth?: number;
+  /** Set by the group projection on members of a level-2 group; never authored. */
+  compact?: boolean;
   [key: string]: unknown;
 };
 
@@ -154,11 +185,18 @@ export type CanvasEnd = 'none' | 'arrow';
 export type CanvasNode = {
   id: string;
   type: string;
+  /** Always absolute, even for a node with a `parent` (extension). */
   x: number;
   y: number;
   width: number;
   height: number;
   color?: string;
+  /**
+   * Id of the enclosing group node (extension beyond the JSON Canvas spec).
+   * The converter turns it into React Flow's `parentId` + `extent: 'parent'`
+   * and derives the parent-relative position.
+   */
+  parent?: string;
   /** Custom data payload (extensions beyond the JSON Canvas spec). */
   data?: Record<string, unknown>;
 };
@@ -188,21 +226,30 @@ export type CanvasDiagram = {
 // Canvas → ReactFlow conversion
 // ---------------------------------------------------------------------------
 
-/** Convert a CanvasDiagram to a ReactFlow-compatible Diagram. */
+/**
+ * Convert a CanvasDiagram to a ReactFlow-compatible Diagram. Groups come out
+ * before their members (React Flow adopts nodes in array order) and member
+ * positions become parent-relative.
+ */
 export function canvasDiagramToReactFlow(canvas: CanvasDiagram): Diagram {
+  const byId = new Map(canvas.nodes.map((n) => [n.id, n]));
   return {
     id: canvas.id,
     name: canvas.name,
-    nodes: canvas.nodes.map((n) => ({
-      id: n.id,
-      type: n.type,
-      position: { x: n.x, y: n.y },
-      style: { width: n.width, height: n.height },
-      data: n.data ?? {},
-      ...(n.data?.selectable === false ? { selectable: false } : {}),
-      ...(n.data?.draggable === false ? { draggable: false } : {}),
-      ...(typeof n.data?.zIndex === 'number' ? { zIndex: n.data.zIndex as number } : {}),
-    })),
+    nodes: orderParentsFirst(canvas.nodes, (n) => n.parent).map((n) => {
+      const parent = n.parent ? byId.get(n.parent) : undefined;
+      return {
+        id: n.id,
+        type: n.type,
+        position: parent ? { x: n.x - parent.x, y: n.y - parent.y } : { x: n.x, y: n.y },
+        style: { width: n.width, height: n.height },
+        data: n.data ?? {},
+        ...(parent ? { parentId: parent.id, extent: 'parent' as const } : {}),
+        ...(n.data?.selectable === false ? { selectable: false } : {}),
+        ...(n.data?.draggable === false ? { draggable: false } : {}),
+        ...(typeof n.data?.zIndex === 'number' ? { zIndex: n.data.zIndex as number } : {}),
+      };
+    }),
     edges: canvas.edges.map((e) => ({
       id: e.id,
       type: e.data?.edgeType as string | undefined,
