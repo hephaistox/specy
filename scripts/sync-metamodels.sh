@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sync the three metamodel pages (/domain-metamodel, /prd-metamodel, /sysreq-metamodel) from the
+# Sync the metamodel pages (/prd-metamodel, /sysreq-metamodel, /domain-metamodel, /architecture-metamodel) from the
 # canonical sources in the sibling `skill` repo. For each metamodel:
 #   - src/metamodels/<NAME>-METAMODEL.md → content/<slug>.md      (verbatim, behind front matter)
 #                                        → content/<slug>-md.md   (companion page serving the verbatim
@@ -70,6 +70,9 @@ sync prd-metamodel src/metamodels/PRODUCT-REQ-METAMODEL.md specy-PRD-metamodel.s
 sync sysreq-metamodel src/metamodels/SYSTEM-REQ-METAMODEL.md specy-SysReq-metamodel.svg generated \
   "System Requirement" "a system requirement specification" ".sysreq" \
   "The Specy system requirement metamodel: EARS statements and patterns, requirement sets and scoping, non-functional requirements, and traceability to the domain model."
+sync architecture-metamodel src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md specy-Arch-metamodel.svg generated \
+  "Software Architecture" "a software architecture model" ".arch" \
+  "The Specy software architecture metamodel: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."
 sync domain-metamodel src/metamodels/DOMAIN-METAMODEL.md specy-DDD-metamodel.svg domain \
   "Domain-Driven Design" "a domain model" ".domain" \
   "The Specy DDD metamodel: every domain concept, its relations and its constraints — from organization and bounded context down to entities, events, properties and traceability."

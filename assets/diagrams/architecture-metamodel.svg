@@ -1,0 +1,215 @@
+<svg class="dm-diagram" role="img" aria-label="Specy Software Architecture metamodel diagram" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2618 1420">
+<title>Specy Software Architecture Metamodel</title>
+<defs><style>.dm-b{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;fill:#1b2935}.dm-r{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:400;fill:#1b2935}.dm-t{font-family:"EB Garamond",serif;font-weight:700;fill:#1c2631}.dm-c{fill:none;stroke:#e46765;stroke-linecap:round;stroke-linejoin:round}</style>
+<filter id="dm-shadow" x="-5%" y="-15%" width="112%" height="132%"><feDropShadow dx="6" dy="6" stdDeviation="3.5" flood-color="#000" flood-opacity="0.4"/></filter></defs>
+<rect width="2618" height="1420" fill="#ebebeb"/>
+<g fill="none" stroke="#1e2d3b" stroke-width="3" stroke-dasharray="11 8.634"><line x1="11.5" y1="10.5" x2="2603" y2="10.5"/><line x1="2603" y1="10.5" x2="2603" y2="1405"/><line x1="11.5" y1="10.5" x2="11.5" y2="1405"/><line x1="11.5" y1="1405" x2="2603" y2="1405"/></g>
+<rect x="735.5" y="35.5" width="1147" height="159" rx="27" fill="#fff" stroke="#1c2631" stroke-width="3" filter="url(#dm-shadow)"/>
+<text class="dm-t" font-size="63.1" text-anchor="middle" x="1309" y="101.0">Software Architecture</text>
+<text class="dm-t" font-size="63.1" text-anchor="middle" x="1309" y="170.0">Metamodel</text>
+<g class="edges">
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M400.0,297.6 L418.2,298.7 L430.4,300.9 L440.2,301.5 L449.7,302.9 L461.8,305.8 L480.0,307.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M400.0,297.6 L418.3,297.7 L430.7,299.3 L440.2,301.6 L449.1,306.3 L461.7,306.5 L480.0,307.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M400.0,352.0 L416.9,354.9 L428.0,361.9 L435.1,372.3 L441.1,384.9 L441.8,399.3 L441.8,413.6 L445.1,426.6 L451.4,437.7 L462.9,444.6 L480.0,447.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M400.0,352.0 L417.0,354.7 L426.4,363.4 L432.7,373.2 L438.5,385.3 L441.9,399.3 L442.3,413.5 L443.1,427.4 L450.9,438.1 L463.1,444.1 L480.0,447.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M213.0,386.0 L214.8,403.9 L218.9,416.6 L228.7,422.8 L234.8,431.9 L240.0,442.8 L244.0,460.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M213.0,386.0 L213.9,404.2 L220.3,415.6 L228.2,423.3 L235.2,431.6 L239.7,442.9 L244.0,460.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M244.0,568.0 L245.2,585.4 L248.1,598.6 L254.3,607.9 L260.9,615.3 L268.3,621.6 L274.6,629.5 L279.3,639.6 L282.3,652.7 L284.0,670.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M244.0,568.0 L245.7,585.3 L248.1,598.6 L252.9,608.9 L262.4,613.9 L269.3,620.7 L272.8,630.7 L277.7,640.3 L282.5,652.6 L284.0,670.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M284.0,778.0 L283.6,796.0 L282.2,809.9 L282.6,820.7 L283.9,829.8 L284.1,838.2 L282.3,847.3 L282.5,858.1 L284.0,872.0 L284.0,890.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M284.0,778.0 L283.7,796.0 L282.7,809.9 L282.2,820.7 L281.3,829.8 L282.1,838.2 L284.7,847.3 L285.6,858.1 L284.4,872.0 L284.0,890.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M460.0,702.4 L479.3,702.2 L497.3,702.1 L514.0,701.8 L529.5,701.4 L543.9,700.6 L557.4,701.2 L569.9,700.4 L581.6,700.4 L592.6,700.5 L602.9,700.8 L612.6,700.5 L621.9,700.3 L630.8,700.4 L639.4,699.3 L647.8,699.3 L655.9,697.2 L664.1,697.4 L672.3,695.6 L680.6,694.9 L689.2,694.4 L698.0,692.8 L707.3,693.3 L717.1,692.9 L727.4,692.3 L738.4,692.5 L750.1,693.1 L762.6,693.3 L776.1,693.1 L790.5,692.7 L806.0,692.4 L822.7,692.5 L840.7,692.1 L860.0,692.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M460.0,702.4 L479.3,702.8 L497.3,703.0 L514.0,703.0 L529.5,702.6 L543.9,702.3 L557.4,701.2 L569.9,701.6 L581.6,700.9 L592.6,700.5 L602.9,700.1 L612.6,698.9 L621.8,697.9 L630.7,698.4 L639.3,697.3 L647.6,697.1 L655.8,696.1 L664.1,698.0 L672.3,696.6 L680.8,698.8 L689.3,696.6 L698.2,696.9 L707.5,697.1 L717.2,696.2 L727.5,695.3 L738.5,695.0 L750.1,694.5 L762.7,694.1 L776.1,693.9 L790.5,693.2 L806.0,692.6 L822.7,692.3 L840.7,691.8 L860.0,692.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M860.0,634.6 L841.6,632.6 L830.0,627.6 L820.3,624.2 L810.7,620.4 L798.7,615.5 L780.0,615.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M860.0,634.6 L841.5,633.0 L829.9,627.8 L822.7,620.0 L811.8,617.7 L798.6,615.8 L780.0,615.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M780.0,435.6 L797.3,435.3 L813.9,434.4 L829.7,433.0 L844.7,431.0 L859.2,429.0 L873.0,426.6 L886.2,423.8 L898.9,420.9 L911.0,417.2 L922.7,413.8 L934.2,410.6 L945.0,406.4 L955.5,401.8 L966.2,398.6 L975.7,393.0 L985.6,388.6 L995.1,383.8 L1004.5,378.9 L1013.3,373.0 L1022.0,367.4 L1030.5,361.3 L1039.2,355.7 L1047.5,349.4 L1056.2,343.7 L1065.6,339.1 L1074.9,334.3 L1083.8,328.4 L1093.6,324.0 L1103.4,319.4 L1113.6,315.1 L1123.8,310.5 L1134.4,306.4 L1145.8,303.5 L1157.0,299.3 L1168.5,295.1 L1180.9,292.4 L1193.5,288.7 L1206.8,286.2 L1220.7,284.0 L1235.1,281.9 L1250.2,280.1 L1266.1,279.2 L1282.7,278.6 L1300.0,278.5"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M780.0,435.6 L797.3,435.3 L813.9,435.0 L829.7,433.6 L844.9,432.3 L859.4,430.3 L873.3,428.3 L886.5,425.0 L899.1,421.7 L911.4,418.6 L923.1,414.9 L934.1,410.3 L945.3,407.0 L955.4,401.6 L965.5,397.1 L975.2,392.0 L984.6,386.6 L993.4,380.6 L1003.2,376.5 L1011.4,369.9 L1020.6,365.0 L1030.1,360.7 L1038.9,355.2 L1047.1,348.7 L1056.5,344.3 L1065.5,338.9 L1075.6,335.5 L1084.5,329.7 L1094.3,325.3 L1103.9,320.3 L1114.0,316.0 L1124.6,312.4 L1134.7,307.2 L1145.9,303.7 L1157.0,299.5 L1168.8,295.9 L1180.8,292.1 L1193.7,289.9 L1206.7,286.1 L1220.6,283.8 L1235.1,281.9 L1250.3,280.4 L1266.1,279.2 L1282.7,278.5 L1300.0,278.5"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1220.0,692.0 L1238.7,690.8 L1254.1,687.6 L1266.5,682.2 L1276.4,675.1 L1283.8,666.3 L1287.9,655.4 L1291.4,643.5 L1292.9,630.2 L1291.4,615.7 L1290.7,600.0 L1287.6,583.6 L1283.2,566.6 L1278.2,549.0 L1272.4,531.2 L1266.0,513.3 L1258.1,495.7 L1252.2,477.7 L1246.2,460.0 L1239.1,443.1 L1234.6,426.3 L1231.6,409.9 L1228.7,394.6 L1227.9,380.2 L1229.6,367.0 L1232.5,355.2 L1237.2,344.8 L1244.4,336.1 L1253.7,328.7 L1266.0,323.2 L1281.4,319.7 L1300.0,318.4"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1220.0,692.0 L1238.6,690.8 L1254.1,687.6 L1266.6,682.4 L1276.6,675.3 L1283.3,665.9 L1288.9,655.7 L1292.5,643.7 L1294.1,630.2 L1293.5,615.5 L1291.3,599.9 L1288.4,583.4 L1283.6,566.5 L1280.1,548.4 L1273.7,530.8 L1267.0,512.9 L1259.8,495.1 L1253.7,477.2 L1247.7,459.5 L1241.8,442.4 L1237.8,425.4 L1234.1,409.5 L1230.6,394.4 L1228.1,380.2 L1229.6,367.0 L1231.6,354.9 L1236.5,344.3 L1244.1,335.8 L1253.2,327.7 L1265.8,322.6 L1281.3,319.5 L1300.0,318.4"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1220.0,692.0 L1237.4,689.3 L1249.0,682.7 L1257.0,673.6 L1261.1,661.3 L1261.5,646.8 L1259.3,631.2 L1256.6,614.9 L1257.4,598.1 L1257.9,582.2 L1259.0,567.7 L1262.7,555.2 L1270.1,545.2 L1282.3,538.8 L1300.0,537.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1220.0,692.0 L1237.8,690.7 L1249.7,683.5 L1256.1,673.2 L1260.1,661.1 L1260.9,646.8 L1262.7,630.9 L1260.2,614.5 L1260.4,597.9 L1260.6,582.2 L1259.7,567.9 L1262.0,554.9 L1270.3,545.5 L1282.5,539.3 L1300.0,537.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1220.0,692.0 L1236.5,694.9 L1247.5,701.5 L1254.8,711.1 L1259.3,723.0 L1261.2,735.8 L1264.4,748.3 L1271.6,758.4 L1283.3,764.6 L1300.0,767.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1220.0,692.0 L1236.8,694.2 L1249.2,699.8 L1255.2,710.9 L1257.9,723.4 L1264.1,735.0 L1267.7,746.7 L1272.8,757.3 L1283.3,764.6 L1300.0,767.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1220.0,692.0 L1238.1,693.5 L1252.4,697.7 L1263.4,703.8 L1271.6,711.8 L1276.8,721.8 L1281.2,733.1 L1281.5,746.4 L1282.1,761.0 L1279.0,776.5 L1275.2,792.8 L1271.6,809.9 L1264.4,826.6 L1258.1,843.9 L1252.0,861.3 L1247.8,878.9 L1244.1,896.1 L1239.8,912.3 L1238.6,928.1 L1238.4,942.6 L1239.5,955.8 L1242.9,967.4 L1248.5,977.2 L1256.2,985.7 L1267.4,991.9 L1281.9,995.9 L1300.0,997.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1220.0,692.0 L1238.1,693.1 L1252.8,696.5 L1264.4,702.5 L1273.3,710.5 L1279.5,720.7 L1282.9,732.9 L1283.3,746.4 L1281.8,761.0 L1278.8,776.4 L1275.4,792.8 L1269.3,809.3 L1264.5,826.7 L1259.7,844.4 L1258.5,863.2 L1251.8,880.0 L1248.4,897.1 L1247.2,913.7 L1241.9,928.4 L1242.3,942.6 L1241.4,955.5 L1243.3,967.2 L1247.9,977.6 L1256.2,985.7 L1267.4,991.8 L1281.9,995.5 L1300.0,997.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1660.0,307.0 L1678.2,309.0 L1690.2,311.6 L1700.0,312.9 L1708.8,318.1 L1721.6,319.5 L1740.0,319.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1660.0,307.0 L1678.2,308.5 L1690.7,309.8 L1700.8,310.5 L1709.1,317.1 L1721.6,318.7 L1740.0,319.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M2080.0,319.0 L2098.2,317.3 L2110.6,315.6 L2120.6,314.7 L2129.1,309.2 L2141.6,306.8 L2160.0,307.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M2080.0,319.0 L2098.4,319.0 L2110.6,315.9 L2120.3,313.8 L2129.9,312.1 L2141.8,308.6 L2160.0,307.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M2350.0,364.0 L2349.8,381.7 L2349.6,398.7 L2349.6,415.0 L2349.9,430.6 L2349.8,445.6 L2350.1,459.9 L2350.4,473.7 L2350.0,486.9 L2350.1,499.7 L2350.1,511.9 L2351.1,523.8 L2351.1,535.3 L2350.4,546.4 L2349.7,557.2 L2349.5,567.7 L2349.1,578.0 L2348.0,588.1 L2348.2,598.0 L2348.4,607.8 L2347.7,617.5 L2348.2,627.2 L2347.4,636.8 L2348.4,646.5 L2349.3,656.2 L2349.5,666.0 L2349.3,675.9 L2350.6,686.0 L2350.2,696.3 L2350.1,706.8 L2350.9,717.6 L2350.8,728.7 L2350.4,740.2 L2350.7,752.1 L2349.9,764.3 L2350.0,777.1 L2349.3,790.3 L2349.6,804.1 L2349.7,818.4 L2349.3,833.4 L2349.5,849.0 L2349.7,865.3 L2349.9,882.3 L2350.0,900.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M2350.0,364.0 L2350.0,381.7 L2350.0,398.7 L2350.2,415.0 L2350.2,430.6 L2351.0,445.6 L2350.8,459.9 L2350.9,473.7 L2351.2,486.9 L2351.2,499.7 L2352.9,511.9 L2352.0,523.8 L2351.4,535.3 L2350.4,546.4 L2349.2,557.2 L2347.9,567.7 L2349.5,578.0 L2348.7,588.1 L2347.5,598.0 L2348.4,607.8 L2347.0,617.5 L2348.2,627.2 L2348.4,636.8 L2348.3,646.5 L2347.9,656.2 L2349.7,666.0 L2351.0,675.9 L2349.9,686.0 L2351.0,696.3 L2352.2,706.8 L2352.8,717.6 L2351.8,728.7 L2352.0,740.2 L2351.8,752.1 L2350.9,764.3 L2350.4,777.1 L2349.8,790.3 L2350.0,804.1 L2350.2,818.4 L2350.0,833.4 L2349.9,849.0 L2349.7,865.3 L2350.0,882.3 L2350.0,900.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1660.0,537.0 L1678.1,536.6 L1690.5,538.7 L1700.0,537.0 L1709.5,534.8 L1721.9,537.4 L1740.0,537.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1660.0,537.0 L1678.1,535.4 L1690.5,534.3 L1700.0,536.4 L1709.5,536.7 L1721.9,537.0 L1740.0,537.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M1660.0,767.0 L1678.2,768.4 L1691.0,768.7 L1700.1,772.7 L1709.0,777.2 L1721.8,777.4 L1740.0,779.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M1660.0,767.0 L1678.2,768.7 L1689.4,775.0 L1699.7,773.8 L1709.1,777.0 L1721.5,780.4 L1740.0,779.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M2255.0,1014.0 L2255.6,1017.0 L2256.0,1025.3 L2255.6,1038.1 L2254.0,1054.4 L2253.8,1073.5 L2253.5,1094.3 L2256.4,1116.0 L2256.0,1137.7 L2254.8,1158.5 L2253.2,1177.6 L2252.2,1193.9 L2252.4,1206.7 L2252.7,1215.0 L2252.5,1218.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M2255.0,1014.0 L2254.9,1017.0 L2254.8,1025.3 L2256.1,1038.1 L2255.7,1054.5 L2257.6,1073.5 L2257.5,1094.3 L2256.9,1116.0 L2252.5,1137.7 L2252.5,1158.5 L2252.7,1177.6 L2254.2,1193.9 L2253.9,1206.7 L2253.5,1215.0 L2252.5,1218.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M2445.0,1014.0 L2444.6,1017.0 L2444.4,1025.3 L2445.1,1038.1 L2446.1,1054.4 L2445.6,1073.5 L2443.9,1094.3 L2443.9,1116.0 L2444.8,1137.7 L2445.7,1158.5 L2447.2,1177.6 L2447.6,1193.9 L2447.0,1206.7 L2447.0,1215.0 L2447.5,1218.0"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M2445.0,1014.0 L2444.4,1017.0 L2443.7,1025.3 L2442.7,1038.1 L2443.2,1054.5 L2442.2,1073.5 L2445.4,1094.3 L2445.7,1116.0 L2447.3,1137.7 L2447.3,1158.5 L2447.1,1177.6 L2445.9,1193.9 L2445.9,1206.7 L2446.8,1215.0 L2447.5,1218.0"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M2160.0,1084.0 L2141.9,1086.6 L2129.0,1092.4 L2122.1,1103.2 L2116.6,1114.3 L2107.2,1121.9 L2097.8,1130.8 L2080.0,1134.2"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M2160.0,1084.0 L2141.9,1086.6 L2131.1,1094.6 L2125.5,1105.2 L2119.5,1116.0 L2110.0,1124.7 L2098.4,1132.5 L2080.0,1134.2"/>
+<path class="dm-c" stroke-width="2.4" stroke-opacity="0.95" d="M2160.0,1252.0 L2141.8,1249.2 L2130.1,1241.3 L2123.2,1229.6 L2119.2,1216.1 L2116.0,1202.5 L2108.0,1192.0 L2097.7,1183.8 L2080.0,1179.8"/>
+<path class="dm-c" stroke-width="1.7" stroke-opacity="0.75" d="M2160.0,1252.0 L2142.3,1248.2 L2132.6,1239.3 L2127.0,1228.1 L2120.8,1215.7 L2115.4,1202.8 L2111.1,1189.5 L2098.8,1181.0 L2080.0,1179.8"/>
+</g>
+<g class="cards">
+<text class="dm-r" font-size="28.65" text-anchor="end" x="471.0" y="299.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="471.0" y="439.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="254.0" y="450.0">1</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="294.0" y="660.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="294.0" y="880.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="851.0" y="684.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="789.0" y="607.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1291.0" y="270.5">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1291.0" y="310.4">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1291.0" y="529.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1291.0" y="759.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1291.0" y="989.0">0..1</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1731.0" y="311.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="2151.0" y="299.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2360.0" y="890.0">1</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1731.0" y="529.0">1..n</text>
+
+
+
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2089.0" y="1126.2">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2089.0" y="1171.8">1..n</text>
+</g>
+<g class="nodes">
+<a href="#architecture-root" class="dm-node" aria-label="Architecture">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M67.5,250 Q60,250 60,257.5 L60,378.5 Q60,386 67.5,386 L392.5,386 Q400,386 400,378.5 L400,257.5 Q400,250 392.5,250 Z"/>
+<text class="dm-b" font-size="45.1" text-anchor="middle" x="230" y="311">Architecture</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="230" y="344">domain-source,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="230" y="372">requirements-source</text>
+</a>
+<a href="#person-actor" class="dm-node" aria-label="Person (Actor)">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M487.5,250 Q480,250 480,257.5 L480,356.5 Q480,364 487.5,364 L772.5,364 Q780,364 780,356.5 L780,257.5 Q780,250 772.5,250 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="630" y="290">Person (Actor)</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="630" y="318">end user, operator,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="630" y="346">administrator</text>
+</a>
+<a href="#external-system" class="dm-node" aria-label="External System">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M487.5,390 Q480,390 480,397.5 L480,496.5 Q480,504 487.5,504 L772.5,504 Q780,504 780,496.5 L780,397.5 Q780,390 772.5,390 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="630" y="430">External System</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="630" y="458">opaque; provides and</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="630" y="486">consumes interfaces</text>
+</a>
+<a href="#system" class="dm-node" aria-label="System">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M107.5,460 Q100,460 100,467.5 L100,560.5 Q100,568 107.5,568 L412.5,568 Q420,568 420,560.5 L420,467.5 Q420,460 412.5,460 Z"/>
+<text class="dm-b" font-size="45.1" text-anchor="middle" x="260" y="521">System</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="260" y="554">the one system in focus</text>
+</a>
+<a href="#level-2--container" class="dm-node" aria-label="Container">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M147.5,670 Q140,670 140,677.5 L140,770.5 Q140,778 147.5,778 L452.5,778 Q460,778 460,770.5 L460,677.5 Q460,670 452.5,670 Z"/>
+<text class="dm-b" font-size="45.1" text-anchor="middle" x="300" y="731">Container</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="300" y="764">technology: a free-form string</text>
+</a>
+<a href="#deployment-view" class="dm-node" aria-label="Environment">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M147.5,890 Q140,890 140,897.5 L140,996.5 Q140,1004 147.5,1004 L452.5,1004 Q460,1004 460,996.5 L460,897.5 Q460,890 452.5,890 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="300" y="930">Environment</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="300" y="958">deploys containers, with</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="300" y="986">replica hints</text>
+</a>
+<a href="#relationship-to-the-domain-metamodel" class="dm-node" aria-label="Domain Module">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M487.5,570 Q480,570 480,577.5 L480,652.5 Q480,660 487.5,660 L772.5,660 Q780,660 780,652.5 L780,577.5 Q780,570 772.5,570 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="630" y="614">Domain Module</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="630" y="642">realizes (many-to-many)</text>
+</a>
+<a href="#level-3--component" class="dm-node" aria-label="Component">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M867.5,610 Q860,610 860,617.5 L860,766.5 Q860,774 867.5,774 L1212.5,774 Q1220,774 1220,766.5 L1220,617.5 Q1220,610 1212.5,610 Z"/>
+<text class="dm-b" font-size="45.1" text-anchor="middle" x="1040" y="671">Component</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1040" y="704">provides / requires interfaces,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1040" y="732">publishes to / subscribes to</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1040" y="760">channels</text>
+</a>
+<a href="#interface" class="dm-node" aria-label="Interface">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1307.5,250 Q1300,250 1300,257.5 L1300,356.5 Q1300,364 1307.5,364 L1652.5,364 Q1660,364 1660,356.5 L1660,257.5 Q1660,250 1652.5,250 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1480" y="290">Interface</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="318">a first-class named contract: the</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="346">provided / required port</text>
+</a>
+<a href="#channels-first-class-async" class="dm-node" aria-label="Channel">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1307.5,480 Q1300,480 1300,487.5 L1300,586.5 Q1300,594 1307.5,594 L1652.5,594 Q1660,594 1660,586.5 L1660,487.5 Q1660,480 1652.5,480 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1480" y="520">Channel</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="548">named topic or queue hosted on a</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="576">broker container</text>
+</a>
+<a href="#connector" class="dm-node" aria-label="Connector">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1307.5,710 Q1300,710 1300,717.5 L1300,816.5 Q1300,824 1307.5,824 L1652.5,824 Q1660,824 1660,816.5 L1660,717.5 Q1660,710 1652.5,710 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1480" y="750">Connector</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="778">from consumer to provider, over a</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="806">protocol, sync | async | streaming</text>
+</a>
+<a href="#bounded-context" class="dm-node" aria-label="Bounded Context">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1307.5,940 Q1300,940 1300,947.5 L1300,1046.5 Q1300,1054 1307.5,1054 L1652.5,1054 Q1660,1054 1660,1046.5 L1660,947.5 Q1660,940 1652.5,940 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1480" y="980">Bounded Context</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="1008">optional DDD grouping; a</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1480" y="1036">component references at most one</text>
+</a>
+<a href="#operation" class="dm-node" aria-label="Operation">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1747.5,250 Q1740,250 1740,257.5 L1740,380.5 Q1740,388 1747.5,388 L2072.5,388 Q2080,388 2080,380.5 L2080,257.5 Q2080,250 2072.5,250 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1910" y="286">Operation</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="314">camelCase · request-response |</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="342">safe | oneway | streaming;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="370">returns a type, throws exceptions</text>
+</a>
+<a href="#argument" class="dm-node" aria-label="Argument">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2167.5,250 Q2160,250 2160,257.5 L2160,356.5 Q2160,364 2167.5,364 L2532.5,364 Q2540,364 2540,356.5 L2540,257.5 Q2540,250 2532.5,250 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2350" y="290">Argument</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2350" y="318">ordinal, optional | required, type,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2350" y="346">default</text>
+</a>
+<a href="#channels-first-class-async" class="dm-node" aria-label="Message Type">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1747.5,480 Q1740,480 1740,487.5 L1740,586.5 Q1740,594 1747.5,594 L2072.5,594 Q2080,594 2080,586.5 L2080,487.5 Q2080,480 2072.5,480 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1910" y="520">Message Type</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="548">struct or imported domain event</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="576">carried by the channel</text>
+</a>
+<a href="#provided-and-required-ports" class="dm-node" aria-label="Port">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1747.5,710 Q1740,710 1740,717.5 L1740,840.5 Q1740,848 1747.5,848 L2072.5,848 Q2080,848 2080,840.5 L2080,717.5 Q2080,710 2072.5,710 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1910" y="746">Port</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="774">provided | required interface of a</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="802">component, container or external</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="830">system</text>
+</a>
+<a href="#type-system-thrift-inspired" class="dm-node" aria-label="Type">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2167.5,900 Q2160,900 2160,907.5 L2160,1006.5 Q2160,1014 2167.5,1014 L2532.5,1014 Q2540,1014 2540,1006.5 L2540,907.5 Q2540,900 2532.5,900 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2350" y="940">Type</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2350" y="968">primitive · list&lt;T&gt;, set&lt;T&gt;, map&lt;K,V&gt;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2350" y="996">· named · imported from the domain</text>
+</a>
+<a href="#struct" class="dm-node" aria-label="Struct">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2167.5,1050 Q2160,1050 2160,1057.5 L2160,1110.5 Q2160,1118 2167.5,1118 L2337.5,1118 Q2345,1118 2345,1110.5 L2345,1057.5 Q2345,1050 2337.5,1050 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2252.5" y="1094">Struct</text>
+</a>
+<a href="#enum" class="dm-node" aria-label="Enum">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2362.5,1050 Q2355,1050 2355,1057.5 L2355,1110.5 Q2355,1118 2362.5,1118 L2532.5,1118 Q2540,1118 2540,1110.5 L2540,1057.5 Q2540,1050 2532.5,1050 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2447.5" y="1094">Enum</text>
+</a>
+<a href="#union" class="dm-node" aria-label="Union">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2167.5,1134 Q2160,1134 2160,1141.5 L2160,1194.5 Q2160,1202 2167.5,1202 L2337.5,1202 Q2345,1202 2345,1194.5 L2345,1141.5 Q2345,1134 2337.5,1134 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2252.5" y="1178">Union</text>
+</a>
+<a href="#typedef" class="dm-node" aria-label="Typedef">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2362.5,1134 Q2355,1134 2355,1141.5 L2355,1194.5 Q2355,1202 2362.5,1202 L2532.5,1202 Q2540,1202 2540,1194.5 L2540,1141.5 Q2540,1134 2532.5,1134 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2447.5" y="1178">Typedef</text>
+</a>
+<a href="#exception" class="dm-node" aria-label="Exception">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2167.5,1218 Q2160,1218 2160,1225.5 L2160,1278.5 Q2160,1286 2167.5,1286 L2337.5,1286 Q2345,1286 2345,1278.5 L2345,1225.5 Q2345,1218 2337.5,1218 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2252.5" y="1262">Exception</text>
+</a>
+<a href="#importing-domain-types" class="dm-node" aria-label="Imported">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2362.5,1218 Q2355,1218 2355,1225.5 L2355,1278.5 Q2355,1286 2362.5,1286 L2532.5,1286 Q2540,1286 2540,1278.5 L2540,1225.5 Q2540,1218 2532.5,1218 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2447.5" y="1262">Imported</text>
+</a>
+<a href="#field" class="dm-node" aria-label="Field">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1747.5,1100 Q1740,1100 1740,1107.5 L1740,1206.5 Q1740,1214 1747.5,1214 L2072.5,1214 Q2080,1214 2080,1206.5 L2080,1107.5 Q2080,1100 2072.5,1100 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1910" y="1140">Field</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="1168">ordinal, optional | required, type,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1910" y="1196">name, default</text>
+</a>
+</g>
+<a href="https://specy.ai" xlink:href="https://specy.ai" target="_blank" rel="noopener"><title>specy.ai</title><g id="dm-logo" transform="translate(40,1300) scale(1.1325,1.1050)"><path d="M24.3566 45C23.1406 45 22.0206 44.696 20.9966 44.088C20.0046 43.48 19.2046 42.68 18.5966 41.688C17.9886 40.664 17.6846 39.544 17.6846 38.328V35.688H24.0206V38.04C24.0206 38.2 24.0686 38.344 24.1646 38.472C24.2926 38.568 24.4366 38.616 24.5966 38.616H45.2846C45.4446 38.616 45.5726 38.568 45.6686 38.472C45.7966 38.344 45.8606 38.2 45.8606 38.04V31.464C45.8606 31.304 45.7966 31.176 45.6686 31.08C45.5726 30.984 45.4446 30.936 45.2846 30.936H24.3566C23.1406 30.936 22.0206 30.632 20.9966 30.024C20.0046 29.416 19.2046 28.616 18.5966 27.624C17.9886 26.6 17.6846 25.464 17.6846 24.216V17.112C17.6846 15.896 17.9886 14.792 18.5966 13.8C19.2046 12.776 20.0046 11.96 20.9966 11.352C22.0206 10.744 23.1406 10.44 24.3566 10.44H45.5726C46.7886 10.44 47.8926 10.744 48.8846 11.352C49.9086 11.96 50.7246 12.776 51.3326 13.8C51.9406 14.792 52.2446 15.896 52.2446 17.112V19.752H45.8606V17.4C45.8606 17.24 45.7966 17.112 45.6686 17.016C45.5726 16.888 45.4446 16.824 45.2846 16.824H24.5966C24.4366 16.824 24.2926 16.888 24.1646 17.016C24.0686 17.112 24.0206 17.24 24.0206 17.4V23.976C24.0206 24.136 24.0686 24.264 24.1646 24.36C24.2926 24.456 24.4366 24.504 24.5966 24.504H45.5726C46.7886 24.504 47.8926 24.808 48.8846 25.416C49.9086 26.024 50.7246 26.84 51.3326 27.864C51.9406 28.856 52.2446 29.976 52.2446 31.224V38.328C52.2446 39.544 51.9406 40.664 51.3326 41.688C50.7246 42.68 49.9086 43.48 48.8846 44.088C47.8926 44.696 46.7886 45 45.5726 45H24.3566Z" fill="#F65E5E"/>
+<path d="M57.3889 56.04V17.16H79.0369C80.2529 17.16 81.3569 17.464 82.3489 18.072C83.3729 18.68 84.1729 19.48 84.7489 20.472C85.3569 21.464 85.6609 22.568 85.6609 23.784V38.376C85.6609 39.592 85.3569 40.696 84.7489 41.688C84.1729 42.68 83.3729 43.48 82.3489 44.088C81.3569 44.696 80.2529 45 79.0369 45H63.6769V56.04H57.3889ZM64.2529 38.712H78.7969C78.9569 38.712 79.0849 38.664 79.1809 38.568C79.3089 38.44 79.3729 38.296 79.3729 38.136V24.024C79.3729 23.864 79.3089 23.736 79.1809 23.64C79.0849 23.512 78.9569 23.448 78.7969 23.448H64.2529C64.0929 23.448 63.9489 23.512 63.8209 23.64C63.7249 23.736 63.6769 23.864 63.6769 24.024V38.136C63.6769 38.296 63.7249 38.44 63.8209 38.568C63.9489 38.664 64.0929 38.712 64.2529 38.712ZM95.7439 45C94.5279 45 93.4239 44.696 92.4319 44.088C91.4399 43.48 90.6399 42.68 90.0319 41.688C89.4239 40.696 89.1199 39.592 89.1199 38.376V23.784C89.1199 22.568 89.4239 21.464 90.0319 20.472C90.6399 19.48 91.4399 18.68 92.4319 18.072C93.4239 17.464 94.5279 17.16 95.7439 17.16H110.768C111.984 17.16 113.088 17.464 114.08 18.072C115.104 18.68 115.904 19.48 116.48 20.472C117.088 21.464 117.392 22.568 117.392 23.784V34.248H95.4079V38.136C95.4079 38.296 95.4559 38.44 95.5519 38.568C95.6799 38.664 95.8239 38.712 95.9839 38.712H117.392V45H95.7439ZM95.4079 28.584H111.104V24.024C111.104 23.864 111.04 23.736 110.912 23.64C110.816 23.512 110.688 23.448 110.528 23.448H95.9839C95.8239 23.448 95.6799 23.512 95.5519 23.64C95.4559 23.736 95.4079 23.864 95.4079 24.024V28.584ZM127.853 45C126.637 45 125.533 44.696 124.541 44.088C123.549 43.48 122.749 42.68 122.141 41.688C121.533 40.696 121.229 39.592 121.229 38.376V23.784C121.229 22.568 121.533 21.464 122.141 20.472C122.749 19.48 123.549 18.68 124.541 18.072C125.533 17.464 126.637 17.16 127.853 17.16H149.453V23.448H128.093C127.933 23.448 127.789 23.512 127.661 23.64C127.565 23.736 127.517 23.864 127.517 24.024V38.136C127.517 38.296 127.565 38.44 127.661 38.568C127.789 38.664 127.933 38.712 128.093 38.712H149.501V45H127.853ZM158.828 55.32V48.984H175.58C175.74 48.984 175.868 48.92 175.964 48.792C176.092 48.696 176.156 48.568 176.156 48.408V45H160.796C159.612 45 158.508 44.696 157.484 44.088C156.492 43.48 155.692 42.68 155.084 41.688C154.476 40.696 154.172 39.592 154.172 38.376V17.256H160.46V38.136C160.46 38.296 160.508 38.44 160.604 38.568C160.732 38.664 160.876 38.712 161.036 38.712H175.58C175.74 38.712 175.868 38.664 175.964 38.568C176.092 38.44 176.156 38.296 176.156 38.136V17.256H182.444V48.696C182.444 49.912 182.156 51.016 181.58 52.008C181.004 53.032 180.204 53.832 179.18 54.408C178.188 55.016 177.084 55.32 175.868 55.32H158.828ZM187.608 45V38.712H193.896V45H187.608ZM205.011 45C203.795 45 202.675 44.696 201.651 44.088C200.659 43.48 199.859 42.68 199.251 41.688C198.675 40.696 198.387 39.592 198.387 38.376V27.912H220.371V24.024C220.371 23.864 220.307 23.736 220.179 23.64C220.083 23.512 219.955 23.448 219.795 23.448H198.387V17.16H220.035C221.251 17.16 222.355 17.464 223.347 18.072C224.371 18.68 225.171 19.48 225.747 20.472C226.355 21.464 226.659 22.568 226.659 23.784V45H205.011ZM205.251 38.712H220.371V33.576H204.675V38.136C204.675 38.296 204.723 38.44 204.819 38.568C204.947 38.664 205.091 38.712 205.251 38.712ZM231.715 45V17.16H238.003V45H231.715ZM231.715 14.376V8.04H238.003V14.376H231.715Z" fill="#1A2A36"/>
+<path d="M7 48H15V55H0V0H15V7H7V48Z" fill="#F65E5E"/>
+<path d="M255 55H240V48H248V7H240V0H255V55Z" fill="#F65E5E"/></g></a>
+</svg>

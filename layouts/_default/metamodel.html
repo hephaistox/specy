@@ -1,5 +1,5 @@
 {{ define "main" }}
-{{/* Shared layout of the three metamodel pages (domain, PRD, system requirements).
+{{/* Shared layout of the metamodel pages (PRD, system requirements, domain, software architecture).
      The page body is the verbatim *-METAMODEL.md from the skill repo, synced by
      scripts/sync-metamodels.sh together with the diagram; the `metamodel` front-matter map
      carries the hero texts and the diagram asset. Strip the doctoc block: the page renders
@@ -23,7 +23,8 @@
             <nav class="dm-hero-nav animate-fade-in-up delay-300" aria-label="Metamodels">
                 {{ range $link := slice (dict "url" "/prd-metamodel/" "label" "Product requirements")
                                         (dict "url" "/sysreq-metamodel/" "label" "System requirements")
-                                        (dict "url" "/domain-metamodel/" "label" "Domain model") }}
+                                        (dict "url" "/domain-metamodel/" "label" "Domain model")
+                                        (dict "url" "/architecture-metamodel/" "label" "Software architecture") }}
                 <a href="{{ $link.url }}"{{ if eq $link.url $.RelPermalink }} class="is-active" aria-current="page"{{ end }}>{{ $link.label }}</a>
                 {{ end }}
             </nav>
