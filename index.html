@@ -7,11 +7,12 @@
     <title>Specy Diagram Dev</title>
     <style>
       body { margin: 0; background-color: #f3f1ed; }
-      #mindmap { width: 100vw; height: 100vh; }
+      #diagram { width: 100vw; height: 100vh; }
     </style>
   </head>
   <body>
-    <div id="mindmap"></div>
+    <!-- mindmap-main.tsx mounts on #diagram (the legacy bootstrap default) -->
+    <div id="diagram"></div>
     <script type="module" src="/src/mindmap-main.tsx"></script>
   </body>
 </html>
