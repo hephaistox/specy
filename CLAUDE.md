@@ -35,6 +35,7 @@ Each metamodel has a standalone HTML page + `*-main.tsx` entry that mounts its r
 | `statemachine.html` | `src/statemachine-main.tsx` | `public/statemachine-data.js` (`window.STATEMACHINE`) — the `state-timeline` renderer |
 | `statechart.html` | `src/statechart-main.tsx` | `src/statechart-data.ts` — the `state-machine` UML statechart renderer |
 | `index-domain-class.html` | `src/domain-class-main.tsx` | `src/domain-class-data.ts` — the `domain-class` module class diagram renderer |
+| `index-architecture.html` | `src/architecture-main.tsx` | `src/architecture-data.ts` — the `software-architecture` (C4-style) renderer on `EntityRelationApp`; the Sniplink `.arch` example. Containers with components are foldable `er-group`s; exercises groups, aggregated edges and the node action menu. Logs `onNavigate` to the console |
 | `index-dist.html` | built `dist/specy-diagram-engine.js` | smoke-tests the real bundle; run `npm run build` first. Instance 1 is the legacy bootstrap (`window.SPECY_DIAGRAM` with legacy `nodes`/`edges`, which the loader ignores → built-in mindmap fallback); instance 2 calls `SpecyDiagramEngine.mount()` on `examples/diagrams/domain-concept.json` with `interactive:false, wheel:'page'` and logs `onNavigate` / the `specy-diagram:navigate` event |
 
 The dev server serves `/dist/specy-diagram-engine.js` raw from disk (`serveWidgetRaw` plugin in `vite.config.js`) so `index-dist.html` always sees the latest build.
@@ -60,10 +61,21 @@ Nothing in the engine may assume a single instance: no `window`/`document` key l
 | `model.metamodel` | Renderer |
 | --- | --- |
 | `mindmap` | `MindmapApp` |
-| `entity-relation`, `product-req`, `system-req` | `EntityRelationApp` |
-| `state-machine` | `StateMachineApp` (still reads `window.STATEMACHINE`, not the props) |
+| `entity-relation`, `product-req`, `system-req`, `software-architecture` | `EntityRelationApp` |
+| `domain-class` | `DomainClassApp` |
+| `state-machine` | `StateChartApp` |
+| `state-timeline` | `StateTimelineApp` (still reads `window.STATEMACHINE`, not the props) |
 
 Adding a metamodel = implement a component accepting `RendererProps` and add one registry entry. If it is structurally an entity-relation diagram, just map the name to `EntityRelationApp`.
+
+### Groups (fold levels) and node actions
+
+Both live in the shared layer and are documented normatively in `docs/DERIVED-DIAGRAMS.md` §7.
+
+- **Groups are structural**: a node is a group iff another node has `parentId === its id` (React Flow subflow: members carry `extent: 'parent'` and parent-relative positions; a group must precede its members in `nodes`). In the `*-data.ts` files, author `CanvasNode.parent` with **absolute** coordinates — `canvasDiagramToReactFlow()` orders parents first and derives the relative positions (`src/utils/node-order.ts`).
+- **Folding is a projection, never a mutation** (`src/utils/group-projection.ts`): `DiagramRenderer` keeps its base `nodes`/`edges` untouched and passes `projectNodes()` / `projectEdges()` output to `<ReactFlow>` — hidden members at level 1, `data.compact` members at fixed height at level 2, synthetic `agg:<src>:<tgt>` edges (one per direction, `data.count`/`members`) for edges into a folded group. React Flow's changes are routed back to the base state (`replace` items are un-projected, changes to `agg:` ids dropped, a resize refreshes the node's synthetic `handles`). Every projected size sets `style`, `width`/`height`, `measured` **and** `handles` together — React Flow prefers `handles` over measured bounds whenever the node object changes. Fold state lives in `GroupContext` (`useGroups()`), persists under `<prefix>-group-levels` (interactive only), is not undoable, and never reaches an export (`FrameNode` exports through `BaseGraphContext`).
+- `GroupNode.tsx` (`er-group` in `EntityRelationApp`) is built on `NodeShell` so aggregated edges find the usual `source-*`/`target-*` handles; its body **must stay transparent** because `.react-flow__edges { z-index: 1 }` puts every edge under the node boxes. `layoutDiagram` is parent-unaware: diagrams with `parentId` must ship positions.
+- **Node actions**: `NodeShell` takes `actions?: NodeAction[]` and renders `NodeActionMenu` (`⋯`) in the top-left corner, hiding the top-left resize knob (`NodeShell.css`). Node components get their actions from `useNodeActions(id, data, { type, isGroup })` (`NodeActionsContext.ts`) = shared built-ins (`builtinActions.ts`: highlight incoming/outgoing, isolate, clear, group levels) + the App's resolver (`DiagramRenderer` prop `resolveActions`, default = the node's declared `data.actions`, see `src/actions.ts`). Highlight is transient state in `HighlightContext` applied as `is-highlighted` / `is-dimmed` classes (`src/utils/highlight.ts`). `NodeActionMenu` scopes dismissal to itself (outside `pointerdown` while open, Escape on the menu) — no `window` key listeners.
 
 ### Data model (`src/types.ts`)
 
@@ -71,18 +83,22 @@ Three layers: **Metamodel** (element/relation type vocabulary) → **Model** (el
 
 ### Shared rendering layer (`src/components/`)
 
-- `DiagramRenderer.tsx` — the one place `<ReactFlow>` is instantiated. Controlled-component pattern (`useNodesState`/`useEdgesState`), undo/redo (Ctrl/Cmd+Z), ctrl-wheel zoom, selection menu, layout fallback, `EngineOptions` gating and **localStorage persistence** of user edits (only when interactive).
-- `NodeShell.tsx` — common node wrapper (handles, resizer, size persistence). `ConceptNode`, `EntityRelationNode` build on it.
-- `EntityRelationNode.tsx` — node `data` may carry `subtitle`, `attributes`, `body` (`list` | `paragraph` | `code` | `kv`), `variant: 'annotation'`, `align: 'left'`, `emphasis`, `url`.
+- `DiagramRenderer.tsx` — the one place `<ReactFlow>` is instantiated. Controlled base state (`useState` + `applyNodeChanges`/`applyEdgeChanges` through the group projection), undo/redo (Ctrl/Cmd+Z), ctrl-wheel zoom, selection menu, layout fallback, `EngineOptions` gating, group levels, highlight, and **localStorage persistence** of user edits (only when interactive). Provides `GroupContext`, `BaseGraphContext`, `HighlightContext`, `NodeActionsContext`.
+- `NodeShell.tsx` — common node wrapper (handles, resizer with optional `minWidth`/`minHeight`, size persistence, optional corner action menu). `ConceptNode`, `EntityRelationNode`, `GroupNode` build on it.
+- `NodeActionMenu.tsx` — the `⋯` trigger + dropdown (`placement: 'corner' | 'inline'`), also used by `FrameNode`'s Import/Export/Clear menu and `GroupNode`'s header.
+- `EntityRelationNode.tsx` — node `data` may carry `subtitle`, `attributes`, `body` (`list` | `paragraph` | `code` | `kv`), `variant: 'annotation'`, `align: 'left'`, `emphasis`, `url`, `kind`/`kindLabel` (per-type colouring + eyebrow), and renders name-only when the projection sets `compact`.
+- `EntityRelationEdge.tsx` — labels, cardinalities, control points; renders a count badge (hover lists the members) for `data.aggregated` edges and dims its labels on `data.dimmed`.
+- `src/utils/edge-geometry.ts` (`pickSides` by centre-delta, shared by the data files and the projection), `src/utils/node-order.ts`, `src/utils/group-projection.ts`, `src/utils/highlight.ts` — pure, non-component modules.
 - `src/edges/EditableEdge/` + `src/hooks/useEditableBezier.ts` — edges with draggable control points (adapted from the React Flow Pro example in `editable-edge-pro-example/`).
 
 ### Persistence and `storagePrefix`
 
-User edits are stored as deltas in localStorage under `<prefix>-node-positions`, `-node-sizes`, `-edge-connections`, `-edge-points`; `EntityRelationApp` also uses `<prefix>-model`, `<prefix>-diagram` and the window events `<prefix>:imported` / `<prefix>:reset` for its Export / Import / Clear modifications menu.
+User edits are stored as deltas in localStorage under `<prefix>-node-positions` (parent-relative for group members), `-node-sizes`, `-edge-connections`, `-edge-points`, `-group-levels`; `EntityRelationApp` also uses `<prefix>-model`, `<prefix>-diagram` and the window events `<prefix>:imported` / `<prefix>:reset` for its Export / Import / Clear modifications menu (`buildStorageKeys()` is the canonical list — add any new delta key there so Clear/Import wipe it).
 
-- In the bundle, `main.jsx` passes the metamodel name as `storagePrefix`, so metamodels sharing a renderer don't overwrite each other. The dev pages pass their own (`prd`, `sysreq`); `MindmapApp` hardcodes `mindmap`.
-- Node and edge components are instantiated by React Flow via `nodeTypes`/`edgeTypes` and cannot receive props. Pass configuration to them through context: `StoragePrefixContext` (prefix) and `SeedModelContext` in `EntityRelationApp.tsx` (model used as export fallback).
+- In the bundle, `main.jsx` passes the metamodel name as `storagePrefix`, so metamodels sharing a renderer don't overwrite each other. The dev pages pass their own (`prd`, `sysreq`, `architecture`); `MindmapApp` hardcodes `mindmap`.
+- Node and edge components are instantiated by React Flow via `nodeTypes`/`edgeTypes` and cannot receive props. Pass configuration to them through context: `StoragePrefixContext` (prefix), `SeedModelContext` in `EntityRelationApp.tsx` (model used as export fallback), and the `DiagramRenderer`-provided `GroupContext` / `HighlightContext` / `NodeActionsContext` / `BaseGraphContext`.
 - Never hardcode a storage key in a node/edge component — use `useStoragePrefix()`.
+- `canvasDiagramToReactFlow()` copies the JSON Canvas top-level `CanvasEdge.label` onto `data.label` (it overrides a `label` placed inside `data`), so author edge labels on the canvas edge itself.
 
 ## Configuration
 

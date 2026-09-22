@@ -1,4 +1,4 @@
-# Derived diagrams, mount API and the `domain-class` / `state-machine` metamodels
+# Derived diagrams, mount API, groups / node actions, and the `domain-class` / `state-machine` / `software-architecture` metamodels
 
 This document is the contract shared by the engine renderers and by external
 converters (the Specy Navigator's `domain-to-diagram.js`) that turn a parsed
@@ -220,3 +220,112 @@ use the same segments joined with `.` (`moduleModelId` / `machineModelId` in
 what makes persisted positions meaningful for derived diagrams. Ghost node
 ids are prefixed `ghost:`. State ids are the bare state names within one
 machine's file.
+
+## 7. Groups, detail levels and node actions (engine-wide)
+
+These apply to every metamodel rendered through `DiagramRenderer`.
+
+### Groups
+
+- A node is a **group** iff some other node names it as `parentId`. Members
+  carry `parentId` and `extent: "parent"` and their `position` is
+  **parent-relative** (React Flow subflow semantics). A group must precede its
+  members in `diagram.nodes`; the engine re-orders defensively but converters
+  should emit them in that order.
+- Nesting is allowed by the data model; the folding UI handles one level.
+- Diagrams that use `parentId` must ship positions for every node — the
+  `layout` hint (§2) is parent-unaware.
+- A group node's `data` may carry `level` (`1 | 2 | 3`, the authored default,
+  3 when absent) and `foldedWidth` (width of the level-1 box, default 220).
+- Detail levels: **1** — the group is a compact box showing its name; members
+  and their internal edges are hidden; every edge between a member and a node
+  outside the group is re-attached to the group, aggregated **one edge per
+  (source, target)** with `data: { aggregated: true, count, members: [{ id,
+  label, sourceName, targetName }] }` and the id `agg:<source>:<target>`.
+  **2** — members render name-only (`data.compact: true`, fixed 30 px height,
+  authored width and position). **3** — as authored.
+- Levels persist under `<storagePrefix>-group-levels` (only when
+  `interactive`) and are cleared by "Clear modifications". Folding is a view
+  operation: it is not part of the undo history and never appears in an
+  export (exports contain the base nodes/edges — no `hidden`, no `agg:`).
+- `EntityRelationApp` registers the group node type as `er-group`; its header
+  shows the name, an optional `subtitle`, a `1 | 2 | 3` control and the action
+  menu; double-clicking the header cycles the level.
+
+### Node actions
+
+- Built-in actions (all nodes): highlight incoming, highlight outgoing,
+  isolate neighbourhood, clear highlight (while active); groups add
+  collapse / compact / expand. Highlighting is transient view state: lit
+  nodes/edges get the `is-highlighted` class, the rest `is-dimmed` (dimmed
+  edges also get `data.dimmed: true` for their labels); Escape or a pane
+  click clears it. A highlighted member lights its group box; a highlighted
+  group lights its members.
+- Declared actions: `data.actions: DeclaredNodeAction[]` with
+  `{ id?, label, href?, target?, navigate?, group?, title? }` — see the README
+  "Node actions" section for the rules. A renderer may add metamodel-specific
+  actions through `DiagramRenderer`'s `resolveActions` prop.
+- The `⋯` trigger sits in the node's top-left corner and replaces the top-left
+  resize handle; group and frame headers render it inline.
+
+## 8. `software-architecture` metamodel (C4-style)
+
+One DiagramFile per **system in focus** (a `.arch` file). Rendered by
+`EntityRelationApp`; the reference dataset is `src/architecture-data.ts`
+(the Sniplink example of `skill/examples/url-shortener/url-shortener.arch`).
+
+```jsonc
+{
+  "model": {
+    "id": "<system slug>-architecture", "name": "…", "metamodel": "software-architecture",
+    "elements": [
+      { "id": "Visitor",        "type": "person",         "data": { "name": "Visitor", "kind": "person", "kindLabel": "Person", "subtitle": "<description>" } },
+      { "id": "AcmeCdn",        "type": "externalSystem", "data": { "name": "AcmeCdn", "kind": "externalSystem", "kindLabel": "External system", "align": "left", "subtitle": "<description>", "body": { "kind": "kv", "rows": [{ "key": "provides", "value": "EdgeRouting" }] } } },
+      { "id": "Sniplink",       "type": "system",         "data": { "name": "Sniplink", "description": "…", "satisfies": ["REQ-NFR-008"], "boundedContexts": ["…"] } },
+      { "id": "EdgeApi",        "type": "container",      "data": { "name": "EdgeApi", "kind": "container", "kindLabel": "Container", "subtitle": "<technology>", "description": "…", "provides": ["…"], "satisfies": ["…"], "level": 3 } },
+      { "id": "LinkController", "type": "component",      "data": { "name": "LinkController", "kind": "component", "kindLabel": "Component", "align": "left", "subtitle": "«LinkShortening»", "attributes": ["<description>"], "body": { "kind": "kv", "rows": [{ "key": "provides", "value": "LinkCommands, LinkQueries" }, { "key": "requires", "value": "SafetyScanning" }, { "key": "publishes", "value": "LinkShortened → linkEvents" }, { "key": "realizes", "value": "\"Link Shortening\"" }, { "key": "satisfies", "value": "REQ-LNK-001" }] }, "actions": [{ "label": "Open domain module", "href": "/domain/link-shortening/" }] } },
+      { "id": "linkEvents",     "type": "channel",        "data": { "name": "linkEvents", "kind": "channel", "kindLabel": "Channel", "align": "left", "subtitle": "on EventBus", "attributes": ["<description>"], "body": { "kind": "kv", "rows": [{ "key": "carries", "value": "LinkShortened, …" }] } } }
+    ],
+    "relations": [
+      { "id": "c10", "type": "connect",    "sourceElementId": "LinkController", "targetElementId": "SafetyScanner", "data": { "interface": "SafetyScanning", "protocol": "gRPC", "style": "sync", "description": "…" } },
+      { "id": "p01", "type": "publishes",  "sourceElementId": "LinkController", "targetElementId": "linkEvents", "data": { "messages": ["LinkShortened", "LinkDeactivated"] } },
+      { "id": "s01", "type": "subscribes", "sourceElementId": "ClickAggregator", "targetElementId": "clickEvents", "data": {} }
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      { "id": "node-frame",          "type": "er-frame",   "position": { "x": 300, "y": 60 },  "style": { "width": 1290, "height": 1120 }, "selectable": false, "draggable": false, "zIndex": -1,
+        "data": { "modelRef": { "modelId": "…", "elementId": "Sniplink" }, "name": "Sniplink — system in focus", "selectable": false, "draggable": false, "zIndex": -1 } },
+      { "id": "node-EdgeApi",        "type": "er-group",   "position": { "x": 600, "y": 130 }, "style": { "width": 580, "height": 310 }, "data": { "modelRef": { "…": "…" }, "name": "EdgeApi", "kind": "container", "subtitle": "Clojure/Ring + Reitit", "level": 3 } },
+      { "id": "node-LinkController", "type": "er-concept", "parentId": "node-EdgeApi", "extent": "parent", "position": { "x": 20, "y": 50 }, "style": { "width": 170, "height": 240 }, "data": { "…": "…" } }
+    ],
+    "edges": [
+      { "id": "edge-c10", "type": "er-edge", "source": "node-LinkController", "target": "node-SafetyScanner", "sourceHandle": "source-bottom", "targetHandle": "target-top", "markerEnd": "url(#er-arrow)",
+        "style": { "stroke": "#F65D60", "strokeWidth": 1.8 },
+        "data": { "modelRef": { "modelId": "…", "relationId": "c10" }, "label": "SafetyScanning · gRPC", "description": "…", "points": [] } }
+    ]
+  }
+}
+```
+
+Rules:
+
+- Drawn as nodes: `person`, `externalSystem`, `container`, `component`,
+  `channel`. The `system` is the decorative `er-frame`. A container with
+  components (or a broker with channels) is an `er-group` whose members carry
+  `parentId`; a black-box container is a plain `er-concept`. `boundedContext`,
+  `interface`, and `environment` are not drawn — they appear as the component
+  subtitle (`«Context»`), as `provides` / `requires` rows and edge labels, and
+  not at all, respectively.
+- Drawn as edges: `connect` (label `<interface> · <protocol>`, or the protocol
+  alone; `style` `sync` solid 1.8 px, `async` dashed `6 4`, `streaming`
+  dashed `2 3`), `publishes` (dashed, label `publishes <messages>`) and
+  `subscribes` (dashed, label `subscribes`). `provides` / `requires` /
+  `realizes` / `satisfies` are body rows, `hostedOn` is group membership,
+  `deploys` is not drawn. A connector from a component to its **own**
+  container is kept in the model but not drawn (it would become a self-loop
+  when the group folds).
+- `data.kind` selects the node colouring (`er-node--kind-<kind>`); `kindLabel`
+  is the eyebrow text.
+- Ids: element ids are the `.arch` identifiers; node ids are `node-<id>`, edge
+  ids `edge-<relation id>`.

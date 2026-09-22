@@ -6,11 +6,19 @@ runtime based on `model.metamodel` in the data file.
 
 ## Supported metamodels
 
-| `model.metamodel` | Renderer                   |
-| ----------------- | -------------------------- |
-| `mindmap`         | `MindmapApp`               |
-| `entity-relation` | `EntityRelationApp`        |
-| `state-machine`   | `StateMachineApp`          |
+| `model.metamodel`                                                       | Renderer             |
+| ----------------------------------------------------------------------- | -------------------- |
+| `mindmap`                                                               | `MindmapApp`         |
+| `entity-relation`, `product-req`, `system-req`, `software-architecture` | `EntityRelationApp`  |
+| `domain-class`                                                          | `DomainClassApp`     |
+| `state-machine`                                                         | `StateChartApp`      |
+| `state-timeline`                                                        | `StateTimelineApp`   |
+
+`software-architecture` (C4-style system / container / component diagrams)
+uses **foldable groups**: a node whose id other nodes name as `parentId` is a
+group with three detail levels (1 = name only, 2 = name-only members, 3 = full
+members); edges into a folded group are aggregated, one per direction. See
+`docs/DERIVED-DIAGRAMS.md` §7 for the contract.
 
 ## Runtime integration
 
@@ -110,6 +118,34 @@ type DiagramFile = {
 `model.metamodel` is a non-empty string naming the renderer. The top-level
 `metamodel` object is optional; when absent, the loader synthesizes an empty
 vocabulary stub named after `model.metamodel`.
+
+## Node actions
+
+Every node has a `⋯` action menu in its top-left corner. The engine provides
+built-in actions (highlight incoming / outgoing connections, isolate the
+neighbourhood, and for groups the detail level); a host adds its own entries
+by declaring them on the node's `data.actions`:
+
+```json
+{ "id": "node-LinkController", "type": "er-concept",
+  "data": {
+    "modelRef": { "modelId": "sniplink-architecture", "elementId": "LinkController" },
+    "name": "LinkController",
+    "actions": [
+      { "label": "Open domain module", "href": "/domain/link-shortening/" },
+      { "label": "REQ-LNK-001", "href": "/sysreq/#REQ-LNK-001", "group": "satisfies" },
+      { "label": "Open in navigator", "navigate": true }
+    ]
+  } }
+```
+
+- `href` renders a link — a new tab for absolute `http(s)` URLs, the same tab
+  otherwise (`target: "_blank" | "_self"` overrides).
+- `navigate: true` renders a command with the same effect as double-clicking
+  the node: `onNavigate(node.data.modelRef, node)` plus the
+  `specy-diagram:navigate` event.
+- Entries without a `label`, or with neither `href` nor `navigate`, are
+  ignored. `group` (default `links`) sections the menu; order is preserved.
 
 ## Adding a new metamodel
 
