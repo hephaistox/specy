@@ -1,0 +1,577 @@
+{
+  "version": 1,
+  "model": {
+    "id": "acme.mobility.rides.Ride.lifecycle",
+    "name": "Ride · lifecycle",
+    "metamodel": "state-machine",
+    "elements": [
+      {
+        "id": "[*]",
+        "type": "initial",
+        "data": {}
+      },
+      {
+        "id": "Requested",
+        "type": "state",
+        "data": {
+          "name": "Requested",
+          "description": "A rider asked for a ride; no driver yet.",
+          "invariants": [
+            "pickup within service area"
+          ],
+          "initial": true,
+          "final": false
+        }
+      },
+      {
+        "id": "Scheduled",
+        "type": "state",
+        "data": {
+          "name": "Scheduled",
+          "description": "A ride booked for later.",
+          "invariants": [
+            "pickupAt > now"
+          ],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "Assigned",
+        "type": "state",
+        "data": {
+          "name": "Assigned",
+          "description": "A driver accepted the ride.",
+          "invariants": [
+            "driver.available",
+            "eta <= 20 minutes"
+          ],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "InProgress",
+        "type": "state",
+        "data": {
+          "name": "InProgress",
+          "description": "The rider is on board.",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "Completed",
+        "type": "state",
+        "data": {
+          "name": "Completed",
+          "description": "The trip ended and the fare is settled.",
+          "invariants": [
+            "fare settled"
+          ],
+          "initial": false,
+          "final": true
+        }
+      },
+      {
+        "id": "Cancelled",
+        "type": "state",
+        "data": {
+          "name": "Cancelled",
+          "description": "The ride was cancelled by either party.",
+          "invariants": [],
+          "initial": false,
+          "final": true
+        }
+      },
+      {
+        "id": "Expired",
+        "type": "state",
+        "data": {
+          "name": "Expired",
+          "description": "No driver was found in time.",
+          "invariants": [],
+          "initial": false,
+          "final": true
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "t0",
+        "type": "transition",
+        "sourceElementId": "[*]",
+        "targetElementId": "Requested",
+        "data": {
+          "operation": "Request ride",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t1",
+        "type": "transition",
+        "sourceElementId": "[*]",
+        "targetElementId": "Scheduled",
+        "data": {
+          "operation": "Schedule ride",
+          "guard": "pickupAt > now + 15min"
+        }
+      },
+      {
+        "id": "t2",
+        "type": "transition",
+        "sourceElementId": "Scheduled",
+        "targetElementId": "Requested",
+        "data": {
+          "operation": "Release",
+          "guard": "pickupAt - now <= 15min"
+        }
+      },
+      {
+        "id": "t3",
+        "type": "transition",
+        "sourceElementId": "Requested",
+        "targetElementId": "Assigned",
+        "data": {
+          "operation": "Assign driver",
+          "guard": "driver.available && driver.distance(pickup) < 5km"
+        }
+      },
+      {
+        "id": "t4",
+        "type": "transition",
+        "sourceElementId": "Requested",
+        "targetElementId": "Expired",
+        "data": {
+          "operation": "Expire",
+          "guard": "no driver within 10min"
+        }
+      },
+      {
+        "id": "t5",
+        "type": "transition",
+        "sourceElementId": "Requested",
+        "targetElementId": "Cancelled",
+        "data": {
+          "operation": "Cancel",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t6",
+        "type": "transition",
+        "sourceElementId": "Assigned",
+        "targetElementId": "Assigned",
+        "data": {
+          "operation": "Reassign driver",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t7",
+        "type": "transition",
+        "sourceElementId": "Assigned",
+        "targetElementId": "Assigned",
+        "data": {
+          "operation": "Update ETA",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t8",
+        "type": "transition",
+        "sourceElementId": "Assigned",
+        "targetElementId": "Requested",
+        "data": {
+          "operation": "Driver declines",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t9",
+        "type": "transition",
+        "sourceElementId": "Assigned",
+        "targetElementId": "InProgress",
+        "data": {
+          "operation": "Start trip",
+          "guard": "rider on board"
+        }
+      },
+      {
+        "id": "t10",
+        "type": "transition",
+        "sourceElementId": "Assigned",
+        "targetElementId": "Cancelled",
+        "data": {
+          "operation": "Cancel",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t11",
+        "type": "transition",
+        "sourceElementId": "InProgress",
+        "targetElementId": "Completed",
+        "data": {
+          "operation": "Complete trip",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t12",
+        "type": "transition",
+        "sourceElementId": "InProgress",
+        "targetElementId": "Cancelled",
+        "data": {
+          "operation": "Abort",
+          "guard": "safety incident"
+        }
+      },
+      {
+        "id": "t13",
+        "type": "transition",
+        "sourceElementId": "Scheduled",
+        "targetElementId": "Cancelled",
+        "data": {
+          "operation": "Cancel",
+          "guard": ""
+        }
+      }
+    ]
+  },
+  "diagram": {
+    "id": "acme.mobility.rides.Ride.lifecycle#statechart",
+    "name": "Ride · lifecycle",
+    "layout": {
+      "engine": "dagre",
+      "rankdir": "TB",
+      "nodesep": 55,
+      "ranksep": 65
+    },
+    "nodes": [
+      {
+        "id": "[*]",
+        "type": "sm-initial",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "[*]"
+          }
+        }
+      },
+      {
+        "id": "Requested",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "Requested"
+          },
+          "name": "Requested",
+          "description": "A rider asked for a ride; no driver yet.",
+          "invariants": [
+            "pickup within service area"
+          ],
+          "initial": true,
+          "final": false
+        }
+      },
+      {
+        "id": "Scheduled",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "Scheduled"
+          },
+          "name": "Scheduled",
+          "description": "A ride booked for later.",
+          "invariants": [
+            "pickupAt > now"
+          ],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "Assigned",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "Assigned"
+          },
+          "name": "Assigned",
+          "description": "A driver accepted the ride.",
+          "invariants": [
+            "driver.available",
+            "eta <= 20 minutes"
+          ],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "InProgress",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "InProgress"
+          },
+          "name": "InProgress",
+          "description": "The rider is on board.",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "Completed",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "Completed"
+          },
+          "name": "Completed",
+          "description": "The trip ended and the fare is settled.",
+          "invariants": [
+            "fare settled"
+          ],
+          "initial": false,
+          "final": true
+        }
+      },
+      {
+        "id": "Cancelled",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "Cancelled"
+          },
+          "name": "Cancelled",
+          "description": "The ride was cancelled by either party.",
+          "invariants": [],
+          "initial": false,
+          "final": true
+        }
+      },
+      {
+        "id": "Expired",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "elementId": "Expired"
+          },
+          "name": "Expired",
+          "description": "No driver was found in time.",
+          "invariants": [],
+          "initial": false,
+          "final": true
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "t0",
+        "source": "[*]",
+        "target": "Requested",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t0"
+          },
+          "operation": "Request ride",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t1",
+        "source": "[*]",
+        "target": "Scheduled",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t1"
+          },
+          "operation": "Schedule ride",
+          "guard": "pickupAt > now + 15min"
+        }
+      },
+      {
+        "id": "t2",
+        "source": "Scheduled",
+        "target": "Requested",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t2"
+          },
+          "operation": "Release",
+          "guard": "pickupAt - now <= 15min"
+        }
+      },
+      {
+        "id": "t3",
+        "source": "Requested",
+        "target": "Assigned",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t3"
+          },
+          "operation": "Assign driver",
+          "guard": "driver.available && driver.distance(pickup) < 5km"
+        }
+      },
+      {
+        "id": "t4",
+        "source": "Requested",
+        "target": "Expired",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t4"
+          },
+          "operation": "Expire",
+          "guard": "no driver within 10min"
+        }
+      },
+      {
+        "id": "t5",
+        "source": "Requested",
+        "target": "Cancelled",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t5"
+          },
+          "operation": "Cancel",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t6",
+        "source": "Assigned",
+        "target": "Assigned",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t6"
+          },
+          "operation": "Reassign driver",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t7",
+        "source": "Assigned",
+        "target": "Assigned",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t7"
+          },
+          "operation": "Update ETA",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t8",
+        "source": "Assigned",
+        "target": "Requested",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t8"
+          },
+          "operation": "Driver declines",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t9",
+        "source": "Assigned",
+        "target": "InProgress",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t9"
+          },
+          "operation": "Start trip",
+          "guard": "rider on board"
+        }
+      },
+      {
+        "id": "t10",
+        "source": "Assigned",
+        "target": "Cancelled",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t10"
+          },
+          "operation": "Cancel",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t11",
+        "source": "InProgress",
+        "target": "Completed",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t11"
+          },
+          "operation": "Complete trip",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t12",
+        "source": "InProgress",
+        "target": "Cancelled",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t12"
+          },
+          "operation": "Abort",
+          "guard": "safety incident"
+        }
+      },
+      {
+        "id": "t13",
+        "source": "Scheduled",
+        "target": "Cancelled",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides.Ride.lifecycle",
+            "relationId": "t13"
+          },
+          "operation": "Cancel",
+          "guard": ""
+        }
+      }
+    ]
+  }
+}

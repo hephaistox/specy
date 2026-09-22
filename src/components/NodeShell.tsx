@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { Handle, NodeResizer, Position } from '@xyflow/react';
 import type { ResizeDragEvent, ResizeParams } from '@xyflow/react';
+import { useEngineOptions } from './EngineOptionsContext';
 import './NodeShell.css';
 
 type HandleDirection = 'top' | 'right' | 'bottom' | 'left';
@@ -15,7 +16,7 @@ const handleDirections: { direction: HandleDirection; position: Position }[] = [
 type NodeShellProps = {
   id: string;
   storagePrefix: string;
-  children: React.ReactNode;
+  children: ReactNode;
   resizable?: boolean;
   className?: string;
 };
@@ -27,6 +28,9 @@ export default function NodeShell({
   resizable = true,
   className,
 }: NodeShellProps) {
+  // Read-only embeds (`interactive: false`) show no resizer and never persist sizes.
+  const { interactive } = useEngineOptions();
+  const canResize = resizable && interactive !== false;
   const handleResizeEnd = useCallback(
     (_: ResizeDragEvent, { width, height }: ResizeParams) => {
       const key = `${storagePrefix}-node-sizes`;
@@ -39,7 +43,7 @@ export default function NodeShell({
 
   return (
     <>
-      {resizable && (
+      {canResize && (
         <NodeResizer
           lineClassName="node-shell__resize-line"
           handleClassName="node-shell__resize-handle"

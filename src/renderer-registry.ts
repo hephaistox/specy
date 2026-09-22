@@ -1,7 +1,9 @@
 import type { ComponentType } from 'react';
 import MindmapApp from './MindmapApp';
 import EntityRelationApp from './EntityRelationApp';
-import StateMachineApp from './StateMachineApp';
+import DomainClassApp from './DomainClassApp';
+import StateChartApp from './StateChartApp';
+import StateTimelineApp from './StateTimelineApp';
 import type { Diagram, Model } from './types';
 
 /**
@@ -33,7 +35,9 @@ export const renderers: Record<string, ComponentType<RendererProps>> = {
   'entity-relation': EntityRelationApp as ComponentType<RendererProps>,
   'product-req': EntityRelationApp as ComponentType<RendererProps>,
   'system-req': EntityRelationApp as ComponentType<RendererProps>,
-  'state-machine': StateMachineApp as ComponentType<RendererProps>,
+  'domain-class': DomainClassApp as ComponentType<RendererProps>,
+  'state-machine': StateChartApp,
+  'state-timeline': StateTimelineApp as ComponentType<RendererProps>,
 };
 
 export function getRenderer(name: string): ComponentType<RendererProps> | null {

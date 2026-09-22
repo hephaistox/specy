@@ -1,0 +1,2272 @@
+{
+  "version": 1,
+  "model": {
+    "id": "business-loan.BL.LoanServicing",
+    "name": "LoanServicing",
+    "metamodel": "domain-class",
+    "elements": [
+      {
+        "id": "business-loan:BL:LoanStatus",
+        "type": "enum",
+        "data": {
+          "name": "LoanStatus",
+          "description": "",
+          "module": "LoanServicing",
+          "values": [
+            "disbursed",
+            "performing",
+            "delinquent",
+            "defaulted",
+            "restructured",
+            "closed"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:AmortizationMethod",
+        "type": "enum",
+        "data": {
+          "name": "AmortizationMethod",
+          "description": "",
+          "module": "LoanServicing",
+          "values": [
+            "constantPrincipal",
+            "constantAnnuity",
+            "bullet",
+            "customDeferred"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:DayCountConvention",
+        "type": "enum",
+        "data": {
+          "name": "DayCountConvention",
+          "description": "",
+          "module": "LoanServicing",
+          "values": [
+            "actual360",
+            "actual365",
+            "thirty360",
+            "actualActual"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:PaymentAllocationOrder",
+        "type": "enum",
+        "data": {
+          "name": "PaymentAllocationOrder",
+          "description": "",
+          "module": "LoanServicing",
+          "values": [
+            "interestFirst",
+            "principalFirst"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:EscalationStepType",
+        "type": "enum",
+        "data": {
+          "name": "EscalationStepType",
+          "description": "",
+          "module": "LoanServicing",
+          "values": [
+            "notification",
+            "reminder",
+            "formalNotice",
+            "collectionsReferral",
+            "defaultDeclaration"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:ScheduleInstallment",
+        "type": "value",
+        "data": {
+          "name": "ScheduleInstallment",
+          "description": "A single installment in a repayment schedule",
+          "module": "LoanServicing",
+          "fields": [
+            {
+              "name": "number",
+              "type": "int",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "principalAmount",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "interestAmount",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "totalAmount",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "paid",
+              "type": "boolean",
+              "optional": false,
+              "note": "default(false)"
+            },
+            {
+              "name": "paidDate",
+              "type": "date",
+              "optional": true,
+              "note": ""
+            },
+            {
+              "name": "overdue",
+              "type": "boolean",
+              "optional": false,
+              "note": "default(false)"
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:TrancheDefinition",
+        "type": "value",
+        "data": {
+          "name": "TrancheDefinition",
+          "description": "A tranche in a multi-disbursement loan",
+          "module": "LoanServicing",
+          "fields": [
+            {
+              "name": "trancheNumber",
+              "type": "int",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "amount",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "conditions",
+              "type": "list<string>",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "disbursed",
+              "type": "boolean",
+              "optional": false,
+              "note": "default(false)"
+            },
+            {
+              "name": "disbursedAt",
+              "type": "datetime",
+              "optional": true,
+              "note": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:ContractTerms",
+        "type": "value",
+        "data": {
+          "name": "ContractTerms",
+          "description": "The terms of a loan contract — versioned for restructuring",
+          "module": "LoanServicing",
+          "fields": [
+            {
+              "name": "version",
+              "type": "int",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "principal",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "interestRate",
+              "type": "Percentage",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "rateStructure",
+              "type": "RateStructure",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:RateStructure"
+            },
+            {
+              "name": "duration",
+              "type": "int",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "amortizationMethod",
+              "type": "AmortizationMethod",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:AmortizationMethod"
+            },
+            {
+              "name": "dayCountConvention",
+              "type": "DayCountConvention",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:DayCountConvention"
+            },
+            {
+              "name": "feeSchedule",
+              "type": "list<string>",
+              "optional": true,
+              "note": ""
+            },
+            {
+              "name": "gracePeriod",
+              "type": "int",
+              "optional": true,
+              "note": ""
+            },
+            {
+              "name": "effectiveDate",
+              "type": "date",
+              "optional": false,
+              "note": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:PaymentAllocationPolicy",
+        "type": "value",
+        "data": {
+          "name": "PaymentAllocationPolicy",
+          "description": "Configurable allocation order for partial payments",
+          "module": "LoanServicing",
+          "fields": [
+            {
+              "name": "order",
+              "type": "PaymentAllocationOrder",
+              "optional": false,
+              "note": "default(\"interestFirst\")",
+              "ref": "business-loan:BL:PaymentAllocationOrder"
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:EscalationStep",
+        "type": "value",
+        "data": {
+          "name": "EscalationStep",
+          "description": "A single step in a collection escalation chain",
+          "module": "LoanServicing",
+          "fields": [
+            {
+              "name": "stepType",
+              "type": "EscalationStepType",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:EscalationStepType"
+            },
+            {
+              "name": "delayDays",
+              "type": "int",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "action",
+              "type": "string",
+              "optional": false,
+              "note": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:EscalationChainConfiguration",
+        "type": "value",
+        "data": {
+          "name": "EscalationChainConfiguration",
+          "description": "Configurable escalation chain for delinquency management",
+          "module": "LoanServicing",
+          "fields": [
+            {
+              "name": "steps",
+              "type": "list<EscalationStep>",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:EscalationStep"
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:LedgerGateway",
+        "type": "interface",
+        "data": {
+          "name": "LedgerGateway",
+          "description": "What the domain needs from the Core Banking Ledger",
+          "module": "LoanServicing",
+          "exposes": [
+            "postDisbursementEntry(loanId: uuid, amount: Money)",
+            "postTrancheEntry(loanId: uuid, trancheNumber: int, amount: Money)",
+            "postPaymentEntry(loanId: uuid, paymentId: uuid, amount: Money)"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:LedgerService",
+        "type": "infrastructure-service",
+        "data": {
+          "name": "LedgerService",
+          "description": "Adapter to the Core Banking Ledger for accounting entry posting",
+          "module": "LoanServicing",
+          "operations": [
+            {
+              "label": "postDisbursementEntry",
+              "sig": "postDisbursementEntry(loanId: uuid, amount: Money)"
+            },
+            {
+              "label": "postTrancheEntry",
+              "sig": "postTrancheEntry(loanId: uuid, trancheNumber: int, amount: Money)"
+            },
+            {
+              "label": "postPaymentEntry",
+              "sig": "postPaymentEntry(loanId: uuid, paymentId: uuid, amount: Money)"
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:DocumentStorageGateway",
+        "type": "interface",
+        "data": {
+          "name": "DocumentStorageGateway",
+          "description": "What the domain needs from the document management system",
+          "module": "LoanServicing",
+          "exposes": [
+            "storeContract(loanId: uuid, document: string)",
+            "retrieveDocument(documentId: uuid) : string"
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:DocumentManagementService",
+        "type": "infrastructure-service",
+        "data": {
+          "name": "DocumentManagementService",
+          "description": "Adapter to the DMS for contract and document storage",
+          "module": "LoanServicing",
+          "operations": [
+            {
+              "label": "storeContract",
+              "sig": "storeContract(loanId: uuid, document: string)"
+            },
+            {
+              "label": "retrieveDocument",
+              "sig": "retrieveDocument(documentId: uuid) : string"
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:Schedule",
+        "type": "entity",
+        "data": {
+          "name": "Schedule",
+          "description": "Repayment schedule for a loan — generated at disbursement, recalculated on modifying events",
+          "module": "LoanServicing",
+          "identity": "id : uuid",
+          "fields": [
+            {
+              "name": "loanId",
+              "type": "uuid",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "amortizationMethod",
+              "type": "AmortizationMethod",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:AmortizationMethod"
+            },
+            {
+              "name": "dayCountConvention",
+              "type": "DayCountConvention",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:DayCountConvention"
+            },
+            {
+              "name": "installments",
+              "type": "list<ScheduleInstallment>",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:ScheduleInstallment"
+            },
+            {
+              "name": "generatedAt",
+              "type": "datetime",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "lastRecalculatedAt",
+              "type": "datetime",
+              "optional": true,
+              "note": ""
+            }
+          ],
+          "operations": [
+            {
+              "label": "Generate schedule",
+              "sig": ""
+            },
+            {
+              "label": "Recalculate schedule",
+              "sig": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:Payment",
+        "type": "entity",
+        "data": {
+          "name": "Payment",
+          "description": "An inbound payment received against a loan",
+          "module": "LoanServicing",
+          "identity": "id : uuid",
+          "fields": [
+            {
+              "name": "loanId",
+              "type": "uuid",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "amount",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "reference",
+              "type": "string",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "receivedAt",
+              "type": "datetime",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "matched",
+              "type": "boolean",
+              "optional": false,
+              "note": "default(false)"
+            },
+            {
+              "name": "matchedInstallment",
+              "type": "int",
+              "optional": true,
+              "note": ""
+            },
+            {
+              "name": "allocationOrder",
+              "type": "PaymentAllocationOrder",
+              "optional": true,
+              "note": "",
+              "ref": "business-loan:BL:PaymentAllocationOrder"
+            },
+            {
+              "name": "unmatched",
+              "type": "boolean",
+              "optional": false,
+              "note": "default(false)"
+            }
+          ],
+          "operations": [
+            {
+              "label": "Match payment",
+              "sig": ""
+            },
+            {
+              "label": "Allocate partial payment",
+              "sig": ""
+            },
+            {
+              "label": "Queue for manual review",
+              "sig": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:CollectionEscalation",
+        "type": "entity",
+        "data": {
+          "name": "CollectionEscalation",
+          "description": "Manages the escalation process for delinquent loans",
+          "module": "LoanServicing",
+          "identity": "id : uuid",
+          "fields": [
+            {
+              "name": "loanId",
+              "type": "uuid",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "currentStep",
+              "type": "int",
+              "optional": false,
+              "note": "default(0)"
+            },
+            {
+              "name": "chainConfiguration",
+              "type": "EscalationChainConfiguration",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:EscalationChainConfiguration"
+            },
+            {
+              "name": "startedAt",
+              "type": "datetime",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "lastStepAt",
+              "type": "datetime",
+              "optional": true,
+              "note": ""
+            }
+          ],
+          "operations": [
+            {
+              "label": "Initiate escalation",
+              "sig": ""
+            },
+            {
+              "label": "Advance escalation",
+              "sig": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:Loan",
+        "type": "entity",
+        "data": {
+          "name": "Loan",
+          "description": "The core aggregate for the servicing lifecycle — tracks a loan from disbursement to closure",
+          "module": "LoanServicing",
+          "identity": "id : uuid",
+          "fields": [
+            {
+              "name": "applicationId",
+              "type": "uuid",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "borrowerId",
+              "type": "uuid",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "status",
+              "type": "LoanStatus",
+              "optional": false,
+              "note": "default(\"disbursed\")",
+              "ref": "business-loan:BL:LoanStatus"
+            },
+            {
+              "name": "contractTerms",
+              "type": "ContractTerms",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:ContractTerms"
+            },
+            {
+              "name": "contractVersion",
+              "type": "int",
+              "optional": false,
+              "note": "default(1)"
+            },
+            {
+              "name": "contractHistory",
+              "type": "list<ContractTerms>",
+              "optional": false,
+              "note": "",
+              "ref": "business-loan:BL:ContractTerms"
+            },
+            {
+              "name": "outstandingBalance",
+              "type": "Money",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "trancheSchedule",
+              "type": "list<TrancheDefinition>",
+              "optional": true,
+              "note": "",
+              "ref": "business-loan:BL:TrancheDefinition"
+            },
+            {
+              "name": "undisbursedCommitment",
+              "type": "Money",
+              "optional": true,
+              "note": ""
+            },
+            {
+              "name": "daysPastDue",
+              "type": "int",
+              "optional": false,
+              "note": "default(0)"
+            },
+            {
+              "name": "productConfigurationVersion",
+              "type": "int",
+              "optional": false,
+              "note": ""
+            },
+            {
+              "name": "disbursedAt",
+              "type": "datetime",
+              "optional": true,
+              "note": ""
+            },
+            {
+              "name": "closedAt",
+              "type": "datetime",
+              "optional": true,
+              "note": ""
+            }
+          ],
+          "operations": [
+            {
+              "label": "Disburse loan",
+              "sig": ""
+            },
+            {
+              "label": "Disburse tranche",
+              "sig": ""
+            },
+            {
+              "label": "Waive pre-condition",
+              "sig": ""
+            },
+            {
+              "label": "Process early repayment",
+              "sig": ""
+            },
+            {
+              "label": "Close loan",
+              "sig": ""
+            },
+            {
+              "label": "Restructure loan",
+              "sig": ""
+            },
+            {
+              "label": "Detect missed payments",
+              "sig": ""
+            },
+            {
+              "label": "Declare default",
+              "sig": ""
+            },
+            {
+              "label": "Cure default",
+              "sig": ""
+            }
+          ],
+          "invariants": [
+            "disbursementPreConditionsMustBeMet",
+            "waiverRequiresManagerApproval",
+            "iraCappedAtLegalMaximum",
+            "latePenaltyCappedAtLegalMaximum",
+            "defaultThresholdRule",
+            "cureConditions"
+          ]
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "r0",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:ContractTerms",
+        "targetElementId": "business-loan:BL:RateStructure",
+        "data": {
+          "label": "rateStructure"
+        }
+      },
+      {
+        "id": "r1",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:ContractTerms",
+        "targetElementId": "business-loan:BL:AmortizationMethod",
+        "data": {
+          "label": "amortizationMethod"
+        }
+      },
+      {
+        "id": "r2",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:ContractTerms",
+        "targetElementId": "business-loan:BL:DayCountConvention",
+        "data": {
+          "label": "dayCountConvention"
+        }
+      },
+      {
+        "id": "r3",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:PaymentAllocationPolicy",
+        "targetElementId": "business-loan:BL:PaymentAllocationOrder",
+        "data": {
+          "label": "order"
+        }
+      },
+      {
+        "id": "r4",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:EscalationStep",
+        "targetElementId": "business-loan:BL:EscalationStepType",
+        "data": {
+          "label": "stepType"
+        }
+      },
+      {
+        "id": "r5",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:EscalationChainConfiguration",
+        "targetElementId": "business-loan:BL:EscalationStep",
+        "data": {
+          "label": "steps"
+        }
+      },
+      {
+        "id": "r6",
+        "type": "describes",
+        "sourceElementId": "business-loan:BL:LedgerGateway",
+        "targetElementId": "business-loan:BL:LedgerService",
+        "data": {
+          "label": "DESCRIBES"
+        }
+      },
+      {
+        "id": "r7",
+        "type": "describes",
+        "sourceElementId": "business-loan:BL:DocumentStorageGateway",
+        "targetElementId": "business-loan:BL:DocumentManagementService",
+        "data": {
+          "label": "DESCRIBES"
+        }
+      },
+      {
+        "id": "r8",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Schedule",
+        "targetElementId": "business-loan:BL:AmortizationMethod",
+        "data": {
+          "label": "amortizationMethod"
+        }
+      },
+      {
+        "id": "r9",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Schedule",
+        "targetElementId": "business-loan:BL:DayCountConvention",
+        "data": {
+          "label": "dayCountConvention"
+        }
+      },
+      {
+        "id": "r10",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Schedule",
+        "targetElementId": "business-loan:BL:ScheduleInstallment",
+        "data": {
+          "label": "installments"
+        }
+      },
+      {
+        "id": "r11",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Payment",
+        "targetElementId": "business-loan:BL:PaymentAllocationOrder",
+        "data": {
+          "label": "allocationOrder"
+        }
+      },
+      {
+        "id": "r12",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:CollectionEscalation",
+        "targetElementId": "business-loan:BL:EscalationChainConfiguration",
+        "data": {
+          "label": "chainConfiguration"
+        }
+      },
+      {
+        "id": "r13",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:LoanStatus",
+        "data": {
+          "label": "status"
+        }
+      },
+      {
+        "id": "r14",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:ContractTerms",
+        "data": {
+          "label": "contractTerms"
+        }
+      },
+      {
+        "id": "r15",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:ContractTerms",
+        "data": {
+          "label": "contractHistory"
+        }
+      },
+      {
+        "id": "r16",
+        "type": "attribute-type",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:TrancheDefinition",
+        "data": {
+          "label": "trancheSchedule"
+        }
+      },
+      {
+        "id": "r17",
+        "type": "reference",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:Schedule",
+        "data": {
+          "label": "schedule 0..1"
+        }
+      },
+      {
+        "id": "r18",
+        "type": "reference",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:Payment",
+        "data": {
+          "label": "payments 0..N"
+        }
+      },
+      {
+        "id": "r19",
+        "type": "reference",
+        "sourceElementId": "business-loan:BL:Loan",
+        "targetElementId": "business-loan:BL:CollectionEscalation",
+        "data": {
+          "label": "escalation 0..1"
+        }
+      }
+    ]
+  },
+  "diagram": {
+    "id": "business-loan.BL.LoanServicing#class",
+    "name": "LoanServicing",
+    "layout": {
+      "engine": "dagre",
+      "rankdir": "LR",
+      "nodesep": 26,
+      "ranksep": 80
+    },
+    "nodes": [
+      {
+        "id": "business-loan:BL:LoanStatus",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:LoanStatus"
+          },
+          "name": "LoanStatus",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum (Referential)",
+          "color": "#b7a480",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "disbursed",
+                  "cls": "lit"
+                },
+                {
+                  "left": "performing",
+                  "cls": "lit"
+                },
+                {
+                  "left": "delinquent",
+                  "cls": "lit"
+                },
+                {
+                  "left": "defaulted",
+                  "cls": "lit"
+                },
+                {
+                  "left": "restructured",
+                  "cls": "lit"
+                },
+                {
+                  "left": "closed",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:AmortizationMethod",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:AmortizationMethod"
+          },
+          "name": "AmortizationMethod",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum (Referential)",
+          "color": "#b7a480",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "constantPrincipal",
+                  "cls": "lit"
+                },
+                {
+                  "left": "constantAnnuity",
+                  "cls": "lit"
+                },
+                {
+                  "left": "bullet",
+                  "cls": "lit"
+                },
+                {
+                  "left": "customDeferred",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:DayCountConvention",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:DayCountConvention"
+          },
+          "name": "DayCountConvention",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum (Referential)",
+          "color": "#b7a480",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "actual360",
+                  "cls": "lit"
+                },
+                {
+                  "left": "actual365",
+                  "cls": "lit"
+                },
+                {
+                  "left": "thirty360",
+                  "cls": "lit"
+                },
+                {
+                  "left": "actualActual",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:PaymentAllocationOrder",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:PaymentAllocationOrder"
+          },
+          "name": "PaymentAllocationOrder",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum (Referential)",
+          "color": "#b7a480",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "interestFirst",
+                  "cls": "lit"
+                },
+                {
+                  "left": "principalFirst",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:EscalationStepType",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:EscalationStepType"
+          },
+          "name": "EscalationStepType",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum (Referential)",
+          "color": "#b7a480",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "notification",
+                  "cls": "lit"
+                },
+                {
+                  "left": "reminder",
+                  "cls": "lit"
+                },
+                {
+                  "left": "formalNotice",
+                  "cls": "lit"
+                },
+                {
+                  "left": "collectionsReferral",
+                  "cls": "lit"
+                },
+                {
+                  "left": "defaultDeclaration",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:ScheduleInstallment",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:ScheduleInstallment"
+          },
+          "name": "ScheduleInstallment",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "A single installment in a repayment schedule",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "number",
+                  "right": "int",
+                  "title": "number: int"
+                },
+                {
+                  "left": "dueDate",
+                  "right": "date",
+                  "title": "dueDate: date"
+                },
+                {
+                  "left": "principalAmount",
+                  "right": "Money",
+                  "title": "principalAmount: Money"
+                },
+                {
+                  "left": "interestAmount",
+                  "right": "Money",
+                  "title": "interestAmount: Money"
+                },
+                {
+                  "left": "totalAmount",
+                  "right": "Money",
+                  "title": "totalAmount: Money"
+                },
+                {
+                  "left": "paid",
+                  "right": "boolean",
+                  "title": "paid: boolean — default(false)"
+                },
+                {
+                  "left": "paidDate",
+                  "right": "date?",
+                  "title": "paidDate: date"
+                },
+                {
+                  "left": "overdue",
+                  "right": "boolean",
+                  "title": "overdue: boolean — default(false)"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:TrancheDefinition",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:TrancheDefinition"
+          },
+          "name": "TrancheDefinition",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "A tranche in a multi-disbursement loan",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "trancheNumber",
+                  "right": "int",
+                  "title": "trancheNumber: int"
+                },
+                {
+                  "left": "amount",
+                  "right": "Money",
+                  "title": "amount: Money"
+                },
+                {
+                  "left": "conditions",
+                  "right": "list<string>",
+                  "title": "conditions: list<string>"
+                },
+                {
+                  "left": "disbursed",
+                  "right": "boolean",
+                  "title": "disbursed: boolean — default(false)"
+                },
+                {
+                  "left": "disbursedAt",
+                  "right": "datetime?",
+                  "title": "disbursedAt: datetime"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:ContractTerms",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:ContractTerms"
+          },
+          "name": "ContractTerms",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "The terms of a loan contract — versioned for restructuring",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "version",
+                  "right": "int",
+                  "title": "version: int"
+                },
+                {
+                  "left": "principal",
+                  "right": "Money",
+                  "title": "principal: Money"
+                },
+                {
+                  "left": "interestRate",
+                  "right": "Percentage",
+                  "title": "interestRate: Percentage"
+                },
+                {
+                  "left": "rateStructure",
+                  "right": "RateStructure",
+                  "title": "rateStructure: RateStructure"
+                },
+                {
+                  "left": "duration",
+                  "right": "int",
+                  "title": "duration: int"
+                },
+                {
+                  "left": "amortizationMethod",
+                  "right": "AmortizationMethod",
+                  "title": "amortizationMethod: AmortizationMethod"
+                },
+                {
+                  "left": "dayCountConvention",
+                  "right": "DayCountConvention",
+                  "title": "dayCountConvention: DayCountConvention"
+                },
+                {
+                  "left": "feeSchedule",
+                  "right": "list<string>?",
+                  "title": "feeSchedule: list<string>"
+                },
+                {
+                  "left": "gracePeriod",
+                  "right": "int?",
+                  "title": "gracePeriod: int"
+                },
+                {
+                  "left": "effectiveDate",
+                  "right": "date",
+                  "title": "effectiveDate: date"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:PaymentAllocationPolicy",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:PaymentAllocationPolicy"
+          },
+          "name": "PaymentAllocationPolicy",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "Configurable allocation order for partial payments",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "order",
+                  "right": "PaymentAllocationOrder",
+                  "title": "order: PaymentAllocationOrder — default(\"interestFirst\")"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:EscalationStep",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:EscalationStep"
+          },
+          "name": "EscalationStep",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "A single step in a collection escalation chain",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "stepType",
+                  "right": "EscalationStepType",
+                  "title": "stepType: EscalationStepType"
+                },
+                {
+                  "left": "delayDays",
+                  "right": "int",
+                  "title": "delayDays: int"
+                },
+                {
+                  "left": "action",
+                  "right": "string",
+                  "title": "action: string"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:EscalationChainConfiguration",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:EscalationChainConfiguration"
+          },
+          "name": "EscalationChainConfiguration",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "Configurable escalation chain for delinquency management",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "steps",
+                  "right": "EscalationStep",
+                  "title": "steps: EscalationStep"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:LedgerGateway",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:LedgerGateway"
+          },
+          "name": "LedgerGateway",
+          "kind": "interface",
+          "kindLabel": "I",
+          "kindTitle": "Interface",
+          "kindShort": "Interface",
+          "color": "#3b5468",
+          "description": "What the domain needs from the Core Banking Ledger",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "postDisbursementEntry(loanId: uuid, amount: Money)",
+                  "cls": "op",
+                  "title": "postDisbursementEntry(loanId: uuid, amount: Money)"
+                },
+                {
+                  "left": "postTrancheEntry(loanId: uuid, trancheNumber: int, amount: Money)",
+                  "cls": "op",
+                  "title": "postTrancheEntry(loanId: uuid, trancheNumber: int, amount: Money)"
+                },
+                {
+                  "left": "postPaymentEntry(loanId: uuid, paymentId: uuid, amount: Money)",
+                  "cls": "op",
+                  "title": "postPaymentEntry(loanId: uuid, paymentId: uuid, amount: Money)"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:LedgerService",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:LedgerService"
+          },
+          "name": "LedgerService",
+          "kind": "infrastructure-service",
+          "kindLabel": "Is",
+          "kindTitle": "Infrastructure Service",
+          "kindShort": "Infra svc",
+          "color": "#4b5d6c",
+          "description": "Adapter to the Core Banking Ledger for accounting entry posting",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "postDisbursementEntry",
+                  "right": "postDisbursementEntry(loanId: uuid, amount: Money)",
+                  "cls": "op",
+                  "title": "postDisbursementEntry postDisbursementEntry(loanId: uuid, amount: Money)"
+                },
+                {
+                  "left": "postTrancheEntry",
+                  "right": "postTrancheEntry(loanId: uuid, trancheNumber: int, amount: Money)",
+                  "cls": "op",
+                  "title": "postTrancheEntry postTrancheEntry(loanId: uuid, trancheNumber: int, amount: Money)"
+                },
+                {
+                  "left": "postPaymentEntry",
+                  "right": "postPaymentEntry(loanId: uuid, paymentId: uuid, amount: Money)",
+                  "cls": "op",
+                  "title": "postPaymentEntry postPaymentEntry(loanId: uuid, paymentId: uuid, amount: Money)"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:DocumentStorageGateway",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:DocumentStorageGateway"
+          },
+          "name": "DocumentStorageGateway",
+          "kind": "interface",
+          "kindLabel": "I",
+          "kindTitle": "Interface",
+          "kindShort": "Interface",
+          "color": "#3b5468",
+          "description": "What the domain needs from the document management system",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "storeContract(loanId: uuid, document: string)",
+                  "cls": "op",
+                  "title": "storeContract(loanId: uuid, document: string)"
+                },
+                {
+                  "left": "retrieveDocument(documentId: uuid) : string",
+                  "cls": "op",
+                  "title": "retrieveDocument(documentId: uuid) : string"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:DocumentManagementService",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:DocumentManagementService"
+          },
+          "name": "DocumentManagementService",
+          "kind": "infrastructure-service",
+          "kindLabel": "Is",
+          "kindTitle": "Infrastructure Service",
+          "kindShort": "Infra svc",
+          "color": "#4b5d6c",
+          "description": "Adapter to the DMS for contract and document storage",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "storeContract",
+                  "right": "storeContract(loanId: uuid, document: string)",
+                  "cls": "op",
+                  "title": "storeContract storeContract(loanId: uuid, document: string)"
+                },
+                {
+                  "left": "retrieveDocument",
+                  "right": "retrieveDocument(documentId: uuid) : string",
+                  "cls": "op",
+                  "title": "retrieveDocument retrieveDocument(documentId: uuid) : string"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:Schedule",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:Schedule"
+          },
+          "name": "Schedule",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "Repayment schedule for a loan — generated at disbursement, recalculated on modifying events",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "uuid",
+                  "cls": "id",
+                  "title": "identity id : uuid"
+                },
+                {
+                  "left": "loanId",
+                  "right": "uuid",
+                  "title": "loanId: uuid"
+                },
+                {
+                  "left": "amortizationMethod",
+                  "right": "AmortizationMethod",
+                  "title": "amortizationMethod: AmortizationMethod"
+                },
+                {
+                  "left": "dayCountConvention",
+                  "right": "DayCountConvention",
+                  "title": "dayCountConvention: DayCountConvention"
+                },
+                {
+                  "left": "installments",
+                  "right": "ScheduleInstallment",
+                  "title": "installments: ScheduleInstallment"
+                },
+                {
+                  "left": "generatedAt",
+                  "right": "datetime",
+                  "title": "generatedAt: datetime"
+                },
+                {
+                  "left": "lastRecalculatedAt",
+                  "right": "datetime?",
+                  "title": "lastRecalculatedAt: datetime"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "Generate schedule",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Generate schedule "
+                },
+                {
+                  "left": "Recalculate schedule",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Recalculate schedule "
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:Payment",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:Payment"
+          },
+          "name": "Payment",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "An inbound payment received against a loan",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "uuid",
+                  "cls": "id",
+                  "title": "identity id : uuid"
+                },
+                {
+                  "left": "loanId",
+                  "right": "uuid",
+                  "title": "loanId: uuid"
+                },
+                {
+                  "left": "amount",
+                  "right": "Money",
+                  "title": "amount: Money"
+                },
+                {
+                  "left": "reference",
+                  "right": "string",
+                  "title": "reference: string"
+                },
+                {
+                  "left": "receivedAt",
+                  "right": "datetime",
+                  "title": "receivedAt: datetime"
+                },
+                {
+                  "left": "matched",
+                  "right": "boolean",
+                  "title": "matched: boolean — default(false)"
+                },
+                {
+                  "left": "matchedInstallment",
+                  "right": "int?",
+                  "title": "matchedInstallment: int"
+                },
+                {
+                  "left": "allocationOrder",
+                  "right": "PaymentAllocationOrder?",
+                  "title": "allocationOrder: PaymentAllocationOrder"
+                },
+                {
+                  "left": "unmatched",
+                  "right": "boolean",
+                  "title": "unmatched: boolean — default(false)"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "Match payment",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Match payment "
+                },
+                {
+                  "left": "Allocate partial payment",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Allocate partial payment "
+                },
+                {
+                  "left": "Queue for manual review",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Queue for manual review "
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:CollectionEscalation",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:CollectionEscalation"
+          },
+          "name": "CollectionEscalation",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "Manages the escalation process for delinquent loans",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "uuid",
+                  "cls": "id",
+                  "title": "identity id : uuid"
+                },
+                {
+                  "left": "loanId",
+                  "right": "uuid",
+                  "title": "loanId: uuid"
+                },
+                {
+                  "left": "currentStep",
+                  "right": "int",
+                  "title": "currentStep: int — default(0)"
+                },
+                {
+                  "left": "chainConfiguration",
+                  "right": "EscalationChainConfiguration",
+                  "title": "chainConfiguration: EscalationChainConfiguration"
+                },
+                {
+                  "left": "startedAt",
+                  "right": "datetime",
+                  "title": "startedAt: datetime"
+                },
+                {
+                  "left": "lastStepAt",
+                  "right": "datetime?",
+                  "title": "lastStepAt: datetime"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "Initiate escalation",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Initiate escalation "
+                },
+                {
+                  "left": "Advance escalation",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Advance escalation "
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "business-loan:BL:Loan",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "elementId": "business-loan:BL:Loan"
+          },
+          "name": "Loan",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "The core aggregate for the servicing lifecycle — tracks a loan from disbursement to closure",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "uuid",
+                  "cls": "id",
+                  "title": "identity id : uuid"
+                },
+                {
+                  "left": "applicationId",
+                  "right": "uuid",
+                  "title": "applicationId: uuid"
+                },
+                {
+                  "left": "borrowerId",
+                  "right": "uuid",
+                  "title": "borrowerId: uuid"
+                },
+                {
+                  "left": "status",
+                  "right": "LoanStatus",
+                  "title": "status: LoanStatus — default(\"disbursed\")"
+                },
+                {
+                  "left": "contractTerms",
+                  "right": "ContractTerms",
+                  "title": "contractTerms: ContractTerms"
+                },
+                {
+                  "left": "contractVersion",
+                  "right": "int",
+                  "title": "contractVersion: int — default(1)"
+                },
+                {
+                  "left": "contractHistory",
+                  "right": "ContractTerms",
+                  "title": "contractHistory: ContractTerms"
+                },
+                {
+                  "left": "outstandingBalance",
+                  "right": "Money",
+                  "title": "outstandingBalance: Money"
+                },
+                {
+                  "left": "trancheSchedule",
+                  "right": "TrancheDefinition?",
+                  "title": "trancheSchedule: TrancheDefinition"
+                },
+                {
+                  "left": "undisbursedCommitment",
+                  "right": "Money?",
+                  "title": "undisbursedCommitment: Money"
+                },
+                {
+                  "left": "daysPastDue",
+                  "right": "int",
+                  "title": "daysPastDue: int — default(0)"
+                },
+                {
+                  "left": "+ 3 more…",
+                  "cls": "more"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "Disburse loan",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Disburse loan "
+                },
+                {
+                  "left": "Disburse tranche",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Disburse tranche "
+                },
+                {
+                  "left": "Waive pre-condition",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Waive pre-condition "
+                },
+                {
+                  "left": "Process early repayment",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Process early repayment "
+                },
+                {
+                  "left": "Close loan",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Close loan "
+                },
+                {
+                  "left": "Restructure loan",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Restructure loan "
+                },
+                {
+                  "left": "Detect missed payments",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Detect missed payments "
+                },
+                {
+                  "left": "Declare default",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Declare default "
+                },
+                {
+                  "left": "Cure default",
+                  "right": "",
+                  "cls": "op",
+                  "title": "Cure default "
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ disbursementPreConditionsMustBeMet }",
+                  "cls": "inv",
+                  "title": "invariant disbursementPreConditionsMustBeMet"
+                },
+                {
+                  "left": "{ waiverRequiresManagerApproval }",
+                  "cls": "inv",
+                  "title": "invariant waiverRequiresManagerApproval"
+                },
+                {
+                  "left": "{ iraCappedAtLegalMaximum }",
+                  "cls": "inv",
+                  "title": "invariant iraCappedAtLegalMaximum"
+                },
+                {
+                  "left": "{ latePenaltyCappedAtLegalMaximum }",
+                  "cls": "inv",
+                  "title": "invariant latePenaltyCappedAtLegalMaximum"
+                },
+                {
+                  "left": "{ defaultThresholdRule }",
+                  "cls": "inv",
+                  "title": "invariant defaultThresholdRule"
+                },
+                {
+                  "left": "{ cureConditions }",
+                  "cls": "inv",
+                  "title": "invariant cureConditions"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "ghost:business-loan:BL:RateStructure",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanOrigination",
+            "elementId": "business-loan:BL:RateStructure"
+          },
+          "name": "RateStructure",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum (Referential)",
+          "color": "#b7a480",
+          "module": "LoanOrigination"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e0",
+        "source": "business-loan:BL:ContractTerms",
+        "target": "ghost:business-loan:BL:RateStructure",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r0"
+          },
+          "label": "rateStructure",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e1",
+        "source": "business-loan:BL:ContractTerms",
+        "target": "business-loan:BL:AmortizationMethod",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r1"
+          },
+          "label": "amortizationMethod",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e2",
+        "source": "business-loan:BL:ContractTerms",
+        "target": "business-loan:BL:DayCountConvention",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r2"
+          },
+          "label": "dayCountConvention",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e3",
+        "source": "business-loan:BL:PaymentAllocationPolicy",
+        "target": "business-loan:BL:PaymentAllocationOrder",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r3"
+          },
+          "label": "order",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e4",
+        "source": "business-loan:BL:EscalationStep",
+        "target": "business-loan:BL:EscalationStepType",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r4"
+          },
+          "label": "stepType",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e5",
+        "source": "business-loan:BL:EscalationChainConfiguration",
+        "target": "business-loan:BL:EscalationStep",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r5"
+          },
+          "label": "steps",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e6",
+        "source": "business-loan:BL:LedgerGateway",
+        "target": "business-loan:BL:LedgerService",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r6"
+          },
+          "label": "DESCRIBES",
+          "strong": false,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e7",
+        "source": "business-loan:BL:DocumentStorageGateway",
+        "target": "business-loan:BL:DocumentManagementService",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r7"
+          },
+          "label": "DESCRIBES",
+          "strong": false,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e8",
+        "source": "business-loan:BL:Schedule",
+        "target": "business-loan:BL:AmortizationMethod",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r8"
+          },
+          "label": "amortizationMethod",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e9",
+        "source": "business-loan:BL:Schedule",
+        "target": "business-loan:BL:DayCountConvention",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r9"
+          },
+          "label": "dayCountConvention",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e10",
+        "source": "business-loan:BL:Schedule",
+        "target": "business-loan:BL:ScheduleInstallment",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r10"
+          },
+          "label": "installments",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e11",
+        "source": "business-loan:BL:Payment",
+        "target": "business-loan:BL:PaymentAllocationOrder",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r11"
+          },
+          "label": "allocationOrder",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e12",
+        "source": "business-loan:BL:CollectionEscalation",
+        "target": "business-loan:BL:EscalationChainConfiguration",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r12"
+          },
+          "label": "chainConfiguration",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e13",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:LoanStatus",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r13"
+          },
+          "label": "status",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e14",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:ContractTerms",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r14"
+          },
+          "label": "contractTerms",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e15",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:ContractTerms",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r15"
+          },
+          "label": "contractHistory",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e16",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:TrancheDefinition",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r16"
+          },
+          "label": "trancheSchedule",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e17",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:Schedule",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r17"
+          },
+          "label": "schedule 0..1",
+          "strong": false,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e18",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:Payment",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r18"
+          },
+          "label": "payments 0..N",
+          "strong": false,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e19",
+        "source": "business-loan:BL:Loan",
+        "target": "business-loan:BL:CollectionEscalation",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.LoanServicing",
+            "relationId": "r19"
+          },
+          "label": "escalation 0..1",
+          "strong": false,
+          "quiet": false
+        }
+      }
+    ]
+  }
+}

@@ -15,7 +15,8 @@ declare global {
   }
 }
 
-function assertDiagramFile(value: unknown): asserts value is DiagramFile {
+/** Validates the minimal DiagramFile contract: model.id, model.metamodel, diagram.nodes/edges. */
+export function assertDiagramFile(value: unknown): asserts value is DiagramFile {
   if (!value || typeof value !== 'object') {
     throw new Error('Diagram data must be an object.');
   }
@@ -33,7 +34,7 @@ function assertDiagramFile(value: unknown): asserts value is DiagramFile {
   }
 }
 
-function toAppState(file: DiagramFile): AppState {
+export function toAppState(file: DiagramFile): AppState {
   // The full-vocabulary `metamodel` object is optional. When the file omits
   // it, synthesize an empty-vocabulary stub named after model.metamodel so
   // downstream code that reads `appState.metamodels[0].name` still works.
@@ -57,19 +58,25 @@ function readInlineScriptBlock(elementId: string): unknown | null {
   return JSON.parse(raw);
 }
 
-export async function loadAppState(): Promise<AppState> {
+/**
+ * Resolves the legacy `window.SPECY_DIAGRAM` data sources, in order:
+ * inline `data` object → inline `<script type="application/json">` block →
+ * `dataUrl` fetch → built-in mindmap fallback (dev only). Returns a validated
+ * DiagramFile ready for `mount()`.
+ */
+export async function loadDiagramFile(): Promise<DiagramFile> {
   const cfg = typeof window !== 'undefined' ? window.SPECY_DIAGRAM : undefined;
 
   if (cfg?.data !== undefined) {
     assertDiagramFile(cfg.data);
-    return toAppState(cfg.data);
+    return cfg.data;
   }
 
   const elementId = cfg?.dataElementId ?? 'diagram-data';
   const inline = readInlineScriptBlock(elementId);
   if (inline !== null) {
     assertDiagramFile(inline);
-    return toAppState(inline);
+    return inline;
   }
 
   if (cfg?.dataUrl) {
@@ -79,8 +86,16 @@ export async function loadAppState(): Promise<AppState> {
     }
     const fetched: unknown = await res.json();
     assertDiagramFile(fetched);
-    return toAppState(fetched);
+    return fetched;
   }
 
-  return mindmapAppState;
+  return {
+    metamodel: mindmapAppState.metamodels[0],
+    model: mindmapAppState.models[0],
+    diagram: mindmapAppState.diagrams[0],
+  };
+}
+
+export async function loadAppState(): Promise<AppState> {
+  return toAppState(await loadDiagramFile());
 }

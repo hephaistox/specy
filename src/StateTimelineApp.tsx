@@ -1,24 +1,19 @@
-import { useMemo, type ComponentType } from 'react';
-import type { Diagram, Model } from './types';
+import { useMemo } from 'react';
 import {
   Background,
   BaseEdge,
   EdgeLabelRenderer,
-  EdgeTypes,
   getBezierPath,
   Handle,
-  Node,
-  NodeProps,
-  NodeTypes,
   Panel,
   Position,
   ReactFlow,
   useEdgesState,
   useNodesState,
 } from '@xyflow/react';
-import type { EdgeProps } from '@xyflow/react';
+import type { Edge, EdgeProps, EdgeTypes, Node, NodeProps, NodeTypes } from '@xyflow/react';
 
-import './StateMachineApp.css';
+import './StateTimelineApp.css';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,21 +26,14 @@ type TransitionEdgeData = {
   command: string;
   operation: string;
   routeType: 'top' | 'bottom';
+  [key: string]: unknown;
 };
 
 type StateFlowNode = Node<StateNodeData, 'state'>;
 type InitialFlowNode = Node<Record<string, never>, 'initial'>;
 type AnyFlowNode = StateFlowNode | InitialFlowNode;
 
-type TransitionFlowEdge = {
-  id: string;
-  source: string;
-  target: string;
-  type: 'transition';
-  data: TransitionEdgeData;
-  sourceHandle?: string;
-  targetHandle?: string;
-};
+type TransitionFlowEdge = Edge<TransitionEdgeData, 'transition'>;
 
 declare global {
   interface Window {
@@ -162,7 +150,7 @@ const StateNode = ({ data }: NodeProps<StateFlowNode>) => {
 
 // ─── InitialStateNode ─────────────────────────────────────────────────────────
 
-const InitialStateNode = (_props: NodeProps<InitialFlowNode>) => {
+const InitialStateNode = () => {
   return (
     <div className="sm-initial-node">
       <Handle id="source-right" type="source" position={Position.Right} className="sm-handle" />
@@ -179,7 +167,7 @@ const TransitionEdge = ({
   targetX,
   targetY,
   data,
-}: EdgeProps & { data?: TransitionEdgeData }) => {
+}: EdgeProps<TransitionFlowEdge>) => {
   const routeType = data?.routeType ?? 'top';
   const isTop = routeType === 'top';
 
@@ -222,39 +210,31 @@ const TransitionEdge = ({
 
 // ─── Node / Edge type maps ─────────────────────────────────────────────────────
 
-const nodeTypes: NodeTypes = {
-  state: StateNode as ComponentType<NodeProps>,
-  initial: InitialStateNode as ComponentType<NodeProps>,
-};
-const edgeTypes: EdgeTypes = { transition: TransitionEdge as ComponentType<EdgeProps> };
+const nodeTypes: NodeTypes = { state: StateNode, initial: InitialStateNode };
+const edgeTypes: EdgeTypes = { transition: TransitionEdge };
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 
-type StateMachineAppProps = {
-  /** Reserved for future dispatch from a generic Model/Diagram; currently unused. */
-  diagram?: Diagram;
-  model?: Model;
-  containerId?: string;
-  fitView?: boolean;
-};
-
-// NOTE: StateMachineApp still reads its configuration from `window.STATEMACHINE`
-// for backwards compatibility. The uniform renderer props are accepted so this
-// component fits the registry contract, but deriving config from Model/Diagram
-// is a follow-up (see plan file: "Out of scope").
-export default function StateMachineApp(_props: StateMachineAppProps = {}) {
+// NOTE: StateTimelineApp (registered as `state-timeline`) still reads its
+// configuration from `window.STATEMACHINE` for backwards compatibility and
+// ignores the uniform RendererProps (the registry casts it).
+export default function StateTimelineApp() {
   const config = window.STATEMACHINE;
   if (!config) {
     return (
       <div style={{ padding: '1rem', color: '#c0392b', fontFamily: 'ui-monospace, monospace' }}>
-        [specy-diagram-engine] state-machine renderer requires <code>window.STATEMACHINE</code> to be set before the bundle loads.
+        [specy-diagram-engine] state-timeline renderer requires <code>window.STATEMACHINE</code> to be set before the bundle loads.
       </div>
     );
   }
+  return <StateTimeline config={config} />;
+}
+
+function StateTimeline({ config }: { config: Window['STATEMACHINE'] }) {
   const { nodes: initialNodes, edges: initialEdges } = useMemo(() => buildNodesAndEdges(config), [config]);
 
-  const [nodes, , onNodesChange] = useNodesState(initialNodes);
-  const [edges, , onEdgesChange] = useEdgesState(initialEdges as any[]);
+  const [nodes, , onNodesChange] = useNodesState<AnyFlowNode>(initialNodes);
+  const [edges, , onEdgesChange] = useEdgesState<TransitionFlowEdge>(initialEdges);
 
   const memoizedNodeTypes = useMemo(() => nodeTypes, []);
   const memoizedEdgeTypes = useMemo(() => edgeTypes, []);
@@ -276,7 +256,8 @@ export default function StateMachineApp(_props: StateMachineAppProps = {}) {
         panOnScroll
         panOnDrag
         proOptions={{ hideAttribution: true }}>
-        {/* Arrow marker */}
+        {/* Arrow marker — inside a 0×0 svg so it is valid SVG content (ReactFlow children land in a div) */}
+        <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <defs>
           <marker
             id="sm-edge-arrow"
@@ -290,6 +271,7 @@ export default function StateMachineApp(_props: StateMachineAppProps = {}) {
             <path d="M 0 0 L 16 8 L 0 16 z" fill={accentColor} />
           </marker>
         </defs>
+        </svg>
 
         <Background color="#c8c6c0" gap={28} />
 

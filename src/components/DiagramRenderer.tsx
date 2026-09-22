@@ -1,5 +1,5 @@
 import { useMemo, useCallback, useEffect, useState, useRef } from 'react';
-import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode, RefObject } from 'react';
 import {
   addEdge,
   reconnectEdge,
@@ -10,13 +10,17 @@ import {
   Panel,
   Position,
   ReactFlow,
+  SelectionMode,
   useEdgesState,
   useNodesState,
   useReactFlow,
 } from '@xyflow/react';
+import type { FitViewOptions } from '@xyflow/react';
 import type { Diagram, DiagramNode, DiagramEdge } from '../types';
+import { layoutDiagram, needsLayout } from '../layout';
 import specyLogo from '../assets/logo/specy-ai-logo-blue-on-white.svg';
 import SelectionMenu from './SelectionMenu';
+import { useEngineOptions } from './EngineOptionsContext';
 
 // -- Undo / Redo --------------------------------------------------------------
 
@@ -29,10 +33,12 @@ const MAX_HISTORY = 50;
 
 // -- Zoom handler (Cmd+scroll / trackpad pinch) -----------------------------
 
-const ZoomKeyHandler = ({ containerId }: { containerId: string }) => {
+// Scoped to this renderer's own wrapper element (never `window` / a global id
+// lookup) so several instances can coexist on one page.
+const ZoomKeyHandler = ({ wrapperRef }: { wrapperRef: RefObject<HTMLDivElement | null> }) => {
   const { zoomIn, zoomOut } = useReactFlow();
   useEffect(() => {
-    const el = document.getElementById(containerId);
+    const el = wrapperRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (!e.metaKey && !e.ctrlKey) return;
@@ -42,35 +48,95 @@ const ZoomKeyHandler = ({ containerId }: { containerId: string }) => {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomIn, zoomOut, containerId]);
+  }, [zoomIn, zoomOut, wrapperRef]);
   return null;
 };
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+}
 
 // -- DiagramRenderer --------------------------------------------------------
 
 type DiagramRendererProps = {
   diagram: Diagram;
+  /**
+   * Id of the host container. Kept for renderers that need to reach their own
+   * container (e.g. `autoHeight`); never used to locate this instance's DOM —
+   * the renderer uses its own wrapper ref for that.
+   */
   containerId?: string;
+  /** Explicit override; when omitted, derived from `EngineOptions.wheel`. */
   panOnScroll?: boolean;
   nodeTypes: NodeTypes;
   edgeTypes: EdgeTypes;
   storagePrefix?: string;
+  /** Explicit override; forced to false when `EngineOptions.interactive` is false. */
   elementsSelectable?: boolean;
   fitView?: boolean;
+  /** Passed to React Flow's fitView; default `{ padding: 0.3 }`. */
+  fitViewOptions?: FitViewOptions;
+  /** React Flow zoom bounds; defaults 0.1 / 2 (React Flow's own 0.5 floor clips large diagrams). */
+  minZoom?: number;
+  maxZoom?: number;
   children?: ReactNode;
+};
+
+/** Re-fits the viewport when the wrapper is resized after mount — needed when
+ *  `autoHeight` grows the container after React Flow's initial fit. */
+const RefitOnResize = ({ wrapperRef, enabled, options }: { wrapperRef: RefObject<HTMLDivElement | null>; enabled: boolean; options?: FitViewOptions }) => {
+  const { fitView: rfFitView } = useReactFlow();
+  useEffect(() => {
+    if (!enabled) return;
+    const el = wrapperRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let last = `${el.clientWidth}x${el.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const now = `${el.clientWidth}x${el.clientHeight}`;
+      if (now === last) return;
+      last = now;
+      requestAnimationFrame(() => { void rfFitView(options); });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [enabled, wrapperRef, rfFitView, options]);
+  return null;
 };
 
 export default function DiagramRenderer({
   diagram,
-  containerId = 'root',
-  panOnScroll = true,
+  panOnScroll: panOnScrollProp,
   nodeTypes,
   edgeTypes,
   storagePrefix = 'diagram',
-  elementsSelectable = false,
+  elementsSelectable: elementsSelectableProp,
   fitView = true,
+  fitViewOptions,
+  minZoom = 0.1,
+  maxZoom = 2,
   children,
 }: DiagramRendererProps) {
+  const engineOptions = useEngineOptions();
+  const interactive = engineOptions.interactive !== false;
+  const wheelPage = engineOptions.wheel === 'page';
+  // Explicit renderer props win over the engine-option defaults.
+  const panOnScroll = panOnScrollProp ?? !wheelPage;
+  const preventScrolling = wheelPage ? false : panOnScroll;
+  const elementsSelectable = interactive && (elementsSelectableProp ?? false);
+  const onNavigate = engineOptions.onNavigate;
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // Generic layout fallback: a derived diagram may ship a `layout` hint and
+  // nodes without positions. Renderer Apps usually lay out themselves (they
+  // know their node sizes); when every node already has a position this is a
+  // no-op. Saved localStorage positions still override computed ones below.
+  const laidOutDiagram = useMemo(
+    () => (diagram.layout && needsLayout(diagram) ? layoutDiagram(diagram, diagram.layout).diagram : diagram),
+    [diagram],
+  );
+
   // Apply any saved node positions and sizes from localStorage
   const initialNodes = useMemo(() => {
     const posKey = `${storagePrefix}-node-positions`;
@@ -83,7 +149,7 @@ export default function DiagramRenderer({
       string,
       { width: number; height: number }
     >;
-    return diagram.nodes.map((node) => {
+    return laidOutDiagram.nodes.map((node) => {
       let result = node;
       const pos = savedPositions[node.id];
       if (pos) {
@@ -126,7 +192,7 @@ export default function DiagramRenderer({
       }
       return result;
     });
-  }, [diagram.nodes, storagePrefix]);
+  }, [laidOutDiagram.nodes, storagePrefix]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<DiagramNode>(initialNodes);
 
@@ -180,17 +246,21 @@ export default function DiagramRenderer({
     setEdges(next.edges);
   }, [nodes, edges, setNodes, setEdges]);
 
+  // Undo / redo keys are scoped to this instance's wrapper (focusable via
+  // tabIndex) so several diagrams on one page don't all react to one keystroke.
   useEffect(() => {
+    if (!interactive) return;
+    const el = wrapperRef.current;
+    if (!el) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (isEditableTarget(e.target)) return;
       if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [undo, redo]);
+    el.addEventListener('keydown', onKeyDown);
+    return () => el.removeEventListener('keydown', onKeyDown);
+  }, [undo, redo, interactive]);
 
   const memoizedNodeTypes = useMemo(() => nodeTypes, [nodeTypes]);
   const memoizedEdgeTypes = useMemo(() => edgeTypes, [edgeTypes]);
@@ -238,13 +308,26 @@ export default function DiagramRenderer({
   const handleCanvasClick = useCallback(() => clearEdgeSelection(), [clearEdgeSelection]);
   const handleNodeClick = useCallback(() => clearEdgeSelection(), [clearEdgeSelection]);
 
+  // Navigation: host callback + a bubbling DOM event on the wrapper (reaches
+  // the mount container), for hosts that prefer listening to the DOM.
+  const handleNodeDoubleClick = useCallback(
+    (_: ReactMouseEvent, node: DiagramNode) => {
+      const modelRef = node.data?.modelRef;
+      onNavigate?.(modelRef, node);
+      wrapperRef.current?.dispatchEvent(
+        new CustomEvent('specy-diagram:navigate', { detail: { modelRef, nodeId: node.id }, bubbles: true }),
+      );
+    },
+    [onNavigate],
+  );
 
   const handleNodeDragStop = useCallback((_: ReactMouseEvent, node: DiagramNode) => {
+    if (!interactive) return;
     const key = `${storagePrefix}-node-positions`;
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     saved[node.id] = node.position;
     localStorage.setItem(key, JSON.stringify(saved));
-  }, [storagePrefix]);
+  }, [storagePrefix, interactive]);
 
   const handleConnect = useCallback(
     (connection: Connection) =>
@@ -281,13 +364,13 @@ export default function DiagramRenderer({
   );
 
   // Edge click workaround: SVG edges inside pointer-events:none viewport
-  // containers don't receive native clicks.  We listen on the container
-  // and use elementFromPoint to detect edge interaction paths, then
+  // containers don't receive native clicks.  We listen on this instance's
+  // wrapper and use elementFromPoint to detect edge interaction paths, then
   // programmatically select the edge and suppress the pane click that
   // would otherwise immediately clear the selection.
   useEffect(() => {
     if (!elementsSelectable) return;
-    const container = document.getElementById(containerId);
+    const container = wrapperRef.current;
     if (!container) return;
 
     let edgeHitId: string | null = null;
@@ -328,13 +411,15 @@ export default function DiagramRenderer({
       container.removeEventListener('pointerdown', onPointerDown, true);
       container.removeEventListener('click', onClick, true);
     };
-  }, [elementsSelectable, containerId, applyEdgeSelection]);
+  }, [elementsSelectable, applyEdgeSelection]);
 
   useEffect(() => {
+    if (!interactive) return;
+    const el = wrapperRef.current;
+    if (!el) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (isEditableTarget(event.target)) return;
 
       const hasSelected = edges.some((edge) => edge.selected);
       if (hasSelected) {
@@ -343,12 +428,12 @@ export default function DiagramRenderer({
         event.preventDefault();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [edges, setEdges, takeSnapshot]);
+    el.addEventListener('keydown', handleKeyDown);
+    return () => el.removeEventListener('keydown', handleKeyDown);
+  }, [edges, setEdges, takeSnapshot, interactive]);
 
   return (
-    <div className="diagram-wrapper">
+    <div className="diagram-wrapper" ref={wrapperRef} tabIndex={0} style={{ outline: 'none' }}>
       <ReactFlow<DiagramNode, DiagramEdge>
         nodes={nodes}
         edges={edges}
@@ -356,33 +441,49 @@ export default function DiagramRenderer({
         edgeTypes={memoizedEdgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        onConnect={handleConnect}
-        onReconnect={handleReconnect}
+        onConnect={interactive ? handleConnect : undefined}
+        onReconnect={interactive ? handleReconnect : undefined}
         reconnectRadius={40}
         onEdgeClick={handleEdgeClick}
         onPaneClick={handleCanvasClick}
         onNodeClick={handleNodeClick}
+        onNodeDoubleClick={handleNodeDoubleClick}
         onNodeDragStop={handleNodeDragStop}
         onSelectionChange={handleSelectionChange}
         fitView={fitView}
-        fitViewOptions={{ padding: 0.3 }}
-        nodesDraggable
+        fitViewOptions={fitViewOptions ?? { padding: 0.3 }}
+        nodesDraggable={interactive}
+        nodesConnectable={interactive}
+        edgesReconnectable={interactive}
         elementsSelectable={elementsSelectable}
+        deleteKeyCode={interactive ? 'Backspace' : null}
         zoomOnScroll={false}
+        // Double-click means "navigate" (onNodeDoubleClick). Left on, d3-zoom's
+        // own dblclick handler swallows the event on non-draggable nodes
+        // (read-only embeds) before React sees it, and zooms instead.
+        zoomOnDoubleClick={false}
         panOnScroll={panOnScroll}
-        preventScrolling={panOnScroll}
-        panOnDrag={false}
+        preventScrolling={preventScrolling}
+        // Read-only embeds can't move nodes, so plain drag pans the canvas there.
+        panOnDrag={!interactive}
         panActivationKeyCode="Space"
-        selectionOnDrag={true}
-        selectionMode="full"
+        selectionOnDrag={interactive}
+        selectionMode={SelectionMode.Full}
         multiSelectionKeyCode={['Control', 'Meta']}
+        minZoom={minZoom}
+        maxZoom={maxZoom}
         proOptions={{ hideAttribution: true }}>
-        <ZoomKeyHandler containerId={containerId} />
+        <ZoomKeyHandler wrapperRef={wrapperRef} />
+        <RefitOnResize wrapperRef={wrapperRef} enabled={fitView && engineOptions.autoHeight === true} options={fitViewOptions} />
         <Background color="#d3d3d3" gap={30} />
-        <SelectionMenu nodes={selectedNodes} storagePrefix={storagePrefix} takeSnapshot={takeSnapshot} />
-        <Panel position="bottom-left">
-          <img src={specyLogo} alt="Specy" style={{ height: '40px', display: 'block', margin: '8px 12px' }} />
-        </Panel>
+        {interactive && (
+          <SelectionMenu nodes={selectedNodes} storagePrefix={storagePrefix} takeSnapshot={takeSnapshot} />
+        )}
+        {engineOptions.logo !== false && (
+          <Panel position="bottom-left">
+            <img src={specyLogo} alt="Specy" style={{ height: '40px', display: 'block', margin: '8px 12px' }} />
+          </Panel>
+        )}
         {children}
       </ReactFlow>
     </div>

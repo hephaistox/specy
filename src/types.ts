@@ -96,9 +96,23 @@ export type DiagramNode = Node<DiagramNodeData>;
 /** A diagram edge is a React Flow Edge whose data includes an optional model ref. */
 export type DiagramEdge = Edge<DiagramEdgeData>;
 
+/** Auto-layout hint; see src/layout.ts and docs/DERIVED-DIAGRAMS.md. */
+export type DiagramLayoutHint = {
+  engine?: 'dagre';
+  rankdir?: 'LR' | 'TB' | 'RL' | 'BT';
+  nodesep?: number;
+  ranksep?: number;
+  marginx?: number;
+  marginy?: number;
+  shelf?: boolean;
+  shelfGap?: number;
+};
+
 export type Diagram = {
   id: string;
   name: string;
+  /** When present, nodes may omit `position`; the engine lays them out. */
+  layout?: DiagramLayoutHint;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
 };

@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Specy Diagram Engine: a React 19 + Vite 7 + TypeScript project built on **@xyflow/react** v12 (React Flow). It ships as a **single IIFE bundle** (`dist/specy-diagram-engine.js`, CSS inlined) that a host page (e.g. a Hugo site) drops in with a `<script>` tag. The bundle renders one diagram from a JSON data file and picks the renderer at runtime from `model.metamodel`.
+Specy Diagram Engine: a React 19 + Vite 7 + TypeScript project built on **@xyflow/react** v12 (React Flow). It ships as a **single IIFE bundle** (`dist/specy-diagram-engine.js`, CSS inlined) that a host page (e.g. a Hugo site) drops in with a `<script>` tag. The bundle exposes `window.SpecyDiagramEngine.mount(container, file, opts)` and picks the renderer at runtime from `model.metamodel`; several diagrams may be mounted on one page.
 
-See `README.md` for the host-page integration contract (`window.SPECY_DIAGRAM`, the `DiagramFile` shape, Hugo shortcode).
+See `README.md` for the host-page integration contract (`mount()` / `window.SPECY_DIAGRAM`, the `DiagramFile` shape, Hugo shortcode) and `docs/DERIVED-DIAGRAMS.md` for the normative contract of the mount API, `EngineOptions`, the layout hint and the derived metamodels.
 
 ## Development Commands
 
@@ -19,7 +19,7 @@ npm run preview
 ```
 
 - There are no automated tests. Verify changes by loading the dev pages below.
-- `npm run typecheck` currently reports 2 known errors (`StateMachineApp.tsx` edge type, `DiagramRenderer.tsx` `selectionMode`); don't mistake them for regressions.
+- `npm run typecheck` and `npm run lint` must stay clean.
 - `node scripts/export-diagram.mjs` regenerates `examples/diagrams/domain-concept.json` from `src/mindmap-data.ts`.
 
 ### Dev pages
@@ -32,8 +32,10 @@ Each metamodel has a standalone HTML page + `*-main.tsx` entry that mounts its r
 | `index-entity-relation.html` | `src/entity-relation-main.tsx` | `src/entity-relation-data.ts` |
 | `index-prd.html` | `src/prd-main.tsx` | `src/prd-data.ts` |
 | `index-sysreq.html` | `src/sysreq-main.tsx` | `src/sysreq-data.ts` |
-| `statemachine.html` | `src/statemachine-main.tsx` | `public/statemachine-data.js` (`window.STATEMACHINE`) |
-| `index-dist.html` | built `dist/specy-diagram-engine.js` | smoke-tests the real bundle; run `npm run build` first. It sets legacy `nodes`/`edges` on `window.SPECY_DIAGRAM`, which the loader ignores, so it shows the built-in mindmap fallback |
+| `statemachine.html` | `src/statemachine-main.tsx` | `public/statemachine-data.js` (`window.STATEMACHINE`) — the `state-timeline` renderer |
+| `statechart.html` | `src/statechart-main.tsx` | `src/statechart-data.ts` — the `state-machine` UML statechart renderer |
+| `index-domain-class.html` | `src/domain-class-main.tsx` | `src/domain-class-data.ts` — the `domain-class` module class diagram renderer |
+| `index-dist.html` | built `dist/specy-diagram-engine.js` | smoke-tests the real bundle; run `npm run build` first. Instance 1 is the legacy bootstrap (`window.SPECY_DIAGRAM` with legacy `nodes`/`edges`, which the loader ignores → built-in mindmap fallback); instance 2 calls `SpecyDiagramEngine.mount()` on `examples/diagrams/domain-concept.json` with `interactive:false, wheel:'page'` and logs `onNavigate` / the `specy-diagram:navigate` event |
 
 The dev server serves `/dist/specy-diagram-engine.js` raw from disk (`serveWidgetRaw` plugin in `vite.config.js`) so `index-dist.html` always sees the latest build.
 
@@ -41,9 +43,19 @@ The dev server serves `/dist/specy-diagram-engine.js` raw from disk (`serveWidge
 
 ### Bundle flow
 
-1. `src/main.jsx` — the lib entry. Calls `loadAppState()`, looks up the renderer, mounts it inside `StrictMode` + `ReactFlowProvider`, and renders an error block into the container on failure (never a silent blank).
-2. `src/data-loader.ts` — resolves data in order: `window.SPECY_DIAGRAM.data` → inline `<script type="application/json">` → `dataUrl` fetch → built-in mindmap fallback (dev only). Validates only `model.id`, `model.metamodel` and `diagram.nodes/edges`.
+1. `src/main.jsx` — the lib entry; its named exports become `window.SpecyDiagramEngine.*`. `mount(container, file, opts)` validates the file (`assertDiagramFile`), guarantees the container has an id (`specy-diagram-<n>`), looks up the renderer, and renders `StrictMode > ReactFlowProvider > EngineOptionsContext.Provider > App` with `createRoot`; it returns `{ unmount() }`. On invalid file / unknown metamodel it renders the error block into the container **and throws**. The legacy auto-bootstrap runs at load only when `window.SPECY_DIAGRAM` is set or `#diagram` exists, and is `loadDiagramFile()` + `mount()`. It also imports `styles/ds-tokens.css` so the injected CSS ships the design tokens as `:root` fallbacks.
+2. `src/data-loader.ts` — `loadDiagramFile()` resolves data in order: `window.SPECY_DIAGRAM.data` → inline `<script type="application/json">` → `dataUrl` fetch → built-in mindmap fallback (dev only). `assertDiagramFile` validates only `model.id`, `model.metamodel` and `diagram.nodes/edges`; `toAppState` wraps a file into `AppState`.
 3. `src/renderer-registry.ts` — `model.metamodel` → component map, plus the uniform `RendererProps` contract: `{ diagram, model, containerId, fitView, storagePrefix }`.
+
+### EngineOptions and multi-instance rules
+
+`src/components/EngineOptionsContext.ts` carries the `mount()` options (`fitView`, `storagePrefix`, `interactive`, `wheel`, `autoHeight`, `onNavigate`) to every renderer, node and edge via `useEngineOptions()` (node/edge components are instantiated by React Flow and cannot receive props). `DiagramRenderer` honours them: `interactive: false` → no drag/connect/reconnect/delete/undo/selection menu, drag pans instead, and **nothing is written to localStorage**; `wheel: 'page'` → `zoomOnScroll`, `panOnScroll`, `preventScrolling` all off. `NodeShell` hides its resizer when not interactive. Explicit renderer props (`panOnScroll`, `elementsSelectable`) still win over the option-derived defaults.
+
+Nothing in the engine may assume a single instance: no `window`/`document` key listeners, no `document.getElementById(containerId)` to find *this* instance, no module-level mutable state keyed on one diagram. `DiagramRenderer` scopes its keydown (undo/redo, Delete), ctrl-wheel zoom and edge-click listeners to its own focusable `.diagram-wrapper` (`tabIndex=0`, ref). `containerId` is only for renderers that must reach their own container (e.g. `autoHeight`). Node double-click calls `onNavigate(node.data.modelRef, node)` and dispatches a bubbling `specy-diagram:navigate` CustomEvent on the wrapper.
+
+### Layout stage
+
+`src/layout.ts` (`layoutDiagram`, `needsLayout`, dagre) positions nodes that lack a `position` when `diagram.layout` is set. Renderer Apps that know their node sizes call it themselves; `DiagramRenderer` runs it as a generic fallback (no-op when every node is positioned) **before** applying the saved localStorage deltas, so user-moved positions still override computed ones.
 
 | `model.metamodel` | Renderer |
 | --- | --- |
@@ -59,7 +71,7 @@ Three layers: **Metamodel** (element/relation type vocabulary) → **Model** (el
 
 ### Shared rendering layer (`src/components/`)
 
-- `DiagramRenderer.tsx` — the one place `<ReactFlow>` is instantiated. Controlled-component pattern (`useNodesState`/`useEdgesState`), undo/redo (Ctrl/Cmd+Z), ctrl-wheel zoom, selection menu, and **localStorage persistence** of user edits.
+- `DiagramRenderer.tsx` — the one place `<ReactFlow>` is instantiated. Controlled-component pattern (`useNodesState`/`useEdgesState`), undo/redo (Ctrl/Cmd+Z), ctrl-wheel zoom, selection menu, layout fallback, `EngineOptions` gating and **localStorage persistence** of user edits (only when interactive).
 - `NodeShell.tsx` — common node wrapper (handles, resizer, size persistence). `ConceptNode`, `EntityRelationNode` build on it.
 - `EntityRelationNode.tsx` — node `data` may carry `subtitle`, `attributes`, `body` (`list` | `paragraph` | `code` | `kv`), `variant: 'annotation'`, `align: 'left'`, `emphasis`, `url`.
 - `src/edges/EditableEdge/` + `src/hooks/useEditableBezier.ts` — edges with draggable control points (adapted from the React Flow Pro example in `editable-edge-pro-example/`).

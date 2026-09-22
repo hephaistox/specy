@@ -42,6 +42,59 @@ The data loader resolves sources in this order:
 On unknown metamodel or malformed data, the engine renders a clear error
 message inside the mount container (no silent blank section).
 
+## Programmatic mount API
+
+The bundle also exposes `window.SpecyDiagramEngine` for hosts that hold the
+`DiagramFile` themselves or need several diagrams on one page. The legacy
+`window.SPECY_DIAGRAM` bootstrap above is just `mount()` called at load time
+(it runs only when `window.SPECY_DIAGRAM` is set or a `#diagram` element exists).
+
+```ts
+type MountOptions = {
+  fitView?: boolean;          // default true
+  storagePrefix?: string;     // default: model.metamodel (localStorage namespace for user edits)
+  interactive?: boolean;      // default true; false = read-only embed (no drag/resize/reconnect/delete/undo/selection, nothing persisted)
+  wheel?: 'pan' | 'page';     // default 'pan'; 'page' lets the wheel scroll the host page instead
+  autoHeight?: boolean;       // default false; renderer sets container height from the layout result
+  onNavigate?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode) => void; // node double-click
+};
+
+SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): { unmount(): void };
+SpecyDiagramEngine.knownMetamodels(): string[];
+```
+
+`mount` validates `file` like the data loader, assigns the container an id
+when it has none, renders the error block **and throws** on invalid data or an
+unknown metamodel. Node double-click calls `onNavigate(node.data.modelRef, node)`
+and dispatches a bubbling `specy-diagram:navigate` CustomEvent
+(`detail: { modelRef, nodeId }`) on the container.
+
+Two diagrams on one page:
+
+```html
+<div id="rides-classes" style="height:520px"></div>
+<div id="ride-lifecycle" style="height:420px"></div>
+<script src="/js/specy-diagram-engine.js"></script>
+<script>
+  Promise.all([
+    fetch('/diagrams/rides.class.json').then((r) => r.json()),
+    fetch('/diagrams/ride.statechart.json').then((r) => r.json()),
+  ]).then(([classes, lifecycle]) => {
+    const a = SpecyDiagramEngine.mount('rides-classes', classes, {
+      storagePrefix: classes.model.id,
+      onNavigate: (ref) => ref && location.assign(`/model/${ref.modelId}#${ref.elementId}`),
+    });
+    const b = SpecyDiagramEngine.mount(document.getElementById('ride-lifecycle'), lifecycle, {
+      interactive: false, wheel: 'page',
+    });
+    // later: a.unmount(); b.unmount();
+  });
+</script>
+```
+
+Every instance owns its keyboard/wheel listeners (scoped to its wrapper, which
+is focusable), so undo/redo and Delete only act on the focused diagram.
+
 ## DiagramFile shape
 
 ```ts
