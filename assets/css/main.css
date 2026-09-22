@@ -1365,17 +1365,65 @@ body.specy-mobile-drawer-open { overflow: hidden; }
     }
 }
 
-/* Footer */
+/* Footer (same design as the codegraph and datagraph sites: navy ground, Defsquare wordmark) */
 .specy-footer {
-    @apply bg-gradient-to-br from-[#FDFCFB] to-[#FEF8F3] border-t border-gray-100;
+    background: #1A2A36;
+    color: #d1d5db;
 }
-
-.specy-footer-link {
-    @apply text-gray-600 text-sm transition-colors duration-200;
+.specy-footer-inner {
+    padding-top: 4rem;
+    padding-bottom: 1.5rem;
 }
-
-.specy-footer-link:hover {
-    @apply text-gray-900;
+.specy-footer-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    gap: 2rem;
+}
+.specy-footer-logo {
+    display: block;
+    width: fit-content;
+}
+.specy-footer-about img {
+    height: 2rem;
+    width: auto;
+    display: block;
+}
+.specy-footer-about p {
+    color: #d1d5db;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    max-width: 40ch;
+    margin: 1.5rem 0 0;
+}
+.specy-footer-about a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.specy-footer-about a:hover { color: #ffffff; }
+.specy-footer-col h4 {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9aa4ae;
+    margin: 0 0 1rem;
+}
+.specy-footer-col ul { list-style: none; padding: 0; margin: 0; }
+.specy-footer-col li { margin-bottom: 0.75rem; font-size: 1rem; color: #d1d5db; }
+.specy-footer-col a { color: #d1d5db; text-decoration: none; }
+.specy-footer-col a:hover { color: #ffffff; }
+.specy-footer-bottom {
+    border-top: 1px solid #374151;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    font-size: 0.9rem;
+    color: #9aa4ae;
+}
+.specy-footer-bottom p { margin: 0; }
+@media (max-width: 56rem) {
+    .specy-footer-grid { grid-template-columns: 1fr; }
 }
 
 /* Reference Layout */
