@@ -35,8 +35,8 @@ defaultContentLanguageInSubdir = false
   [[module.imports]]
     path = "github.com/adityatelange/hugo-PaperMod"
 
-# Plain-markdown output format, used by content/domain-metamodel-md.md to serve
-# the verbatim metamodel at /domain-metamodel.md (see scripts/sync-domain-metamodel.sh).
+# Plain-markdown output format, used by the content/reference/<layer>/metamodel-md.md companion pages to serve
+# each verbatim metamodel at /reference/<layer>/metamodel.md (see scripts/sync-metamodels.sh).
 [outputFormats]
   [outputFormats.markdown]
     mediaType = "text/markdown"

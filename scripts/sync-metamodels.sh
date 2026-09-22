@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sync the metamodel specification pages of the reference section from the canonical sources in the
-# sibling `skill` repo. For each layer (prd, sysreq, domain, architecture):
+# sibling `skill` repo. For each layer (prd, sysreq, domain, architecture, data-operation):
 #   - src/metamodels/<NAME>-METAMODEL.md → content/reference/<layer>/metamodel.md    (verbatim, behind front matter)
 #                                        → content/reference/<layer>/metamodel-md.md (companion page serving the verbatim
 #                                          markdown at /reference/<layer>/metamodel.md through the `markdown` output format)
@@ -79,3 +79,6 @@ sync domain domain-metamodel DOMAIN-METAMODEL.md specy-DDD-metamodel.svg domain 
 sync architecture architecture-metamodel SOFTWARE-ARCHITECTURE-METAMODEL.md specy-Arch-metamodel.svg generated \
   "Software Architecture Metamodel" \
   "The Specy software architecture metamodel, verbatim: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."
+sync data-operation data-operation-metamodel DATA-OPERATION-METAMODEL.md specy-DataOp-metamodel.svg generated \
+  "Data & Operation Metamodel" \
+  "The Specy Data & Operation metamodel, verbatim: the closed type language, structs with derived states, global bindings, operations with closed-world dependencies, contracts and call flows, strict and observed conformance levels, and traceability to the domain model."

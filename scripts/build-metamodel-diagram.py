@@ -10,6 +10,7 @@ Usage: build-metamodel-diagram.py SRC.svg DST.svg "aria label"
   node jumps to the matching section of the page
 The hand-built DDD diagram has its own converter (build-domain-metamodel-diagram.py).
 """
+import html
 import re
 import sys
 
@@ -18,7 +19,7 @@ svg = open(SRC, encoding="utf-8").read()
 
 root = re.match(r"<svg\b[^>]*>", svg).group(0)
 new_root = re.sub(r'\s(width|height)="\d+"', "", root)
-new_root = new_root.replace("<svg ", '<svg class="dm-diagram" role="img" aria-label="%s" ' % LABEL, 1)
+new_root = new_root.replace("<svg ", '<svg class="dm-diagram" role="img" aria-label="%s" ' % html.escape(LABEL, quote=True), 1)
 assert 'width="' not in new_root, "root element rewrite failed"
 svg = svg.replace(root, new_root, 1)
 
