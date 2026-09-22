@@ -2911,6 +2911,30 @@ a.specy-chain-card:hover {
     padding: 0.05em 0.4em;
 }
 
+/* Hero navigation between the three metamodels, in traceability order */
+.dm-hero-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 0.6rem;
+    margin-top: 1.75rem;
+}
+.dm-hero-nav a {
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    text-decoration: none;
+    padding: 0.35rem 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.dm-hero-nav a:hover { color: #fff; border-color: rgba(255, 255, 255, 0.55); }
+.dm-hero-nav a.is-active { color: #fff; background: #E46863; border-color: #E46863; }
+
 /* Diagram card */
 .dm-diagram-card {
     max-width: 1400px;

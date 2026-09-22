@@ -1,8 +1,12 @@
 {{ define "main" }}
-{{/* The page body is the verbatim DOMAIN-METAMODEL.md (synced by scripts/sync-domain-metamodel.sh).
-     Strip the doctoc block: the page renders its own table of contents. */}}
+{{/* Shared layout of the three metamodel pages (domain, PRD, system requirements).
+     The page body is the verbatim *-METAMODEL.md from the skill repo, synced by
+     scripts/sync-metamodels.sh together with the diagram; the `metamodel` front-matter map
+     carries the hero texts and the diagram asset. Strip the doctoc block: the page renders
+     its own table of contents. */}}
 {{ $md := .RawContent | replaceRE "(?s)<!-- START doctoc.*?END doctoc[^>]*-->" "" }}
-{{ $diagram := resources.Get "diagrams/domain-metamodel.svg" }}
+{{ $m := .Params.metamodel }}
+{{ $diagram := resources.Get $m.diagram }}
 
 <!-- Hero: same header gradient as the landing page, with the metamodel diagram -->
 <section class="specy-hero dm-hero">
@@ -10,23 +14,30 @@
         <div class="max-w-4xl mx-auto text-center">
             <p class="dm-hero-kicker animate-fade-in-up delay-100">Reference</p>
             <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-white leading-tight animate-fade-in-up delay-200" style="font-family: 'EB Garamond', serif;">
-                Domain-Driven Design <span style="color: #E46863;">Building Blocks</span>
+                {{ $m.heading }} <span style="color: #E46863;">{{ $m.accent }}</span>
             </h1>
             <p class="text-lg md:text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed animate-fade-in-up delay-300">
-                Every concept a domain model can express (for example, through a Specy <code class="dm-hero-code">.domain</code> file).
+                Every concept {{ $m.noun }} can express (for example, through a Specy <code class="dm-hero-code">{{ $m.ext }}</code> file).
                 Click any node of the diagram to jump to its definition.
             </p>
+            <nav class="dm-hero-nav animate-fade-in-up delay-300" aria-label="Metamodels">
+                {{ range $link := slice (dict "url" "/prd-metamodel/" "label" "Product requirements")
+                                        (dict "url" "/sysreq-metamodel/" "label" "System requirements")
+                                        (dict "url" "/domain-metamodel/" "label" "Domain model") }}
+                <a href="{{ $link.url }}"{{ if eq $link.url $.RelPermalink }} class="is-active" aria-current="page"{{ end }}>{{ $link.label }}</a>
+                {{ end }}
+            </nav>
         </div>
         <figure class="dm-diagram-card animate-fade-in-up delay-300">
             {{ $diagram.Content | safeHTML }}
             <figcaption class="dm-diagram-caption">
-                <a href="{{ $diagram.RelPermalink }}" class="dm-diagram-download" download="specy-domain-metamodel.svg">Download the diagram (SVG)</a>
+                <a href="{{ $diagram.RelPermalink }}" class="dm-diagram-download" download="{{ $m.download }}">Download the diagram (SVG)</a>
             </figcaption>
         </figure>
     </div>
 </section>
 
-<!-- Metamodel: verbatim DOMAIN-METAMODEL.md on a light background -->
+<!-- Metamodel: the verbatim source markdown on a light background -->
 <section class="dm-body">
     <div class="container mx-auto px-6">
         <div class="dm-layout">
