@@ -35,6 +35,7 @@ export const renderers: Record<string, ComponentType<RendererProps>> = {
   'entity-relation': EntityRelationApp as ComponentType<RendererProps>,
   'product-req': EntityRelationApp as ComponentType<RendererProps>,
   'system-req': EntityRelationApp as ComponentType<RendererProps>,
+  'software-architecture': EntityRelationApp as ComponentType<RendererProps>,
   'domain-class': DomainClassApp as ComponentType<RendererProps>,
   'state-machine': StateChartApp,
   'state-timeline': StateTimelineApp as ComponentType<RendererProps>,
