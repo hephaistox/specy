@@ -19,12 +19,16 @@ description: "Why NFRs use the same EARS grammar, the seven NFR categories and t
 
 ## NFRs as EARS {#nfrs-as-ears}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#non-functional-requirements">Non-functional requirements</a></p>
+
 Specy deliberately avoids a separate NFR grammar. The EARS keywords — `While`, `When`, `If`, `Where` — are expressive enough to pin down quality attributes without a parallel notation. A latency SLA is just a `When` with a measurable response. An availability commitment is just a ubiquitous statement. A degraded-mode obligation is just a `While` scoped to a failure state. Domain elements that realize NFRs reference them via `satisfies`, exactly like functional requirements.
 
 **Example:**
 *"**When** a customer submits an order, the system shall respond within 500 ms at p95."* An NFR, measurable, testable, phrased as a plain event-driven EARS statement. *"The system shall maintain 99.9% availability measured monthly."* A ubiquitous NFR — no keyword, always active.
 
 ## NFR Categories &amp; Domain Anchors {#categories}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#nfr-categories-and-their-domain-anchors">NFR categories and their domain anchors</a></p>
 
 Not all NFRs are equal. Some trace directly to domain model elements — an operation, an entity, an infrastructure service. Others are cross-cutting and require broader scoping. The table below classifies NFR categories by where they anchor in the metamodel, and recommends whether they should scope to a bounded context or to the organization.
 
@@ -43,6 +47,8 @@ A performance NFR anchors on an operation: *"**When** a customer submits an orde
 
 ## Discovery Heuristic {#discovery}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#nfr-discovery-heuristic">NFR discovery heuristic</a></p>
+
 NFRs are forgotten. Teams remember to capture commands and events; they forget to capture latencies, retention limits, and incident-response targets. The discovery heuristic is a structured questioning routine: ask the same questions at each scope level, and surface NFRs before they become incidents.
 
 - **Per operation** — latency (p95/p99 target), throughput (invocations per second at peak), idempotency (retry safety), timeout (deadline), authorization (who may invoke), audit (is invocation logged for compliance).
@@ -55,6 +61,8 @@ NFRs are forgotten. Teams remember to capture commands and events; they forget t
 Running the heuristic on the `placeOrder` operation yields at least: a latency NFR (*"**When** a customer submits an order, the system shall respond within 500 ms at p95."*), an idempotency NFR (*"**When** the same order is submitted twice with identical idempotency keys, the system shall return the existing order."*), and an audit NFR (*"**When** an order is placed, the system shall write an audit record to the append-only log."*).
 
 ## Cross-Cutting NFRs {#cross-cutting}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#cross-cutting-nfrs--scoping-beyond-a-single-bounded-context">Cross-cutting NFRs</a></p>
 
 Some NFRs cannot be meaningfully scoped to a single bounded context. *"99.9% availability"* is an organizational commitment — no single context owns it. *"PCI-DSS compliance"* spans every context that touches payment card data. *"GDPR right to erasure"* requires coordinated deletion across multiple bounded contexts.
 
@@ -74,6 +82,8 @@ requirements "Platform Reliability" scoped-to RideNowOrganization {
 ```
 
 ## Decomposition into Context Obligations {#decomposition}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#decomposition-into-context-level-obligations">Decomposition into context-level obligations</a></p>
 
 A cross-cutting NFR at the organization level creates **derived obligations** on each bounded context it affects. The derivation is explicit: the organization-level requirement declares `decomposed-into` a list of context-level requirement IDs that collectively satisfy it. Each derived context-level requirement is itself a regular EARS requirement scoped to its bounded context, and domain elements within each BC reference the derived ID via `satisfies`.
 
@@ -97,6 +107,8 @@ REQ-NFR-001 "Platform availability" : ubiquitous
 ```
 
 ## Cross-Cutting NFRs in the Verification Loops {#loops}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#cross-cutting-nfr-and-the-verification-loops">Cross-cutting NFR and the verification loops</a></p>
 
 Cross-cutting NFRs are the primary targets of the Observe loop, and the Build and Check loops treat them with one extra step: the decomposition.
 

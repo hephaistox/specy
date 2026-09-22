@@ -20,6 +20,8 @@ aliases: ["/reference/domain/modules-and-interfaces/"]
 
 ## Interface {#interface}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#interface">Interface</a></p>
+
 An **Interface** is a named surface that exposes a subset of operations from entities or domain services. An interface is a *selector*, not an owner: the operations themselves remain owned by their entity or domain service. An interface lists which of those operations are visible to consumers and how they are named at the boundary.
 
 An interface belongs to exactly one module. It exposes 1..n operations and may draw those operations from multiple entities or domain services.
@@ -38,6 +40,8 @@ interface OrderPlacementAPI {
 
 ## Module {#module}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#module">Module</a></p>
+
 A **Module** is a unit of decomposition that groups related domain concepts behind one or more controlled interfaces. It encapsulates its internals and exposes only those interfaces; everything else stays hidden. A module should always be preferred over a [bounded context](/reference/domain/bounded-contexts-and-modules/) for pure decomposition of concerns — a bounded context breaks the language, a module does not.
 
 A module belongs to exactly one bounded context. It exposes zero or more interfaces and may depend on other modules.
@@ -55,6 +59,8 @@ module placement {
 ```
 
 ## Operation {#operation}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#operation">Operation</a></p>
 
 An **Operation** is a named unit of behavior with typed input arguments and one typed output (which may be an error). Every operation has four properties that the modeler must state explicitly:
 
@@ -82,6 +88,8 @@ operation Order.place(customer: CustomerId, lines: LineItem[]) -> Order
 
 ## Precondition & Postcondition {#precondition-postcondition}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#precondition-and-postcondition">Precondition and postcondition</a></p>
+
 A **precondition** and a **postcondition** are named predicates attached to an operation. They are part of the operation's contract.
 
 - A **precondition** is what must be true *before* the operation runs. On an **interface** operation, a precondition references only the operation's arguments (the interface cannot see state). On an **entity** operation, a precondition references both state and arguments: `P(state, arguments) -> boolean`. Every precondition declares a **violation reason** — a named error that explains what failed and that becomes the error event when the precondition is rejected.
@@ -101,6 +109,8 @@ operation Order.addLine(order, line: LineItem) -> Order
 The precondition `orderIsDraft` references entity state. The precondition `lineQuantityPositive` references only the argument. Each carries a reason that becomes an error event if the precondition fails.
 
 ## Software System's Interface {#software-system-interface}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#interface">Interface</a></p>
 
 A software system communicates with its collaborators — other bounded contexts, frontends, end users — through typed messages. The metamodel distinguishes two directions:
 

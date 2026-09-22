@@ -17,6 +17,8 @@ description: "The top-level container of a PRD, the problem it exists to solve, 
 
 ## Product {#product}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#product">Product</a></p>
+
 A **Product** is the top-level container of a PRD. It groups everything the document describes — the problem, the users, the goals, the features, and the plan — under a single strategic umbrella. A product carries three defining attributes:
 
 - **vision** — a one-to-three sentence statement of the product's purpose and differentiation: what it does, for whom, and why it matters more than alternatives.
@@ -38,6 +40,8 @@ product "RideNow" {
 The vision is compact and differentiating. It tells a reader what RideNow is, who it is for, and why it would be chosen over taxis, public transit, or a personal car. Everything downstream in the PRD must be justifiable in terms of this vision; anything that cannot be traced back to it is out of scope.
 
 ## Problem Statement (SCQ) {#problem-statement}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#problem-statement">Problem Statement</a></p>
 
 A **Problem Statement** is the pain the product exists to relieve, stated without prescribing a solution. A well-formed problem statement is the *why* behind every feature. When a feature cannot be traced back to the problem statement, either the feature is out of scope or the problem statement is incomplete.
 
@@ -64,6 +68,8 @@ problem {
 The question is not "how do we build a ride-hailing app?" — that is a solution. It is "how do we provide reliable, affordable door-to-door transportation available within minutes?" — a user-framed question that leaves the solution space open. A ride-hailing marketplace is one answer. A dynamic shuttle network would be another. The problem statement does not choose.
 
 ## Supporting Evidence {#supporting-evidence}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#supporting-evidence">Supporting Evidence</a></p>
 
 **Supporting Evidence** is data, research, or analysis that grounds the problem statement and other product decisions in fact rather than opinion. Evidence transforms "we believe riders are frustrated" into "rider NPS dropped 15 points in Q3; exit surveys cite unpredictable wait times as the #1 reason."
 
@@ -94,6 +100,8 @@ evidence "Rider NPS drop Q3" {
 This single block justifies the product's focus on wait time reduction. If another team later proposes deprioritising it, the evidence block is where the debate should start. Evidence nodes also *support* specific goals or features — a downstream feature without any supporting evidence is building on belief, which is legitimate only if the team makes that belief explicit as an [assumption](/reference/prd/risks-assumptions-constraints/#assumption).
 
 ## Non-Goals {#non-goals}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#product">Product</a></p>
 
 **Non-goals** are explicit declarations of what the product deliberately does not aim to do — by design, not by deferral. A non-goal answers the question *"someone will propose this — here is why we say no."*
 

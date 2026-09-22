@@ -16,6 +16,8 @@ description: "Three service kinds, three responsibilities: domain logic that spa
 
 ## Domain Service {#domain-service}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#domain-service">Domain Service</a></p>
+
 A **Domain Service** is a named set of operations that spans multiple entities or aggregates, where assigning ownership to any single one would be arbitrary. When a piece of behavior genuinely belongs to "the domain" rather than to a particular noun, a domain service is the right home.
 
 Two rules define a domain service:
@@ -48,6 +50,8 @@ domainService PricingService {
 
 ## Application Service {#application-service}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#application-service">Application Service</a></p>
+
 An **Application Service** is an orchestrator. It interprets requests from the presentation layer (API controllers, UI handlers, message consumers) and delegates to domain services and domain objects. Application services manage **use-case state** — the workflow of a single request, transaction boundaries, authorization, logging — but they contain **no domain logic**.
 
 The distinction is sharp:
@@ -79,6 +83,8 @@ applicationService CancelOrderUseCase {
 Notice what this service does *not* do: it does not decide whether cancellation is allowed, does not compute refund amounts, does not validate state transitions — those are `Order`'s job. It only orchestrates.
 
 ## Infrastructure Service {#infrastructure-service}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#infrastructure-service">Infrastructure Service</a></p>
 
 An **Infrastructure Service** is an adapter that exposes an external system's capabilities through the domain's ubiquitous language. It lives in the infrastructure layer of a hexagonal architecture.
 

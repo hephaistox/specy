@@ -19,6 +19,8 @@ description: "How the requirement layer plugs into Specy's three loops — Build
 
 ## The Three Loops {#three-loops}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#integration-with-verification-loops">Integration with verification loops</a></p>
+
 Specy's three loops are deliberately asymmetric — each one takes a different artifact as input and a different artifact as reference.
 
 - **Build** — input: intent (requirements). Reference: the domain metamodel. Output: a domain model.
@@ -31,6 +33,8 @@ The requirement layer is the only artifact shared by all three loops. That is wh
 The single statement *"**When** a customer submits an order, the system shall create the order in draft status and emit an OrderPlaced event."* (`REQ-ORD-002`) feeds all three loops: Build synthesizes a `placeOrder` operation with a `satisfies [REQ-ORD-002]` marker; Check verifies the marker exists; Observe matches production `OrderPlaced` events against the event-driven pattern.
 
 ## Role of Requirements per Loop {#loop-table}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#integration-with-verification-loops">Integration with verification loops</a></p>
 
 The metamodel summarizes the role of requirements in each loop. The table below reproduces it unchanged — it is the canonical contract between the requirement layer and the verification machinery.
 

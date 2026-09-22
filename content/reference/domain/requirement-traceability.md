@@ -21,6 +21,8 @@ description: "How the satisfies attribute and requirements-source link domain el
 
 ## The satisfies attribute {#satisfies-attribute}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#requirement-traceability">Requirement Traceability</a></p>
+
 Every concept in the metamodel — entity, aggregate, value type, operation, command, query, event (of any subtype), state machine, invariant, reaction, agreement, reconciliation, escalation chain, domain service, application service, infrastructure service, interface, module — carries a `satisfies` list. The list contains zero or more system requirement identifiers (e.g., `REQ-ORD-001`, `REQ-RIDE-020`).
 
 The attribute is implicit across the whole metamodel. It is never redeclared per concept — it is always available.
@@ -35,6 +37,8 @@ entity Order {
 ```
 
 ## When Traceability is Required {#when-required}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#when-traceability-is-required">When traceability is required</a></p>
 
 **The rule is binary, and it hinges on input.**
 
@@ -53,6 +57,8 @@ The relationship is many-to-many:
 - A single requirement may be satisfied by multiple domain model elements.
 
 ## requirements-source {#requirements-source}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#requirement-traceability">Requirement Traceability</a></p>
 
 When requirements come from a file, the domain model **must** declare a `requirements-source` attribute at the organization or bounded context level. The value is a **relative path** (relative to the `.domain` file's location) that points to the requirements file.
 
@@ -78,6 +84,8 @@ organization Acme {
 
 ## Traceability by Concept Type {#by-concept-type}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#traceability-by-concept-type">Traceability by concept type</a></p>
+
 The metamodel expects different *satisfaction roles* for different concept types. The role tells the modeler — and any agent building a domain model — which kind of link to record. The table below maps each domain concept to its typical satisfaction role:
 
 | Domain concept | Typical satisfaction role | Example |
@@ -94,6 +102,8 @@ The role is not a separate attribute — it is simply the *kind of coverage* a c
 
 ## Bidirectional Traceability {#bidirectional}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#bidirectional-traceability">Bidirectional traceability</a></p>
+
 Traceability runs in two directions, and both matter:
 
 - **Top-down (requirement → domain).** From a requirement identifier, find all domain elements whose `satisfies` list contains that identifier. *Answers:* **how is this requirement realized?**
@@ -102,6 +112,8 @@ Traceability runs in two directions, and both matter:
 Both queries must be computable. The `requirements-source` attribute makes the top-down direction possible: without it, there is no file to scan against the `satisfies` identifiers.
 
 ## Orphan vs. Unsatisfied {#orphan-vs-unsatisfied}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#requirement-traceability">Requirement Traceability</a></p>
 
 Two failure modes of traceability, and they are not the same:
 

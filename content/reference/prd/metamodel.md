@@ -1,14 +1,13 @@
 ---
-title: "Product Requirement Building Blocks"
-description: "The Specy PRD metamodel: every product concept, its relations and its constraints — from product, problem statement and personas down to features, user stories, releases and the traceability bridge to system requirements."
-layout: "metamodel"
-url: "/prd-metamodel/"
-markdownUrl: "/prd-metamodel.md"
+title: "PRD Metamodel"
+description: "The Specy PRD metamodel, verbatim: every product concept, its relations and its constraints — from product, problem statement and personas down to features, user stories, releases and the traceability bridge to system requirements."
+layout: "reference-metamodel"
+aliases: ["/prd-metamodel/"]
+markdownUrl: "/reference/prd/metamodel.md"
 metamodel:
-  heading: "Product Requirement"
-  accent: "Building Blocks"
-  noun: "a product requirement document"
-  ext: ".prd"
+  layer: "prd"
+  file: "PRODUCT-REQ-METAMODEL.md"
+  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/PRODUCT-REQ-METAMODEL.md"
   diagram: "diagrams/prd-metamodel.svg"
   download: "specy-prd-metamodel.svg"
 ---

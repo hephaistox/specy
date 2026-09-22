@@ -17,6 +17,8 @@ description: "How the PRD models the demand side: who the user is, what they are
 
 ## Persona {#persona}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#persona">Persona</a></p>
+
 A **Persona** is an archetype of a target user grounded in research or domain expertise. A persona is not a marketing profile. It is a behavioural model that tells the team what the user is trying to accomplish, what frustrates them today, and what context shapes their decisions.
 
 A persona carries five attributes:
@@ -52,6 +54,8 @@ persona "Daily commuter rider" {
 A PRD typically carries 2–5 named personas. More than that is usually a sign that the team is describing segments rather than archetypes, or that it is modelling the whole market rather than the product's actual target.
 
 ## Job {#job}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#job">Job</a></p>
 
 A **Job** is a situation-triggered task a persona is trying to accomplish, stated independently of any solution. The distinction matters: people have been "trying to get financing quickly to seize a time-sensitive opportunity" for centuries. Only the solutions change. Jobs are stable — they survive product pivots and technology changes.
 
@@ -92,6 +96,8 @@ Jobs are optional in the PRD. A product team may choose to work with personas an
 
 ## Desired Outcome {#desired-outcome}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#desired-outcome">Desired Outcome</a></p>
+
 A **Desired Outcome** is a measurable criterion — from the persona's perspective — for how well a job is getting done. Unlike [success metrics](/reference/prd/goals-and-hypotheses/#success-metric) (which measure business objectives), desired outcomes measure *customer satisfaction* with job execution. They are the persona's yardstick for whether a solution is worth hiring.
 
 A desired outcome follows the canonical form:
@@ -128,6 +134,8 @@ desired-outcomes {
 Both outcomes measure the same job ("know total cost before committing") from the rider's perspective. They are the evaluation criteria a feature must move to be considered successful — and they become natural inputs to the [success metrics](/reference/prd/goals-and-hypotheses/#success-metric) the business tracks.
 
 ## Job and Other PRD Concepts {#job-vs-other}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#job-and-other-prd-concepts">Job and other PRD concepts</a></p>
 
 Jobs complement — they do not replace — other PRD concepts. Each serves a different purpose:
 

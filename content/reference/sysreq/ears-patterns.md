@@ -19,6 +19,8 @@ description: "The six EARS patterns — ubiquitous, state-driven, event-driven, 
 
 ## Ubiquitous {#ubiquitous}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#ubiquitous">Ubiquitous</a></p>
+
 **Canonical form:**
 
 ```sysreq
@@ -31,6 +33,8 @@ The <system name> shall <system response>.
 **Use for:** fundamental system properties, structural constraints, and invariants that must hold regardless of state or event. Availability SLAs, encryption baselines, and regulatory minimums are typically ubiquitous.
 
 ## State-Driven (While) {#state-driven}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#state-driven-while">State-driven (While)</a></p>
 
 **Canonical form:**
 
@@ -45,6 +49,8 @@ While <system state>, the <system name> shall <system response>.
 
 ## Event-Driven (When) {#event-driven}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#event-driven-when">Event-driven (When)</a></p>
+
 **Canonical form:**
 
 ```sysreq
@@ -58,6 +64,8 @@ When <trigger event>, the <system name> shall <system response>.
 
 ## Unwanted (If-Then) {#unwanted}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#unwanted-behavior-if-then">Unwanted behavior (If-Then)</a></p>
+
 **Canonical form:**
 
 ```sysreq
@@ -70,6 +78,8 @@ If <unwanted condition or trigger>, then the <system name> shall <system respons
 **Use for:** error handling, fault tolerance, compensating actions, and violation detection. This pattern deserves special attention: the omission of error handling is the most common and costly category of missing requirements. If you cannot find an `If-Then` requirement next to every `When`, you likely have a gap.
 
 ## Optional (Where) {#optional}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#optional-feature-where">Optional feature (Where)</a></p>
 
 **Canonical form:**
 
@@ -85,6 +95,8 @@ The *capability* in a `Where` clause is a deployment-time variant flag — a con
 **Use for:** product-line tiers, configurable capabilities, regional variants, plug-in behaviors, and feature flags.
 
 ## Complex {#complex}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#complex">Complex</a></p>
 
 **Canonical form:**
 

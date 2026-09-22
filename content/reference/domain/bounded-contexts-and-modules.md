@@ -25,6 +25,8 @@ aliases: ["/reference/domain/organization-and-contexts/"]
 
 ## Organization {#organization}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#organization">Organization</a></p>
+
 An **Organization** is the top boundary and wrapper of the work. It names the scope of what is being modeled — the product, the business unit, the company, or any envelope that bounds the engagement — and makes that scope explicit before anything else is said about the domain. It carries no behavior of its own; structurally it is a named container that holds one or more bounded contexts and anchors cross-cutting concerns, most importantly requirement provenance: when system requirements come from a file, the `requirements-source` attribute is declared on the organization (or on any of its bounded contexts) so that every `satisfies` identifier downstream has a resolvable origin.
 
 Think of the organization as the answer to *"for whom, and within what frame, is this model being written?"* Everything inside it — contexts, modules, entities, operations, properties — exists inside that frame and inherits its provenance.
@@ -42,6 +44,8 @@ organization Acme {
 ```
 
 ## Bounded Context {#bounded-context}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#bounded-context">Bounded Context</a></p>
 
 A **Bounded Context** defines one or several **domain models** and the relations between them. Inside the context, the language is mutually consistent: a word such as *order* or *rider* has one agreed meaning across every model the context contains. A bounded context carries a **shortname** used throughout the model (and in generated code), it holds zero or more modules that decompose its interior, and it belongs to exactly one organization.
 
@@ -91,6 +95,8 @@ context OrderContext {
 
 ## Context Map Patterns {#context-map-patterns}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#context-map-patterns">Context map patterns</a></p>
+
 A **context map pattern** defines the behavioral constraints that govern how two bounded contexts interact. The pattern says who controls the shared model, how translation happens, and what coupling is accepted. Patterns are grouped by the position of the context in the relationship:
 
 - **Upstream** — the context that provides: *Open Host Service*.
@@ -100,6 +106,8 @@ A **context map pattern** defines the behavioral constraints that govern how two
 Picking a pattern is a design commitment. It dictates who negotiates, who translates, and who absorbs upstream breakage. The rest of this page enumerates the eight patterns, each with its constraints and typical use.
 
 ## Open Host Service (upstream) {#open-host-service}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#open-host-service-ohs">Open Host Service (OHS)</a></p>
 
 The upstream context exposes a well-defined, stable protocol for all its consumers. The protocol is designed for general use, not tailored to any single downstream.
 
@@ -112,6 +120,8 @@ The upstream context exposes a well-defined, stable protocol for all its consume
 **Typical use:** a bounded context that serves multiple consumers and needs a stable, public-facing contract.
 
 ## Customer / Supplier (downstream) {#customer-supplier}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#customer--supplier-cs">Customer / Supplier (C/S)</a></p>
 
 The downstream (customer) has influence over the upstream (supplier). The supplier accommodates reasonable requests about the shared interface.
 
@@ -126,6 +136,8 @@ The downstream (customer) has influence over the upstream (supplier). The suppli
 
 ## Conformist (downstream) {#conformist}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#conformist-conf">Conformist (Conf)</a></p>
+
 The downstream adopts the upstream model as-is. No translation.
 
 **Constraints:**
@@ -137,6 +149,8 @@ The downstream adopts the upstream model as-is. No translation.
 **Typical use:** integrating with a dominant external system (a regulatory body's data model, a platform API) where the cost of translation outweighs the cost of coupling, or where the upstream is unwilling to negotiate.
 
 ## Anti-Corruption Layer (downstream) {#anti-corruption-layer}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#anti-corruption-layer-acl">Anti-Corruption Layer (ACL)</a></p>
 
 The downstream builds an explicit translation layer that isolates its own model from the upstream. The upstream model never leaks into the downstream domain.
 
@@ -151,6 +165,8 @@ The downstream builds an explicit translation layer that isolates its own model 
 
 ## Shared Kernel (symmetric) {#shared-kernel}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#shared-kernel-sk">Shared Kernel (SK)</a></p>
+
 Both contexts share a common subset of the model — types, events, interfaces — that they co-own and co-evolve.
 
 **Constraints:**
@@ -164,6 +180,8 @@ Both contexts share a common subset of the model — types, events, interfaces �
 
 ## Published Language (symmetric) {#published-language}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#published-language-pl">Published Language (PL)</a></p>
+
 Both contexts communicate through a well-documented, shared language (schema, standard, protocol) that is not owned by either context.
 
 **Constraints:**
@@ -175,6 +193,8 @@ Both contexts communicate through a well-documented, shared language (schema, st
 **Typical use:** integration via industry standards (HL7, FIX, EDI), shared event schemas in an event-driven architecture, or any situation where a neutral interchange format reduces bilateral coupling.
 
 ## Partnership (symmetric) {#partnership}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#partnership-p">Partnership (P)</a></p>
 
 Both contexts are developed by teams that coordinate closely and succeed or fail together. Neither dominates.
 
@@ -188,6 +208,8 @@ Both contexts are developed by teams that coordinate closely and succeed or fail
 **Typical use:** two teams building complementary parts of a core business flow where the boundary is somewhat arbitrary and could shift.
 
 ## Separate Ways (symmetric) {#separate-ways}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#separate-ways">Separate Ways</a></p>
 
 Both contexts decide *not* to integrate. Each solves its own problems independently, even if that means duplicating concepts.
 

@@ -1,39 +1,42 @@
 #!/usr/bin/env bash
-# Sync the metamodel pages (/prd-metamodel, /sysreq-metamodel, /domain-metamodel, /architecture-metamodel) from the
-# canonical sources in the sibling `skill` repo. For each metamodel:
-#   - src/metamodels/<NAME>-METAMODEL.md → content/<slug>.md      (verbatim, behind front matter)
-#                                        → content/<slug>-md.md   (companion page serving the verbatim
-#                                          markdown at /<slug>.md through the `markdown` output format)
-#   - specy-<X>-metamodel.svg            → assets/diagrams/<slug>.svg (web build, node anchors)
+# Sync the metamodel specification pages of the reference section from the canonical sources in the
+# sibling `skill` repo. For each layer (prd, sysreq, domain, architecture):
+#   - src/metamodels/<NAME>-METAMODEL.md → content/reference/<layer>/metamodel.md    (verbatim, behind front matter)
+#                                        → content/reference/<layer>/metamodel-md.md (companion page serving the verbatim
+#                                          markdown at /reference/<layer>/metamodel.md through the `markdown` output format)
+#   - specy-<X>-metamodel.svg            → assets/diagrams/<layer>-metamodel.svg (web build, node anchors; embedded by the
+#                                          page and by the layer's overview through the metamodel-diagram shortcode)
 # Usage: ./scripts/sync-metamodels.sh [path-to-skill-repo]
 set -euo pipefail
 
 SITE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SKILL_DIR="${1:-$SITE_DIR/../skill}"
-mkdir -p "$SITE_DIR/content" "$SITE_DIR/assets/diagrams"
+GITHUB="https://github.com/specy-ai/skills/blob/main/src/metamodels"
+mkdir -p "$SITE_DIR/assets/diagrams"
 
-# sync SLUG SRC_MD SRC_SVG DIAGRAM_BUILDER HEADING NOUN EXT DESCRIPTION
+# sync LAYER OLD_SLUG SRC_MD SRC_SVG DIAGRAM_BUILDER TITLE DESCRIPTION
 sync() {
-  local slug="$1" src_md="$SKILL_DIR/$2" src_svg="$SKILL_DIR/$3" builder="$4" heading="$5" noun="$6" ext="$7" description="$8"
-  local out_md="$SITE_DIR/content/$slug.md" out_raw="$SITE_DIR/content/$slug-md.md" out_svg="$SITE_DIR/assets/diagrams/$slug.svg"
+  local layer="$1" old="$2" src_md="$SKILL_DIR/src/metamodels/$3" src_svg="$SKILL_DIR/$4" builder="$5" title="$6" description="$7"
+  local dir="$SITE_DIR/content/reference/$layer"
+  local out_md="$dir/metamodel.md" out_raw="$dir/metamodel-md.md" out_svg="$SITE_DIR/assets/diagrams/$layer-metamodel.svg"
   [ -f "$src_md" ]  || { echo "missing $src_md" >&2; exit 1; }
   [ -f "$src_svg" ] || { echo "missing $src_svg" >&2; exit 1; }
+  mkdir -p "$dir"
 
   {
   cat <<EOF
 ---
-title: "$heading Building Blocks"
+title: "$title"
 description: "$description"
-layout: "metamodel"
-url: "/$slug/"
-markdownUrl: "/$slug.md"
+layout: "reference-metamodel"
+aliases: ["/$old/"]
+markdownUrl: "/reference/$layer/metamodel.md"
 metamodel:
-  heading: "$heading"
-  accent: "Building Blocks"
-  noun: "$noun"
-  ext: "$ext"
-  diagram: "diagrams/$slug.svg"
-  download: "specy-$slug.svg"
+  layer: "$layer"
+  file: "$3"
+  source: "$GITHUB/$3"
+  diagram: "diagrams/$layer-metamodel.svg"
+  download: "specy-$layer-metamodel.svg"
 ---
 EOF
   cat "$src_md"
@@ -43,11 +46,11 @@ EOF
   # (layouts/_default/metamodel-md.md) emits the .RawContent of the page above.
   cat > "$out_raw" <<EOF
 ---
-title: "$heading Building Blocks (Markdown)"
-url: "/$slug.md"
+title: "$title (Markdown)"
+url: "/reference/$layer/metamodel.md"
 layout: "metamodel-md"
 outputs: ["markdown"]
-sourcePage: "/$slug"
+sourcePage: "/reference/$layer/metamodel"
 sitemap:
   disable: true
 build:
@@ -58,21 +61,21 @@ EOF
   if [ "$builder" = "domain" ]; then
     python3 "$SITE_DIR/scripts/build-domain-metamodel-diagram.py" "$src_svg" "$out_svg"
   else
-    python3 "$SITE_DIR/scripts/build-metamodel-diagram.py" "$src_svg" "$out_svg" "Specy $heading metamodel diagram"
+    python3 "$SITE_DIR/scripts/build-metamodel-diagram.py" "$src_svg" "$out_svg" "Specy $title diagram"
   fi
   echo "synced: $out_md"
   echo "synced: $out_raw"
 }
 
-sync prd-metamodel src/metamodels/PRODUCT-REQ-METAMODEL.md specy-PRD-metamodel.svg generated \
-  "Product Requirement" "a product requirement document" ".prd" \
-  "The Specy PRD metamodel: every product concept, its relations and its constraints — from product, problem statement and personas down to features, user stories, releases and the traceability bridge to system requirements."
-sync sysreq-metamodel src/metamodels/SYSTEM-REQ-METAMODEL.md specy-SysReq-metamodel.svg generated \
-  "System Requirement" "a system requirement specification" ".sysreq" \
-  "The Specy system requirement metamodel: EARS statements and patterns, requirement sets and scoping, non-functional requirements, and traceability to the domain model."
-sync architecture-metamodel src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md specy-Arch-metamodel.svg generated \
-  "Software Architecture" "a software architecture model" ".arch" \
-  "The Specy software architecture metamodel: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."
-sync domain-metamodel src/metamodels/DOMAIN-METAMODEL.md specy-DDD-metamodel.svg domain \
-  "Domain-Driven Design" "a domain model" ".domain" \
-  "The Specy DDD metamodel: every domain concept, its relations and its constraints — from organization and bounded context down to entities, events, properties and traceability."
+sync prd prd-metamodel PRODUCT-REQ-METAMODEL.md specy-PRD-metamodel.svg generated \
+  "PRD Metamodel" \
+  "The Specy PRD metamodel, verbatim: every product concept, its relations and its constraints — from product, problem statement and personas down to features, user stories, releases and the traceability bridge to system requirements."
+sync sysreq sysreq-metamodel SYSTEM-REQ-METAMODEL.md specy-SysReq-metamodel.svg generated \
+  "SysReq Metamodel" \
+  "The Specy system requirement metamodel, verbatim: EARS statements and patterns, requirement sets and scoping, non-functional requirements, and traceability to the domain model."
+sync domain domain-metamodel DOMAIN-METAMODEL.md specy-DDD-metamodel.svg domain \
+  "Domain Metamodel" \
+  "The Specy DDD metamodel, verbatim: every domain concept, its relations and its constraints — from organization and bounded context down to entities, events, properties and traceability."
+sync architecture architecture-metamodel SOFTWARE-ARCHITECTURE-METAMODEL.md specy-Arch-metamodel.svg generated \
+  "Software Architecture Metamodel" \
+  "The Specy software architecture metamodel, verbatim: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."

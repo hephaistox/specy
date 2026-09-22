@@ -19,9 +19,13 @@ description: "Where EARS comes from, which deficiencies it repairs, and the rule
 
 ## Origin {#origin}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#ears--easy-approach-to-requirements-syntax">EARS — Easy Approach to Requirements Syntax</a></p>
+
 EARS was designed inside a jet-engine division at Rolls-Royce, where the cost of an ambiguous requirement is measured in recertifications and grounded fleets. The authors — Mavin, Wilkinson, Harwood, and Novak — studied how engineers wrote requirements in practice, identified recurring failure modes, and synthesized a small grammar that constrained authoring without demanding a formal notation. The paper "Easy Approach to Requirements Syntax (EARS)" appeared in the Proceedings of the 17th IEEE International Requirements Engineering Conference (RE '09), pages 317–322.
 
 ## Eight Deficiencies of Natural Language {#eight-deficiencies}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#ears--easy-approach-to-requirements-syntax">EARS — Easy Approach to Requirements Syntax</a></p>
 
 EARS is a remedy for eight recurring deficiencies of unconstrained requirements prose. The grammar is engineered so that an author who follows it cannot easily fall into any of them.
 
@@ -39,6 +43,8 @@ Before: *"The ordering module should be fast and reliable when customers place o
 After: *"**When** a customer submits an order, the system shall respond within 500 ms at p95."* The trigger is explicit, the system is named, the response is measurable.
 
 ## The EARS Ruleset {#ruleset}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#the-ears-ruleset">The EARS ruleset</a></p>
 
 Every EARS requirement conforms to a single structural template:
 
@@ -60,6 +66,8 @@ The constraints are enumerated below, in the order they appear in the sentence. 
 
 ## The Four Keywords {#keywords}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#the-ears-ruleset">The EARS ruleset</a></p>
+
 EARS introduces only four keywords. Each has one role, and the role is non-overlapping with the others.
 
 - **While** — opens a *precondition*. The requirement is active only while the stated state or condition holds. Multiple `While` clauses may appear.
@@ -71,6 +79,8 @@ EARS introduces only four keywords. Each has one role, and the role is non-overl
 Each keyword maps to one of the six EARS patterns described in [EARS Patterns](/reference/sysreq/ears-patterns/). A requirement with no keyword is *ubiquitous* — an always-active obligation.
 
 ## The Single-Sentence Rule {#single-sentence}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#the-ears-ruleset">The EARS ruleset</a></p>
 
 An EARS requirement is a single sentence. This is not a stylistic preference — it is a structural constraint that keeps the grammar provably unambiguous. Two sentences hide coordination; one sentence surfaces it. If a requirement resists single-sentence form, that resistance is information: the obligation is probably two requirements in disguise, and it must be decomposed before it can be verified.
 

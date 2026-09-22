@@ -1,0 +1,9 @@
+# The metamodel pages moved into the reference section (Hugo also emits alias pages for the HTML URLs).
+/prd-metamodel/ /reference/prd/metamodel/ 301
+/prd-metamodel.md /reference/prd/metamodel.md 301
+/sysreq-metamodel/ /reference/sysreq/metamodel/ 301
+/sysreq-metamodel.md /reference/sysreq/metamodel.md 301
+/domain-metamodel/ /reference/domain/metamodel/ 301
+/domain-metamodel.md /reference/domain/metamodel.md 301
+/architecture-metamodel/ /reference/architecture/metamodel/ 301
+/architecture-metamodel.md /reference/architecture/metamodel.md 301

@@ -1,14 +1,13 @@
 ---
-title: "Software Architecture Building Blocks"
-description: "The Specy software architecture metamodel: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."
-layout: "metamodel"
-url: "/architecture-metamodel/"
-markdownUrl: "/architecture-metamodel.md"
+title: "Software Architecture Metamodel"
+description: "The Specy software architecture metamodel, verbatim: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."
+layout: "reference-metamodel"
+aliases: ["/architecture-metamodel/"]
+markdownUrl: "/reference/architecture/metamodel.md"
 metamodel:
-  heading: "Software Architecture"
-  accent: "Building Blocks"
-  noun: "a software architecture model"
-  ext: ".arch"
+  layer: "architecture"
+  file: "SOFTWARE-ARCHITECTURE-METAMODEL.md"
+  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md"
   diagram: "diagrams/architecture-metamodel.svg"
   download: "specy-architecture-metamodel.svg"
 ---

@@ -23,6 +23,8 @@ description: "The three message types that cross a bounded context's surface, pl
 
 ## Command {#command}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#command">Command</a></p>
+
 A **Command** is an inbound message expressing an intention to change domain state. A command triggers an entity [operation](/reference/domain/interfaces-and-operations/), which produces one or more events as its result. A command **must always include an identifier field** — this identifier becomes the correlation id of the chain of causality that follows.
 
 A command succeeds or fails. Success implies at least one state change occurred, producing one or more success events. Failure produces an [error event](#error-event).
@@ -48,6 +50,8 @@ command PlaceOrder {
 
 ## Query {#query}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#query">Query</a></p>
+
 A **Query** is an inbound message requesting current state. A query is **safe** and **idempotent** — it produces no side effects, and repeating it yields the same answer given the same state.
 
 A query carries either an identifier (to retrieve one entity) or a set of match fields (to search). Results either succeed (with data, possibly paginated) or fail (not found).
@@ -69,6 +73,8 @@ query findOverdueInvoices {
 
 ## Event {#event}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#event">Event</a></p>
+
 An **Event** is a recorded fact about something that happened in the domain. An event is raised when an entity reaches a new state after a transition. Events are **append-only**: they cannot be retracted, only superseded by a subsequent event. An event may reference the command or query identifier that caused it (the correlation link), and an event related to an entity **must always include a field that references the entity identifier**.
 
 **Naming:** past participle. Examples: `OrderPlaced`, `PaymentReceived`, `DriverAssigned`.
@@ -76,6 +82,8 @@ An **Event** is a recorded fact about something that happened in the domain. An 
 Events split into four subtypes, defined below: **Internal**, **External**, **Error**, and **Temporal**.
 
 ## Internal Event {#internal-event}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#internal-event">Internal Event</a></p>
 
 An **Internal Event** is raised within the bounded context from an entity state transition. It is synchronous with the operation that produced it, and it can trigger [reactions](/reference/domain/reactions/) (a.k.a. policies) within the same context.
 
@@ -96,6 +104,8 @@ event OrderPlaced {
 ```
 
 ## External Event {#external-event}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#external-event">External Event</a></p>
 
 An **External Event** originates from an upstream bounded context. It enters as an asynchronous input — the system consumes it but does not produce it. If the incoming event does not carry an identifier, the system **must add one** that will act as the correlation id for the downstream chain of causality.
 
@@ -118,6 +128,8 @@ externalEvent PaymentAuthorized {
 
 ## Error Event {#error-event}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#error-event">Error Event</a></p>
+
 An **Error Event** is a special case of event: the error raised by an operation. It is synchronous with the operation that produced it. Error events can be referenced by [reactions](/reference/domain/reactions/) (policies), just like internal events. They are part of the public event stream — errors must be modeled as explicit domain facts, not hidden exceptions.
 
 **Example:**
@@ -135,6 +147,8 @@ errorEvent OrderRejected {
 ```
 
 ## Temporal Event {#temporal-event}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#temporal-event">Temporal Event</a></p>
 
 A **Temporal Event** is a domain fact caused by the passage of time. Unlike internal events (caused by an operation) or external events (caused by an upstream context), a temporal event fires because a time condition — anchored to a domain reference — has been met.
 
@@ -175,11 +189,15 @@ Fires on each occurrence of a schedule expression. Causality is the schedule its
 
 ## Guard Expression {#guard-expression}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#guard-expression">Guard expression</a></p>
+
 The **guard** is the mechanism that absorbs both cancellation and conditional firing for temporal events. At firing time, the system evaluates the guard predicate against current entity state. If the guard evaluates to false, the temporal event is silently suppressed — no event is recorded, no policy triggers. No separate armed/fired/cancelled lifecycle is needed; the guard replaces it.
 
 A temporal event with no guard (or `guard: true`) fires unconditionally when its time condition is met. The guard has access to the entity state referenced by the temporal event's context.
 
 ## Recomputation Heuristic {#recomputation-heuristic}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#recomputation-heuristic">Recomputation heuristic</a></p>
 
 When the reference instant can change after a temporal event is armed — for example, a route recalculation updates an ETA — the modeler must define an explicit **recomputation policy** that:
 
@@ -189,6 +207,8 @@ When the reference instant can change after a temporal event is armed — for ex
 The recomputation policy is a regular [reaction](/reference/domain/reactions/) — no special metamodel construct is needed. The metamodel documents this as a **modeling heuristic**: *whenever a temporal event's offset or instant depends on a mutable value, the modeler must identify which events can change that value and define a policy that re-arms the deadline accordingly.* Failing to do so is a modeling gap that can be caught by audit.
 
 ## Differentiators with Other Event Types {#differentiators}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#differentiators-with-other-event-types">Differentiators with other event types</a></p>
 
 The four event subtypes differ along four axes: what causes them, when they fire, whether they can be suppressed, and what they trigger downstream.
 

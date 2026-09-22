@@ -17,6 +17,8 @@ A **Reaction** (sometimes called a *policy*) listens to internal, error, or temp
 
 ## Anatomy of a reaction {#anatomy}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#reaction">Reaction</a></p>
+
 A reaction has four parts:
 
 - **Name** — anchored in the ubiquitous language (e.g. `notifyOnStockout`, `reArmDriverDeadline`).
@@ -27,6 +29,8 @@ A reaction has four parts:
 Reactions never mutate state directly. They observe and decide; the command they issue is what changes state, in its own transaction, with all of that aggregate's rules applied.
 
 ## What can trigger a reaction {#triggers}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#reaction">Reaction</a></p>
 
 A reaction's trigger is always an event. The metamodel admits three event flavors as triggers, each with a distinct cause:
 

@@ -17,6 +17,8 @@ description: "The four ways a PRD acknowledges what it does not know, what could
 
 ## Assumption {#assumption}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#assumption">Assumption</a></p>
+
 An **Assumption** is something believed to be true but not yet validated. Assumptions are the hidden load-bearing walls of product decisions — if an assumption proves wrong, the features built on it may collapse.
 
 An assumption carries four attributes:
@@ -43,6 +45,8 @@ assumption "GPS accuracy sufficient for matching" {
 The impact-if-wrong is concrete enough that the team can price it: a rise in no-show rate means lost rides, which means missed wait-time goals. The validation plan is cheap and specific. And the `underpins` link connects the assumption to a feature — so if the measurement comes back bad, the team knows exactly which feature must be rethought.
 
 ## Risk {#risk}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#risk">Risk</a></p>
 
 A **Risk** is something that could go wrong and damage the product, the users, or the business. Unlike assumptions (about beliefs), risks are about threats. An assumption is "we believe X"; a risk is "Y might happen."
 
@@ -73,6 +77,8 @@ Mitigation is `mitigate` — the team has chosen to reduce exposure (perhaps by 
 
 ## Constraint {#constraint}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#constraint">Constraint</a></p>
+
 A **Constraint** is a non-negotiable boundary that limits product decisions. Constraints are facts, not choices — they come from regulation, contracts, technology, or organizational reality. A constraint cannot be "prioritised away" or traded against features; either the product complies or it does not ship.
 
 A constraint carries three attributes:
@@ -98,6 +104,8 @@ constraint "PCI-DSS compliance" {
 Three features are explicitly constrained. Any system requirement derived from these features must carry the PCI-DSS constraint forward — either in its own `source` field or through satisfaction links to domain elements that implement the compliance. The constraint is not optional guidance; it is a hard edge.
 
 ## Open Question {#open-question}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#open-question">Open Question</a></p>
 
 An **Open Question** is an acknowledged unknown that the team needs to resolve before a decision can be made. Open questions differ from assumptions (beliefs to validate) and risks (threats to mitigate). An open question is an explicit gap in understanding — the team knows it does not know, and it names the gap rather than hiding it.
 

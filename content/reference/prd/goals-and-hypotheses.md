@@ -16,6 +16,8 @@ description: "How the PRD makes the business bet explicit: the outcomes the prod
 
 ## Goal {#goal}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#goal">Goal</a></p>
+
 A **Goal** is a measurable business objective the product pursues. Goals are not features — they are outcomes. A feature is a *means* to a goal; the goal is the *end*. A PRD that lists features without goals reveals a team that cannot explain *why* any of them should be built first.
 
 A goal carries three attributes:
@@ -40,6 +42,8 @@ goal "Reduce rider wait time" {
 The statement is measurable ("under 30 seconds"), scoped ("in served markets" — not all markets, not forever), and framed as an outcome, not an activity. "Under 30 seconds" is concrete enough that the team will know unambiguously whether the goal has been hit.
 
 ## Success Metric {#success-metric}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#success-metric">Success Metric</a></p>
 
 A **Success Metric** is a quantitative indicator that determines whether a goal is being met. A success metric is not a vanity number — it is a **decision criterion**. If the metric moves in the wrong direction, the team changes course. If a team would not change course when the metric drops, it is not a success metric; it is a progress report.
 
@@ -71,6 +75,8 @@ The metric declares the percentile (p50), the target (< 30s), the baseline (45s)
 A goal can have multiple metrics — for example, a rider-experience goal may track both median wait time *and* the percentage of rides with wait time over a threshold. Two metrics avoid the trap of optimising the median while the tail gets worse.
 
 ## Hypothesis {#hypothesis}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#hypothesis">Hypothesis</a></p>
 
 A **Hypothesis** is a testable causal claim about how a feature will advance a goal. A hypothesis makes the bet explicit: *"if we do X (intervention), then Y (outcome) will happen, because Z (mechanism)."* Without a hypothesis, the connection between a feature and a goal is an assertion. With one, it is a testable prediction — something that can be validated, invalidated, or left inconclusive.
 

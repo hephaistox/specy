@@ -17,6 +17,8 @@ description: "The primary unit of product planning, the persona-specific narrati
 
 ## Feature {#feature}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#feature">Feature</a></p>
+
 A **Feature** is a named capability the product offers to its users. A feature is scoped, prioritized, and delivered. It is not a system requirement — it describes *what the user gets*, not *what the system shall do*. The precise, testable version of the feature lives downstream in [system requirements](/reference/sysreq/requirements/).
 
 A feature carries seven attributes:
@@ -59,6 +61,8 @@ Every field carries load. `addresses` links the feature to the jobs it helps get
 
 ## User Story {#user-story}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#user-story">User Story</a></p>
+
 A **User Story** is a persona-specific narrative describing one way a feature delivers value. A feature is a capability; a story is one way of using that capability, told from one persona's perspective.
 
 A user story follows the canonical form:
@@ -95,6 +99,8 @@ Each acceptance criterion is a testable statement. The first ("within 3 seconds"
 
 ## User Journey {#user-journey}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#user-journey">User Journey</a></p>
+
 A **User Journey** is a sequence of steps a persona takes to accomplish a goal, typically spanning multiple features and sometimes extending outside the product entirely. A journey is broader than a story: it includes steps the product does not control — *"rider walks to the pickup point"*, *"driver waits for passenger"* — and documents the emotional arc across the whole experience.
 
 A user journey carries:
@@ -108,6 +114,8 @@ A user journey carries:
 Journeys are the right lens for spotting gaps between features. A bridge that no feature covers — "rider waits at curb and cannot tell if the driver is about to cancel" — is visible in a journey but invisible in any single feature card. Those gaps become candidates for new features, new notifications, or new timeout requirements.
 
 ## Journey Step {#journey-step}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#journey-step">Journey Step</a></p>
 
 A **Journey Step** is a single interaction within a user journey. Each step describes what happens from the persona's perspective, not from the system's.
 

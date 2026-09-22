@@ -22,6 +22,8 @@ This page covers state-predicate properties (invariants, agreements), behavior-c
 
 ## Properties as the verifiable surface {#pbt}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#property---invariant-condition--agreement">Property — Invariant, Condition & Agreement</a></p>
+
 Every property in this section is a candidate for **property-based testing**. The pattern is the same in every case:
 
 1. The model declares the property — *what must hold* and *over what scope*.
@@ -34,6 +36,8 @@ The metamodel makes that workflow tractable because every property has an explic
 Properties are not just rules for humans to read. They are executable claims that can be checked continuously against the system as it evolves.
 
 ## Invariant — synchronous state predicate {#invariant}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#invariant">Invariant</a></p>
 
 An **Invariant** is a safety property: a named boolean expression over state that must evaluate to true at every observable point. It is **synchronous**, checked at a specific point in time, and scoped to a single aggregate, entity, or state.
 
@@ -75,6 +79,8 @@ invariant creditLimitNotExceeded {
 
 ## Agreement — cross-aggregate predicate {#agreement}
 
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#agreement">Agreement</a></p>
+
 An **Agreement** is a property that spans multiple aggregates within the same bounded context, or across bounded contexts. Unlike an invariant — guaranteed atomically within one aggregate — an agreement expresses a truth that *no single transaction can verify alone*. The system commits to maintaining the agreement through **coordination** rather than synchronous enforcement.
 
 An agreement has:
@@ -108,6 +114,8 @@ The total amount captured from riders for a week must equal the total paid out t
 
 ## Preconditions & Postconditions — operation contracts {#pre-post}
 
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#condition-precondition-and-postcondition">Condition (Precondition and Postcondition)</a></p>
 Every operation declares **preconditions** (what must be true before it runs) and **postconditions** (what must be true about the state transition it performs). They are part of the operation's contract — not separate concepts, but properties *of* operations. Their canonical definitions live with operations on [Interfaces &amp; Operations](/reference/domain/interfaces-and-operations/#precondition-postcondition).
 
 This page treats them as the **behavior-constraining properties** of the model — the things every operation guarantees to its caller and the things every caller can rely on without inspecting the operation's body.
@@ -118,6 +126,8 @@ This page treats them as the **behavior-constraining properties** of the model �
 **As verifiable properties.** Pre/post pairs are the canonical target of property-based testing. The test generator produces valid arguments that satisfy the precondition, runs the operation, and asserts the postcondition. It also produces arguments that *violate* the precondition and asserts that the operation rejects with the declared reason. Together these two checks cover the full operation contract.
 
 ## State-machine constraints — lifecycle properties {#state-machine}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#state-machine">State Machine</a></p>
 
 A **State Machine** declares what shape an entity's lifecycle can legally take. Its canonical definition lives with entities on [Structures](/reference/domain/structures/#state-machine).
 
@@ -132,6 +142,8 @@ Treated as a property, a state machine is a bundle of related verifiable claims:
 **As verifiable properties.** A property-based test drives the entity through random sequences of valid transitions, asserts the state-scoped invariant after every step, and asserts that no transition fires when its guard is false. Random walks across the state graph are particularly effective at finding combinations of transitions the modeler did not anticipate.
 
 ## Reconciliation — maintaining agreements {#reconciliation}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#reconciliation">Reconciliation</a></p>
 
 A **Reconciliation** is the mechanism that detects violations of an agreement and drives the system back toward consistency. It is the enforcement counterpart to an agreement, just as rejection/compensation/alert are the counterparts to an invariant predicate.
 
@@ -168,6 +180,8 @@ reconciliation weeklyPayoutReconciliation {
 ```
 
 ## Escalation chain — when reconciliation fails {#escalation-chain}
+
+<p class="spec-ref">Specification: <a href="/reference/domain/metamodel/#escalation-chain">Escalation Chain</a></p>
 
 An **Escalation Chain** is an ordered sequence of steps that the reconciliation follows when compensation fails. Each step defines a condition under which it activates and an action to take. Steps are evaluated in order — the first step whose condition is met is executed; if that step also fails, the next step is evaluated.
 

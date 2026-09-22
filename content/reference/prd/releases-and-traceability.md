@@ -19,6 +19,8 @@ description: "How the PRD structures the roadmap into shippable milestones, and 
 
 ## Release {#release}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#release">Release</a></p>
+
 A **Release** is a planned delivery milestone that groups features into a shippable unit. Releases structure the roadmap — they answer "what ships when" and "what comes first." A release is the PRD's unit of commitment: once a feature is included in a release, the team is on the hook to deliver it by the target date, or to move it explicitly (not silently) if it slips.
 
 A release carries six attributes:
@@ -66,6 +68,8 @@ Each release groups a small number of [features](/reference/prd/features-stories
 
 ## Traceability to System Requirements {#traceability}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#traceability-to-system-requirements">Traceability to system requirements</a></p>
+
 The PRD is the upstream source for system requirements. The traceability bridge works through the `source` field defined in the [system requirements metamodel](/reference/sysreq/requirements/): each EARS requirement optionally declares where it came from — a feature, a user story, an acceptance criterion, a constraint, or a goal in the PRD.
 
 The full chain:
@@ -88,6 +92,8 @@ This chain is not enforced mechanically — the `source` field is a free-text re
 
 ## Feature-to-Requirement Coverage {#coverage}
 
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#feature-to-requirement-coverage">Feature-to-requirement coverage</a></p>
+
 The **coverage** question is: *which features have no system requirements referencing them?*
 
 A feature with zero `sourced by` links to system requirements is one of three things:
@@ -99,6 +105,8 @@ A feature with zero `sourced by` links to system requirements is one of three th
 Running coverage on a PRD before a release gate is a cheap, high-value check. Every `must` feature without downstream requirements is a red flag that either the requirements work is missing or the feature should not have been marked `must`.
 
 ## Impact Analysis {#impact-analysis}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#impact-analysis">Impact analysis</a></p>
 
 The **impact** question is: *if a feature changes, which system requirements are affected?*
 
@@ -115,6 +123,8 @@ Product decision changes
 Impact analysis is what makes PRD edits safe. When a product manager changes the fare-estimate feature, the team can grep `source` fields for *"Feature: Ride request and fare estimate"* and find every EARS requirement that quoted it. Then the satisfaction links on those requirements name every domain element affected. Without this chain, the same edit is a guessing game and the regression surface is whatever the team happens to remember.
 
 ## The `source` Field Bridge {#source-bridge}
+
+<p class="spec-ref">Specification: <a href="/reference/prd/metamodel/#traceability-to-system-requirements">Traceability to system requirements</a></p>
 
 The bridge between the PRD and system requirements is a single free-text field — the `source` field — on each EARS requirement. The PRD itself holds no requirement IDs; the bridge runs from the downstream side.
 

@@ -1,14 +1,13 @@
 ---
-title: "System Requirement Building Blocks"
-description: "The Specy system requirement metamodel: EARS statements and patterns, requirement sets and scoping, non-functional requirements, and traceability to the domain model."
-layout: "metamodel"
-url: "/sysreq-metamodel/"
-markdownUrl: "/sysreq-metamodel.md"
+title: "SysReq Metamodel"
+description: "The Specy system requirement metamodel, verbatim: EARS statements and patterns, requirement sets and scoping, non-functional requirements, and traceability to the domain model."
+layout: "reference-metamodel"
+aliases: ["/sysreq-metamodel/"]
+markdownUrl: "/reference/sysreq/metamodel.md"
 metamodel:
-  heading: "System Requirement"
-  accent: "Building Blocks"
-  noun: "a system requirement specification"
-  ext: ".sysreq"
+  layer: "sysreq"
+  file: "SYSTEM-REQ-METAMODEL.md"
+  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/SYSTEM-REQ-METAMODEL.md"
   diagram: "diagrams/sysreq-metamodel.svg"
   download: "specy-sysreq-metamodel.svg"
 ---

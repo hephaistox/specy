@@ -454,3 +454,111 @@
     .article-section > p:first-child { font-size: 0.95rem; }
     .mindmap-container { padding: 0.75rem 0.75rem 0; }
 }
+
+/* ── Metamodel pages: the verbatim specification with its generated diagram ── */
+.article-section.ref-metamodel { max-width: 1320px; }
+.ref-metamodel-body { max-width: 780px; margin: 0 auto; }
+.ref-metamodel-kicker {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9a8f87;
+    margin: 0 0 1.25rem;
+}
+.ref-metamodel-kicker a { color: #5b6b78; text-transform: none; letter-spacing: 0; border-bottom: 1px solid rgba(228, 104, 99, 0.4); }
+.ref-metamodel-kicker a:hover { color: #E46863; border-bottom-color: #E46863; }
+.ref-metamodel h1 {
+    font-family: 'EB Garamond', 'Times New Roman', serif;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #0f1f34;
+    margin: 0 0 2rem;
+}
+.ref-metamodel h3 {
+    font-family: 'EB Garamond', 'Times New Roman', serif;
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #0f1f34;
+    margin: 2.25rem 0 0.5rem;
+}
+.ref-metamodel h4 { font-size: 1.02rem; font-weight: 700; color: #1B2A35; margin: 1.75rem 0 0.4rem; }
+.ref-metamodel h5 { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.02em; color: #1B2A35; margin: 1.5rem 0 0.35rem; }
+.ref-metamodel h1, .ref-metamodel h2, .ref-metamodel h3, .ref-metamodel h4, .ref-metamodel h5 { scroll-margin-top: 72px; }
+.ref-metamodel ol { list-style: decimal inside; margin: 0.5rem 0 0.9rem; padding-left: 0.25rem; }
+.ref-metamodel ol > li { padding-left: 0; }
+.ref-metamodel ol > li::before { display: none; }
+.ref-metamodel table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.25rem 0 1.75rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+.ref-metamodel th, .ref-metamodel td { text-align: left; vertical-align: top; padding: 0.55rem 0.8rem; border: 1px solid #e0dfda; color: #2d3746; }
+.ref-metamodel th { background: #f3f0eb; font-weight: 700; color: #0f1f34; }
+.ref-metamodel tr:nth-child(even) td { background: #faf8f5; }
+
+/* The generated diagram: full width on the metamodel page, breaking out of the text column on the overviews */
+.ref-metamodel-diagram {
+    width: min(1320px, calc(100vw - 260px - 6rem));
+    margin: 0 0 2.5rem 50%;
+    transform: translateX(-50%);
+    background: #EBEBEB;
+    border-radius: 12px;
+    padding: 0.35rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+.ref-metamodel .ref-metamodel-diagram { width: 100%; margin-left: 0; transform: none; }
+.ref-metamodel-diagram svg { display: block; width: 100%; height: auto; border-radius: 9px; }
+.ref-metamodel-diagram figcaption {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    padding: 0.5rem 0.75rem 0.35rem;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.8rem;
+    color: #5b6b78;
+}
+.ref-metamodel-diagram figcaption a { color: #5b6b78; border-bottom: 1px solid transparent; }
+.ref-metamodel-diagram figcaption a:hover { color: #E46863; border-bottom-color: #E46863; }
+@media (max-width: 1024px) {
+    .ref-metamodel-diagram { width: calc(100vw - 2rem); }
+}
+
+/* Table of contents generated from the specification's headings */
+.ref-metamodel-toc nav > ul { columns: 2; column-gap: 2.5rem; }
+.ref-metamodel-toc ul { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.ref-metamodel-toc ul ul { padding-left: 0.9rem !important; }
+.ref-metamodel-toc li { margin: 0 !important; padding: 0 !important; font-size: 0.875rem !important; break-inside: avoid; }
+.ref-metamodel-toc li::before { display: none; }
+.ref-metamodel-toc a {
+    display: block;
+    color: #1b2a35;
+    border-bottom: none;
+    font-family: 'IBM Plex Sans Condensed', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.2rem 0;
+}
+.ref-metamodel-toc ul ul a { font-weight: 400; font-size: 0.83rem; color: #4a5568; }
+.ref-metamodel-toc a:hover { color: #E46863; }
+@media (max-width: 780px) {
+    .ref-metamodel-toc nav > ul { columns: 1; }
+}
+
+/* "Specification" link under a concept heading of the explanation pages */
+.article-section .spec-ref {
+    font-family: 'Fira Code', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9a8f87;
+    margin: -0.1rem 0 1rem;
+}
+.article-section .spec-ref a { color: #E46863; border-bottom: none; }
+.article-section .spec-ref a:hover { border-bottom: 1px solid #E46863; }

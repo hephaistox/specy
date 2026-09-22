@@ -19,12 +19,16 @@ description: "How requirements connect upstream to PRDs and downstream to domain
 
 ## The Traceability Bridge {#bridge}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#traceability">Traceability</a></p>
+
 System requirements are the **parent layer**. Domain models (defined in the domain metamodel) reference requirements bottom-up via the `satisfies` attribute on each domain element. The requirement layer does not reference domain elements — it declares obligations without prescribing realization. This asymmetry is deliberate: one set of system requirements may be realized by multiple domain models — different implementations, different technology stacks, or different bounded contexts. The requirement is the contract; the domain model is one valid way to honor it.
 
 **Example:**
 A domain `Operation` placeOrder inside `OrderContext` might declare `satisfies [REQ-ORD-002, REQ-ORD-003, REQ-ORD-004]` — telling the toolchain that this one operation realizes the order-placement event-driven requirement, the suspended-customer guard, and the out-of-stock rejection. The requirements themselves do not name `placeOrder` — they stay above the implementation. See [Requirement Traceability (domain side)](/reference/domain/requirement-traceability/) for how `satisfies` is declared on domain elements.
 
 ## Coverage Analysis {#coverage}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#traceability">Traceability</a></p>
 
 **Coverage analysis** answers: *which requirements have no domain element satisfying them?* A requirement whose ID appears in no `satisfies` list is **unsatisfied**. Unsatisfied requirements are either a modeling gap — the domain model is incomplete — or a premature requirement, written before the domain was understood enough to model it. Either way, the tooling surfaces a list and forces a conversation.
 
@@ -34,6 +38,8 @@ Coverage is executed from the domain model side by traversing every domain eleme
 If `REQ-ORD-006` (*"**Where** express shipping is available…"*) has priority `could` and no domain element declares `satisfies [REQ-ORD-006]`, the Check loop warns but does not fail. If `REQ-ORD-001` (the ubiquitous quantity floor, priority `must`) has no satisfier, the Check loop fails: a regulated invariant has no enforcer.
 
 ## Orphan Analysis {#orphans}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#traceability">Traceability</a></p>
 
 **Orphan analysis** answers the symmetric question: *which domain elements satisfy no requirement?* A domain element with an empty `satisfies` list is an **orphan**. Orphans are either over-engineering — code that exists without a stated reason — or a missing requirement that was never written down.
 
@@ -52,6 +58,8 @@ A service `recomputeLoyaltyPoints` inside `OrderContext` with `satisfies []` mig
 
 ## Conflict Detection {#conflicts}
 
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#traceability">Traceability</a></p>
+
 Two requirements linked by `conflicts-with` create an explicit tension. The tooling does not silently accept the pair — it requires the resolution strategy to be documented. Typical resolutions are:
 
 - **Priority-based** — the higher-priority requirement wins; the lower-priority one is honored only when the higher is satisfied.
@@ -64,6 +72,8 @@ Unlike coverage and orphan analysis, conflict detection lives in the requirement
 `REQ-ORD-008` (*"**When** an order is confirmed, the system shall immediately initiate fulfillment."*) declares `conflicts-with REQ-ORD-005` (the credit-hold requirement). The rationale on `REQ-ORD-008` says it out loud: *"Ops wants auto-ship; Finance wants credit hold — resolved by priority."* Priority `should` loses to priority `must` — the hold wins, and the conflict is resolved.
 
 ## The Upstream PRD Bridge {#prd-bridge}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#convention">Convention</a></p>
 
 Above system requirements sit **product requirements** — the `.prd` artifacts that capture features, user stories, acceptance criteria, constraints, and business goals. Specy connects the two layers through two coordinated fields:
 
@@ -89,6 +99,8 @@ requirements "Order Processing" scoped-to OrderContext {
 Typical `source` conventions include `"Feature: Checkout — AC: payment-gated confirmation"`, `"US-347 — Credit-limit hold"`, `"Goal: reduce chargebacks by 30%"`, and `"Regulation: PCI-DSS 4.0 §3.2.1"`. See [PRD Releases & Traceability](/reference/prd/releases-and-traceability/) for the PRD side of the bridge.
 
 ## The Complete Provenance Chain {#chain}
+
+<p class="spec-ref">Specification: <a href="/reference/sysreq/metamodel/#convention">Convention</a></p>
 
 Three files, three references, one chain. The domain model declares `requirements-source` pointing at a `.sysreq` file. The `.sysreq` file declares `prd-source` pointing at a `.prd` file. Each requirement inside the `.sysreq` declares a `source` string into the PRD, and each domain element declares `satisfies [IDs]` up to the `.sysreq`. Every obligation that ends up as running code can be walked backward from code to requirement to product decision, with no break in the chain.
 

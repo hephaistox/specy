@@ -5,11 +5,11 @@ description: "Every concept in the Specy domain metamodel at a glance — from t
 
 **The Specy domain metamodel** defines the vocabulary you use to describe *how* a system realizes its obligations. It is organized in six layers: an **Organization** that roots the model, a **Decomposition & Exposition** layer that breaks the domain into bounded contexts and surfaces their behavior through interfaces, a **Structures** layer for the concepts that carry identity and value, a **Behaviors** layer for messages, state machines, and services, a **Properties** layer for rules and coordination, and a **Traceability & Verifiability** layer that connects model elements back to requirements and confirms they hold at runtime.
 
-The diagram below maps every concept and its relationships in one place; each entry in the glossary underneath gives a one-sentence definition and a link to the detailed page.
+The diagram below maps every concept and its relationships in one place; each node jumps to its definition in the specification, and each entry in the glossary underneath gives a one-sentence definition and a link to the detailed page.
 
-The full, authoritative specification is [`DOMAIN-METAMODEL.md`](https://github.com/specy-ai/skills/blob/main/src/metamodels/DOMAIN-METAMODEL.md) in the [specy-ai/skills](https://github.com/specy-ai/skills/) repository.
+The full, authoritative specification is the [Domain metamodel](/reference/domain/metamodel/), served verbatim from [`DOMAIN-METAMODEL.md`](https://github.com/specy-ai/skills/blob/main/src/metamodels/DOMAIN-METAMODEL.md) in the [specy-ai/skills](https://github.com/specy-ai/skills/) repository.
 
-{{< diagram name="domain-model-overview" height="560px" >}}
+{{< metamodel-diagram layer="domain" >}}
 
 <nav class="concept-toc" aria-label="On this page">
   <p class="concept-toc__label">Sections</p>
