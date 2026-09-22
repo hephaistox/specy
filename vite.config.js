@@ -30,7 +30,7 @@ export default defineConfig({
     'process.env.NODE_ENV': JSON.stringify('production'),
   },
   server: {
-    allowedHosts: ['hydrogen.tail5adb54.ts.net'],
+    allowedHosts: ['hydrogen.tail5adb54.ts.net', 'hydrogen.defsquare.com'],
   },
   build: {
     assetsInlineLimit: 8192,
