@@ -84,7 +84,8 @@
             "REQ-NFR-005",
             "REQ-NFR-008"
           ],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -108,7 +109,8 @@
             "REQ-NFR-004",
             "REQ-NFR-006"
           ],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -131,7 +133,8 @@
             "REQ-SAF-001",
             "REQ-SAF-009"
           ],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -156,7 +159,8 @@
             "REQ-NFR-011",
             "REQ-NFR-019"
           ],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -176,7 +180,8 @@
           "provides": [],
           "requires": [],
           "satisfies": [],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -194,7 +199,8 @@
           "provides": [],
           "requires": [],
           "satisfies": [],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -214,7 +220,8 @@
           "provides": [],
           "requires": [],
           "satisfies": [],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -234,7 +241,8 @@
           "provides": [],
           "requires": [],
           "satisfies": [],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {
@@ -265,7 +273,8 @@
           "satisfies": [
             "REQ-NFR-014"
           ],
-          "realizes": []
+          "realizes": [],
+          "system": "Sniplink"
         }
       },
       {

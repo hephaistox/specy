@@ -17,15 +17,36 @@ type MountOptions = {
   autoHeight?: boolean;       // default false; renderer sets container height from the layout result
   logo?: boolean;             // default true; false hides the specy.ai corner logo (host already branded)
   onNavigate?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode) => void;
+  onSelect?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode | undefined) => void;
 };
 
-SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): { unmount(): void };
+type MountHandle = {
+  unmount(): void;
+  focus(target: string | { elementId: string }): boolean;
+};
+
+SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): MountHandle;
 SpecyDiagramEngine.knownMetamodels(): string[];
 ```
 
 - `mount` validates `file` exactly like the data loader, picks the renderer
   from `file.model.metamodel`, and renders into `container` (an element or an
-  element id). It returns a handle whose `unmount()` disposes the React root.
+  element id). It returns a handle whose `unmount()` disposes the React root
+  and whose `focus(target)` selects one node — a node id, or `{ elementId }`
+  for the node whose `data.modelRef.elementId` matches — and frames it: the
+  groups that fold it away are opened just enough to draw it (its parent at
+  level 2 at least, every higher group at 3), it becomes the only selected
+  node, and the viewport fits it (animated; a group is framed with its
+  members). Until the user pans / zooms or changes the fold levels, auto
+  re-layouts keep framing it. `focus` may be called right after `mount`
+  (the target is kept until the renderer is ready); it returns false when
+  the diagram has no such node.
+- Selection changes call `opts.onSelect(node.data.modelRef, node)` with the
+  most recently selected node (user click or `focus`), and
+  `opts.onSelect(undefined, undefined)` once the selection is empty; the
+  engine also dispatches `new CustomEvent('specy-diagram:select', { detail:
+  { modelRef, nodeId } })` on the container. The initial, empty selection is
+  not reported.
 - Several diagrams may be mounted on one page at the same time. Nothing in
   the engine may assume a single instance: no `window`-level key listeners,
   no `document.getElementById(containerId)` lookups, no module-level mutable

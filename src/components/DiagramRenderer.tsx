@@ -21,7 +21,7 @@ import { needsLayout, type Size } from '../layout';
 import { hasSavedPositions, layoutDeltaKeys, persistLayout, relayoutBase, seedLayout } from '../utils/auto-layout';
 import specyLogo from '../assets/logo/specy-ai-logo-blue-on-white.svg';
 import SelectionMenu from './SelectionMenu';
-import { useEngineOptions } from './EngineOptionsContext';
+import { useEngineOptions, type FocusTarget } from './EngineOptionsContext';
 import { GroupContext, type GroupContextValue } from './GroupContext';
 import { BaseGraphContext, type BaseGraph } from './BaseGraphContext';
 import { HighlightContext, type HighlightContextValue } from './HighlightContext';
@@ -95,6 +95,11 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 /** Give up hiding an auto-laid-out diagram if React Flow never reports it measured. */
 const MEASURE_TIMEOUT_MS = 1500;
+
+/** fitView options framing one node (a group is framed with its members). */
+function focusFitOptions(nodeId: string, base?: FitViewOptions): FitViewOptions {
+  return { ...(base ?? {}), nodes: [{ id: nodeId }], padding: 0.25, maxZoom: 1 };
+}
 
 /**
  * Apply the saved localStorage deltas (positions, sizes) to freshly laid-out
@@ -297,6 +302,9 @@ export default function DiagramRenderer({
   // Re-layouts re-fit the viewport until the user pans or zooms it
   // ("sticky fit"); a fold-level change or an "Auto layout" re-arms it.
   const userMovedRef = useRef(false);
+  // A node the host focused (`handle.focus()`): while set, those re-fits
+  // frame that node instead of the whole diagram.
+  const focusTargetRef = useRef<string | null>(null);
   const { fitView: rfFitView } = useReactFlow();
 
   const freezeLayout = useCallback(() => {
@@ -342,6 +350,7 @@ export default function DiagramRenderer({
   const setLevel = useCallback((groupId: string, level: GroupLevel) => {
     levelsDirty.current = true;
     userMovedRef.current = false;
+    focusTargetRef.current = null;
     setGroupLevels((prev) => {
       const next: LevelMap = { ...prev, [groupId]: level };
       if (level > 1) {
@@ -362,6 +371,7 @@ export default function DiagramRenderer({
     if (ids.length === 0) return;
     levelsDirty.current = true;
     userMovedRef.current = false;
+    focusTargetRef.current = null;
     setGroupLevels((prev) => {
       const next = { ...prev };
       for (const id of ids) next[id] = level;
@@ -472,8 +482,10 @@ export default function DiagramRenderer({
     if (!fitView) {
       if (measuring) requestAnimationFrame(() => setMeasuring(false));
     } else if (!userMovedRef.current || measuring) {
+      const focusId = focusTargetRef.current;
       requestAnimationFrame(() => {
-        void rfFitView(fitViewOptions ?? { padding: 0.3 }).then(() => setMeasuring(false));
+        const options = focusId ? focusFitOptions(focusId, fitViewOptions) : (fitViewOptions ?? { padding: 0.3 });
+        void rfFitView(options).then(() => setMeasuring(false));
       });
     }
   }, [autoLayout, pristine, nodesInitialized, groupLevels, measureVersion, diagram, measuring, fitView, rfFitView, fitViewOptions]);
@@ -498,6 +510,7 @@ export default function DiagramRenderer({
     }));
     setEdges(diagram.edges);
     userMovedRef.current = false;
+    focusTargetRef.current = null;
     pristineRef.current = true;
     setPristine(true);
   }, [diagram, groupLevels, storagePrefix]);
@@ -513,6 +526,60 @@ export default function DiagramRenderer({
     freezeLayout();
     setNodes(update);
   }, [freezeLayout]);
+
+  // -- Host focus (`handle.focus()`, see main.jsx / docs §1) --
+  // Draw the node (its parent at level 2 at least, every higher group at 3),
+  // select it alone and frame it; later re-layouts keep framing it until the
+  // user pans / zooms or changes the fold levels.
+  const groupLevelsRef = useRef(groupLevels);
+  useEffect(() => { groupLevelsRef.current = groupLevels; }, [groupLevels]);
+  const requestFocus = useCallback((target: FocusTarget): boolean => {
+    const base = nodesRef.current;
+    const node = typeof target === 'string'
+      ? base.find((n) => n.id === target)
+      : base.find((n) => n.data?.modelRef?.elementId === target.elementId);
+    if (!node) return false;
+    const byId = new Map(base.map((n) => [n.id, n]));
+    const levels = groupLevelsRef.current;
+    const raise: LevelMap = {};
+    ancestorsOf(node.id, collectGroups(base).parentOf).forEach((a, i) => {
+      const need: GroupLevel = i === 0 ? 2 : 3;
+      if (effectiveLevel(byId.get(a), levels) < need) raise[a] = need;
+    });
+    if (Object.keys(raise).length > 0) {
+      levelsDirty.current = true;
+      setGroupLevels((prev) => ({ ...prev, ...raise }));
+    }
+    setNodes((ns) => ns.map((n) => (!!n.selected === (n.id === node.id) ? n : { ...n, selected: n.id === node.id })));
+    setEdges((es) => (es.some((e) => e.selected) ? es.map((e) => (e.selected ? { ...e, selected: false } : e)) : es));
+    focusTargetRef.current = node.id;
+    userMovedRef.current = false;
+    if (fitView) {
+      requestAnimationFrame(() => { void rfFitView({ ...focusFitOptions(node.id, fitViewOptions), duration: 300 }); });
+    }
+    return true;
+  }, [fitView, fitViewOptions, rfFitView]);
+
+  // Keep a focused node framed when the canvas is resized (a host side panel
+  // opening or closing, a window resize) until the user moves the view.
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || !fitView || typeof ResizeObserver === 'undefined') return;
+    let last = `${el.clientWidth}x${el.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const now = `${el.clientWidth}x${el.clientHeight}`;
+      if (now === last) return;
+      last = now;
+      const focusId = focusTargetRef.current;
+      if (!focusId || userMovedRef.current) return;
+      requestAnimationFrame(() => { void rfFitView(focusFitOptions(focusId, fitViewOptions)); });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fitView, fitViewOptions, rfFitView]);
+
+  const focusChannel = engineOptions.focusChannel;
+  useEffect(() => (focusChannel ? focusChannel.attach(requestFocus) : undefined), [focusChannel, requestFocus]);
 
   const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
     const real = changes.filter((c) => c.type === 'add' || !isSyntheticEdgeId(c.id));
@@ -593,6 +660,23 @@ export default function DiagramRenderer({
     const byId = new Map(nodes.filter((n) => idSet.has(n.id)).map((n) => [n.id, n]));
     return orderedSelectedIds.map((id) => byId.get(id)).filter(Boolean) as DiagramNode[];
   }, [nodes, orderedSelectedIds]);
+
+  // Selection → host (`onSelect` + `specy-diagram:select`): the most recently
+  // selected node, or undefined once the selection is empty. Nothing is
+  // reported for the initial, empty selection.
+  const onSelect = engineOptions.onSelect;
+  const lastSelectedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const last = orderedSelectedIds.length > 0 ? orderedSelectedIds[orderedSelectedIds.length - 1] : null;
+    if (last === lastSelectedRef.current) return;
+    lastSelectedRef.current = last;
+    const node = last ? nodesRef.current.find((n) => n.id === last) : undefined;
+    const modelRef = node?.data?.modelRef;
+    onSelect?.(modelRef, node);
+    wrapperRef.current?.dispatchEvent(
+      new CustomEvent('specy-diagram:select', { detail: { modelRef, nodeId: node?.id }, bubbles: true }),
+    );
+  }, [orderedSelectedIds, onSelect]);
 
   // Where the selection menu sits: right of the selection's bounding box, in
   // flow coordinates (member positions are parent-relative, hence absolute()).

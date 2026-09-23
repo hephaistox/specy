@@ -41,6 +41,28 @@ function resolveContainer(container) {
   return el;
 }
 
+/** Link between a mount handle's `focus()` and its renderer (EngineOptionsContext FocusChannel). */
+function createFocusChannel() {
+  let listener = null;
+  let pending = null;
+  return {
+    attach(fn) {
+      listener = fn;
+      if (pending !== null) {
+        const target = pending;
+        pending = null;
+        fn(target);
+      }
+      return () => { if (listener === fn) listener = null; };
+    },
+    focus(target) {
+      if (listener) return listener(target);
+      pending = target;
+      return true;
+    },
+  };
+}
+
 /** `{ ...defaults, ...opts }` but an explicit `undefined` in opts keeps the default. */
 function mergeOptions(opts) {
   const merged = { ...DEFAULT_ENGINE_OPTIONS };
@@ -56,7 +78,7 @@ function mergeOptions(opts) {
  * @param {HTMLElement | string} container
  * @param {import('./types').DiagramFile} file
  * @param {import('./components/EngineOptionsContext').EngineOptions} [opts]
- * @returns {{ unmount(): void }}
+ * @returns {{ unmount(): void, focus(target: string | { elementId: string }): boolean }}
  *
  * Throws (after rendering the error block into the container) when the file
  * is invalid or `file.model.metamodel` has no registered renderer.
@@ -85,7 +107,8 @@ export function mount(container, file, opts = {}) {
     throw new Error(msg);
   }
 
-  const engineOptions = mergeOptions(opts);
+  const focusChannel = createFocusChannel();
+  const engineOptions = { ...mergeOptions(opts), focusChannel };
   const root = createRoot(el);
   root.render(
     <StrictMode>
@@ -102,7 +125,16 @@ export function mount(container, file, opts = {}) {
       </ReactFlowProvider>
     </StrictMode>,
   );
-  return { unmount: () => root.unmount() };
+  return {
+    unmount: () => root.unmount(),
+    /**
+     * Select one node and frame it, opening the groups that fold it away.
+     * `target` is a node id or `{ elementId }` (the node whose
+     * `data.modelRef.elementId` matches). Safe to call right after mount.
+     * Returns false when no such node exists (once mounted).
+     */
+    focus: (target) => focusChannel.focus(target),
+  };
 }
 
 export { knownMetamodels };

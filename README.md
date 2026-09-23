@@ -65,15 +65,18 @@ type MountOptions = {
   wheel?: 'pan' | 'page';     // default 'pan'; 'page' lets the wheel scroll the host page instead
   autoHeight?: boolean;       // default false; renderer sets container height from the layout result
   onNavigate?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode) => void; // node double-click
+  onSelect?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode | undefined) => void; // selection change
 };
 
-SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): { unmount(): void };
+SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): { unmount(): void; focus(target: string | { elementId: string }): boolean };
 SpecyDiagramEngine.knownMetamodels(): string[];
 ```
 
 `mount` validates `file` like the data loader, assigns the container an id
 when it has none, renders the error block **and throws** on invalid data or an
-unknown metamodel. Node double-click calls `onNavigate(node.data.modelRef, node)`
+unknown metamodel. `handle.focus(nodeId | { elementId })` selects one node and
+frames it, opening the groups that fold it away; `onSelect` reports the
+selected node (or `undefined` when the selection empties). Node double-click calls `onNavigate(node.data.modelRef, node)`
 and dispatches a bubbling `specy-diagram:navigate` CustomEvent
 (`detail: { modelRef, nodeId }`) on the container.
 
