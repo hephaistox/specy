@@ -7,6 +7,9 @@ export type BuiltinActionParams = {
   isGroup: boolean;
   groupLevel?: GroupLevel;
   hasHighlight: boolean;
+  /** Whether the node has visible incoming / outgoing edges; the graph actions are only offered when they would light something. */
+  hasIncoming: boolean;
+  hasOutgoing: boolean;
   /** The *display* edges (React Flow store), read at click time so nothing goes stale. */
   getEdges: () => DiagramEdge[];
   setHighlight: (_highlight: Highlight) => void;
@@ -22,11 +25,16 @@ const LEVEL_LABELS: Record<GroupLevel, string> = {
 
 /** Actions every node gets from the shared layer, independent of the metamodel. */
 export function buildBuiltinActions(p: BuiltinActionParams): NodeAction[] {
-  const actions: NodeAction[] = [
-    { id: 'highlight-incoming', label: 'Highlight incoming', group: 'graph', run: () => p.setHighlight(incomingOf(p.nodeId, p.getEdges())) },
-    { id: 'highlight-outgoing', label: 'Highlight outgoing', group: 'graph', run: () => p.setHighlight(outgoingOf(p.nodeId, p.getEdges())) },
-    { id: 'isolate', label: 'Isolate neighbourhood', group: 'graph', run: () => p.setHighlight(neighbourhoodOf(p.nodeId, p.getEdges())) },
-  ];
+  const actions: NodeAction[] = [];
+  if (p.hasIncoming) {
+    actions.push({ id: 'highlight-incoming', label: 'Highlight incoming', group: 'graph', run: () => p.setHighlight(incomingOf(p.nodeId, p.getEdges())) });
+  }
+  if (p.hasOutgoing) {
+    actions.push({ id: 'highlight-outgoing', label: 'Highlight outgoing', group: 'graph', run: () => p.setHighlight(outgoingOf(p.nodeId, p.getEdges())) });
+  }
+  if (p.hasIncoming || p.hasOutgoing) {
+    actions.push({ id: 'isolate', label: 'Isolate neighbourhood', group: 'graph', run: () => p.setHighlight(neighbourhoodOf(p.nodeId, p.getEdges())) });
+  }
   if (p.hasHighlight) {
     actions.push({ id: 'clear-highlight', label: 'Clear highlight', group: 'graph', run: p.clearHighlight });
   }

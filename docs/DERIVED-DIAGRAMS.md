@@ -310,8 +310,9 @@ These apply to every metamodel rendered through `DiagramRenderer`.
 
 ### Node actions
 
-- Built-in actions (all nodes): highlight incoming, highlight outgoing,
-  isolate neighbourhood, clear highlight (while active); groups add
+- Built-in actions: highlight incoming / highlight outgoing (only when the
+  node has a visible edge in that direction), isolate neighbourhood (only
+  when it has any visible edge), clear highlight (while active); groups add
   collapse / compact / expand. Highlighting is transient view state: lit
   nodes/edges get the `is-highlighted` class, the rest `is-dimmed` (dimmed
   edges also get `data.dimmed: true` for their labels); Escape or a pane
@@ -322,7 +323,9 @@ These apply to every metamodel rendered through `DiagramRenderer`.
   "Node actions" section for the rules. A renderer may add metamodel-specific
   actions through `DiagramRenderer`'s `resolveActions` prop.
 - The `⋯` trigger sits in the node's top-left corner and replaces the top-left
-  resize handle; group and frame headers render it inline.
+  resize handle; group and frame headers render it inline. A node with no
+  applicable action (unconnected, no declared actions, no active highlight)
+  renders no trigger and keeps its top-left resize handle.
 
 ## 8. `software-architecture` metamodel (C4-style)
 

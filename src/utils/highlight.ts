@@ -19,6 +19,22 @@ function visible(edges: DiagramEdge[]): DiagramEdge[] {
   return edges.filter((e) => !e.hidden);
 }
 
+/** Bit flags for `edgeDirections`: the node has a visible incoming / outgoing edge. */
+export const HAS_INCOMING = 1;
+export const HAS_OUTGOING = 2;
+
+/** Which directions `nodeId` has visible edges in, as `HAS_INCOMING | HAS_OUTGOING` flags. */
+export function edgeDirections(nodeId: string, edges: DiagramEdge[]): number {
+  let flags = 0;
+  for (const e of edges) {
+    if (e.hidden) continue;
+    if (e.target === nodeId) flags |= HAS_INCOMING;
+    if (e.source === nodeId) flags |= HAS_OUTGOING;
+    if (flags === (HAS_INCOMING | HAS_OUTGOING)) break;
+  }
+  return flags;
+}
+
 export function incomingOf(nodeId: string, edges: DiagramEdge[]): Highlight {
   const hits = visible(edges).filter((e) => e.target === nodeId);
   return {

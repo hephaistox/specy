@@ -121,10 +121,11 @@ vocabulary stub named after `model.metamodel`.
 
 ## Node actions
 
-Every node has a `⋯` action menu in its top-left corner. The engine provides
-built-in actions (highlight incoming / outgoing connections, isolate the
-neighbourhood, and for groups the detail level); a host adds its own entries
-by declaring them on the node's `data.actions`:
+A node with at least one applicable action gets a `⋯` action menu in its
+top-left corner. The engine provides built-in actions (highlight incoming /
+outgoing connections and isolate the neighbourhood, when the node has such
+edges, and for groups the detail level); a host adds its own entries by
+declaring them on the node's `data.actions`:
 
 ```json
 { "id": "node-LinkController", "type": "er-concept",

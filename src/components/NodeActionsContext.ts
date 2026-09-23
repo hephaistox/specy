@@ -1,7 +1,8 @@
 import { createContext, useContext, useMemo } from 'react';
-import { useReactFlow } from '@xyflow/react';
+import { useReactFlow, useStore } from '@xyflow/react';
 import type { DiagramNodeData } from '../types';
 import { declaredActionsResolver, type NodeAction, type NodeActionsResolver } from '../actions';
+import { edgeDirections, HAS_INCOMING, HAS_OUTGOING } from '../utils/highlight';
 import { buildBuiltinActions } from './builtinActions';
 import { useGroups } from './GroupContext';
 import { useHighlight } from './HighlightContext';
@@ -20,7 +21,9 @@ export const NodeActionsContext = createContext<NodeActionsContextValue>({
 /**
  * The actions a node component offers in its menu: the shared built-ins
  * (highlight, isolate, group level) followed by whatever the App's resolver
- * returns (by default the node's `data.actions`).
+ * returns (by default the node's `data.actions`). Built-ins that would do
+ * nothing are left out, so an unconnected node without declared actions gets
+ * an empty list and no `⋯` menu.
  */
 export function useNodeActions(
   id: string,
@@ -31,6 +34,10 @@ export function useNodeActions(
   const groups = useGroups();
   const { resolveExtra, navigate } = useContext(NodeActionsContext);
   const { getEdges } = useReactFlow();
+  // A primitive selector, so the node only re-renders when its edge directions change.
+  const directions = useStore((s) => edgeDirections(id, s.edges));
+  const hasIncoming = (directions & HAS_INCOMING) !== 0;
+  const hasOutgoing = (directions & HAS_OUTGOING) !== 0;
 
   const isGroup = opts.isGroup ?? groups.isGroup(id);
   const groupLevel = isGroup ? groups.getLevelOf(id) : undefined;
@@ -40,9 +47,9 @@ export function useNodeActions(
 
   return useMemo(
     () => [
-      ...buildBuiltinActions({ nodeId: id, isGroup, groupLevel, hasHighlight, getEdges, setHighlight, clearHighlight, setLevel }),
+      ...buildBuiltinActions({ nodeId: id, isGroup, groupLevel, hasHighlight, hasIncoming, hasOutgoing, getEdges, setHighlight, clearHighlight, setLevel }),
       ...resolveExtra({ id, type, data: data ?? {} }, { navigate }),
     ],
-    [id, data, type, isGroup, groupLevel, hasHighlight, getEdges, setHighlight, clearHighlight, setLevel, resolveExtra, navigate],
+    [id, data, type, isGroup, groupLevel, hasHighlight, hasIncoming, hasOutgoing, getEdges, setHighlight, clearHighlight, setLevel, resolveExtra, navigate],
   );
 }
