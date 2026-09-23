@@ -89,9 +89,10 @@
 }
 
 /* React Flow sets each node's z-index inline; lift a node while its menu is
-   open so the dropdown isn't hidden under a later sibling. */
+   open so the dropdown isn't hidden under a later sibling — above every leaf
+   (LEAF_NODE_Z + selection, see utils/group-projection.ts). */
 .react-flow__node:has(.node-action-menu--open) {
-  z-index: 1500 !important;
+  z-index: 10000 !important;
 }
 
 /* ── Highlight (action menu: highlight incoming / outgoing / isolate) ── */
@@ -124,10 +125,12 @@
   pointer-events: all !important;
 }
 
-/* Raise edges (which contain control-point circles) above the edge-label
-   layer so control points are not hidden behind label text. */
+/* Raise edges (which contain control-point circles) above the edge labels so
+   control points are not hidden behind label text, and above every group box
+   (opaque) but below the leaf nodes — the full stacking order is documented
+   on LEAF_NODE_Z in utils/group-projection.ts. */
 .react-flow__edges {
-  z-index: 1 !important;
+  z-index: 2000 !important;
 }
 
 /* ── Edge control-point circles — hidden by default ── */

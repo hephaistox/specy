@@ -402,6 +402,42 @@ export function autoEdgeSides(edges: DiagramEdge[], nodes: DiagramNode[]): Diagr
   return changed ? out : edges;
 }
 
+// -- Stacking -----------------------------------------------------------------
+
+/**
+ * `zIndex` given to every leaf (non-group) node on display. Stacking inside
+ * the viewport, bottom → top: decorative frames (explicit negative `zIndex`),
+ * group boxes (React Flow's own 0 + nesting depth, +1000 when selected), edge
+ * labels, the edge layer, the connection line (`DiagramRenderer.css`), leaf
+ * nodes (+1000 when selected). Group bodies are opaque, so every edge — even
+ * one between members of a nested group — is drawn above all group boxes and
+ * below all leaves.
+ */
+export const LEAF_NODE_Z = 3000;
+
+/**
+ * Lift leaf nodes above the edge layer (display only: `unprojectNode` never
+ * copies `zIndex` back). Nodes carrying their own `zIndex` keep it. `cache`
+ * keeps a layered node's identity while its base node is unchanged, so React
+ * Flow doesn't re-adopt every node on each change.
+ */
+export function layerNodes(nodes: DiagramNode[], cache: WeakMap<DiagramNode, DiagramNode>): DiagramNode[] {
+  const groupIds = new Set<string>();
+  for (const n of nodes) if (n.parentId) groupIds.add(n.parentId);
+  let changed = false;
+  const out = nodes.map((n) => {
+    if (groupIds.has(n.id) || typeof n.zIndex === 'number') return n;
+    changed = true;
+    let layered = cache.get(n);
+    if (!layered) {
+      layered = { ...n, zIndex: LEAF_NODE_Z };
+      cache.set(n, layered);
+    }
+    return layered;
+  });
+  return changed ? out : nodes;
+}
+
 /**
  * A `replace` change carries the *projected* node object back; keep only the
  * fields React Flow legitimately changes so projection-owned ones (`hidden`,

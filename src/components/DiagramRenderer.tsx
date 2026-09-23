@@ -38,6 +38,7 @@ import {
   effectiveLevel,
   effectiveSize,
   isSyntheticEdgeId,
+  layerNodes,
   projectEdges,
   projectNodes,
   readGroupLevels,
@@ -404,9 +405,11 @@ export default function DiagramRenderer({
     const projected = projectEdges(edges, nodes, groupLevels);
     return autoSides ? autoEdgeSides(projected, projectedNodes) : projected;
   }, [edges, nodes, groupLevels, autoSides, projectedNodes]);
+  const [layerCache] = useState(() => new WeakMap<DiagramNode, DiagramNode>());
+  const layeredNodes = useMemo(() => layerNodes(projectedNodes, layerCache), [projectedNodes, layerCache]);
   const display = useMemo(
-    () => applyHighlight(projectedNodes, projectedEdges, highlight),
-    [projectedNodes, projectedEdges, highlight],
+    () => applyHighlight(layeredNodes, projectedEdges, highlight),
+    [layeredNodes, projectedEdges, highlight],
   );
 
   // React Flow reports changes against the *projected* arrays; route them to

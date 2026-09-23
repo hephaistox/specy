@@ -1,7 +1,8 @@
 .selection-menu {
   position: absolute;
   pointer-events: all;
-  z-index: 1001;
+  /* Above every node, even one with its menu open (DiagramRenderer.css). */
+  z-index: 10001;
 }
 
 .selection-menu__trigger {

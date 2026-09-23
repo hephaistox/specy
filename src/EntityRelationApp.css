@@ -292,7 +292,7 @@
 .er-edge__badge {
   position: absolute;
   pointer-events: all;
-  z-index: 100;
+  z-index: 1500;
   min-width: 18px;
   height: 18px;
   padding: 0 6px;
@@ -331,6 +331,11 @@
 
 .er-edge__badge:hover .er-edge__badge-list {
   display: block;
+}
+
+/* The member list pops over the nodes around the badge. */
+.er-edge__badge:hover {
+  z-index: 10000;
 }
 
 /* Handles and resize controls are now in NodeShell.css */

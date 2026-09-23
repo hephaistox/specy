@@ -1,3 +1,18 @@
+/* Stacking inside the viewport (see LEAF_NODE_Z in utils/group-projection.ts):
+   group boxes 0 + depth (+1000 selected) < edge labels 1500 < edges 2000
+   (NodeShell.css) < connection line 2500 < leaf nodes 3000 (+1000 selected) <
+   a node with its menu open 10000 < the selection menu. `:where` keeps the
+   label rule overridable by any class (the selection menu and the aggregated
+   edge badge live in the label layer too). */
+
+:where(.diagram-wrapper .react-flow__edgelabel-renderer) > * {
+  z-index: 1500;
+}
+
+.diagram-wrapper .react-flow__connectionline {
+  z-index: 2500;
+}
+
 /* Group level panel — sets every group to one level (rendered only when the
    diagram has groups) */
 

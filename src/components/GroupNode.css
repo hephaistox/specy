@@ -1,17 +1,24 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   GroupNode — foldable group box (header strip + transparent body)
+   GroupNode — foldable group box (header strip + plain body)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .group-node {
   border: 1.5px solid var(--ds-stone-300, #c4c4c4);
   border-radius: 10px;
-  /* Transparent on purpose: the edge layer sits below every node box, so a
-     tinted body would hide the edges between members. */
-  background: transparent;
+  /* Opaque for legibility: group boxes are stacked under the edge layer and
+     the leaf nodes (LEAF_NODE_Z in utils/group-projection.ts), so the body
+     never hides an edge, even in nested groups. */
+  background: var(--ds-surface-alt, #f6f7f8);
   display: flex;
   flex-direction: column;
   cursor: grab;
   transition: border-color 0.15s ease;
+}
+
+/* A group whose menu is open is lifted above its members (NodeShell.css) so
+   the dropdown can overlap them; let them show through meanwhile. */
+.react-flow__node:has(.node-action-menu--open) > .group-node:not(.group-node--l1) {
+  background: transparent;
 }
 
 .group-node:hover,
@@ -26,7 +33,7 @@
   gap: 8px;
   min-height: 36px;
   padding: 5px 10px;
-  background: rgba(255, 255, 255, 0.9);
+  background: #ffffff;
   border-bottom: 1px solid var(--border-default, #e3e6e9);
   border-radius: 8px 8px 0 0;
 }
@@ -124,6 +131,8 @@
 .group-node--kind-system {
   border: 2px dashed var(--ds-blue-400, #5b7bb5);
   border-radius: 14px;
+  /* Tinted apart from the container boxes nested in it. */
+  background: #eef2f9;
 }
 
 .group-node--kind-system .group-node__title {
