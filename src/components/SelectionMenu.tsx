@@ -202,8 +202,6 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
     setOpen(false);
   }, [takeSnapshot, nodes, setNodes, storagePrefix]);
 
-  if (nodes.length === 0) return null;
-
   // Member positions are parent-relative, so align / distribute / same-size
   // only compare correctly within one group.
   const mixedParents = nodes.some((n) => (n.parentId ?? null) !== (nodes[0].parentId ?? null));
@@ -221,7 +219,10 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
     { label: 'Distribute vertically', run: handleDistributeVertically, show: isDistributable },
     { label: 'Same width', run: handleSameWidth, show: isMulti },
     { label: 'Same height', run: handleSameHeight, show: isMulti },
-  ];
+  ].filter((item) => item.show);
+  // Every item needs 2+ nodes: a single selected node gets no trigger at all
+  // (its own actions live in the node's top-left ⋯ menu).
+  if (items.length === 0) return null;
 
   return (
     <EdgeLabelRenderer>
@@ -239,18 +240,16 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
         </button>
         {open && (
           <div className="selection-menu__dropdown">
-            {items
-              .filter((item) => item.show)
-              .map((item) => (
-                <button
-                  key={item.label}
-                  className="selection-menu__item"
-                  disabled={mixedParents}
-                  title={itemTitle}
-                  onClick={item.run}>
-                  {item.label}
-                </button>
-              ))}
+            {items.map((item) => (
+              <button
+                key={item.label}
+                className="selection-menu__item"
+                disabled={mixedParents}
+                title={itemTitle}
+                onClick={item.run}>
+                {item.label}
+              </button>
+            ))}
           </div>
         )}
       </div>
