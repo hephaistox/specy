@@ -302,8 +302,7 @@ export default function EntityRelationApp({
           // than the hand-placed ones, which carry their own frame margin.
           fitViewOptions={hasFrame ? undefined : DERIVED_FIT}
           minZoom={0.05}
-          elementsSelectable
-          panOnScroll={false}>
+          elementsSelectable>
           <Controls showInteractive={false} position="bottom-right" />
           {!hasFrame && (
             <Panel position="top-left" className="er-diagram-actions">

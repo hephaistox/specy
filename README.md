@@ -103,6 +103,17 @@ Two diagrams on one page:
 Every instance owns its keyboard/wheel listeners (scoped to its wrapper, which
 is focusable), so undo/redo and Delete only act on the focused diagram.
 
+The mouse works as on a whiteboard (Miro-style), for every metamodel:
+
+| Gesture | Interactive (default) | `interactive: false` |
+| --- | --- | --- |
+| Wheel / two-finger scroll | pans the board (Shift+wheel pans horizontally on Windows/Linux) | same, unless `wheel: 'page'` |
+| Ctrl/Cmd+wheel, trackpad pinch | zooms | zooms |
+| Click | selects the node or edge under the pointer; Ctrl/Cmd+click adds to the selection; a click on the empty board clears it | — |
+| Press and drag on the empty board | rectangle selection | pans the board |
+| Press and drag on a node | moves it | pans the board |
+| Space+drag | pans the board | pans the board |
+
 ## DiagramFile shape
 
 ```ts
