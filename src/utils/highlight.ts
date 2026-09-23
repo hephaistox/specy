@@ -56,7 +56,8 @@ function withClass(existing: string | undefined, add: string): string {
 /**
  * Apply a highlight as `className` on nodes/edges (`is-highlighted` /
  * `is-dimmed`). Non-selectable nodes (decorative frames) are left alone; a
- * lit node lights its group box and a lit group lights its members. Dimmed
+ * lit node lights its enclosing group boxes and a lit group lights everything
+ * inside it. Dimmed
  * edges also get `data.dimmed` because their labels render outside the SVG
  * `<g>` and can't inherit the class.
  */
@@ -69,13 +70,20 @@ export function applyHighlight(
 
   const direct = highlight.nodeIds;
   const lit = new Set(direct);
+  const parentOf = new Map<string, string>();
+  for (const n of nodes) if (n.parentId) parentOf.set(n.id, n.parentId);
   for (const n of nodes) {
-    if (!n.parentId) continue;
-    // A lit member lights its group box (but not its siblings) …
-    if (direct.has(n.id)) lit.add(n.parentId);
-    // … and a group that is itself a highlight target (e.g. a folded group at
-    // the end of an aggregated edge) lights all its members.
-    if (direct.has(n.parentId)) lit.add(n.id);
+    // Walk the enclosing groups (nested groups: system ⊃ container ⊃ component).
+    let cur = n.parentId;
+    let guard = 0;
+    while (cur && guard++ < 64) {
+      // A lit member lights its enclosing group boxes (but not its siblings) …
+      if (direct.has(n.id)) lit.add(cur);
+      // … and a group that is itself a highlight target (e.g. a folded group
+      // at the end of an aggregated edge) lights everything inside it.
+      if (direct.has(cur)) lit.add(n.id);
+      cur = parentOf.get(cur);
+    }
   }
 
   return {

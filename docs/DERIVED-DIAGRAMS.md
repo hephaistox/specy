@@ -51,18 +51,61 @@ SpecyDiagramEngine.knownMetamodels(): string[];
 ```ts
 type Diagram = {
   id: string; name: string;
-  layout?: { engine?: 'dagre'; rankdir?: 'LR' | 'TB' | 'RL' | 'BT'; nodesep?: number; ranksep?: number; marginx?: number; marginy?: number; shelf?: boolean; shelfGap?: number };
+  layout?: {
+    engine?: 'dagre'; rankdir?: 'LR' | 'TB' | 'RL' | 'BT'; nodesep?: number; ranksep?: number;
+    marginx?: number; marginy?: number; shelf?: boolean; shelfGap?: number;
+    groupPadding?: number;   // inner padding of a group around its members (default 16)
+    groupHeader?: number;    // room for a group's header above its members (default 60)
+    shelfColumns?: number;   // columns of the edge-less members' grid inside a group (default ≈ √n)
+    handles?: 'auto';        // edges without handles get their sides from the current geometry
+  };
   nodes: DiagramNode[];   // position is OPTIONAL when layout is present
   edges: DiagramEdge[];
 };
 ```
 
-`src/layout.ts` exports `layoutDiagram(diagram, hint, measure?)`. Renderers
-call it themselves (they know how to size their nodes); `DiagramRenderer`
-also calls it as a generic fallback when `diagram.layout` is set and some
-node lacks a position. Positions persisted in localStorage by the user
-override computed ones (existing behaviour of `DiagramRenderer`), so an
-auto-laid-out diagram can be hand-tuned.
+`src/layout.ts` exports `layoutDiagram(diagram, hint, measure?, options?)`.
+Renderers call it themselves when they know how to size their nodes
+(`domain-class`, `state-machine`); every node then has a position and the
+generic path below is off.
+
+**Groups.** The layout is group-aware (§7): each group's visible members are
+laid out in the group's own frame — dagre on the edges between them, a grid
+(`shelfColumns`) for the edge-less ones — the group is sized to fit them
+under a `groupHeader` band with `groupPadding` around, and the group then
+takes part in its parent's layout as one box. An edge between nodes deeper in
+the tree counts, at each level, between the ancestors of its endpoints that
+are siblings there. Hidden members (inside a folded group) are skipped and
+lift to the folded box, which is laid out at its folded size. A group's
+`data.layout` overrides the hint for its members (e.g. its own `rankdir`).
+
+**Generic auto layout (`DiagramRenderer`).** A diagram with a `layout` hint
+and at least one node without `position` is *auto-laid-out*:
+
+1. *seed* — laid out synchronously with explicit sizes or the 200 × 60
+   default, every group open, then at the persisted fold levels. Nodes that
+   carry only `style.width` keep no height: React Flow measures them from
+   their content (text wraps at the authored width).
+2. *measured* — once React Flow has measured every drawn node, the diagram is
+   laid out again with the real sizes, then fitted. The viewport stays
+   invisible until then (at most 1.5 s), so the seed is never seen.
+3. *reflow* — while the diagram is **pristine**, every fold-level change and
+   every change of a drawn leaf's measured size (a group unfolded, web fonts
+   landing) re-runs the layout; a level change also re-fits the viewport.
+
+The user's first drag, align / distribute or resize ends the pristine state:
+the position of every node and the size of every group are persisted
+(`<prefix>-node-positions` / `-node-sizes`), the diagram then behaves like an
+authored one (stable under folding) and a reload reproduces it exactly. An
+**Auto layout** button (top-right, next to the group levels) drops those
+edits — not the fold levels — and returns to the pristine layout; "Clear
+modifications" does the same and also resets the levels.
+
+`handles: 'auto'`: an edge that names neither `sourceHandle` nor
+`targetHandle` is attached, on every render, to the sides facing each other
+(`pickSides`, centre-delta rule, on the drawn — projected — rectangles), so
+edges follow drags and folds. Converters of auto-laid-out diagrams should
+leave handles out.
 
 ## 3. `domain-class` metamodel (module class diagram)
 
@@ -232,25 +275,38 @@ These apply to every metamodel rendered through `DiagramRenderer`.
   **parent-relative** (React Flow subflow semantics). A group must precede its
   members in `diagram.nodes`; the engine re-orders defensively but converters
   should emit them in that order.
-- Nesting is allowed by the data model; the folding UI handles one level.
-- Diagrams that use `parentId` must ship positions for every node — the
-  `layout` hint (§2) is parent-unaware.
+- Groups nest (a group may be a member of another group).
+- A diagram with groups either ships a position for every node (hand-placed,
+  e.g. `src/architecture-data.ts`) or ships none and a `layout` hint: the
+  layout is group-aware and sizes the groups (§2).
 - A group node's `data` may carry `level` (`1 | 2 | 3`, the authored default,
-  3 when absent) and `foldedWidth` (width of the level-1 box, default 220).
+  3 when absent), `foldedWidth` (width of the level-1 box, default 220) and
+  `layout` (hint overrides for its members, §2).
 - Detail levels: **1** — the group is a compact box showing its name; members
   and their internal edges are hidden; every edge between a member and a node
   outside the group is re-attached to the group, aggregated **one edge per
   (source, target)** with `data: { aggregated: true, count, members: [{ id,
-  label, sourceName, targetName }] }` and the id `agg:<source>:<target>`.
-  **2** — members render name-only (`data.compact: true`, fixed 30 px height,
-  authored width and position). **3** — as authored.
+  label, sourceName, targetName }] }` and the id `agg:<source>:<target>`
+  (an edge already drawn between that source and target joins the
+  aggregate). **2** — members render name-only (`data.compact: true`, fixed
+  30 px height, authored width and position). **3** — as authored.
+- Nesting: folding a group hides everything below it, whatever the inner
+  levels; a group that is a member of an open level-2 group is drawn as its
+  folded box (like a leaf drawn name-only). With system ⊃ container ⊃
+  component nesting, "all groups 1 / 2 / 3" are the C4 context / container /
+  component views. Opening a group (level 2 or 3) from its control or menu
+  opens its enclosing groups to level 3. A group's `1 | 2 | 3` control shows
+  the level it is drawn at.
 - Levels persist under `<storagePrefix>-group-levels` (only when
   `interactive`) and are cleared by "Clear modifications". Folding is a view
   operation: it is not part of the undo history and never appears in an
   export (exports contain the base nodes/edges — no `hidden`, no `agg:`).
 - `EntityRelationApp` registers the group node type as `er-group`; its header
   shows the name, an optional `subtitle`, a `1 | 2 | 3` control and the action
-  menu; double-clicking the header cycles the level.
+  menu; double-clicking the header cycles the level. The top-right panel's
+  `Groups 1 2 3` sets every group (the button of the level they all share is
+  lit). A diagram without an `er-frame` gets the frame's Import / Export /
+  Clear modifications menu in a top-left panel.
 
 ### Node actions
 
@@ -271,8 +327,18 @@ These apply to every metamodel rendered through `DiagramRenderer`.
 ## 8. `software-architecture` metamodel (C4-style)
 
 One DiagramFile per **system in focus** (a `.arch` file). Rendered by
-`EntityRelationApp`; the reference dataset is `src/architecture-data.ts`
-(the Sniplink example of `skill/examples/url-shortener/url-shortener.arch`).
+`EntityRelationApp`. Two variants share the model below:
+
+- *hand-placed* — the reference dataset `src/architecture-data.ts` (the
+  Sniplink example of `skill/examples/url-shortener/url-shortener.arch`):
+  every node positioned and sized, the system drawn as the decorative
+  `er-frame`;
+- *derived* — the Specy Navigator's converter (`skill/ui/arch-to-diagram.js`,
+  fixture `examples/diagrams/navigator-architecture.json`): no positions,
+  `layout: { engine: "dagre", rankdir: "TB", handles: "auto", … }`, the
+  system is a foldable `er-group` (`kind: "system"`) containing the
+  containers, so the fold levels are the C4 zoom levels (§7). Model id
+  `<file stem>-architecture`; leaves carry only `style.width`.
 
 ```jsonc
 {
@@ -311,7 +377,9 @@ One DiagramFile per **system in focus** (a `.arch` file). Rendered by
 Rules:
 
 - Drawn as nodes: `person`, `externalSystem`, `container`, `component`,
-  `channel`. The `system` is the decorative `er-frame`. A container with
+  `channel`. The `system` is the decorative `er-frame` (hand-placed) or an
+  `er-group` with `kind: "system"` whose members are the containers
+  (derived). A container with
   components (or a broker with channels) is an `er-group` whose members carry
   `parentId`; a black-box container is a plain `er-concept`. `boundedContext`,
   `interface`, and `environment` are not drawn — they appear as the component
@@ -324,7 +392,9 @@ Rules:
   `realizes` / `satisfies` are body rows, `hostedOn` is group membership,
   `deploys` is not drawn. A connector from a component to its **own**
   container is kept in the model but not drawn (it would become a self-loop
-  when the group folds).
+  when the group folds). The derived variant merges parallel connectors
+  (same source, target and style) into one edge listing `data.relationIds`,
+  and shortens labels (the full protocol stays in `data.description`).
 - `data.kind` selects the node colouring (`er-node--kind-<kind>`); `kindLabel`
   is the eyebrow text.
 - Ids: element ids are the `.arch` identifiers; node ids are `node-<id>`, edge

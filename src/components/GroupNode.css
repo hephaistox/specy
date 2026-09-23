@@ -117,3 +117,28 @@
 .group-node--kind-container {
   border-color: var(--ds-blue-200, #9fb1d6);
 }
+
+/* The system in focus (software-architecture): a C4 system boundary. Dashed
+   like .er-frame, a wider header, and folded it reads as a solid system box. */
+
+.group-node--kind-system {
+  border: 2px dashed var(--ds-blue-400, #5b7bb5);
+  border-radius: 14px;
+}
+
+.group-node--kind-system .group-node__title {
+  font-size: 13pt;
+}
+
+.group-node--kind-system.group-node--l1 {
+  border-style: solid;
+  background: #eef2f9;
+}
+
+.group-node--kind-system.group-node--l1 .group-node__header {
+  background: transparent;
+}
+
+.group-node--kind-container.group-node--l1 {
+  background: #ffffff;
+}

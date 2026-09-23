@@ -1,5 +1,5 @@
-import { useMemo, useCallback, useEffect, useState, useRef } from 'react';
-import type { MouseEvent as ReactMouseEvent, ReactNode, RefObject } from 'react';
+import { useMemo, useCallback, useEffect, useLayoutEffect, useState, useRef } from 'react';
+import type { Dispatch, MouseEvent as ReactMouseEvent, ReactNode, RefObject, SetStateAction } from 'react';
 import {
   addEdge,
   applyEdgeChanges,
@@ -12,11 +12,13 @@ import {
   Panel,
   ReactFlow,
   SelectionMode,
+  useNodesInitialized,
   useReactFlow,
 } from '@xyflow/react';
 import type { EdgeChange, FitViewOptions, NodeChange } from '@xyflow/react';
 import type { Diagram, DiagramNode, DiagramEdge, GroupLevel } from '../types';
-import { layoutDiagram, needsLayout } from '../layout';
+import { needsLayout, type Size } from '../layout';
+import { hasSavedPositions, layoutDeltaKeys, persistLayout, relayoutBase, seedLayout } from '../utils/auto-layout';
 import specyLogo from '../assets/logo/specy-ai-logo-blue-on-white.svg';
 import SelectionMenu from './SelectionMenu';
 import { useEngineOptions } from './EngineOptionsContext';
@@ -28,7 +30,11 @@ import { declaredActionsResolver, type NodeActionsResolver } from '../actions';
 import { orderParentsFirst } from '../utils/node-order';
 import {
   absolutePosition,
+  ancestorsOf,
+  autoEdgeSides,
   collectGroups,
+  descendantsOf,
+  displayStateOf,
   effectiveLevel,
   effectiveSize,
   isSyntheticEdgeId,
@@ -38,6 +44,7 @@ import {
   synthHandles,
   unprojectNode,
   writeGroupLevels,
+  type DisplayState,
   type LevelMap,
 } from '../utils/group-projection';
 import { applyHighlight, type Highlight } from '../utils/highlight';
@@ -83,6 +90,50 @@ const ZoomKeyHandler = ({ wrapperRef }: { wrapperRef: RefObject<HTMLDivElement |
 function isEditableTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+}
+
+/** Give up hiding an auto-laid-out diagram if React Flow never reports it measured. */
+const MEASURE_TIMEOUT_MS = 1500;
+
+/**
+ * Apply the saved localStorage deltas (positions, sizes) to freshly laid-out
+ * nodes and make every explicitly sized node dimensioned for React Flow.
+ */
+function restoreNodes(nodes: DiagramNode[], storagePrefix: string, applySaved: boolean): DiagramNode[] {
+  const savedPositions = applySaved
+    ? (JSON.parse(localStorage.getItem(`${storagePrefix}-node-positions`) || '{}') as Record<string, { x: number; y: number }>)
+    : {};
+  const savedSizes = applySaved
+    ? (JSON.parse(localStorage.getItem(`${storagePrefix}-node-sizes`) || '{}') as Record<string, { width: number; height: number }>)
+    : {};
+  const restored = nodes.map((node) => {
+    let result = node;
+    const pos = savedPositions[node.id];
+    if (pos) {
+      result = { ...result, position: pos };
+    }
+    const size = savedSizes[node.id];
+    if (size) {
+      result = { ...result, style: { ...result.style, width: size.width, height: size.height } };
+    }
+    // Mirror explicit width/height from style onto the node itself so
+    // React Flow treats it as dimensioned pre-measurement. Without this,
+    // nodes start at `visibility: hidden` until ResizeObserver fires,
+    // and in some embeds (e.g. Hugo SSR rehydration) that measurement
+    // never completes — which keeps edges unrendered because the edge
+    // layer skips nodes that aren't marked as dimensioned. The synthetic
+    // `handles` array lets edges attach before measurement for the same reason.
+    const rawW = result.style?.width;
+    const rawH = result.style?.height;
+    const w = typeof rawW === 'number' ? rawW : typeof rawW === 'string' ? parseFloat(rawW) : undefined;
+    const h = typeof rawH === 'number' ? rawH : typeof rawH === 'string' ? parseFloat(rawH) : undefined;
+    if (typeof w === 'number' && !Number.isNaN(w) && typeof h === 'number' && !Number.isNaN(h)) {
+      result = { ...result, width: w, height: h, handles: synthHandles(w, h) };
+    }
+    return result;
+  });
+  // React Flow needs a group before its members on every update.
+  return orderParentsFirst(restored, (n) => n.parentId);
 }
 
 // -- DiagramRenderer --------------------------------------------------------
@@ -162,56 +213,21 @@ export default function DiagramRenderer({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  // Generic layout fallback: a derived diagram may ship a `layout` hint and
-  // nodes without positions. Renderer Apps usually lay out themselves (they
-  // know their node sizes); when every node already has a position this is a
-  // no-op. Saved localStorage positions still override computed ones below.
-  const laidOutDiagram = useMemo(
-    () => (diagram.layout && needsLayout(diagram) ? layoutDiagram(diagram, diagram.layout).diagram : diagram),
-    [diagram],
+  // Auto layout: a derived diagram ships a `layout` hint and nodes without
+  // positions. Renderer Apps that know their node sizes lay out themselves
+  // (then every node is positioned and this is off). Otherwise the diagram is
+  // seeded here (group-aware, see utils/auto-layout.ts), re-laid-out once
+  // React Flow has measured the nodes and again on every fold-level change —
+  // while it is *pristine*. The user's first drag / align / resize freezes it:
+  // every position is persisted and the diagram behaves like an authored one.
+  const autoLayout = useMemo(() => !!diagram.layout && needsLayout(diagram), [diagram]);
+  const laidOutNodes = useMemo(
+    () => (autoLayout ? seedLayout(diagram, readGroupLevels(storagePrefix)) : diagram.nodes),
+    [autoLayout, diagram, storagePrefix],
   );
 
   // Apply any saved node positions and sizes from localStorage
-  const initialNodes = useMemo(() => {
-    const posKey = `${storagePrefix}-node-positions`;
-    const savedPositions = JSON.parse(localStorage.getItem(posKey) || '{}') as Record<
-      string,
-      { x: number; y: number }
-    >;
-    const sizeKey = `${storagePrefix}-node-sizes`;
-    const savedSizes = JSON.parse(localStorage.getItem(sizeKey) || '{}') as Record<
-      string,
-      { width: number; height: number }
-    >;
-    const restored = laidOutDiagram.nodes.map((node) => {
-      let result = node;
-      const pos = savedPositions[node.id];
-      if (pos) {
-        result = { ...result, position: pos };
-      }
-      const size = savedSizes[node.id];
-      if (size) {
-        result = { ...result, style: { ...result.style, width: size.width, height: size.height } };
-      }
-      // Mirror explicit width/height from style onto the node itself so
-      // React Flow treats it as dimensioned pre-measurement. Without this,
-      // nodes start at `visibility: hidden` until ResizeObserver fires,
-      // and in some embeds (e.g. Hugo SSR rehydration) that measurement
-      // never completes — which keeps edges unrendered because the edge
-      // layer skips nodes that aren't marked as dimensioned. The synthetic
-      // `handles` array lets edges attach before measurement for the same reason.
-      const rawW = result.style?.width;
-      const rawH = result.style?.height;
-      const w = typeof rawW === 'number' ? rawW : typeof rawW === 'string' ? parseFloat(rawW) : undefined;
-      const h = typeof rawH === 'number' ? rawH : typeof rawH === 'string' ? parseFloat(rawH) : undefined;
-      if (typeof w === 'number' && !Number.isNaN(w) && typeof h === 'number' && !Number.isNaN(h)) {
-        result = { ...result, width: w, height: h, handles: synthHandles(w, h) };
-      }
-      return result;
-    });
-    // React Flow needs a group before its members on every update.
-    return orderParentsFirst(restored, (n) => n.parentId);
-  }, [laidOutDiagram.nodes, storagePrefix]);
+  const initialNodes = useMemo(() => restoreNodes(laidOutNodes, storagePrefix, true), [laidOutNodes, storagePrefix]);
 
   const [nodes, setNodes] = useState<DiagramNode[]>(initialNodes);
 
@@ -259,14 +275,46 @@ export default function DiagramRenderer({
 
   const groupIndex = useMemo(() => collectGroups(nodes), [nodes]);
   const hasGroups = groupIndex.groupIds.length > 0;
+  // How every node is drawn under the current levels (nested groups).
+  const displayState = useMemo(() => displayStateOf(nodes, groupLevels), [nodes, groupLevels]);
+  const displayStateRef = useRef<Map<string, DisplayState>>(displayState);
+  const groupIndexRef = useRef(groupIndex);
+  useEffect(() => {
+    displayStateRef.current = displayState;
+    groupIndexRef.current = groupIndex;
+  }, [displayState, groupIndex]);
+
+  // -- Auto layout lifecycle (see the comment on `autoLayout` above) --
+  const [pristine, setPristine] = useState(() => autoLayout && !hasSavedPositions(storagePrefix));
+  const pristineRef = useRef(pristine);
+  const freezePending = useRef(false);
+  const [measuring, setMeasuring] = useState(pristine);
+  // Leaf sizes React Flow measured while the leaf was drawn in full (a compact
+  // or hidden member's measurement would understate its size).
+  const fullSizesRef = useRef(new Map<string, Size>());
+  const [measureVersion, setMeasureVersion] = useState(0);
+  // Re-layouts re-fit the viewport until the user pans or zooms it
+  // ("sticky fit"); a fold-level change or an "Auto layout" re-arms it.
+  const userMovedRef = useRef(false);
+  const { fitView: rfFitView } = useReactFlow();
+
+  const freezeLayout = useCallback(() => {
+    if (!pristineRef.current || !interactive) return;
+    pristineRef.current = false;
+    freezePending.current = true;
+    setPristine(false);
+  }, [interactive]);
+
+  useEffect(() => {
+    if (!freezePending.current || pristine) return;
+    freezePending.current = false;
+    persistLayout(storagePrefix, nodes);
+  }, [nodes, pristine, storagePrefix]);
 
   // Hidden (folded) members would otherwise stay selected and keep feeding
-  // the selection menu.
+  // the selection menu. Nested groups: every descendant is hidden.
   const deselectMembers = useCallback((groupIds: string[]) => {
-    const members = new Set<string>();
-    for (const n of nodesRef.current) {
-      if (n.parentId && groupIds.includes(n.parentId)) members.add(n.id);
-    }
+    const members = descendantsOf(groupIds, collectGroups(nodesRef.current).childrenOf);
     if (members.size === 0) return;
     setNodes((ns) => {
       let changed = false;
@@ -288,9 +336,23 @@ export default function DiagramRenderer({
     });
   }, []);
 
+  // Opening a group (level 2 or 3) opens its enclosing groups fully: inside a
+  // folded or level-2 parent it would still be drawn as a folded box.
   const setLevel = useCallback((groupId: string, level: GroupLevel) => {
     levelsDirty.current = true;
-    setGroupLevels((prev) => (prev[groupId] === level ? prev : { ...prev, [groupId]: level }));
+    userMovedRef.current = false;
+    setGroupLevels((prev) => {
+      const next: LevelMap = { ...prev, [groupId]: level };
+      if (level > 1) {
+        const base = nodesRef.current;
+        const byId = new Map(base.map((n) => [n.id, n]));
+        for (const a of ancestorsOf(groupId, collectGroups(base).parentOf)) {
+          if (effectiveLevel(byId.get(a), prev) < 3) next[a] = 3;
+        }
+      }
+      const same = Object.keys(next).every((k) => prev[k] === next[k]);
+      return same ? prev : next;
+    });
     if (level === 1) deselectMembers([groupId]);
   }, [deselectMembers]);
 
@@ -298,6 +360,7 @@ export default function DiagramRenderer({
     const ids = collectGroups(nodesRef.current).groupIds;
     if (ids.length === 0) return;
     levelsDirty.current = true;
+    userMovedRef.current = false;
     setGroupLevels((prev) => {
       const next = { ...prev };
       for (const id of ids) next[id] = level;
@@ -310,17 +373,22 @@ export default function DiagramRenderer({
     levels: groupLevels,
     groupIds: groupIndex.groupIds,
     isGroup: (id) => groupIndex.childrenOf.has(id),
+    // A group reports the level it is *drawn* at: a group folded because its
+    // parent is at level 2 shows 1.
     getLevelOf: (id) => {
       const node = nodeById.get(id);
       if (!node) return 3;
-      if (groupIndex.childrenOf.has(id)) return effectiveLevel(node, groupLevels);
+      if (groupIndex.childrenOf.has(id)) {
+        return displayState.get(id) === 'folded' ? 1 : effectiveLevel(node, groupLevels);
+      }
       if (node.parentId) return effectiveLevel(nodeById.get(node.parentId), groupLevels);
       return 3;
     },
+    getDisplayOf: (id) => displayState.get(id) ?? 'full',
     setLevel,
     setAllLevels,
     interactive,
-  }), [groupLevels, groupIndex, nodeById, setLevel, setAllLevels, interactive]);
+  }), [groupLevels, groupIndex, nodeById, displayState, setLevel, setAllLevels, interactive]);
 
   // -- Highlight (transient view state from the node action menu) --
   const [highlight, setHighlight] = useState<Highlight>(null);
@@ -330,8 +398,12 @@ export default function DiagramRenderer({
     [highlight, clearHighlight],
   );
 
+  const autoSides = diagram.layout?.handles === 'auto';
   const projectedNodes = useMemo(() => projectNodes(nodes, groupLevels), [nodes, groupLevels]);
-  const projectedEdges = useMemo(() => projectEdges(edges, nodes, groupLevels), [edges, nodes, groupLevels]);
+  const projectedEdges = useMemo(() => {
+    const projected = projectEdges(edges, nodes, groupLevels);
+    return autoSides ? autoEdgeSides(projected, projectedNodes) : projected;
+  }, [edges, nodes, groupLevels, autoSides, projectedNodes]);
   const display = useMemo(
     () => applyHighlight(projectedNodes, projectedEdges, highlight),
     [projectedNodes, projectedEdges, highlight],
@@ -341,7 +413,27 @@ export default function DiagramRenderer({
   // the base state. `replace` items are un-projected, changes to synthetic
   // `agg:` edges are dropped, and a resize refreshes the node's synthetic
   // handles (otherwise edges keep attaching at the pre-resize midpoints).
+  // Measurements of leaves drawn in full feed the auto layout; a user resize
+  // freezes it.
   const handleNodesChange = useCallback((changes: NodeChange<DiagramNode>[]) => {
+    let measuredChanged = false;
+    let userResized = false;
+    for (const c of changes) {
+      if (c.type !== 'dimensions' || !c.dimensions) continue;
+      if (c.setAttributes) {
+        userResized = true;
+        continue;
+      }
+      if (displayStateRef.current.get(c.id) !== 'full' || groupIndexRef.current.childrenOf.has(c.id)) continue;
+      const prev = fullSizesRef.current.get(c.id);
+      const { width, height } = c.dimensions;
+      if (!prev || Math.abs(prev.width - width) > 0.5 || Math.abs(prev.height - height) > 0.5) {
+        fullSizesRef.current.set(c.id, { width, height });
+        measuredChanged = true;
+      }
+    }
+    if (measuredChanged && pristineRef.current) setMeasureVersion((v) => v + 1);
+    if (userResized) freezeLayout();
     setNodes((base) => {
       const byId = new Map(base.map((n) => [n.id, n]));
       const safe = changes.map((c) => {
@@ -363,7 +455,61 @@ export default function DiagramRenderer({
       }
       return next;
     });
+  }, [freezeLayout]);
+
+  // Re-layout while pristine: once React Flow has measured every drawn node,
+  // after every fold-level change and whenever a drawn leaf's measured size
+  // changes (newly unfolded members, web fonts landing). Layout effect: the
+  // seed arrangement is replaced before it is painted.
+  const nodesInitialized = useNodesInitialized();
+  useLayoutEffect(() => {
+    if (!autoLayout || !pristine || !nodesInitialized) return;
+    const measure = (n: DiagramNode) => fullSizesRef.current.get(n.id);
+    setNodes((base) => relayoutBase(base, diagram, groupLevels, measure));
+    if (!fitView) {
+      if (measuring) requestAnimationFrame(() => setMeasuring(false));
+    } else if (!userMovedRef.current || measuring) {
+      requestAnimationFrame(() => {
+        void rfFitView(fitViewOptions ?? { padding: 0.3 }).then(() => setMeasuring(false));
+      });
+    }
+  }, [autoLayout, pristine, nodesInitialized, groupLevels, measureVersion, diagram, measuring, fitView, rfFitView, fitViewOptions]);
+
+  // The diagram is kept invisible until its first measured layout is fitted;
+  // never longer than MEASURE_TIMEOUT_MS (embeds that never measure).
+  useEffect(() => {
+    if (!measuring) return;
+    const t = window.setTimeout(() => setMeasuring(false), MEASURE_TIMEOUT_MS);
+    return () => window.clearTimeout(t);
+  }, [measuring]);
+
+  // "Auto layout": drop the user's layout edits (not the fold levels) and go
+  // back to the pristine, measured layout.
+  const resetLayout = useCallback(() => {
+    for (const key of layoutDeltaKeys(storagePrefix)) localStorage.removeItem(key);
+    const measuredById = new Map(nodesRef.current.map((n) => [n.id, n.measured]));
+    const seeded = restoreNodes(seedLayout(diagram, groupLevels), storagePrefix, false);
+    setNodes(seeded.map((n) => {
+      const measured = measuredById.get(n.id);
+      return measured && !n.measured ? { ...n, measured } : n;
+    }));
+    setEdges(diagram.edges);
+    userMovedRef.current = false;
+    pristineRef.current = true;
+    setPristine(true);
+  }, [diagram, groupLevels, storagePrefix]);
+
+  // A user pan / zoom (React Flow passes the DOM event; programmatic moves
+  // such as fitView pass null) stops re-layouts from re-fitting the viewport.
+  const handleMoveStart = useCallback((event: MouseEvent | TouchEvent | null) => {
+    if (event) userMovedRef.current = true;
   }, []);
+
+  // The selection menu's align / distribute edits freeze the auto layout too.
+  const setNodesFromMenu = useCallback<Dispatch<SetStateAction<DiagramNode[]>>>((update) => {
+    freezeLayout();
+    setNodes(update);
+  }, [freezeLayout]);
 
   const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
     const real = changes.filter((c) => c.type === 'add' || !isSyntheticEdgeId(c.id));
@@ -525,7 +671,8 @@ export default function DiagramRenderer({
     const saved = JSON.parse(localStorage.getItem(key) || '{}');
     saved[node.id] = node.position;
     localStorage.setItem(key, JSON.stringify(saved));
-  }, [storagePrefix, interactive]);
+    freezeLayout();
+  }, [storagePrefix, interactive, freezeLayout]);
 
   const handleConnect = useCallback(
     (connection: Connection) =>
@@ -633,12 +780,19 @@ export default function DiagramRenderer({
     return () => el.removeEventListener('keydown', handleKeyDown);
   }, [edges, takeSnapshot, interactive]);
 
+  const showRelayout = autoLayout && !pristine && interactive;
+  // The level every group is at, when they all agree (lights the panel button).
+  const uniformLevel = useMemo<GroupLevel | null>(() => {
+    const levels = new Set(groupIndex.groupIds.map((id) => effectiveLevel(nodeById.get(id), groupLevels)));
+    return levels.size === 1 ? [...levels][0] : null;
+  }, [groupIndex, nodeById, groupLevels]);
+
   return (
     <GroupContext.Provider value={groupContextValue}>
       <BaseGraphContext.Provider value={baseGraph}>
         <HighlightContext.Provider value={highlightValue}>
           <NodeActionsContext.Provider value={nodeActionsValue}>
-            <div className="diagram-wrapper" ref={wrapperRef} tabIndex={0} style={{ outline: 'none' }}>
+            <div className={`diagram-wrapper${measuring ? ' is-measuring' : ''}`} ref={wrapperRef} tabIndex={0} style={{ outline: 'none' }}>
               <ReactFlow<DiagramNode, DiagramEdge>
                 nodes={display.nodes}
                 edges={display.edges}
@@ -654,6 +808,7 @@ export default function DiagramRenderer({
                 onNodeClick={handleNodeClick}
                 onNodeDoubleClick={handleNodeDoubleClick}
                 onNodeDragStop={handleNodeDragStop}
+                onMoveStart={handleMoveStart}
                 onSelectionChange={handleSelectionChange}
                 fitView={fitView}
                 fitViewOptions={fitViewOptions ?? { padding: 0.3 }}
@@ -685,24 +840,34 @@ export default function DiagramRenderer({
                   <SelectionMenu
                     nodes={selectedNodes}
                     anchor={selectionAnchor}
-                    setNodes={setNodes}
+                    setNodes={setNodesFromMenu}
                     storagePrefix={storagePrefix}
                     takeSnapshot={takeSnapshot}
                   />
                 )}
-                {hasGroups && (
+                {(hasGroups || showRelayout) && (
                   <Panel position="top-right" className="group-level-panel">
-                    <span className="group-level-panel__label">Groups</span>
-                    {LEVELS.map((level) => (
+                    {hasGroups && <span className="group-level-panel__label">Groups</span>}
+                    {hasGroups && LEVELS.map((level) => (
                       <button
                         key={level}
                         type="button"
-                        className="group-level-panel__button"
+                        className={`group-level-panel__button${uniformLevel === level ? ' is-active' : ''}`}
+                        aria-pressed={uniformLevel === level}
                         title={LEVEL_TITLES[level]}
                         onClick={() => setAllLevels(level)}>
                         {level}
                       </button>
                     ))}
+                    {showRelayout && (
+                      <button
+                        type="button"
+                        className="group-level-panel__button group-level-panel__button--wide"
+                        title="Discard moved and resized nodes and lay the diagram out again (fold levels are kept)"
+                        onClick={resetLayout}>
+                        Auto layout
+                      </button>
+                    )}
                   </Panel>
                 )}
                 {engineOptions.logo !== false && (

@@ -17,6 +17,9 @@ type NodeHandle = NonNullable<DiagramNode['handles']>[number];
  *   level 2 — members render name-only (`data.compact`) at a fixed height;
  *   level 3 — everything as authored.
  *
+ * Groups nest (see `displayStateOf`): folding a group hides everything below
+ * it, and a group inside a level-2 group is drawn as its folded box.
+ *
  * A node is a group iff some node has `parentId === its id` — no type check,
  * so the renderer stays agnostic of the node types an App registers.
  *
@@ -165,36 +168,103 @@ export function withSize(node: DiagramNode, width: number, height: number): Diag
   };
 }
 
+// -- Display state (nested groups) --------------------------------------------
+
+/**
+ * How a node is drawn once the levels of every enclosing group are applied:
+ *
+ *   full    — a leaf drawn as authored, or a group drawn open;
+ *   compact — a leaf member of an open level-2 group (name only);
+ *   folded  — a group drawn as its compact level-1 box: its own level is 1,
+ *             or its parent is an open level-2 group (a nested group inside a
+ *             "member names" group shows as a name-only box, like a leaf);
+ *   hidden  — inside a folded (or hidden) group.
+ *
+ * With system ⊃ container ⊃ component nesting, "all groups at 1 / 2 / 3"
+ * reads as the C4 context / container / component views.
+ */
+export type DisplayState = 'full' | 'compact' | 'folded' | 'hidden';
+
+export function displayStateOf(nodes: DiagramNode[], levels: LevelMap): Map<string, DisplayState> {
+  const index = collectGroups(nodes);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out = new Map<string, DisplayState>();
+
+  const resolve = (id: string, depth: number): DisplayState => {
+    const known = out.get(id);
+    if (known) return known;
+    const node = byId.get(id);
+    const isGroup = index.childrenOf.has(id);
+    const own: DisplayState = isGroup && effectiveLevel(node, levels) === 1 ? 'folded' : 'full';
+    const parentId = index.parentOf.get(id);
+    let state: DisplayState = own;
+    if (parentId && byId.has(parentId) && depth < 64) {
+      const parentState = resolve(parentId, depth + 1);
+      if (parentState === 'folded' || parentState === 'hidden') state = 'hidden';
+      else if (effectiveLevel(byId.get(parentId), levels) === 2) state = isGroup ? 'folded' : 'compact';
+    }
+    out.set(id, state);
+    return state;
+  };
+
+  for (const n of nodes) resolve(n.id, 0);
+  return out;
+}
+
+/** Every ancestor group of `id`, nearest first. */
+export function ancestorsOf(id: string, parentOf: Map<string, string>): string[] {
+  const out: string[] = [];
+  let cur = parentOf.get(id);
+  let guard = 0;
+  while (cur && guard++ < 64) {
+    out.push(cur);
+    cur = parentOf.get(cur);
+  }
+  return out;
+}
+
+/** Every descendant of the given groups (members, members' members, …). */
+export function descendantsOf(groupIds: Iterable<string>, childrenOf: Map<string, string[]>): Set<string> {
+  const out = new Set<string>();
+  const stack = [...groupIds];
+  while (stack.length) {
+    const id = stack.pop()!;
+    for (const child of childrenOf.get(id) ?? []) {
+      if (out.has(child)) continue;
+      out.add(child);
+      stack.push(child);
+    }
+  }
+  return out;
+}
+
 // -- Projection ---------------------------------------------------------------
 
 export function projectNodes(base: DiagramNode[], levels: LevelMap): DiagramNode[] {
   const index = collectGroups(base);
   if (index.groupIds.length === 0) return base;
 
-  const byId = new Map(base.map((n) => [n.id, n]));
+  const display = displayStateOf(base, levels);
   let changed = false;
   const out = base.map((n) => {
-    const parentId = index.parentOf.get(n.id);
-    if (parentId) {
-      const level = effectiveLevel(byId.get(parentId), levels);
-      if (level === 1) {
+    switch (display.get(n.id)) {
+      case 'hidden':
         changed = true;
         return { ...n, hidden: true };
-      }
-      if (level === 2) {
+      case 'compact': {
         changed = true;
         const compact = withSize(n, effectiveSize(n).width, COMPACT_NODE_HEIGHT);
         return { ...compact, data: { ...compact.data, compact: true } };
       }
-      return n;
-    }
-    if (index.childrenOf.has(n.id)) {
-      const level = effectiveLevel(n, levels);
-      if (level === 1) {
+      case 'folded': {
         changed = true;
         const { width, height } = foldedSize(n);
         return withSize(n, width, height);
       }
+      default:
+        break;
+    }
+    if (index.childrenOf.has(n.id)) {
       // `extent: 'parent'` clamps members against the parent's *measured* size,
       // which still holds the folded box for a frame after unfolding — keep it
       // equal to the explicit size so members never snap.
@@ -203,7 +273,6 @@ export function projectNodes(base: DiagramNode[], levels: LevelMap): DiagramNode
         changed = true;
         return { ...n, measured: size };
       }
-      return n;
     }
     return n;
   });
@@ -215,7 +284,8 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
   if (index.groupIds.length === 0) return baseEdges;
 
   const byId = new Map(baseNodes.map((n) => [n.id, n]));
-  const folded = new Set(index.groupIds.filter((id) => effectiveLevel(byId.get(id), levels) === 1));
+  const displayState = displayStateOf(baseNodes, levels);
+  const folded = new Set(index.groupIds.filter((id) => displayState.get(id) === 'folded'));
   if (folded.size === 0) return baseEdges;
 
   // The node an endpoint is drawn at: the outermost folded ancestor, if any.
@@ -242,12 +312,13 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
   };
 
   const out: DiagramEdge[] = [];
+  const passThrough: DiagramEdge[] = [];
   const buckets = new Map<string, DiagramEdge[]>();
   for (const e of baseEdges) {
     const s = display(e.source);
     const t = display(e.target);
     if (s === e.source && t === e.target) {
-      out.push(e);
+      passThrough.push(e);
       continue;
     }
     if (s === t) continue; // internal to a folded group
@@ -255,6 +326,17 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
     const bucket = buckets.get(key);
     if (bucket) bucket.push(e);
     else buckets.set(key, [e]);
+  }
+  // An edge already drawn between the same (source, target) as an aggregate
+  // joins it rather than running parallel to it.
+  for (const e of passThrough) {
+    if (e.hidden) {
+      out.push(e);
+      continue;
+    }
+    const bucket = buckets.get(`${e.source}\u0000${e.target}`);
+    if (bucket) bucket.unshift(e);
+    else out.push(e);
   }
 
   for (const [key, members] of buckets) {
@@ -284,6 +366,40 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
     });
   }
   return out;
+}
+
+/**
+ * `layout.handles: 'auto'`: an edge that names neither handle gets the sides
+ * facing each other from the current (projected) geometry, by the same
+ * centre-delta rule the aggregated edges use. Edges that name a handle
+ * (authored, reconnected, aggregated) are returned unchanged. Applied to the
+ * projected arrays on every render, so sides follow drags and folds.
+ */
+export function autoEdgeSides(edges: DiagramEdge[], nodes: DiagramNode[]): DiagramEdge[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const rects = new Map<string, Rect>();
+  const rectOf = (id: string): Rect | undefined => {
+    const known = rects.get(id);
+    if (known) return known;
+    const node = byId.get(id);
+    if (!node || !node.position) return undefined;
+    const rect = { ...absolutePosition(node, byId), ...effectiveSize(node) };
+    rects.set(id, rect);
+    return rect;
+  };
+  let changed = false;
+  const out = edges.map((e) => {
+    if (e.sourceHandle || e.targetHandle) return e;
+    const src = rectOf(e.source);
+    const tgt = rectOf(e.target);
+    if (!src || !tgt) return e;
+    const { fromSide, toSide } = pickSides(src, tgt);
+    const sourceHandle = `source-${fromSide}`;
+    const targetHandle = `target-${toSide}`;
+    changed = true;
+    return { ...e, sourceHandle, targetHandle };
+  });
+  return changed ? out : edges;
 }
 
 /**

@@ -210,6 +210,22 @@
 .er-node--align-left .er-node__body {
   text-align: left;
   white-space: normal;
+  /* long PascalCase identifiers (interface lists) must wrap inside the card */
+  overflow-wrap: anywhere;
+}
+
+.er-node__body--kv-row dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Diagram actions (Import / Export / Clear) when there is no frame to host them */
+.er-diagram-actions {
+  margin: 10px 12px;
+}
+
+.er-diagram-actions .er-frame__menu {
+  margin-top: 0;
 }
 
 /* ── Element kind (software-architecture: person / externalSystem / container / component / channel) ── */

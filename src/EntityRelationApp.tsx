@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useCallback, useState, useEffect, useRef, type ChangeEvent } from 'react';
-import { NodeResizer, useReactFlow, type NodeTypes, type EdgeTypes, type NodeProps, type ResizeDragEvent, type ResizeParams } from '@xyflow/react';
+import { Controls, NodeResizer, Panel, useReactFlow, type NodeTypes, type EdgeTypes, type NodeProps, type ResizeDragEvent, type ResizeParams } from '@xyflow/react';
 import DiagramRenderer from './components/DiagramRenderer';
 import EntityRelationNode from './components/EntityRelationNode';
 import EntityRelationEdge from './components/EntityRelationEdge';
@@ -19,6 +19,7 @@ import {
 import './EntityRelationApp.css';
 
 const ACCENT = '#F65D60';
+const DERIVED_FIT = { padding: 0.06 };
 
 type StorageKeys = {
   modelKey: string;
@@ -47,8 +48,13 @@ function buildStorageKeys(prefix: string): StorageKeys {
 // Model the app was seeded with — export fallback when nothing has been imported yet.
 const SeedModelContext = createContext<Model>(entityRelationAppState.models[0]);
 
-function FrameNode({ data, id }: NodeProps) {
-  const name = (data?.name as string) ?? '';
+/**
+ * Diagram-level actions (not node actions): Import / Export / Clear
+ * modifications. Rendered in the decorative frame's header, or — for a
+ * diagram without an `er-frame` (e.g. a derived software-architecture
+ * diagram whose system is a foldable group) — in a top-left panel.
+ */
+function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
   const seedModel = useContext(SeedModelContext);
   // Export the *base* graph: what React Flow holds is the group projection
   // (hidden members, synthetic `agg:` edges).
@@ -56,16 +62,6 @@ function FrameNode({ data, id }: NodeProps) {
   const { getNodes, getEdges } = useReactFlow();
   const storagePrefix = useStoragePrefix();
   const keys = useMemo(() => buildStorageKeys(storagePrefix), [storagePrefix]);
-
-  const handleResizeEnd = useCallback(
-    (_: ResizeDragEvent, { width, height }: ResizeParams) => {
-      const key = `${storagePrefix}-node-sizes`;
-      const saved = JSON.parse(localStorage.getItem(key) || '{}');
-      saved[id] = { width, height };
-      localStorage.setItem(key, JSON.stringify(saved));
-    },
-    [id, storagePrefix],
-  );
 
   const handleExport = useCallback(() => {
     const storedModel = localStorage.getItem(keys.modelKey);
@@ -130,15 +126,41 @@ function FrameNode({ data, id }: NodeProps) {
     }
   }, [keys]);
 
-  // Diagram-level actions (not node actions): the frame is decorative, so it
-  // gets neither the built-ins nor declared actions.
-  const frameActions = useMemo<NodeAction[]>(
+  const actions = useMemo<NodeAction[]>(
     () => [
       { id: 'import', label: 'Import from JSON', run: handleImportClick },
       { id: 'export', label: 'Export as JSON', run: handleExport },
       { id: 'clear', label: 'Clear modifications', run: handleClearModifications },
     ],
     [handleImportClick, handleExport, handleClearModifications],
+  );
+
+  return (
+    <div className="er-frame__menu">
+      <NodeActionMenu placement="inline" align={align} title="Diagram actions" actions={actions} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
+    </div>
+  );
+}
+
+function FrameNode({ data, id }: NodeProps) {
+  const name = (data?.name as string) ?? '';
+  const storagePrefix = useStoragePrefix();
+
+  const handleResizeEnd = useCallback(
+    (_: ResizeDragEvent, { width, height }: ResizeParams) => {
+      const key = `${storagePrefix}-node-sizes`;
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      saved[id] = { width, height };
+      localStorage.setItem(key, JSON.stringify(saved));
+    },
+    [id, storagePrefix],
   );
 
   return (
@@ -154,16 +176,7 @@ function FrameNode({ data, id }: NodeProps) {
       <div className="er-frame">
         <div className="er-frame__header">
           <div className="er-frame__title">{name}</div>
-          <div className="er-frame__menu">
-            <NodeActionMenu placement="inline" align="right" title="Diagram actions" actions={frameActions} />
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              style={{ display: 'none' }}
-              onChange={handleFileChange}
-            />
-          </div>
+          <DiagramActionsMenu align="right" />
         </div>
       </div>
     </>
@@ -238,6 +251,7 @@ export default function EntityRelationApp({
   }, [initialDiagram, keys]);
 
   const dismissToast = useCallback(() => setToastMsg(null), []);
+  const hasFrame = useMemo(() => diagram.nodes.some((n) => n.type === 'er-frame'), [diagram]);
 
   const nodeTypes: NodeTypes = useMemo(
     () => ({ 'er-concept': EntityRelationNode, 'er-frame': FrameNode, 'er-group': GroupNode }),
@@ -284,9 +298,19 @@ export default function EntityRelationApp({
           edgeTypes={edgeTypes}
           storagePrefix={storagePrefix}
           fitView={fitView}
+          // Frame-less (derived) diagrams are wide and dense: fit them tighter
+          // than the hand-placed ones, which carry their own frame margin.
+          fitViewOptions={hasFrame ? undefined : DERIVED_FIT}
+          minZoom={0.05}
           elementsSelectable
-          panOnScroll={false}
-        />
+          panOnScroll={false}>
+          <Controls showInteractive={false} position="bottom-right" />
+          {!hasFrame && (
+            <Panel position="top-left" className="er-diagram-actions">
+              <DiagramActionsMenu align="left" />
+            </Panel>
+          )}
+        </DiagramRenderer>
       </SeedModelContext.Provider>
       <Toast message={toastMsg} onDismiss={dismissToast} />
     </StoragePrefixContext.Provider>

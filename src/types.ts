@@ -107,6 +107,8 @@ export type DiagramNodeData = {
   level?: GroupLevel;
   /** Group nodes only: width of the folded (level 1) box. */
   foldedWidth?: number;
+  /** Group nodes only: layout hint overrides for this group's members (e.g. its own `rankdir`). */
+  layout?: Partial<DiagramLayoutHint>;
   /** Set by the group projection on members of a level-2 group; never authored. */
   compact?: boolean;
   [key: string]: unknown;
@@ -137,6 +139,14 @@ export type DiagramLayoutHint = {
   marginy?: number;
   shelf?: boolean;
   shelfGap?: number;
+  /** Inner padding of a group box around its laid-out members (default 16). */
+  groupPadding?: number;
+  /** Height reserved for a group's header above its members (default 60). */
+  groupHeader?: number;
+  /** Columns of the edge-less members' grid inside a group (default ceil(sqrt(n))). */
+  shelfColumns?: number;
+  /** `'auto'`: edges without handles get their sides from the current node geometry. */
+  handles?: 'auto';
 };
 
 export type Diagram = {

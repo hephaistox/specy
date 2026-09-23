@@ -39,3 +39,22 @@
   border-color: var(--ds-red-400, #f65e5e);
   color: var(--ds-red-400, #f65e5e);
 }
+
+.group-level-panel__button.is-active {
+  border-color: var(--ds-red-400, #f65e5e);
+  background: var(--ds-red-400, #f65e5e);
+  color: #ffffff;
+}
+
+.group-level-panel__button--wide {
+  width: auto;
+  margin-left: 6px;
+  padding: 0 8px;
+  font-weight: 500;
+}
+
+/* Auto-laid-out diagrams stay invisible until their measured layout is fitted
+   (the seed arrangement is never shown). */
+.diagram-wrapper.is-measuring .react-flow__viewport {
+  opacity: 0;
+}
