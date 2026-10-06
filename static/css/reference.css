@@ -501,6 +501,14 @@
 .ref-metamodel th, .ref-metamodel td { text-align: left; vertical-align: top; padding: 0.55rem 0.8rem; border: 1px solid #e0dfda; color: #2d3746; }
 .ref-metamodel th { background: #f3f0eb; font-weight: 700; color: #0f1f34; }
 .ref-metamodel tr:nth-child(even) td { background: #faf8f5; }
+.ref-metamodel blockquote {
+    margin: 0 0 1.5rem;
+    padding: 0.85rem 1.1rem;
+    border-left: 3px solid #E46863;
+    border-radius: 0 6px 6px 0;
+    background: #f3f0eb;
+}
+.ref-metamodel blockquote p { margin: 0; font-size: 0.95em; }
 
 /* The generated diagram: full width on the metamodel page, breaking out of the text column on the overviews */
 .ref-metamodel-diagram {

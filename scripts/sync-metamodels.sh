@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
 # Sync the metamodel specification pages of the reference section from the canonical sources in the
-# sibling `skill` repo. For each layer (prd, sysreq, domain, architecture, data-operation):
+# sibling `skill` repo. For each layer (prd, sysreq, domain, architecture, data-operation, enterprise-architecture):
 #   - src/metamodels/<NAME>-METAMODEL.md → content/reference/<layer>/metamodel.md    (verbatim, behind front matter)
 #                                        → content/reference/<layer>/metamodel-md.md (companion page serving the verbatim
 #                                          markdown at /reference/<layer>/metamodel.md through the `markdown` output format)
-#   - specy-<X>-metamodel.svg            → assets/diagrams/<layer>-metamodel.svg (web build, node anchors; embedded by the
+#   - <X>-metamodel.svg (repo root)      → assets/diagrams/<layer>-metamodel.svg (web build, node anchors; embedded by the
 #                                          page and by the layer's overview through the metamodel-diagram shortcode)
-# Usage: ./scripts/sync-metamodels.sh [path-to-skill-repo]
+# Usage: ./scripts/sync-metamodels.sh [path-to-skill-repo] [layer ...]   (every layer when none is named)
 set -euo pipefail
 
 SITE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 SKILL_DIR="${1:-$SITE_DIR/../skill}"
+ONLY=" ${*:2} "
 GITHUB="https://github.com/specy-ai/skills/blob/main/src/metamodels"
 mkdir -p "$SITE_DIR/assets/diagrams"
 
-# sync LAYER OLD_SLUG SRC_MD SRC_SVG DIAGRAM_BUILDER TITLE DESCRIPTION
+# sync LAYER ALIAS_SLUGS SRC_MD SRC_SVG DIAGRAM_BUILDER TITLE DESCRIPTION   (ALIAS_SLUGS: comma-separated root slugs)
 sync() {
-  local layer="$1" old="$2" src_md="$SKILL_DIR/src/metamodels/$3" src_svg="$SKILL_DIR/$4" builder="$5" title="$6" description="$7"
+  local layer="$1" src_md="$SKILL_DIR/src/metamodels/$3" src_svg="$SKILL_DIR/$4" builder="$5" title="$6" description="$7"
   local dir="$SITE_DIR/content/reference/$layer"
   local out_md="$dir/metamodel.md" out_raw="$dir/metamodel-md.md" out_svg="$SITE_DIR/assets/diagrams/$layer-metamodel.svg"
+  local aliases="" slug
+  [ "$ONLY" = "  " ] || [[ "$ONLY" == *" $layer "* ]] || return 0
+  for slug in ${2//,/ }; do aliases="$aliases${aliases:+, }\"/$slug/\""; done
   [ -f "$src_md" ]  || { echo "missing $src_md" >&2; exit 1; }
   [ -f "$src_svg" ] || { echo "missing $src_svg" >&2; exit 1; }
   mkdir -p "$dir"
@@ -29,7 +33,7 @@ sync() {
 title: "$title"
 description: "$description"
 layout: "reference-metamodel"
-aliases: ["/$old/"]
+aliases: [$aliases]
 markdownUrl: "/reference/$layer/metamodel.md"
 metamodel:
   layer: "$layer"
@@ -82,3 +86,6 @@ sync architecture architecture-metamodel SOFTWARE-ARCHITECTURE-METAMODEL.md spec
 sync data-operation data-operation-metamodel DATA-OPERATION-METAMODEL.md specy-DataOp-metamodel.svg generated \
   "Data & Operation Metamodel" \
   "The Specy Data & Operation metamodel, verbatim: the closed type language, structs with derived states, global bindings, operations with closed-world dependencies, contracts and call flows, strict and observed conformance levels, and traceability to the domain model."
+sync enterprise-architecture enterprise-architecture-metamodel,ea-metamodel ENTERPRISE-ARCHITECTURE-METAMODEL.md EA-metamodel.svg generated \
+  "Enterprise Architecture Metamodel" \
+  "The Specy Enterprise Architecture metamodel, verbatim (draft): the enterprise scope that wraps the bounded-context models — strategy, organization, governance and transformation around the domain, system, data and deployment packages, the checks they enable and a mapping to ArchiMate."

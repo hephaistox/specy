@@ -12,11 +12,12 @@
         {{ partial "reference-nav.html" . }}
 
         {{/* The page body is the verbatim *-METAMODEL.md from the skill repo (scripts/sync-metamodels.sh).
-             Its doctoc block is dropped (the page builds its own table of contents) and its H1 is hoisted
-             above the diagram. */}}
+             Its doctoc block is dropped (the page builds its own table of contents), its H1 is hoisted
+             above the diagram, and a Markdown image of the diagram is dropped (the page embeds the
+             clickable one). */}}
         {{ $m := .Params.metamodel }}
         {{ $h1 := index (findRE "(?m)^# .+$" .RawContent 1) 0 | default (printf "# %s" .Title) | strings.TrimPrefix "# " }}
-        {{ $md := .RawContent | replaceRE "(?s)<!-- START doctoc.*?END doctoc[^>]*-->" "" | replaceRE "(?m)^# .+\n" "" }}
+        {{ $md := .RawContent | replaceRE "(?s)<!-- START doctoc.*?END doctoc[^>]*-->" "" | replaceRE "(?m)^# .+\n" "" | replaceRE "(?m)^!\\[[^\\]]*\\]\\([^)]*-metamodel\\.svg\\)\n+" "" }}
         <div class="ref-concept-main">
             <article class="article-section ref-metamodel">
                 <div class="ref-metamodel-body">

@@ -3019,6 +3019,14 @@ a.specy-chain-card:hover {
 .dm-node:hover text,
 .dm-node:focus-visible text { fill: #E46863; }
 
+/* Clickable group (package) frames: the label and the dashed outline */
+.dm-group { cursor: pointer; outline: none; }
+.dm-group rect, .dm-group text { transition: stroke 0.15s, fill 0.15s; }
+.dm-group:hover rect,
+.dm-group:focus-visible rect { stroke: #E46863; }
+.dm-group:hover text,
+.dm-group:focus-visible text { fill: #E46863; }
+
 /* Body: light background, sidebar TOC + article */
 .dm-body {
     background: linear-gradient(180deg, #FDFCFB 0%, #FEF9F5 60%, #FEF6F0 100%);

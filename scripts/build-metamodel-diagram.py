@@ -7,7 +7,8 @@ Usage: build-metamodel-diagram.py SRC.svg DST.svg "aria label"
   fixed width/height so the diagram scales with its container
 - namespaces the class names and ids so the inline SVG cannot clash with page CSS
 - turns every <g class="node" data-anchor="section"> into <a href="#section"> so clicking a
-  node jumps to the matching section of the page
+  node jumps to the matching section of the page; the frame of a group (a package), when the
+  diagram has any, links to its section the same way
 The hand-built DDD diagram has its own converter (build-domain-metamodel-diagram.py).
 """
 import html
@@ -41,5 +42,9 @@ def link(m):
 svg = re.sub(r'<g class="node" data-anchor="([^"]+)" data-label="([^"]+)">(.*?)</g>', link, svg, flags=re.S)
 assert count and "<g class=\"node\"" not in svg, "node conversion failed"
 
+svg, groups = re.subn(r'<g class="group" data-anchor="([^"]+)" data-label="([^"]+)">(.*?)</g>',
+                      r'<a href="#\1" class="dm-group" aria-label="\2">\3</a>', svg, flags=re.S)
+assert "<g class=\"group\"" not in svg, "group conversion failed"
+
 open(DST, "w", encoding="utf-8").write(svg)
-print("wrote %s (%d nodes)" % (DST, count))
+print("wrote %s (%d nodes%s)" % (DST, count, ", %d groups" % groups if groups else ""))
