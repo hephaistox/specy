@@ -82,7 +82,7 @@ sync domain domain-metamodel DOMAIN-METAMODEL.md specy-DDD-metamodel.svg domain 
   "The Specy DDD metamodel, verbatim: every domain concept, its relations and its constraints — from organization and bounded context down to entities, events, properties and traceability."
 sync architecture architecture-metamodel SOFTWARE-ARCHITECTURE-METAMODEL.md specy-Arch-metamodel.svg generated \
   "Software Architecture Metamodel" \
-  "The Specy software architecture metamodel, verbatim: a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a lightweight deployment view."
+  "The Specy software architecture metamodel, verbatim: level 0 — the organization's system landscape, with what each system masters, the dependencies between systems and the flows of domain concepts along them — above a C4-inspired structure of system, containers and components with typed interface contracts, ports and connectors, first-class channels and a deployment view of environments, nodes and resources."
 sync data-operation data-operation-metamodel DATA-OPERATION-METAMODEL.md specy-DataOp-metamodel.svg generated \
   "Data & Operation Metamodel" \
   "The Specy Data & Operation metamodel, verbatim: the closed type language, structs with derived states, global bindings, operations with closed-world dependencies, contracts and call flows, strict and observed conformance levels, and traceability to the domain model."
