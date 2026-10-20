@@ -90,7 +90,7 @@ Three layers: **Metamodel** (element/relation type vocabulary) → **Model** (el
 - `NodeShell.tsx` — common node wrapper (handles, resizer with optional `minWidth`/`minHeight`, size persistence, optional corner action menu). `ConceptNode`, `EntityRelationNode`, `GroupNode` build on it.
 - `NodeActionMenu.tsx` — the `⋯` trigger + dropdown (`placement: 'corner' | 'inline'`), also used by `FrameNode`'s Import/Export/Clear menu and `GroupNode`'s header.
 - `EntityRelationNode.tsx` — node `data` may carry `subtitle`, `attributes`, `body` (`list` | `paragraph` | `code` | `kv`), `variant: 'annotation'`, `align: 'left'`, `emphasis`, `url`, `kind`/`kindLabel` (per-type colouring + eyebrow), and renders name-only when the projection sets `compact`.
-- `EntityRelationEdge.tsx` — labels, cardinalities, control points; renders a count badge (hover lists the members) for `data.aggregated` edges and dims its labels on `data.dimmed`.
+- `EntityRelationEdge.tsx` — labels, cardinalities, control points; draws `data.aggregated` edges as plain, label-less lines (an SVG `<title>` lists the members on hover) and dims its labels on `data.dimmed`.
 - `src/utils/edge-geometry.ts` (`pickSides` by centre-delta, shared by the data files and the projection), `src/utils/node-order.ts`, `src/utils/group-projection.ts`, `src/utils/highlight.ts` — pure, non-component modules.
 - `src/edges/EditableEdge/` + `src/hooks/useEditableBezier.ts` — edges with draggable control points (adapted from the React Flow Pro example in `editable-edge-pro-example/`).
 

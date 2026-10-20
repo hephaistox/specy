@@ -364,7 +364,7 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
       focusable: false,
       // No click band: edges are stacked above group boxes, and an
       // unselectable aggregate would otherwise swallow the clicks meant for
-      // the folded boxes it crosses (its count badge still shows the members).
+      // the folded boxes it crosses (hovering the line lists its members).
       interactionWidth: 0,
       data: { aggregated: true, count: members.length, members: memberInfo, points: [] },
     });

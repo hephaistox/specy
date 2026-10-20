@@ -287,57 +287,6 @@
   white-space: nowrap;
 }
 
-/* ── Aggregated edge badge (edges folded into a level-1 group) ── */
-
-.er-edge__badge {
-  position: absolute;
-  pointer-events: all;
-  z-index: 1500;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #F65D60;
-  color: #ffffff;
-  border-radius: 9px;
-  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  box-shadow: 0 2px 6px rgba(22, 32, 44, 0.18);
-  cursor: default;
-}
-
-.er-edge__badge-list {
-  display: none;
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 8px;
-  background: #ffffff;
-  color: #0f1f34;
-  border: 1px solid #e0dfda;
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(22, 32, 44, 0.14);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1.5;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.er-edge__badge:hover .er-edge__badge-list {
-  display: block;
-}
-
-/* The member list pops over the nodes around the badge. */
-.er-edge__badge:hover {
-  z-index: 10000;
-}
-
 /* Handles and resize controls are now in NodeShell.css */
 
 /* ── Background ── */

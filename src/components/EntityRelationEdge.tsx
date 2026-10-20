@@ -59,7 +59,7 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
   const dim: CSSProperties | undefined = data.dimmed === true ? { opacity: DIMMED_OPACITY } : undefined;
 
   // An aggregated edge stands for several edges folded into a group (see
-  // utils/group-projection.ts): plain bezier, no control points, a count badge.
+  // utils/group-projection.ts): plain bezier, no control points, no label.
   const aggregated = data.aggregated === true;
   const points = aggregated ? [] : ((data.points as ControlPointData[] | undefined) ?? []);
 
@@ -108,26 +108,15 @@ export default function EntityRelationEdge(props: EdgeProps<DiagramEdge>) {
   const midLabelY = (sourceY + targetY) / 2;
 
   if (aggregated) {
+    // No label: the edges it stands for are listed in the line's native
+    // tooltip (hover the line).
     const members = (data.members as AggregatedMember[] | undefined) ?? [];
-    const count = typeof data.count === 'number' ? data.count : members.length;
     const summary = members.map((m) => `${m.sourceName} → ${m.targetName}${m.label ? ` (${m.label})` : ''}`);
     return (
-      <>
+      <g className="er-edge--aggregated">
+        <title>{summary.join('\n')}</title>
         <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} />
-        <EdgeLabelRenderer>
-          <div
-            className="er-edge__badge nodrag nopan"
-            style={{ ...dim, transform: `translate(-50%, -50%) translate(${midLabelX}px,${midLabelY}px)` }}
-            title={summary.join('\n')}>
-            <span className="er-edge__badge-count">{count}</span>
-            <div className="er-edge__badge-list" role="tooltip">
-              {members.map((m, i) => (
-                <div key={m.id}>{summary[i]}</div>
-              ))}
-            </div>
-          </div>
-        </EdgeLabelRenderer>
-      </>
+      </g>
     );
   }
 

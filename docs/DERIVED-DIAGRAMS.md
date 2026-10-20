@@ -307,7 +307,8 @@ These apply to every metamodel rendered through `DiagramRenderer`.
   and their internal edges are hidden; every edge between a member and a node
   outside the group is re-attached to the group, aggregated **one edge per
   (source, target)** with `data: { aggregated: true, count, members: [{ id,
-  label, sourceName, targetName }] }` and the id `agg:<source>:<target>`
+  label, sourceName, targetName }] }` and the id `agg:<source>:<target>`;
+  it is drawn as a plain line with no label (hovering it lists its members)
   (an edge already drawn between that source and target joins the
   aggregate). **2** — members render name-only (`data.compact: true`, fixed
   30 px height, authored width and position). **3** — as authored.
