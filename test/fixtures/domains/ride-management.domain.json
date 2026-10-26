@@ -1,0 +1,5091 @@
+{
+  "parser": {
+    "name": "specy-domain",
+    "version": "1.1.0"
+  },
+  "organizations": [
+    {
+      "name": "RideNow",
+      "description": "A ride-hailing marketplace connecting urban riders with independent drivers",
+      "subdomains": [
+        {
+          "name": "RideHailing",
+          "classification": "core",
+          "description": "Turning a rider's request into a completed ride: upfront fare, a driver matched in under a minute, pickup to drop-off, safety on the way"
+        }
+      ],
+      "contexts": [
+        {
+          "name": "RideManagement",
+          "description": "Ride lifecycle — upfront fare, matching, pickup-to-completion, cancellation, safety",
+          "requirementsSource": "ride-management.sysreq",
+          "models": [
+            "RideHailing"
+          ],
+          "definitions": {
+            "enums": [
+              {
+                "kind": "enum",
+                "name": "RideRequestStatus",
+                "values": [
+                  {
+                    "name": "searching"
+                  },
+                  {
+                    "name": "matched"
+                  },
+                  {
+                    "name": "cancelled"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "RideStatus",
+                "values": [
+                  {
+                    "name": "driverAssigned"
+                  },
+                  {
+                    "name": "driverArrived"
+                  },
+                  {
+                    "name": "inProgress"
+                  },
+                  {
+                    "name": "completed"
+                  },
+                  {
+                    "name": "cancelled"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "RideOfferStatus",
+                "values": [
+                  {
+                    "name": "pending"
+                  },
+                  {
+                    "name": "accepted"
+                  },
+                  {
+                    "name": "declined"
+                  },
+                  {
+                    "name": "timeout"
+                  },
+                  {
+                    "name": "retracted"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "CancellationReason",
+                "values": [
+                  {
+                    "name": "riderBeforeAssignment"
+                  },
+                  {
+                    "name": "riderAfterAssignment"
+                  },
+                  {
+                    "name": "noDriverAvailable"
+                  },
+                  {
+                    "name": "driverCancelled"
+                  },
+                  {
+                    "name": "driverNoShow"
+                  },
+                  {
+                    "name": "riderNoShow"
+                  },
+                  {
+                    "name": "systemFault"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "SafetyReportSeverity",
+                "values": [
+                  {
+                    "name": "low"
+                  },
+                  {
+                    "name": "medium"
+                  },
+                  {
+                    "name": "high"
+                  },
+                  {
+                    "name": "critical"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "EmergencyEventType",
+                "values": [
+                  {
+                    "name": "riderEmergency"
+                  },
+                  {
+                    "name": "driverEmergency"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "RideScheduleType",
+                "values": [
+                  {
+                    "name": "immediate"
+                  },
+                  {
+                    "name": "scheduled"
+                  }
+                ]
+              }
+            ],
+            "values": [
+              {
+                "kind": "value",
+                "name": "Location",
+                "fields": [
+                  {
+                    "name": "latitude",
+                    "type": "decimal"
+                  },
+                  {
+                    "name": "longitude",
+                    "type": "decimal"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "Route",
+                "fields": [
+                  {
+                    "name": "waypoints",
+                    "type": "list<Location>"
+                  },
+                  {
+                    "name": "distance",
+                    "type": "Distance"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "FareEstimate",
+                "description": "Committed fare shown at confirm",
+                "satisfies": [
+                  "REQ-RIDE-003",
+                  "REQ-RIDE-004",
+                  "REQ-RIDE-005",
+                  "REQ-RIDE-NFR-002"
+                ],
+                "fields": [
+                  {
+                    "name": "amount",
+                    "type": "Amount"
+                  },
+                  {
+                    "name": "surgeMultiplier",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(1.0)"
+                    ]
+                  },
+                  {
+                    "name": "distance",
+                    "type": "Distance"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "committedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "FinalFare",
+                "satisfies": [
+                  "REQ-RIDE-048"
+                ],
+                "fields": [
+                  {
+                    "name": "amount",
+                    "type": "Amount"
+                  },
+                  {
+                    "name": "surgeMultiplier",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(1.0)"
+                    ]
+                  },
+                  {
+                    "name": "actualDistance",
+                    "type": "Distance"
+                  },
+                  {
+                    "name": "actualDuration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "computedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "CancellationDetail",
+                "satisfies": [
+                  "REQ-RIDE-060",
+                  "REQ-RIDE-061",
+                  "REQ-RIDE-062",
+                  "REQ-RIDE-NFR-005"
+                ],
+                "fields": [
+                  {
+                    "name": "reason",
+                    "type": "CancellationReason"
+                  },
+                  {
+                    "name": "cancelledBy",
+                    "type": "string"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "feeCharged",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "feeAmount",
+                    "type": "Amount",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "TripSharingLink",
+                "satisfies": [
+                  "REQ-RIDE-080"
+                ],
+                "fields": [
+                  {
+                    "name": "linkToken",
+                    "type": "string"
+                  },
+                  {
+                    "name": "contactName",
+                    "type": "string"
+                  },
+                  {
+                    "name": "contactPhone",
+                    "type": "PhoneNumber"
+                  },
+                  {
+                    "name": "activatedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "expiresAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "PhoneNumber",
+                "fields": [
+                  {
+                    "name": "countryCode",
+                    "type": "string"
+                  },
+                  {
+                    "name": "number",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "RideRating",
+                "description": "A rating given at the end of a ride",
+                "fields": [
+                  {
+                    "name": "score",
+                    "type": "int",
+                    "constraints": [
+                      "min(1)",
+                      "max(5)"
+                    ]
+                  },
+                  {
+                    "name": "comment",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "RideRequestSearchCriteria",
+                "description": "Search filter over ride requests",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "status",
+                    "type": "RideRequestStatus",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "RideSearchCriteria",
+                "description": "Search filter over rides",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "status",
+                    "type": "RideStatus",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "entities": [
+              {
+                "kind": "entity",
+                "name": "RideOffer",
+                "description": "Offer of a ride to a single driver",
+                "satisfies": [
+                  "REQ-RIDE-021",
+                  "REQ-RIDE-022",
+                  "REQ-RIDE-023"
+                ],
+                "identity": {
+                  "name": "offerId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideRequestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "status",
+                    "type": "RideOfferStatus",
+                    "constraints": [
+                      "default(pending)"
+                    ]
+                  },
+                  {
+                    "name": "offeredAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "respondedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "timeoutSeconds",
+                    "type": "int",
+                    "constraints": [
+                      "default(15)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "entity",
+                "name": "EmergencyEvent",
+                "satisfies": [
+                  "REQ-RIDE-081",
+                  "REQ-RIDE-082",
+                  "REQ-RIDE-083"
+                ],
+                "identity": {
+                  "name": "emergencyId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "type",
+                    "type": "EmergencyEventType"
+                  },
+                  {
+                    "name": "triggeredBy",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "triggeredAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "location",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "acknowledgedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "resolvedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "entity",
+                "name": "SafetyReport",
+                "satisfies": [
+                  "REQ-RIDE-085",
+                  "REQ-RIDE-086"
+                ],
+                "identity": {
+                  "name": "reportId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reportedBy",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "severity",
+                    "type": "SafetyReportSeverity"
+                  },
+                  {
+                    "name": "description",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(4000)"
+                    ]
+                  },
+                  {
+                    "name": "reportedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "withinWindow",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "escalated",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  },
+                  {
+                    "name": "escalatedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "aggregates": [
+              {
+                "kind": "aggregate",
+                "name": "RideRequest",
+                "description": "Rider intent — destination, fare, matching state",
+                "satisfies": [
+                  "REQ-RIDE-001",
+                  "REQ-RIDE-002",
+                  "REQ-RIDE-003",
+                  "REQ-RIDE-004",
+                  "REQ-RIDE-005",
+                  "REQ-RIDE-006",
+                  "REQ-RIDE-007",
+                  "REQ-RIDE-008",
+                  "REQ-RIDE-009",
+                  "REQ-RIDE-020",
+                  "REQ-RIDE-024",
+                  "REQ-RIDE-025",
+                  "REQ-RIDE-060",
+                  "REQ-RIDE-NFR-001",
+                  "REQ-RIDE-NFR-002"
+                ],
+                "identity": {
+                  "name": "requestId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "status",
+                    "type": "RideRequestStatus",
+                    "constraints": [
+                      "default(searching)"
+                    ]
+                  },
+                  {
+                    "name": "scheduleType",
+                    "type": "RideScheduleType",
+                    "constraints": [
+                      "default(immediate)"
+                    ]
+                  },
+                  {
+                    "name": "scheduledPickupTime",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "dropoffLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "committedFare",
+                    "type": "FareEstimate"
+                  },
+                  {
+                    "name": "matchedDriverId",
+                    "type": "uuid",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "matchedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "cancellation",
+                    "type": "CancellationDetail",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "createdAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "updatedAt",
+                    "type": "datetime"
+                  }
+                ],
+                "entities": [
+                  "RideOffer"
+                ],
+                "operations": [
+                  {
+                    "name": "Request a ride",
+                    "on": "RequestRide",
+                    "trigger": {
+                      "command": "RequestRide"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-001",
+                      "REQ-RIDE-002",
+                      "REQ-RIDE-003",
+                      "REQ-RIDE-004",
+                      "REQ-RIDE-005"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideRequested"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "riderReadyToRide",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "requestRide.riderReadyToRide"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "true"
+                            }
+                          }
+                        ],
+                        "reason": "The rider is not ready to ride — their phone is unverified or they have no active payment method"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "committedFareProvided",
+                        "exprs": [
+                          {
+                            "kind": "isDefined",
+                            "path": "requestRide.committedFare"
+                          }
+                        ],
+                        "reason": "A ride cannot be requested without a fare committed up front"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "paymentMethodValid",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "requestRide.paymentMethodValid"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "true"
+                            }
+                          }
+                        ],
+                        "reason": "The rider's payment method is not valid"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "RideRequest",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "requestRide.riderId"
+                            }
+                          },
+                          {
+                            "field": "pickupLocation",
+                            "value": {
+                              "path": "requestRide.pickupLocation"
+                            }
+                          },
+                          {
+                            "field": "dropoffLocation",
+                            "value": {
+                              "path": "requestRide.dropoffLocation"
+                            }
+                          },
+                          {
+                            "field": "committedFare",
+                            "value": {
+                              "path": "requestRide.committedFare"
+                            }
+                          },
+                          {
+                            "field": "scheduleType",
+                            "value": {
+                              "path": "requestRide.scheduleType"
+                            }
+                          },
+                          {
+                            "field": "scheduledPickupTime",
+                            "value": {
+                              "path": "requestRide.scheduledPickupTime"
+                            }
+                          },
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "searching"
+                            }
+                          },
+                          {
+                            "field": "createdAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          },
+                          {
+                            "field": "updatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideRequested",
+                        "assignments": [
+                          {
+                            "field": "requestId",
+                            "value": {
+                              "path": "RideRequest.requestId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "RideRequest.riderId"
+                            }
+                          },
+                          {
+                            "field": "pickupLocation",
+                            "value": {
+                              "path": "RideRequest.pickupLocation"
+                            }
+                          },
+                          {
+                            "field": "dropoffLocation",
+                            "value": {
+                              "path": "RideRequest.dropoffLocation"
+                            }
+                          },
+                          {
+                            "field": "committedFare",
+                            "value": {
+                              "path": "RideRequest.committedFare"
+                            }
+                          },
+                          {
+                            "field": "scheduleType",
+                            "value": {
+                              "path": "RideRequest.scheduleType"
+                            }
+                          },
+                          {
+                            "field": "requestedAt",
+                            "value": {
+                              "path": "RideRequest.createdAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Match driver",
+                    "on": "AcceptRideOffer",
+                    "trigger": {
+                      "command": "AcceptRideOffer"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-021",
+                      "REQ-RIDE-025"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideRequestMatched"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "stillSearching",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "RideRequest.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "searching"
+                            }
+                          }
+                        ],
+                        "reason": "This request is no longer searching for a driver"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "RideRequest",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "matched"
+                            }
+                          },
+                          {
+                            "field": "matchedDriverId",
+                            "value": {
+                              "path": "acceptRideOffer.driverId"
+                            }
+                          },
+                          {
+                            "field": "matchedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideRequestMatched",
+                        "assignments": [
+                          {
+                            "field": "requestId",
+                            "value": {
+                              "path": "RideRequest.requestId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "RideRequest.matchedDriverId"
+                            }
+                          },
+                          {
+                            "field": "matchedAt",
+                            "value": {
+                              "path": "RideRequest.matchedAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Cancel request before assignment",
+                    "on": "CancelRequestByRider",
+                    "trigger": {
+                      "command": "CancelRequestByRider"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-006",
+                      "REQ-RIDE-060"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideRequestCancelledByRider"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "stillSearching",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "RideRequest.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "searching"
+                            }
+                          }
+                        ],
+                        "reason": "A driver has already been assigned, so this request can no longer be cancelled free of charge"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "RideRequest",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "cancelled"
+                            }
+                          },
+                          {
+                            "field": "cancellation",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "CancellationDetail"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "riderBeforeAssignment"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledBy"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "rider"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeCharged"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "false"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideRequestCancelledByRider",
+                        "assignments": [
+                          {
+                            "field": "requestId",
+                            "value": {
+                              "path": "RideRequest.requestId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "RideRequest.riderId"
+                            }
+                          },
+                          {
+                            "field": "cancelledAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Cancel request — no driver available",
+                    "on": "CancelRequestNoDriver",
+                    "trigger": {
+                      "command": "CancelRequestNoDriver"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-024"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "NoDriverAvailable"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "searchExhausted",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "cancelRequestNoDriver.searchExhausted"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "true"
+                            }
+                          }
+                        ],
+                        "reason": "The search for a driver has not been exhausted yet"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "RideRequest",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "cancelled"
+                            }
+                          },
+                          {
+                            "field": "cancellation",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "CancellationDetail"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "noDriverAvailable"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledBy"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "system"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeCharged"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "false"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "NoDriverAvailable",
+                        "assignments": [
+                          {
+                            "field": "requestId",
+                            "value": {
+                              "path": "RideRequest.requestId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "RideRequest.riderId"
+                            }
+                          },
+                          {
+                            "field": "cancelledAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "stateMachines": [
+                  {
+                    "name": "RideRequestLifecycle",
+                    "description": "From filing a request to matching or cancellation",
+                    "states": [
+                      {
+                        "name": "searching",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "matched",
+                        "kind": "final",
+                        "invariants": [
+                          {
+                            "name": "hasDriver",
+                            "expression": {
+                              "kind": "isDefined",
+                              "path": "RideRequest.matchedDriverId"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "cancelled",
+                        "kind": "final",
+                        "invariants": [
+                          {
+                            "name": "hasCancellation",
+                            "expression": {
+                              "kind": "isDefined",
+                              "path": "RideRequest.cancellation"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      }
+                    ],
+                    "transitions": [
+                      {
+                        "from": "[*]",
+                        "to": "searching",
+                        "on": "Request a ride"
+                      },
+                      {
+                        "from": "searching",
+                        "to": "matched",
+                        "on": "Match driver"
+                      },
+                      {
+                        "from": "searching",
+                        "to": "cancelled",
+                        "on": "Cancel request before assignment"
+                      },
+                      {
+                        "from": "searching",
+                        "to": "cancelled",
+                        "on": "Cancel request — no driver available"
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "scheduledHasFutureTime",
+                    "description": "Scheduled rides have a future pickup time",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "scheduleType"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "scheduled"
+                        }
+                      },
+                      "body": {
+                        "left": {
+                          "path": "scheduledPickupTime"
+                        },
+                        "op": ">",
+                        "right": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  },
+                  {
+                    "name": "matchedHasDriver",
+                    "description": "Matched requests have a driver",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "matched"
+                        }
+                      },
+                      "body": {
+                        "kind": "isDefined",
+                        "path": "matchedDriverId"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  },
+                  {
+                    "name": "cancelledHasReason",
+                    "description": "Cancelled requests record a reason",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "cancelled"
+                        }
+                      },
+                      "body": {
+                        "kind": "isDefined",
+                        "path": "cancellation"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "aggregate",
+                "name": "Ride",
+                "description": "Ride from match through completion or cancellation",
+                "satisfies": [
+                  "REQ-RIDE-040",
+                  "REQ-RIDE-041",
+                  "REQ-RIDE-042",
+                  "REQ-RIDE-043",
+                  "REQ-RIDE-044",
+                  "REQ-RIDE-045",
+                  "REQ-RIDE-046",
+                  "REQ-RIDE-047",
+                  "REQ-RIDE-048",
+                  "REQ-RIDE-049",
+                  "REQ-RIDE-050",
+                  "REQ-RIDE-061",
+                  "REQ-RIDE-063",
+                  "REQ-RIDE-065",
+                  "REQ-RIDE-067",
+                  "REQ-RIDE-080",
+                  "REQ-RIDE-081",
+                  "REQ-RIDE-082",
+                  "REQ-RIDE-084",
+                  "REQ-RIDE-085"
+                ],
+                "identity": {
+                  "name": "rideId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideRequestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "status",
+                    "type": "RideStatus",
+                    "constraints": [
+                      "default(driverAssigned)"
+                    ]
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "dropoffLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "committedFare",
+                    "type": "FareEstimate"
+                  },
+                  {
+                    "name": "estimatedDriverArrivalTime",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "actualPickupLocation",
+                    "type": "Location",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "actualPickupTime",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "actualDropoffLocation",
+                    "type": "Location",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "actualDropoffTime",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "finalFare",
+                    "type": "FinalFare",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "currentRoute",
+                    "type": "Route",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "cancellation",
+                    "type": "CancellationDetail",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "tripSharingLinks",
+                    "type": "list<TripSharingLink>"
+                  },
+                  {
+                    "name": "createdAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "updatedAt",
+                    "type": "datetime"
+                  }
+                ],
+                "entities": [
+                  "EmergencyEvent",
+                  "SafetyReport"
+                ],
+                "operations": [
+                  {
+                    "name": "Create ride from matched request",
+                    "on": "CreateRide",
+                    "trigger": {
+                      "command": "CreateRide"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-025"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideCreated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "rideRequestId",
+                            "value": {
+                              "path": "createRide.requestId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "createRide.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "createRide.driverId"
+                            }
+                          },
+                          {
+                            "field": "pickupLocation",
+                            "value": {
+                              "path": "createRide.pickupLocation"
+                            }
+                          },
+                          {
+                            "field": "dropoffLocation",
+                            "value": {
+                              "path": "createRide.dropoffLocation"
+                            }
+                          },
+                          {
+                            "field": "committedFare",
+                            "value": {
+                              "path": "createRide.committedFare"
+                            }
+                          },
+                          {
+                            "field": "estimatedDriverArrivalTime",
+                            "value": {
+                              "path": "createRide.estimatedDriverArrivalTime"
+                            }
+                          },
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "driverAssigned"
+                            }
+                          },
+                          {
+                            "field": "createdAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          },
+                          {
+                            "field": "updatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideCreated",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "requestId",
+                            "value": {
+                              "path": "Ride.rideRequestId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "estimatedArrival",
+                            "value": {
+                              "path": "Ride.estimatedDriverArrivalTime"
+                            }
+                          },
+                          {
+                            "field": "createdAt",
+                            "value": {
+                              "path": "Ride.createdAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Driver arrives at pickup",
+                    "on": "SignalDriverArrival",
+                    "trigger": {
+                      "command": "SignalDriverArrival"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-042"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverArrived"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isAssigned",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "driverAssigned"
+                            }
+                          }
+                        ],
+                        "reason": "The driver is not currently assigned to this ride"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "near100m",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "signalDriverArrival.distance.meters"
+                            },
+                            "op": "<=",
+                            "right": {
+                              "value": "100"
+                            }
+                          }
+                        ],
+                        "reason": "The driver is more than 100 metres from the pickup point, so arrival cannot be signalled"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "driverArrived"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverArrived",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "arrivedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Start ride",
+                    "on": "StartRide",
+                    "trigger": {
+                      "command": "StartRide"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-044"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideStarted"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "driverArrived",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "driverArrived"
+                            }
+                          }
+                        ],
+                        "reason": "The ride cannot start before the driver has arrived at the pickup point"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "inProgress"
+                            }
+                          },
+                          {
+                            "field": "actualPickupLocation",
+                            "value": {
+                              "path": "startRide.pickupLocation"
+                            }
+                          },
+                          {
+                            "field": "actualPickupTime",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideStarted",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "pickupLocation",
+                            "value": {
+                              "path": "Ride.actualPickupLocation"
+                            }
+                          },
+                          {
+                            "field": "startedAt",
+                            "value": {
+                              "path": "Ride.actualPickupTime"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Update route during trip",
+                    "on": "UpdateRideTracking",
+                    "trigger": {
+                      "command": "UpdateRideTracking"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-045",
+                      "REQ-RIDE-046"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideLocationUpdated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "inProgress",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "inProgress"
+                            }
+                          }
+                        ],
+                        "reason": "The ride is not under way, so its route cannot be updated"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "currentRoute",
+                            "value": {
+                              "path": "updateRideTracking.route"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideLocationUpdated",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "route",
+                            "value": {
+                              "path": "Ride.currentRoute"
+                            }
+                          },
+                          {
+                            "field": "updatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Complete ride",
+                    "on": "CompleteRide",
+                    "trigger": {
+                      "command": "CompleteRide"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-047",
+                      "REQ-RIDE-048",
+                      "REQ-RIDE-049",
+                      "REQ-RIDE-050"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideCompleted"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "inProgress",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "inProgress"
+                            }
+                          }
+                        ],
+                        "reason": "Only a ride that is under way can be completed"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "completed"
+                            }
+                          },
+                          {
+                            "field": "actualDropoffLocation",
+                            "value": {
+                              "path": "completeRide.dropoffLocation"
+                            }
+                          },
+                          {
+                            "field": "actualDropoffTime",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideCompleted",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "actualDistance",
+                            "value": {
+                              "path": "completeRide.actualDistance"
+                            }
+                          },
+                          {
+                            "field": "actualDuration",
+                            "value": {
+                              "path": "completeRide.actualDuration"
+                            }
+                          },
+                          {
+                            "field": "completedAt",
+                            "value": {
+                              "path": "Ride.actualDropoffTime"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Rider cancels after assignment",
+                    "on": "CancelRideByRider",
+                    "trigger": {
+                      "command": "CancelRideByRider"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-061"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideCancelledByRider"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "assignedOrArrived",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "path": "Ride.status"
+                              },
+                              "op": "=",
+                              "right": {
+                                "path": "driverAssigned"
+                              }
+                            },
+                            "op": "or",
+                            "right": {
+                              "left": {
+                                "path": "Ride.status"
+                              },
+                              "op": "=",
+                              "right": {
+                                "path": "driverArrived"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "The ride is already under way or finished, so the rider can no longer cancel it"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "cancelled"
+                            }
+                          },
+                          {
+                            "field": "cancellation",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "CancellationDetail"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "riderAfterAssignment"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledBy"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "rider"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeCharged"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "true"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeAmount"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "cancelRideByRider.feeAmount"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideCancelledByRider",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "feeAmount",
+                            "value": {
+                              "path": "Ride.cancellation.feeAmount"
+                            }
+                          },
+                          {
+                            "field": "cancelledAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Driver cancels assignment",
+                    "on": "CancelRideByDriver",
+                    "trigger": {
+                      "command": "CancelRideByDriver"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-063"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideCancelledByDriver"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isAssigned",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "driverAssigned"
+                            }
+                          }
+                        ],
+                        "reason": "The driver is not currently assigned to this ride"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "cancelled"
+                            }
+                          },
+                          {
+                            "field": "cancellation",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "CancellationDetail"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "driverCancelled"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledBy"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "driver"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeCharged"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "false"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideCancelledByDriver",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "cancelledAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Cancel due to rider no-show",
+                    "on": "CancelRideRiderNoShow",
+                    "trigger": {
+                      "command": "CancelRideRiderNoShow"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-043"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideCancelledRiderNoShow"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "driverArrived",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "driverArrived"
+                            }
+                          }
+                        ],
+                        "reason": "The driver has not arrived yet, so the rider cannot be recorded as a no-show"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "fiveMinutesElapsedSinceArrival",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              },
+                              "op": "-",
+                              "right": {
+                                "path": "cancelRideRiderNoShow.arrivedAt"
+                              }
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "duration",
+                              "amount": "5",
+                              "unit": "min"
+                            }
+                          }
+                        ],
+                        "reason": "The rider still has time to board — five minutes have not passed since the driver arrived"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "cancelled"
+                            }
+                          },
+                          {
+                            "field": "cancellation",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "CancellationDetail"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "riderNoShow"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledBy"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "system"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeCharged"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "true"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeAmount"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "cancelRideRiderNoShow.feeAmount"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideCancelledRiderNoShow",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "feeAmount",
+                            "value": {
+                              "path": "Ride.cancellation.feeAmount"
+                            }
+                          },
+                          {
+                            "field": "cancelledAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Cancel due to driver no-show",
+                    "on": "CancelRideDriverNoShow",
+                    "trigger": {
+                      "command": "CancelRideDriverNoShow"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-065",
+                      "REQ-RIDE-067"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RideCancelledDriverNoShow",
+                      "DriverNoShowRecorded"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isAssigned",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "driverAssigned"
+                            }
+                          }
+                        ],
+                        "reason": "The driver is not currently assigned to this ride"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "pastEtaPlusFive",
+                        "exprs": [
+                          {
+                            "left": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            },
+                            "op": ">",
+                            "right": {
+                              "left": {
+                                "path": "Ride.estimatedDriverArrivalTime"
+                              },
+                              "op": "+",
+                              "right": {
+                                "kind": "duration",
+                                "amount": "5",
+                                "unit": "min"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "The driver is not late yet — the estimated arrival time plus five minutes has not passed"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "cancelled"
+                            }
+                          },
+                          {
+                            "field": "cancellation",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "CancellationDetail"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "driverNoShow"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledBy"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "system"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "cancelledAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "feeCharged"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "false"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RideCancelledDriverNoShow",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "cancelledAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverNoShowRecorded",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "recordedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Activate trip sharing",
+                    "on": "ActivateTripSharing",
+                    "trigger": {
+                      "command": "ActivateTripSharing"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-080"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "TripSharingActivated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isLive",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "left": {
+                                  "path": "Ride.status"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "path": "driverAssigned"
+                                }
+                              },
+                              "op": "or",
+                              "right": {
+                                "left": {
+                                  "path": "Ride.status"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "path": "driverArrived"
+                                }
+                              }
+                            },
+                            "op": "or",
+                            "right": {
+                              "left": {
+                                "path": "Ride.status"
+                              },
+                              "op": "=",
+                              "right": {
+                                "path": "inProgress"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "Trip sharing can only be turned on while the ride is live"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Ride",
+                        "assignments": [
+                          {
+                            "field": "tripSharingLinks",
+                            "value": {
+                              "left": {
+                                "path": "Ride.tripSharingLinks"
+                              },
+                              "op": "+",
+                              "right": {
+                                "path": "activateTripSharing.link"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "TripSharingActivated",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "link",
+                            "value": {
+                              "path": "activateTripSharing.link"
+                            }
+                          },
+                          {
+                            "field": "activatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Trigger emergency",
+                    "on": "TriggerEmergency",
+                    "trigger": {
+                      "command": "TriggerEmergency"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-081",
+                      "REQ-RIDE-082",
+                      "REQ-RIDE-NFR-004"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "EmergencyTriggered"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "emits",
+                        "event": "EmergencyTriggered",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Ride.riderId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Ride.driverId"
+                            }
+                          },
+                          {
+                            "field": "type",
+                            "value": {
+                              "path": "triggerEmergency.type"
+                            }
+                          },
+                          {
+                            "field": "location",
+                            "value": {
+                              "path": "triggerEmergency.location"
+                            }
+                          },
+                          {
+                            "field": "triggeredAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Detect unusual stop",
+                    "on": "DetectUnusualStop",
+                    "trigger": {
+                      "command": "DetectUnusualStop"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-084"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "UnusualStopDetected"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "inProgress",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "inProgress"
+                            }
+                          }
+                        ],
+                        "reason": "Only a ride that is under way can have an unusual stop"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "stoppedFiveMinutesOffRoute",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "path": "detectUnusualStop.stoppedSeconds"
+                              },
+                              "op": ">",
+                              "right": {
+                                "value": "300"
+                              }
+                            },
+                            "op": "and",
+                            "right": {
+                              "left": {
+                                "path": "detectUnusualStop.offRoute"
+                              },
+                              "op": "=",
+                              "right": {
+                                "path": "true"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "The vehicle has not been stopped off-route for five minutes"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "UnusualStopDetected",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "location",
+                            "value": {
+                              "path": "detectUnusualStop.location"
+                            }
+                          },
+                          {
+                            "field": "stoppedSeconds",
+                            "value": {
+                              "path": "detectUnusualStop.stoppedSeconds"
+                            }
+                          },
+                          {
+                            "field": "detectedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "File post-ride safety report",
+                    "on": "FileSafetyReport",
+                    "trigger": {
+                      "command": "FileSafetyReport"
+                    },
+                    "satisfies": [
+                      "REQ-RIDE-085",
+                      "REQ-RIDE-086"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "SafetyReportFiled"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "rideCompleted",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Ride.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "completed"
+                            }
+                          }
+                        ],
+                        "reason": "A safety report can only be filed once the ride has completed"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "SafetyReportFiled",
+                        "assignments": [
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "Ride.rideId"
+                            }
+                          },
+                          {
+                            "field": "reportedBy",
+                            "value": {
+                              "path": "fileSafetyReport.reportedBy"
+                            }
+                          },
+                          {
+                            "field": "severity",
+                            "value": {
+                              "path": "fileSafetyReport.severity"
+                            }
+                          },
+                          {
+                            "field": "description",
+                            "value": {
+                              "path": "fileSafetyReport.description"
+                            }
+                          },
+                          {
+                            "field": "withinWindow",
+                            "value": {
+                              "kind": "paren",
+                              "expr": {
+                                "left": {
+                                  "left": {
+                                    "kind": "call",
+                                    "path": {
+                                      "path": "now"
+                                    }
+                                  },
+                                  "op": "-",
+                                  "right": {
+                                    "path": "Ride.actualDropoffTime"
+                                  }
+                                },
+                                "op": "<=",
+                                "right": {
+                                  "kind": "duration",
+                                  "amount": "30",
+                                  "unit": "days"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "field": "filedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "stateMachines": [
+                  {
+                    "name": "RideLifecycle",
+                    "description": "From driver assignment to completion or cancellation",
+                    "states": [
+                      {
+                        "name": "driverAssigned",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "driverArrived",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "inProgress",
+                        "kind": "state",
+                        "invariants": [
+                          {
+                            "name": "hasPickupTime",
+                            "expression": {
+                              "kind": "isDefined",
+                              "path": "Ride.actualPickupTime"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "completed",
+                        "kind": "final",
+                        "invariants": [
+                          {
+                            "name": "hasFinalFare",
+                            "expression": {
+                              "kind": "isDefined",
+                              "path": "Ride.finalFare"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "cancelled",
+                        "kind": "final",
+                        "invariants": [
+                          {
+                            "name": "hasCancellation",
+                            "expression": {
+                              "kind": "isDefined",
+                              "path": "Ride.cancellation"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      }
+                    ],
+                    "transitions": [
+                      {
+                        "from": "[*]",
+                        "to": "driverAssigned",
+                        "on": "Create ride from matched request"
+                      },
+                      {
+                        "from": "driverAssigned",
+                        "to": "driverArrived",
+                        "on": "Driver arrives at pickup"
+                      },
+                      {
+                        "from": "driverArrived",
+                        "to": "inProgress",
+                        "on": "Start ride"
+                      },
+                      {
+                        "from": "inProgress",
+                        "to": "completed",
+                        "on": "Complete ride"
+                      },
+                      {
+                        "from": "driverAssigned",
+                        "to": "cancelled",
+                        "on": "Rider cancels after assignment"
+                      },
+                      {
+                        "from": "driverAssigned",
+                        "to": "cancelled",
+                        "on": "Driver cancels assignment"
+                      },
+                      {
+                        "from": "driverAssigned",
+                        "to": "cancelled",
+                        "on": "Cancel due to driver no-show"
+                      },
+                      {
+                        "from": "driverArrived",
+                        "to": "cancelled",
+                        "on": "Rider cancels after assignment"
+                      },
+                      {
+                        "from": "driverArrived",
+                        "to": "cancelled",
+                        "on": "Cancel due to rider no-show"
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "completedHasActuals",
+                    "description": "Completed rides have actual times and final fare",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "completed"
+                        }
+                      },
+                      "body": {
+                        "left": {
+                          "left": {
+                            "kind": "isDefined",
+                            "path": "actualPickupTime"
+                          },
+                          "op": "and",
+                          "right": {
+                            "kind": "isDefined",
+                            "path": "actualDropoffTime"
+                          }
+                        },
+                        "op": "and",
+                        "right": {
+                          "kind": "isDefined",
+                          "path": "finalFare"
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  },
+                  {
+                    "name": "cancelledHasReason",
+                    "description": "Cancelled rides record a reason",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "cancelled"
+                        }
+                      },
+                      "body": {
+                        "kind": "isDefined",
+                        "path": "cancellation"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              }
+            ],
+            "repositories": [
+              {
+                "kind": "repository",
+                "name": "RideRequestRepository",
+                "description": "Persists and retrieves ride requests",
+                "satisfies": [
+                  "REQ-RIDE-001"
+                ],
+                "for": "RideRequest",
+                "operations": [
+                  {
+                    "name": "store",
+                    "accepts": [
+                      "rideRequest : RideRequest"
+                    ]
+                  },
+                  {
+                    "name": "getById",
+                    "accepts": [
+                      "id : uuid"
+                    ],
+                    "returns": "RideRequest"
+                  },
+                  {
+                    "name": "remove",
+                    "accepts": [
+                      "id : uuid"
+                    ]
+                  },
+                  {
+                    "name": "search",
+                    "accepts": [
+                      "criteria : RideRequestSearchCriteria"
+                    ],
+                    "returns": "list<RideRequest>"
+                  },
+                  {
+                    "name": "findByRiderId",
+                    "accepts": [
+                      "riderId : uuid"
+                    ],
+                    "returns": "list<RideRequest>"
+                  },
+                  {
+                    "name": "findByStatus",
+                    "accepts": [
+                      "status : RideRequestStatus"
+                    ],
+                    "returns": "list<RideRequest>"
+                  }
+                ]
+              },
+              {
+                "kind": "repository",
+                "name": "RideRepository",
+                "description": "Persists and retrieves rides",
+                "for": "Ride",
+                "operations": [
+                  {
+                    "name": "store",
+                    "accepts": [
+                      "ride : Ride"
+                    ]
+                  },
+                  {
+                    "name": "getById",
+                    "accepts": [
+                      "id : uuid"
+                    ],
+                    "returns": "Ride"
+                  },
+                  {
+                    "name": "remove",
+                    "accepts": [
+                      "id : uuid"
+                    ]
+                  },
+                  {
+                    "name": "search",
+                    "accepts": [
+                      "criteria : RideSearchCriteria"
+                    ],
+                    "returns": "list<Ride>"
+                  },
+                  {
+                    "name": "findByRiderId",
+                    "accepts": [
+                      "riderId : uuid"
+                    ],
+                    "returns": "list<Ride>"
+                  },
+                  {
+                    "name": "findByDriverId",
+                    "accepts": [
+                      "driverId : uuid"
+                    ],
+                    "returns": "list<Ride>"
+                  }
+                ]
+              }
+            ],
+            "services": [
+              {
+                "kind": "domain-service",
+                "name": "MatchingService",
+                "description": "Match a request to the closest eligible driver",
+                "satisfies": [
+                  "REQ-RIDE-020",
+                  "REQ-RIDE-021",
+                  "REQ-RIDE-023",
+                  "REQ-RIDE-024",
+                  "REQ-RIDE-026",
+                  "REQ-RIDE-NFR-001"
+                ],
+                "calls": [
+                  "GeolocationGateway"
+                ],
+                "operations": [
+                  {
+                    "name": "Find and offer a driver",
+                    "on": "FindAndOfferDriver",
+                    "trigger": {
+                      "command": "FindAndOfferDriver"
+                    },
+                    "description": "Offer the ride to the closest eligible driver, then roll on to the next",
+                    "satisfies": [
+                      "REQ-RIDE-020",
+                      "REQ-RIDE-021",
+                      "REQ-RIDE-NFR-001"
+                    ],
+                    "safety": "unsafe",
+                    "detail": [
+                      {
+                        "kind": "resolves",
+                        "type": "RideRequest",
+                        "source": "findAndOfferDriver.requestId"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Handle offer timeout",
+                    "on": "HandleOfferTimeout",
+                    "trigger": {
+                      "command": "HandleOfferTimeout"
+                    },
+                    "description": "Retract the expired offer and roll on to the next driver",
+                    "satisfies": [
+                      "REQ-RIDE-023",
+                      "REQ-RIDE-024"
+                    ],
+                    "safety": "unsafe",
+                    "detail": [
+                      {
+                        "kind": "resolves",
+                        "type": "RideOffer",
+                        "source": "handleOfferTimeout.offerId"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "getDriverAcceptanceRate",
+                    "accepts": [
+                      "driverId : uuid"
+                    ],
+                    "returns": "decimal",
+                    "satisfies": [
+                      "REQ-RIDE-026"
+                    ],
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "GeolocationGateway",
+                "description": "ACL to GeolocationRouting",
+                "satisfies": [
+                  "REQ-RIDE-020",
+                  "REQ-RIDE-040",
+                  "REQ-RIDE-045",
+                  "REQ-RIDE-046"
+                ],
+                "operations": [
+                  {
+                    "name": "findNearbyEligibleDrivers",
+                    "accepts": [
+                      "pickup : Location",
+                      "radius : Distance"
+                    ],
+                    "returns": "list<uuid>"
+                  },
+                  {
+                    "name": "estimateDriverArrival",
+                    "accepts": [
+                      "driverId : uuid",
+                      "pickup : Location"
+                    ],
+                    "returns": "datetime"
+                  },
+                  {
+                    "name": "getCurrentLocation",
+                    "accepts": [
+                      "rideId : uuid"
+                    ],
+                    "returns": "Location"
+                  },
+                  {
+                    "name": "getCurrentRoute",
+                    "accepts": [
+                      "rideId : uuid"
+                    ],
+                    "returns": "Route"
+                  },
+                  {
+                    "name": "isStopOffRoute",
+                    "accepts": [
+                      "rideId : uuid",
+                      "stop : Location"
+                    ],
+                    "returns": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "PaymentGateway",
+                "description": "ACL to Payment",
+                "satisfies": [
+                  "REQ-RIDE-003",
+                  "REQ-RIDE-048",
+                  "REQ-RIDE-049",
+                  "REQ-RIDE-061"
+                ],
+                "operations": [
+                  {
+                    "name": "computeFareEstimate",
+                    "accepts": [
+                      "pickup : Location",
+                      "dropoff : Location"
+                    ],
+                    "returns": "FareEstimate"
+                  },
+                  {
+                    "name": "computeFinalFare",
+                    "accepts": [
+                      "rideRequestId : uuid",
+                      "actualDistance : Distance",
+                      "actualDuration : Duration"
+                    ],
+                    "returns": "FinalFare"
+                  },
+                  {
+                    "name": "preAuthorize",
+                    "accepts": [
+                      "riderId : uuid",
+                      "fare : FareEstimate"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "capturePayment",
+                    "accepts": [
+                      "rideId : uuid"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "releaseHold",
+                    "accepts": [
+                      "rideRequestId : uuid"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "chargeCancellationFee",
+                    "accepts": [
+                      "riderId : uuid",
+                      "rideRequestId : uuid"
+                    ],
+                    "returns": "Amount"
+                  },
+                  {
+                    "name": "chargeNoShowFee",
+                    "accepts": [
+                      "riderId : uuid",
+                      "rideId : uuid"
+                    ],
+                    "returns": "Amount"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "RiderManagementGateway",
+                "description": "ACL to RiderManagement",
+                "satisfies": [
+                  "REQ-RIDE-002"
+                ],
+                "operations": [
+                  {
+                    "name": "isReadyToRide",
+                    "accepts": [
+                      "riderId : uuid"
+                    ],
+                    "returns": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "DriverManagementGateway",
+                "description": "ACL to DriverManagement",
+                "satisfies": [
+                  "REQ-RIDE-064",
+                  "REQ-RIDE-066"
+                ],
+                "operations": [
+                  {
+                    "name": "requestTemporarySuspension",
+                    "accepts": [
+                      "driverId : uuid",
+                      "duration : Duration",
+                      "reason : string"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "getCancellationCount",
+                    "accepts": [
+                      "driverId : uuid",
+                      "windowHours : int"
+                    ],
+                    "returns": "int"
+                  },
+                  {
+                    "name": "getNoShowCount",
+                    "accepts": [
+                      "driverId : uuid",
+                      "windowHours : int"
+                    ],
+                    "returns": "int"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "RideNotificationService",
+                "satisfies": [
+                  "REQ-RIDE-024",
+                  "REQ-RIDE-042",
+                  "REQ-RIDE-067",
+                  "REQ-RIDE-080",
+                  "REQ-RIDE-082",
+                  "REQ-RIDE-084"
+                ],
+                "operations": [
+                  {
+                    "name": "notifyRider",
+                    "accepts": [
+                      "riderId : uuid",
+                      "message : string"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "notifyDriver",
+                    "accepts": [
+                      "driverId : uuid",
+                      "message : string"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "sendTrackingLink",
+                    "accepts": [
+                      "contacts : list<PhoneNumber>",
+                      "rideId : uuid"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "notifySafetyTeam",
+                    "accepts": [
+                      "rideId : uuid",
+                      "eventType : string"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "shareLocationWithEmergencyServices",
+                    "accepts": [
+                      "rideId : uuid",
+                      "location : Location"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "sendSafetyCheck",
+                    "accepts": [
+                      "riderId : uuid",
+                      "rideId : uuid",
+                      "stop : Location"
+                    ],
+                    "returns": "void"
+                  }
+                ]
+              }
+            ],
+            "commands": [
+              {
+                "kind": "command",
+                "name": "RequestRide",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "dropoffLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "committedFare",
+                    "type": "FareEstimate"
+                  },
+                  {
+                    "name": "scheduleType",
+                    "type": "RideScheduleType"
+                  },
+                  {
+                    "name": "scheduledPickupTime",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "riderReadyToRide",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "paymentMethodValid",
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "AcceptRideOffer",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "offerId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CancelRequestByRider",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CancelRequestNoDriver",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "searchExhausted",
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CreateRide",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "dropoffLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "committedFare",
+                    "type": "FareEstimate"
+                  },
+                  {
+                    "name": "estimatedDriverArrivalTime",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SignalDriverArrival",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "distance",
+                    "type": "Distance"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "StartRide",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "UpdateRideTracking",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "route",
+                    "type": "Route"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CompleteRide",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "dropoffLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "actualDistance",
+                    "type": "Distance"
+                  },
+                  {
+                    "name": "actualDuration",
+                    "type": "Duration"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CancelRideByRider",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "feeAmount",
+                    "type": "Amount"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CancelRideByDriver",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CancelRideRiderNoShow",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "arrivedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "feeAmount",
+                    "type": "Amount"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CancelRideDriverNoShow",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ActivateTripSharing",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "link",
+                    "type": "TripSharingLink"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "TriggerEmergency",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "type",
+                    "type": "EmergencyEventType"
+                  },
+                  {
+                    "name": "location",
+                    "type": "Location"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "DetectUnusualStop",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "location",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "stoppedSeconds",
+                    "type": "int"
+                  },
+                  {
+                    "name": "offRoute",
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "FileSafetyReport",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reportedBy",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "severity",
+                    "type": "SafetyReportSeverity"
+                  },
+                  {
+                    "name": "description",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "HandleOfferTimeout",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "offerId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "FindAndOfferDriver",
+                "description": "Start (or continue) matching this request to a driver",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "RequestTemporaryDriverSuspension",
+                "description": "Ask Driver Management to suspend a driver temporarily",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "NotifySafetyTeam",
+                "description": "Raise an emergency with the safety team",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "eventType",
+                    "type": "EmergencyEventType"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ShareLocationWithEmergencyServices",
+                "description": "Share the ride's live location with local emergency services",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "location",
+                    "type": "Location"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SendSafetyCheck",
+                "description": "Ping the rider to check they are safe",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "stop",
+                    "type": "Location"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "NotifyRider",
+                "description": "Send the rider a message",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "message",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "kind": "event",
+                "name": "RideRequested",
+                "satisfies": [
+                  "REQ-RIDE-001"
+                ],
+                "about": "RideRequest",
+                "causedBy": "RequestRide",
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "dropoffLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "committedFare",
+                    "type": "FareEstimate"
+                  },
+                  {
+                    "name": "scheduleType",
+                    "type": "RideScheduleType"
+                  },
+                  {
+                    "name": "requestedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideRequestMatched",
+                "satisfies": [
+                  "REQ-RIDE-021",
+                  "REQ-RIDE-025",
+                  "REQ-RIDE-NFR-001"
+                ],
+                "about": "RideRequest",
+                "causedBy": "AcceptRideOffer",
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "matchedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideRequestCancelledByRider",
+                "satisfies": [
+                  "REQ-RIDE-006",
+                  "REQ-RIDE-060"
+                ],
+                "about": "RideRequest",
+                "causedBy": "CancelRequestByRider",
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "NoDriverAvailable",
+                "satisfies": [
+                  "REQ-RIDE-024"
+                ],
+                "about": "RideRequest",
+                "causedBy": "CancelRequestNoDriver",
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideCreated",
+                "satisfies": [
+                  "REQ-RIDE-025"
+                ],
+                "about": "Ride",
+                "causedBy": "CreateRide",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "estimatedArrival",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "createdAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverArrived",
+                "satisfies": [
+                  "REQ-RIDE-042"
+                ],
+                "about": "Ride",
+                "causedBy": "SignalDriverArrival",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "arrivedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideStarted",
+                "satisfies": [
+                  "REQ-RIDE-044"
+                ],
+                "about": "Ride",
+                "causedBy": "StartRide",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "pickupLocation",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "startedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideLocationUpdated",
+                "satisfies": [
+                  "REQ-RIDE-045",
+                  "REQ-RIDE-046"
+                ],
+                "about": "Ride",
+                "causedBy": "UpdateRideTracking",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "route",
+                    "type": "Route"
+                  },
+                  {
+                    "name": "updatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideCompleted",
+                "satisfies": [
+                  "REQ-RIDE-047",
+                  "REQ-RIDE-048"
+                ],
+                "about": "Ride",
+                "causedBy": "CompleteRide",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "actualDistance",
+                    "type": "Distance"
+                  },
+                  {
+                    "name": "actualDuration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "riderRating",
+                    "type": "RideRating",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "driverRating",
+                    "type": "RideRating",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "completedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideCancelledByRider",
+                "satisfies": [
+                  "REQ-RIDE-061"
+                ],
+                "about": "Ride",
+                "causedBy": "CancelRideByRider",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "feeAmount",
+                    "type": "Amount"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideCancelledByDriver",
+                "satisfies": [
+                  "REQ-RIDE-063"
+                ],
+                "about": "Ride",
+                "causedBy": "CancelRideByDriver",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideCancelledRiderNoShow",
+                "satisfies": [
+                  "REQ-RIDE-043"
+                ],
+                "about": "Ride",
+                "causedBy": "CancelRideRiderNoShow",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "feeAmount",
+                    "type": "Amount"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RideCancelledDriverNoShow",
+                "satisfies": [
+                  "REQ-RIDE-065",
+                  "REQ-RIDE-067"
+                ],
+                "about": "Ride",
+                "causedBy": "CancelRideDriverNoShow",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "cancelledAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "TripSharingActivated",
+                "satisfies": [
+                  "REQ-RIDE-080"
+                ],
+                "about": "Ride",
+                "causedBy": "ActivateTripSharing",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "link",
+                    "type": "TripSharingLink"
+                  },
+                  {
+                    "name": "activatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "EmergencyTriggered",
+                "satisfies": [
+                  "REQ-RIDE-081",
+                  "REQ-RIDE-082"
+                ],
+                "about": "Ride",
+                "causedBy": "TriggerEmergency",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "type",
+                    "type": "EmergencyEventType"
+                  },
+                  {
+                    "name": "location",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "triggeredAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "UnusualStopDetected",
+                "satisfies": [
+                  "REQ-RIDE-084"
+                ],
+                "about": "Ride",
+                "causedBy": "DetectUnusualStop",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "location",
+                    "type": "Location"
+                  },
+                  {
+                    "name": "stoppedSeconds",
+                    "type": "int"
+                  },
+                  {
+                    "name": "detectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "SafetyReportFiled",
+                "satisfies": [
+                  "REQ-RIDE-085",
+                  "REQ-RIDE-086"
+                ],
+                "about": "Ride",
+                "causedBy": "FileSafetyReport",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reportedBy",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "severity",
+                    "type": "SafetyReportSeverity"
+                  },
+                  {
+                    "name": "description",
+                    "type": "string"
+                  },
+                  {
+                    "name": "withinWindow",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "filedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverNoShowRecorded",
+                "satisfies": [
+                  "REQ-RIDE-067"
+                ],
+                "about": "Ride",
+                "causedBy": "CancelRideDriverNoShow",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "recordedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "temporal-event",
+                "name": "RideOfferDeadlineElapsed",
+                "description": "Offer auto-retracts after 15 seconds",
+                "satisfies": [
+                  "REQ-RIDE-023"
+                ],
+                "about": "RideOffer",
+                "anchor": {
+                  "kind": "relative",
+                  "reference": "RideRequested",
+                  "offset": {
+                    "left": {
+                      "path": "RideOffer.offeredAt"
+                    },
+                    "op": "+",
+                    "right": {
+                      "kind": "duration",
+                      "amount": "15",
+                      "unit": "seconds"
+                    }
+                  }
+                },
+                "guard": {
+                  "left": {
+                    "path": "RideOffer.status"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "pending"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "offerId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rideRequestId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "temporal-event",
+                "name": "RiderBoardingDeadlineElapsed",
+                "description": "Rider must board within 5 min of arrival",
+                "satisfies": [
+                  "REQ-RIDE-043"
+                ],
+                "about": "Ride",
+                "anchor": {
+                  "kind": "relative",
+                  "reference": "DriverArrived",
+                  "offset": {
+                    "kind": "duration",
+                    "amount": "5",
+                    "unit": "minutes"
+                  }
+                },
+                "guard": {
+                  "left": {
+                    "path": "Ride.status"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "driverArrived"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "arrivedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "temporal-event",
+                "name": "DriverArrivalDeadlineElapsed",
+                "description": "Driver no-show after ETA + 5 min",
+                "satisfies": [
+                  "REQ-RIDE-065"
+                ],
+                "about": "Ride",
+                "anchor": {
+                  "kind": "relative",
+                  "reference": "RideCreated",
+                  "offset": {
+                    "left": {
+                      "path": "Ride.estimatedDriverArrivalTime"
+                    },
+                    "op": "+",
+                    "right": {
+                      "kind": "duration",
+                      "amount": "5",
+                      "unit": "minutes"
+                    }
+                  }
+                },
+                "guard": {
+                  "left": {
+                    "path": "Ride.status"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "driverAssigned"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "temporal-event",
+                "name": "ScheduledRideMatchingDue",
+                "description": "Begin matching 15 min before scheduled pickup",
+                "satisfies": [
+                  "REQ-RIDE-008"
+                ],
+                "about": "RideRequest",
+                "anchor": {
+                  "kind": "relative",
+                  "reference": "RideRequested",
+                  "offset": {
+                    "left": {
+                      "path": "RideRequest.scheduledPickupTime"
+                    },
+                    "op": "-",
+                    "right": {
+                      "kind": "duration",
+                      "amount": "15",
+                      "unit": "minutes"
+                    }
+                  }
+                },
+                "guard": {
+                  "left": {
+                    "left": {
+                      "path": "RideRequest.scheduleType"
+                    },
+                    "op": "=",
+                    "right": {
+                      "path": "scheduled"
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "RideRequest.status"
+                    },
+                    "op": "=",
+                    "right": {
+                      "path": "searching"
+                    }
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "temporal-event",
+                "name": "ScheduledRideReminderDue",
+                "description": "Remind rider 30 min before scheduled pickup",
+                "satisfies": [
+                  "REQ-RIDE-009"
+                ],
+                "about": "RideRequest",
+                "anchor": {
+                  "kind": "relative",
+                  "reference": "RideRequested",
+                  "offset": {
+                    "left": {
+                      "path": "RideRequest.scheduledPickupTime"
+                    },
+                    "op": "-",
+                    "right": {
+                      "kind": "duration",
+                      "amount": "30",
+                      "unit": "minutes"
+                    }
+                  }
+                },
+                "guard": {
+                  "left": {
+                    "path": "RideRequest.scheduleType"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "scheduled"
+                  }
+                },
+                "fields": [
+                  {
+                    "name": "requestId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "PaymentCaptured",
+                "description": "Payment captured the fare of a completed ride",
+                "from": "Payment",
+                "fields": [
+                  {
+                    "name": "paymentId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "capturedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "ETAVarianceDetected",
+                "description": "Geolocation saw the remaining ETA grow unusually",
+                "from": "GeolocationRouting",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "growthSeconds",
+                    "type": "int"
+                  },
+                  {
+                    "name": "detectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              }
+            ],
+            "reactions": [
+              {
+                "kind": "reaction",
+                "name": "StartMatchingOnRequest",
+                "description": "Trigger matching as soon as the request is filed",
+                "satisfies": [
+                  "REQ-RIDE-020"
+                ],
+                "triggeredBy": [
+                  "RideRequested"
+                ],
+                "guard": {
+                  "left": {
+                    "path": "event.scheduleType"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "immediate"
+                  }
+                },
+                "effects": "FindAndOfferDriver"
+              },
+              {
+                "kind": "reaction",
+                "name": "StartMatchingOnScheduledLeadTime",
+                "description": "Begin matching scheduled rides 15 minutes early",
+                "satisfies": [
+                  "REQ-RIDE-008"
+                ],
+                "triggeredBy": [
+                  "ScheduledRideMatchingDue"
+                ],
+                "effects": "FindAndOfferDriver"
+              },
+              {
+                "kind": "reaction",
+                "name": "CreateRideOnMatch",
+                "description": "Materialize a Ride when a driver accepts; the ETA comes from GeolocationGateway.estimateDriverArrival",
+                "satisfies": [
+                  "REQ-RIDE-025"
+                ],
+                "triggeredBy": [
+                  "RideRequestMatched"
+                ],
+                "effects": "CreateRide"
+              },
+              {
+                "kind": "reaction",
+                "name": "RetractExpiredOffer",
+                "description": "Retract pending offer at deadline and roll to next driver",
+                "satisfies": [
+                  "REQ-RIDE-023"
+                ],
+                "triggeredBy": [
+                  "RideOfferDeadlineElapsed"
+                ],
+                "effects": "HandleOfferTimeout"
+              },
+              {
+                "kind": "reaction",
+                "name": "CancelOnRiderNoShow",
+                "description": "Cancel ride if rider has not boarded 5 min after driver arrival",
+                "satisfies": [
+                  "REQ-RIDE-043"
+                ],
+                "triggeredBy": [
+                  "RiderBoardingDeadlineElapsed"
+                ],
+                "effects": "CancelRideRiderNoShow"
+              },
+              {
+                "kind": "reaction",
+                "name": "CancelOnDriverNoShow",
+                "description": "Cancel ride and rematch when driver fails to arrive",
+                "satisfies": [
+                  "REQ-RIDE-065",
+                  "REQ-RIDE-067"
+                ],
+                "triggeredBy": [
+                  "DriverArrivalDeadlineElapsed"
+                ],
+                "effects": "CancelRideDriverNoShow"
+              },
+              {
+                "kind": "reaction",
+                "name": "RematchAfterDriverFault",
+                "description": "Re-enter matching after driver cancellation or no-show — a clone of the original request",
+                "satisfies": [
+                  "REQ-RIDE-067"
+                ],
+                "triggeredBy": [
+                  "RideCancelledDriverNoShow"
+                ],
+                "effects": "RequestRide"
+              },
+              {
+                "kind": "reaction",
+                "name": "SuspendOnExcessiveDriverCancellations",
+                "description": "Suspend driver for 30 min after >3 cancellations in 24h",
+                "satisfies": [
+                  "REQ-RIDE-064"
+                ],
+                "triggeredBy": [
+                  "RideCancelledByDriver"
+                ],
+                "guard": {
+                  "left": {
+                    "kind": "call",
+                    "path": {
+                      "path": "DriverManagementGateway.getCancellationCount"
+                    },
+                    "args": {
+                      "args": [
+                        {
+                          "path": "event.driverId"
+                        },
+                        {
+                          "value": "24"
+                        }
+                      ]
+                    }
+                  },
+                  "op": ">",
+                  "right": {
+                    "value": "3"
+                  }
+                },
+                "effects": "RequestTemporaryDriverSuspension"
+              },
+              {
+                "kind": "reaction",
+                "name": "SuspendOnExcessiveDriverNoShows",
+                "description": "Suspend driver for 1 hour after >2 no-shows in 24h",
+                "satisfies": [
+                  "REQ-RIDE-066"
+                ],
+                "triggeredBy": [
+                  "RideCancelledDriverNoShow"
+                ],
+                "guard": {
+                  "left": {
+                    "kind": "call",
+                    "path": {
+                      "path": "DriverManagementGateway.getNoShowCount"
+                    },
+                    "args": {
+                      "args": [
+                        {
+                          "path": "event.driverId"
+                        },
+                        {
+                          "value": "24"
+                        }
+                      ]
+                    }
+                  },
+                  "op": ">",
+                  "right": {
+                    "value": "2"
+                  }
+                },
+                "effects": "RequestTemporaryDriverSuspension"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifySafetyTeamOnEmergency",
+                "description": "Notify safety team within 60s of emergency button press",
+                "satisfies": [
+                  "REQ-RIDE-082"
+                ],
+                "triggeredBy": [
+                  "EmergencyTriggered"
+                ],
+                "effects": "NotifySafetyTeam"
+              },
+              {
+                "kind": "reaction",
+                "name": "ShareWithEmergencyServicesIfConfigured",
+                "description": "Share location with local emergency services where integrated",
+                "satisfies": [
+                  "REQ-RIDE-083"
+                ],
+                "triggeredBy": [
+                  "EmergencyTriggered"
+                ],
+                "guard": {
+                  "kind": "call",
+                  "path": {
+                    "path": "marketSupportsEmergencyIntegration"
+                  },
+                  "args": {
+                    "args": [
+                      {
+                        "path": "event.rideId"
+                      }
+                    ]
+                  }
+                },
+                "effects": "ShareLocationWithEmergencyServices"
+              },
+              {
+                "kind": "reaction",
+                "name": "SafetyCheckOnUnusualStop",
+                "description": "Send safety check ping to rider on unusual stop",
+                "satisfies": [
+                  "REQ-RIDE-084"
+                ],
+                "triggeredBy": [
+                  "UnusualStopDetected"
+                ],
+                "effects": "SendSafetyCheck"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifyRiderOnDriverNoShow",
+                "description": "Tell rider 'Your driver did not arrive — we are finding a new driver'",
+                "satisfies": [
+                  "REQ-RIDE-067"
+                ],
+                "triggeredBy": [
+                  "RideCancelledDriverNoShow"
+                ],
+                "effects": "NotifyRider"
+              }
+            ],
+            "agreements": [
+              {
+                "kind": "agreement",
+                "name": "RideRequestRideConsistency",
+                "description": "RideRequest.matched ↔ Ride exists for that request",
+                "satisfies": [
+                  "REQ-RIDE-025"
+                ],
+                "participants": [
+                  "RideRequest",
+                  "Ride"
+                ],
+                "predicate": {
+                  "left": {
+                    "kind": "call",
+                    "path": {
+                      "path": "count"
+                    },
+                    "args": {
+                      "args": [
+                        {
+                          "path": "RideRequest.matched"
+                        }
+                      ]
+                    }
+                  },
+                  "op": "=",
+                  "right": {
+                    "kind": "call",
+                    "path": {
+                      "path": "count"
+                    },
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Ride.rideRequestId"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "reconciliation": {
+                  "name": "OrphanRideOrUnmaterializedMatch",
+                  "description": "Detect requests in matched status without a Ride",
+                  "trigger": {
+                    "events": [
+                      "RideRequestMatched"
+                    ]
+                  },
+                  "detection": "query",
+                  "compensation": [
+                    "CreateRide"
+                  ],
+                  "coordination": "orchestration",
+                  "escalation": [
+                    {
+                      "name": "operatorReviewQueue",
+                      "when": {
+                        "path": "true"
+                      },
+                      "action": {
+                        "kind": "compensate",
+                        "commands": [
+                          "CreateRide"
+                        ]
+                      }
+                    },
+                    {
+                      "name": "engineeringOnCall",
+                      "when": {
+                        "path": "true"
+                      },
+                      "action": {
+                        "kind": "manual",
+                        "message": "Engineering on-call reconciles the orphaned match by hand"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

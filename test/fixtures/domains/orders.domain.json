@@ -1,0 +1,2321 @@
+{
+  "parser": {
+    "name": "specy-domain",
+    "version": "1.1.0"
+  },
+  "modules": [
+    {
+      "name": "Orders",
+      "description": "Order and payment lifecycle",
+      "requires": [
+        "NotificationPort"
+      ],
+      "dependencies": [
+        "Shipping"
+      ],
+      "definitions": {
+        "enums": [
+          {
+            "kind": "enum",
+            "name": "OrderStatus",
+            "values": [
+              {
+                "name": "draft"
+              },
+              {
+                "name": "confirmed"
+              },
+              {
+                "name": "shipped"
+              },
+              {
+                "name": "delivered"
+              },
+              {
+                "name": "cancelled"
+              }
+            ]
+          },
+          {
+            "kind": "enum",
+            "name": "PaymentStatus",
+            "values": [
+              {
+                "name": "pending"
+              },
+              {
+                "name": "captured"
+              },
+              {
+                "name": "failed"
+              },
+              {
+                "name": "refunded"
+              }
+            ]
+          },
+          {
+            "kind": "enum",
+            "name": "PaymentMethod",
+            "values": [
+              {
+                "name": "creditCard"
+              },
+              {
+                "name": "bankTransfer"
+              },
+              {
+                "name": "paypal"
+              }
+            ]
+          },
+          {
+            "kind": "enum",
+            "name": "CustomerStatus",
+            "values": [
+              {
+                "name": "active"
+              },
+              {
+                "name": "suspended"
+              },
+              {
+                "name": "closed"
+              }
+            ]
+          }
+        ],
+        "values": [
+          {
+            "kind": "value",
+            "name": "Address",
+            "fields": [
+              {
+                "name": "street",
+                "type": "string"
+              },
+              {
+                "name": "city",
+                "type": "string"
+              },
+              {
+                "name": "zipCode",
+                "type": "string",
+                "constraints": [
+                  "maxLength(10)"
+                ]
+              },
+              {
+                "name": "country",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "kind": "value",
+            "name": "Money",
+            "fields": [
+              {
+                "name": "amount",
+                "type": "decimal",
+                "constraints": [
+                  "min(0)"
+                ]
+              },
+              {
+                "name": "currency",
+                "type": "string",
+                "constraints": [
+                  "default(EUR)",
+                  "maxLength(3)"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "value",
+            "name": "EmailAddress",
+            "fields": [
+              {
+                "name": "value",
+                "type": "string",
+                "constraints": [
+                  "pattern(^[^@]+@[^@]+\\.[^@]+$)"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "value",
+            "name": "OrderLine",
+            "fields": [
+              {
+                "name": "productId",
+                "type": "uuid"
+              },
+              {
+                "name": "quantity",
+                "type": "int",
+                "constraints": [
+                  "required",
+                  "min(1)",
+                  "max(1000)"
+                ]
+              },
+              {
+                "name": "productPrice",
+                "type": "Money"
+              },
+              {
+                "name": "total",
+                "type": "Money"
+              }
+            ],
+            "invariants": [
+              {
+                "name": "positiveQuantity",
+                "description": "Order line quantity must be greater than zero",
+                "expression": {
+                  "left": {
+                    "path": "quantity"
+                  },
+                  "op": ">",
+                  "right": {
+                    "value": "0"
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "lineTotalConsistency",
+                "description": "Line total must equal unit price multiplied by quantity",
+                "expression": {
+                  "left": {
+                    "path": "total.amount"
+                  },
+                  "op": "=",
+                  "right": {
+                    "left": {
+                      "path": "productPrice.amount"
+                    },
+                    "op": "*",
+                    "right": {
+                      "path": "quantity"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          }
+        ],
+        "interfaces": [
+          {
+            "kind": "interface",
+            "role": "spi",
+            "name": "NotificationPort",
+            "description": "What the domain needs in order to reach a customer",
+            "describes": "NotificationService",
+            "operations": [
+              {
+                "name": "notifyCustomer",
+                "accepts": [
+                  "customerId : uuid",
+                  "message : string"
+                ],
+                "description": "Send a notification to a customer"
+              }
+            ]
+          }
+        ],
+        "services": [
+          {
+            "kind": "domain-service",
+            "name": "PricingCalculator",
+            "description": "Prices an order from its lines",
+            "operations": [
+              {
+                "name": "computeTotal",
+                "accepts": [
+                  "lines : list<OrderLine>"
+                ],
+                "returns": "Money",
+                "description": "Compute total from order lines",
+                "safety": "safe",
+                "detail": [
+                  {
+                    "kind": "returns",
+                    "value": {
+                      "kind": "call",
+                      "path": {
+                        "path": "sum"
+                      },
+                      "args": {
+                        "args": [
+                          {
+                            "path": "lines.total"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "infrastructure-service",
+            "name": "NotificationService",
+            "description": "Adapter reaching the customer through the notification channel",
+            "describedBy": "NotificationPort",
+            "operations": [
+              {
+                "name": "notifyCustomer",
+                "accepts": [
+                  "customerId : uuid",
+                  "message : string"
+                ],
+                "description": "Send a notification to a customer"
+              }
+            ]
+          },
+          {
+            "kind": "domain-service",
+            "name": "StockService",
+            "description": "Returns stock to the catalogue when an order is undone",
+            "operations": [
+              {
+                "name": "restock",
+                "accepts": [
+                  "lines : list<OrderLine>"
+                ],
+                "description": "Restore stock for each cancelled order line",
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "foreach",
+                    "collection": "lines",
+                    "variable": "line",
+                    "body": [
+                      {
+                        "kind": "resolves",
+                        "type": "Product",
+                        "source": "line.productId"
+                      },
+                      {
+                        "kind": "serviceCall",
+                        "path": "Product.increase",
+                        "args": {
+                          "args": [
+                            {
+                              "path": "line.quantity"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "entities": [
+          {
+            "kind": "entity",
+            "name": "Customer",
+            "description": "A customer who places orders",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "name",
+                "type": "string",
+                "constraints": [
+                  "minLength(1)",
+                  "maxLength(100)"
+                ]
+              },
+              {
+                "name": "email",
+                "type": "EmailAddress",
+                "constraints": [
+                  "unique"
+                ]
+              },
+              {
+                "name": "status",
+                "type": "CustomerStatus",
+                "constraints": [
+                  "default(active)"
+                ]
+              },
+              {
+                "name": "birthDate",
+                "type": "date",
+                "constraints": [
+                  "optional",
+                  "past"
+                ]
+              },
+              {
+                "name": "shippingAddress",
+                "type": "Address",
+                "constraints": [
+                  "optional"
+                ]
+              },
+              {
+                "name": "createdAt",
+                "type": "datetime",
+                "constraints": [
+                  "immutable",
+                  "pastOrPresent"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "entity",
+            "name": "Product",
+            "description": "A product available for purchase",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "name",
+                "type": "string",
+                "constraints": [
+                  "minLength(1)",
+                  "maxLength(200)"
+                ]
+              },
+              {
+                "name": "description",
+                "type": "string",
+                "constraints": [
+                  "optional",
+                  "maxLength(2000)"
+                ]
+              },
+              {
+                "name": "price",
+                "type": "Money"
+              },
+              {
+                "name": "tags",
+                "type": "set<string>",
+                "constraints": [
+                  "optional"
+                ]
+              },
+              {
+                "name": "rating",
+                "type": "int",
+                "constraints": [
+                  "optional",
+                  "range(1..5)"
+                ]
+              },
+              {
+                "name": "available",
+                "type": "boolean",
+                "constraints": [
+                  "default(true)"
+                ]
+              },
+              {
+                "name": "stockQuantity",
+                "type": "int",
+                "constraints": [
+                  "min(0)"
+                ]
+              }
+            ],
+            "operations": [
+              {
+                "name": "increase",
+                "accepts": [
+                  "quantity : int"
+                ],
+                "description": "Restore stock for a product",
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "sets",
+                    "type": "Product",
+                    "assignments": [
+                      {
+                        "field": "stockQuantity",
+                        "value": {
+                          "left": {
+                            "path": "stockQuantity"
+                          },
+                          "op": "+",
+                          "right": {
+                            "path": "quantity"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "entity",
+            "name": "Order",
+            "description": "A customer order",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "status",
+                "type": "OrderStatus",
+                "constraints": [
+                  "default(draft)"
+                ]
+              },
+              {
+                "name": "totalAmount",
+                "type": "Money"
+              },
+              {
+                "name": "shippingAddress",
+                "type": "Address"
+              },
+              {
+                "name": "estimatedDelivery",
+                "type": "date",
+                "constraints": [
+                  "optional",
+                  "futureOrPresent"
+                ]
+              },
+              {
+                "name": "requiredDeliveryBy",
+                "type": "date",
+                "constraints": [
+                  "optional",
+                  "future"
+                ]
+              },
+              {
+                "name": "placedAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "confirmedAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "shippedAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "deliveredAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "cancelledAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "createdAt",
+                "type": "datetime",
+                "constraints": [
+                  "immutable",
+                  "pastOrPresent"
+                ]
+              }
+            ],
+            "references": [
+              {
+                "name": "customer",
+                "target": "Customer",
+                "cardinality": "1..1"
+              },
+              {
+                "name": "lines",
+                "target": "OrderLine",
+                "cardinality": "1..N"
+              }
+            ],
+            "operations": [
+              {
+                "name": "Place a new order",
+                "on": "PlaceOrder",
+                "trigger": {
+                  "command": "PlaceOrder"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderPlaced"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Customer",
+                    "source": "placeOrder.customerId"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "customerMustBeActive",
+                    "description": "Customer should be active",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Customer.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "active"
+                        }
+                      }
+                    ],
+                    "reason": "A suspended or closed customer may not place an order"
+                  },
+                  {
+                    "kind": "creates",
+                    "type": "Order",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "draft"
+                        }
+                      },
+                      {
+                        "field": "customer",
+                        "value": {
+                          "path": "Customer"
+                        }
+                      },
+                      {
+                        "field": "shippingAddress",
+                        "value": {
+                          "path": "placeOrder.shippingAddress"
+                        }
+                      },
+                      {
+                        "field": "lines",
+                        "value": {
+                          "path": "placeOrder.lines"
+                        }
+                      },
+                      {
+                        "field": "placedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      },
+                      {
+                        "field": "totalAmount",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "PricingCalculator.computeTotal"
+                          },
+                          "args": {
+                            "args": [
+                              {
+                                "path": "placeOrder.lines"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderPlaced",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "totalAmount",
+                        "value": {
+                          "path": "Order.totalAmount"
+                        }
+                      },
+                      {
+                        "field": "placedAt",
+                        "value": {
+                          "path": "Order.placedAt"
+                        }
+                      },
+                      {
+                        "field": "customerId",
+                        "value": {
+                          "path": "Customer.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Confirm an order after payment",
+                "on": "ConfirmOrder",
+                "trigger": {
+                  "command": "ConfirmOrder"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderConfirmed"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "confirmOrder.orderId"
+                  },
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "Order"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "orderMustBePlaced",
+                    "description": "Order must have been placed",
+                    "exprs": [
+                      {
+                        "kind": "isDefined",
+                        "path": "Order.placedAt"
+                      }
+                    ],
+                    "reason": "An order that was never placed cannot be confirmed"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "paymentMustBeCaptured",
+                    "description": "Payment must be captured",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Payment.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "captured"
+                        }
+                      }
+                    ],
+                    "reason": "An order is only confirmed once its payment has been captured"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Order",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "confirmed"
+                        }
+                      },
+                      {
+                        "field": "confirmedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderConfirmed",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "confirmedAt",
+                        "value": {
+                          "path": "Order.confirmedAt"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Cancel an order",
+                "on": "CancelOrder",
+                "trigger": {
+                  "command": "CancelOrder"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderCancelled"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "cancelOrder.orderId"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Order",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "cancelled"
+                        }
+                      },
+                      {
+                        "field": "cancelledAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "StockService.restock",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Order.lines"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderCancelled",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "lines",
+                        "value": {
+                          "path": "Order.lines"
+                        }
+                      },
+                      {
+                        "field": "reason",
+                        "value": {
+                          "path": "cancelOrder.reason"
+                        }
+                      },
+                      {
+                        "field": "cancelledAt",
+                        "value": {
+                          "path": "Order.cancelledAt"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Ship a confirmed order",
+                "on": "ShipOrder",
+                "trigger": {
+                  "command": "ShipOrder"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderShipped"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "shipOrder.orderId"
+                  },
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "Order"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "paymentMustBeCaptured",
+                    "description": "Payment must be captured",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Payment.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "captured"
+                        }
+                      }
+                    ],
+                    "reason": "An order cannot leave the warehouse before its payment has been captured"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Order",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "shipped"
+                        }
+                      },
+                      {
+                        "field": "shippedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderShipped",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "shippedAt",
+                        "value": {
+                          "path": "Order.shippedAt"
+                        }
+                      },
+                      {
+                        "field": "trackingNumber",
+                        "value": {
+                          "path": "shipOrder.trackingNumber"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Deliver a shipped order",
+                "on": "DeliverOrder",
+                "trigger": {
+                  "command": "DeliverOrder"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderDelivered"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "deliverOrder.orderId"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Order",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "delivered"
+                        }
+                      },
+                      {
+                        "field": "deliveredAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderDelivered",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "deliveredAt",
+                        "value": {
+                          "path": "Order.deliveredAt"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Cancel an order on payment failure",
+                "on": "CancelAfterPaymentFailure",
+                "trigger": {
+                  "command": "CancelAfterPaymentFailure"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderCancelled"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "cancelAfterPaymentFailure.orderId"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Order",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "cancelled"
+                        }
+                      },
+                      {
+                        "field": "cancelledAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "StockService.restock",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Order.lines"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderCancelled",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "lines",
+                        "value": {
+                          "path": "Order.lines"
+                        }
+                      },
+                      {
+                        "field": "reason",
+                        "value": {
+                          "path": "Order cancelled due to payment failure"
+                        }
+                      },
+                      {
+                        "field": "cancelledAt",
+                        "value": {
+                          "path": "Order.cancelledAt"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Order.customer.id"
+                        },
+                        {
+                          "path": "Your payment has failed and the order has been cancelled"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "Notify customer when order is confirmed",
+                "on": "NotifyOrderConfirmation",
+                "trigger": {
+                  "command": "NotifyOrderConfirmation"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderConfirmationNotified"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "notifyOrderConfirmation.orderId"
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Order.customer.id"
+                        },
+                        {
+                          "path": "Your order has been confirmed"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "Shipping.PrepareShipment",
+                    "args": {
+                      "args": [
+                        {
+                          "left": {
+                            "path": "orderId"
+                          },
+                          "op": "=",
+                          "right": {
+                            "path": "Order.id"
+                          }
+                        }
+                      ]
+                    },
+                    "description": "Launch shipping process"
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderConfirmationNotified",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Notify customer of delivery",
+                "on": "NotifyOrderDelivery",
+                "trigger": {
+                  "command": "NotifyOrderDelivery"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "OrderDeliveryNotified"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "notifyOrderDelivery.orderId"
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Order.customer.id"
+                        },
+                        {
+                          "path": "Your order has been delivered"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "OrderDeliveryNotified",
+                    "assignments": [
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stateMachines": [
+              {
+                "name": "OrderLifecycle",
+                "description": "Order lifecycle",
+                "states": [
+                  {
+                    "name": "draft",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "confirmed",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "shipped",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "delivered",
+                    "kind": "final"
+                  },
+                  {
+                    "name": "cancelled",
+                    "kind": "final"
+                  }
+                ],
+                "transitions": [
+                  {
+                    "from": "[*]",
+                    "to": "draft",
+                    "on": "Place a new order"
+                  },
+                  {
+                    "from": "draft",
+                    "to": "confirmed",
+                    "on": "Confirm an order after payment"
+                  },
+                  {
+                    "from": "draft",
+                    "to": "cancelled",
+                    "on": "Cancel an order"
+                  },
+                  {
+                    "from": "draft",
+                    "to": "cancelled",
+                    "on": "Cancel an order on payment failure"
+                  },
+                  {
+                    "from": "confirmed",
+                    "to": "shipped",
+                    "on": "Ship a confirmed order"
+                  },
+                  {
+                    "from": "confirmed",
+                    "to": "cancelled",
+                    "on": "Cancel an order"
+                  },
+                  {
+                    "from": "confirmed",
+                    "to": "cancelled",
+                    "on": "Cancel an order on payment failure"
+                  },
+                  {
+                    "from": "shipped",
+                    "to": "delivered",
+                    "on": "Deliver a shipped order"
+                  }
+                ]
+              }
+            ],
+            "invariants": [
+              {
+                "name": "orderContainsLines",
+                "description": "An order must contain at least one line",
+                "expression": {
+                  "kind": "call",
+                  "path": {
+                    "path": "isNotEmpty"
+                  },
+                  "args": {
+                    "args": [
+                      {
+                        "path": "lines"
+                      }
+                    ]
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "orderTotalPositive",
+                "description": "Order total amount must not be negative",
+                "expression": {
+                  "left": {
+                    "path": "totalAmount.amount"
+                  },
+                  "op": ">=",
+                  "right": {
+                    "value": "0"
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "productMustBeAvailable",
+                "description": "Every order line must be available",
+                "params": [
+                  "lines : list<OrderLine>"
+                ],
+                "expression": {
+                  "kind": "every",
+                  "variable": "product",
+                  "collection": "lines",
+                  "body": {
+                    "left": {
+                      "path": "product.available"
+                    },
+                    "op": "=",
+                    "right": {
+                      "path": "true"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "maxOrderLines",
+                "description": "Orders with more than 20 lines require manual review",
+                "params": [
+                  "lines : list<OrderLine>"
+                ],
+                "expression": {
+                  "left": {
+                    "kind": "call",
+                    "path": {
+                      "path": "count"
+                    },
+                    "args": {
+                      "args": [
+                        {
+                          "path": "lines"
+                        }
+                      ]
+                    }
+                  },
+                  "op": "<=",
+                  "right": {
+                    "value": "20"
+                  }
+                },
+                "enforcement": "alert"
+              },
+              {
+                "name": "shippingAddressMustExist",
+                "description": "Shipping address is required",
+                "params": [
+                  "order : Order"
+                ],
+                "expression": {
+                  "kind": "isDefined",
+                  "path": "order.shippingAddress"
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "minimumOrderAmount",
+                "description": "Orders must have a total amount of at least 1",
+                "params": [
+                  "order : Order"
+                ],
+                "expression": {
+                  "left": {
+                    "path": "order.totalAmount.amount"
+                  },
+                  "op": ">=",
+                  "right": {
+                    "value": "1"
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "maxOrderAmount",
+                "description": "Orders above 10000 require manual approval",
+                "params": [
+                  "order : Order"
+                ],
+                "expression": {
+                  "left": {
+                    "path": "order.totalAmount.amount"
+                  },
+                  "op": "<=",
+                  "right": {
+                    "value": "10000"
+                  }
+                },
+                "enforcement": "alert"
+              },
+              {
+                "name": "deliveryOnTime",
+                "description": "Orders past their estimated delivery date require attention",
+                "params": [
+                  "order : Order"
+                ],
+                "expression": {
+                  "kind": "if",
+                  "condition": {
+                    "kind": "isDefined",
+                    "path": "order.estimatedDelivery"
+                  },
+                  "body": {
+                    "left": {
+                      "path": "order.estimatedDelivery"
+                    },
+                    "op": ">",
+                    "right": {
+                      "kind": "call",
+                      "path": {
+                        "path": "today"
+                      }
+                    }
+                  }
+                },
+                "enforcement": "alert"
+              }
+            ]
+          },
+          {
+            "kind": "entity",
+            "name": "Payment",
+            "description": "A payment associated with an order",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "amount",
+                "type": "Money"
+              },
+              {
+                "name": "method",
+                "type": "PaymentMethod"
+              },
+              {
+                "name": "status",
+                "type": "PaymentStatus",
+                "constraints": [
+                  "default(pending)"
+                ]
+              },
+              {
+                "name": "processedAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "failureReason",
+                "type": "string",
+                "constraints": [
+                  "optional",
+                  "maxLength(500)"
+                ]
+              },
+              {
+                "name": "createdAt",
+                "type": "datetime",
+                "constraints": [
+                  "immutable",
+                  "pastOrPresent"
+                ]
+              }
+            ],
+            "references": [
+              {
+                "name": "order",
+                "target": "Order",
+                "cardinality": "1..1"
+              }
+            ],
+            "operations": [
+              {
+                "name": "Process payment for an order",
+                "on": "ProcessPayment",
+                "trigger": {
+                  "command": "ProcessPayment"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentProcessed"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "processPayment.orderId"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "orderMustBeDraft",
+                    "description": "Order must be in draft status",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Order.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "draft"
+                        }
+                      }
+                    ],
+                    "reason": "Payment may only be taken for an order that is still a draft"
+                  },
+                  {
+                    "kind": "creates",
+                    "type": "Payment",
+                    "assignments": [
+                      {
+                        "field": "order",
+                        "value": {
+                          "path": "Order"
+                        }
+                      },
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "captured"
+                        }
+                      },
+                      {
+                        "field": "processedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      },
+                      {
+                        "field": "method",
+                        "value": {
+                          "path": "processPayment.method"
+                        }
+                      },
+                      {
+                        "field": "amount",
+                        "value": {
+                          "path": "Order.totalAmount"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentProcessed",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      },
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "amount",
+                        "value": {
+                          "path": "Payment.amount"
+                        }
+                      },
+                      {
+                        "field": "method",
+                        "value": {
+                          "path": "Payment.method"
+                        }
+                      },
+                      {
+                        "field": "processedAt",
+                        "value": {
+                          "path": "Payment.processedAt"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Refund a captured payment",
+                "on": "RefundPayment",
+                "trigger": {
+                  "command": "RefundPayment"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentRefunded"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "refundPayment.paymentId"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "orderCancelledForRefund",
+                    "description": "Order must be cancelled to refund",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Payment.order.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "cancelled"
+                        }
+                      }
+                    ],
+                    "reason": "Only the payment of a cancelled order may be refunded"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Payment",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "refunded"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentRefunded",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      },
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Payment.order.id"
+                        }
+                      },
+                      {
+                        "field": "amount",
+                        "value": {
+                          "path": "Payment.amount"
+                        }
+                      },
+                      {
+                        "field": "reason",
+                        "value": {
+                          "path": "refundPayment.reason"
+                        }
+                      },
+                      {
+                        "field": "refundedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Handle payment failure",
+                "on": "HandlePaymentFailure",
+                "trigger": {
+                  "command": "HandlePaymentFailure"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentFailureHandled"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "handlePaymentFailure.paymentId"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Payment",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "failed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Payment.order.customer.id"
+                        },
+                        {
+                          "path": "Your payment has failed"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentFailureHandled",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Notify customer of refund",
+                "on": "NotifyPaymentRefund",
+                "trigger": {
+                  "command": "NotifyPaymentRefund"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentRefundNotified"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "notifyPaymentRefund.paymentId"
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Payment.order.customer.id"
+                        },
+                        {
+                          "path": "Your refund has been processed"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentRefundNotified",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stateMachines": [
+              {
+                "name": "PaymentLifecycle",
+                "description": "Payment lifecycle",
+                "states": [
+                  {
+                    "name": "pending",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "captured",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "failed",
+                    "kind": "final"
+                  },
+                  {
+                    "name": "refunded",
+                    "kind": "final"
+                  }
+                ],
+                "transitions": [
+                  {
+                    "from": "[*]",
+                    "to": "pending",
+                    "on": "Process payment for an order"
+                  },
+                  {
+                    "from": "pending",
+                    "to": "captured",
+                    "on": "Process payment for an order"
+                  },
+                  {
+                    "from": "pending",
+                    "to": "failed",
+                    "on": "Handle payment failure"
+                  },
+                  {
+                    "from": "captured",
+                    "to": "refunded",
+                    "on": "Refund a captured payment"
+                  }
+                ]
+              }
+            ],
+            "invariants": [
+              {
+                "name": "paymentMatchesOrder",
+                "description": "Payment amount must equal the order total",
+                "expression": {
+                  "left": {
+                    "path": "amount.amount"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "order.totalAmount.amount"
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "bankTransferMinimum",
+                "description": "Bank transfers require a minimum of 50",
+                "params": [
+                  "order : Order",
+                  "payment : Payment"
+                ],
+                "expression": {
+                  "kind": "if",
+                  "condition": {
+                    "left": {
+                      "path": "payment.method"
+                    },
+                    "op": "=",
+                    "right": {
+                      "path": "bankTransfer"
+                    }
+                  },
+                  "body": {
+                    "left": {
+                      "path": "order.totalAmount.amount"
+                    },
+                    "op": ">=",
+                    "right": {
+                      "value": "50"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          }
+        ],
+        "commands": [
+          {
+            "kind": "command",
+            "name": "PlaceOrder",
+            "identity": {
+              "name": "commandId",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "customerId",
+                "type": "uuid"
+              },
+              {
+                "name": "lines",
+                "type": "list<OrderLine>"
+              },
+              {
+                "name": "shippingAddress",
+                "type": "Address"
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "name": "ConfirmOrder",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "CancelOrder",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "reason",
+                "type": "string",
+                "constraints": [
+                  "optional",
+                  "maxLength(500)"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "name": "ProcessPayment",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "method",
+                "type": "PaymentMethod"
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "name": "RefundPayment",
+            "identity": {
+              "name": "paymentId",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "reason",
+                "type": "string",
+                "constraints": [
+                  "optional",
+                  "maxLength(500)"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "name": "ShipOrder",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "trackingNumber",
+                "type": "string",
+                "constraints": [
+                  "optional",
+                  "maxLength(100)"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "name": "DeliverOrder",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "CancelAfterPaymentFailure",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "NotifyOrderConfirmation",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "NotifyOrderDelivery",
+            "identity": {
+              "name": "orderId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "HandlePaymentFailure",
+            "identity": {
+              "name": "paymentId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "NotifyPaymentRefund",
+            "identity": {
+              "name": "paymentId",
+              "type": "uuid"
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "event",
+            "name": "OrderPlaced",
+            "about": "Order",
+            "causedBy": "PlaceOrder",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "customerId",
+                "type": "uuid"
+              },
+              {
+                "name": "totalAmount",
+                "type": "Money"
+              },
+              {
+                "name": "placedAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "OrderConfirmed",
+            "about": "Order",
+            "causedBy": "ConfirmOrder",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "confirmedAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "OrderCancelled",
+            "about": "Order",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "lines",
+                "type": "list<OrderLine>"
+              },
+              {
+                "name": "reason",
+                "type": "string",
+                "constraints": [
+                  "optional"
+                ]
+              },
+              {
+                "name": "cancelledAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "OrderShipped",
+            "about": "Order",
+            "causedBy": "ShipOrder",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "shippedAt",
+                "type": "datetime"
+              },
+              {
+                "name": "trackingNumber",
+                "type": "string",
+                "constraints": [
+                  "optional"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "OrderDelivered",
+            "about": "Order",
+            "causedBy": "DeliverOrder",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "deliveredAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "OrderConfirmationNotified",
+            "description": "The customer was told their order is confirmed",
+            "about": "Order",
+            "causedBy": "NotifyOrderConfirmation",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "OrderDeliveryNotified",
+            "description": "The customer was told their order was delivered",
+            "about": "Order",
+            "causedBy": "NotifyOrderDelivery",
+            "fields": [
+              {
+                "name": "orderId",
+                "type": "uuid"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "PaymentProcessed",
+            "about": "Payment",
+            "causedBy": "ProcessPayment",
+            "fields": [
+              {
+                "name": "paymentId",
+                "type": "uuid"
+              },
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "amount",
+                "type": "Money"
+              },
+              {
+                "name": "method",
+                "type": "PaymentMethod"
+              },
+              {
+                "name": "processedAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "error-event",
+            "name": "PaymentFailed",
+            "about": "Payment",
+            "causedBy": "ProcessPayment",
+            "fields": [
+              {
+                "name": "paymentId",
+                "type": "uuid"
+              },
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "reason",
+                "type": "string"
+              },
+              {
+                "name": "failedAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "PaymentFailureHandled",
+            "description": "The failed payment was recorded and the customer told",
+            "about": "Payment",
+            "causedBy": "HandlePaymentFailure",
+            "fields": [
+              {
+                "name": "paymentId",
+                "type": "uuid"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "PaymentRefunded",
+            "about": "Payment",
+            "causedBy": "RefundPayment",
+            "fields": [
+              {
+                "name": "paymentId",
+                "type": "uuid"
+              },
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "amount",
+                "type": "Money"
+              },
+              {
+                "name": "reason",
+                "type": "string",
+                "constraints": [
+                  "optional"
+                ]
+              },
+              {
+                "name": "refundedAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "event",
+            "name": "PaymentRefundNotified",
+            "description": "The customer was told their refund went through",
+            "about": "Payment",
+            "causedBy": "NotifyPaymentRefund",
+            "fields": [
+              {
+                "name": "paymentId",
+                "type": "uuid"
+              }
+            ]
+          }
+        ],
+        "reactions": [
+          {
+            "kind": "reaction",
+            "name": "NotifyCustomerOnOrderConfirmed",
+            "description": "Notify customer when order is confirmed",
+            "triggeredBy": [
+              "OrderConfirmed"
+            ],
+            "effects": "NotifyOrderConfirmation"
+          },
+          {
+            "kind": "reaction",
+            "name": "NotifyCustomerOnOrderDelivered",
+            "description": "Notify customer of delivery",
+            "triggeredBy": [
+              "OrderDelivered"
+            ],
+            "effects": "NotifyOrderDelivery"
+          },
+          {
+            "kind": "reaction",
+            "name": "CancelOrderOnPaymentFailed",
+            "description": "Cancel an order on payment failure",
+            "triggeredBy": [
+              "PaymentFailed"
+            ],
+            "effects": "CancelAfterPaymentFailure"
+          },
+          {
+            "kind": "reaction",
+            "name": "HandleFailureOnPaymentFailed",
+            "description": "Handle payment failure",
+            "triggeredBy": [
+              "PaymentFailed"
+            ],
+            "effects": "HandlePaymentFailure"
+          },
+          {
+            "kind": "reaction",
+            "name": "NotifyCustomerOnPaymentRefunded",
+            "description": "Notify customer of refund",
+            "triggeredBy": [
+              "PaymentRefunded"
+            ],
+            "effects": "NotifyPaymentRefund"
+          }
+        ]
+      }
+    }
+  ]
+}

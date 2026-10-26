@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+*.tgz
+.DS_Store
+.claude/settings.local.json
+synthy-out/
+*.cpuprofile
+coverage/

@@ -1,0 +1,2893 @@
+{
+  "parser": {
+    "name": "specy-domain",
+    "version": "1.1.0"
+  },
+  "organizations": [
+    {
+      "name": "RideNow",
+      "description": "A ride-hailing marketplace connecting urban riders with independent drivers",
+      "subdomains": [
+        {
+          "name": "RiderAccounts",
+          "classification": "supporting",
+          "description": "Signing riders up and keeping their accounts in good standing: phone verification, profile, ratings, bans, appeals"
+        }
+      ],
+      "contexts": [
+        {
+          "name": "RiderManagement",
+          "description": "Rider signup, phone verification, profile, ratings, bans, appeals",
+          "requirementsSource": "rider-management.sysreq",
+          "models": [
+            "RiderAccounts"
+          ],
+          "definitions": {
+            "enums": [
+              {
+                "kind": "enum",
+                "name": "RiderStatus",
+                "values": [
+                  {
+                    "name": "unverified"
+                  },
+                  {
+                    "name": "active"
+                  },
+                  {
+                    "name": "banned"
+                  },
+                  {
+                    "name": "appealInReview"
+                  },
+                  {
+                    "name": "permanentlyBanned"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "PaymentMethodType",
+                "values": [
+                  {
+                    "name": "creditCard"
+                  },
+                  {
+                    "name": "debitCard"
+                  },
+                  {
+                    "name": "paypal"
+                  },
+                  {
+                    "name": "applePay"
+                  },
+                  {
+                    "name": "googlePay"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "AppealStatus",
+                "values": [
+                  {
+                    "name": "pending"
+                  },
+                  {
+                    "name": "approved"
+                  },
+                  {
+                    "name": "rejected"
+                  }
+                ]
+              }
+            ],
+            "values": [
+              {
+                "kind": "value",
+                "name": "PhoneNumber",
+                "fields": [
+                  {
+                    "name": "countryCode",
+                    "type": "string"
+                  },
+                  {
+                    "name": "number",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "VerificationCode",
+                "satisfies": [
+                  "REQ-RDR-001",
+                  "REQ-RDR-002"
+                ],
+                "fields": [
+                  {
+                    "name": "code",
+                    "type": "string",
+                    "constraints": [
+                      "minLength(4)",
+                      "maxLength(6)"
+                    ]
+                  },
+                  {
+                    "name": "issuedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "expiresAt",
+                    "type": "datetime"
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "shortLifetime",
+                    "description": "A verification code is valid for at most 10 minutes",
+                    "expression": {
+                      "left": {
+                        "path": "expiresAt"
+                      },
+                      "op": "<=",
+                      "right": {
+                        "left": {
+                          "path": "issuedAt"
+                        },
+                        "op": "+",
+                        "right": {
+                          "kind": "duration",
+                          "amount": "10",
+                          "unit": "min"
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "VerificationAttempt",
+                "satisfies": [
+                  "REQ-RDR-003"
+                ],
+                "fields": [
+                  {
+                    "name": "failedCount",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)",
+                      "max(3)"
+                    ]
+                  },
+                  {
+                    "name": "lockedUntil",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "lockoutTriggered",
+                    "description": "Three failures locks the phone for 15 minutes",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "failedCount"
+                        },
+                        "op": ">=",
+                        "right": {
+                          "value": "3"
+                        }
+                      },
+                      "body": {
+                        "kind": "isDefined",
+                        "path": "lockedUntil"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "SavedAddress",
+                "satisfies": [
+                  "REQ-RDR-010",
+                  "REQ-RDR-011",
+                  "REQ-RDR-012"
+                ],
+                "fields": [
+                  {
+                    "name": "label",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(50)"
+                    ]
+                  },
+                  {
+                    "name": "street",
+                    "type": "string"
+                  },
+                  {
+                    "name": "city",
+                    "type": "string"
+                  },
+                  {
+                    "name": "zipCode",
+                    "type": "string"
+                  },
+                  {
+                    "name": "country",
+                    "type": "string"
+                  },
+                  {
+                    "name": "latitude",
+                    "type": "decimal"
+                  },
+                  {
+                    "name": "longitude",
+                    "type": "decimal"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "PaymentMethodRef",
+                "satisfies": [
+                  "REQ-RDR-006"
+                ],
+                "fields": [
+                  {
+                    "name": "paymentMethodId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "type",
+                    "type": "PaymentMethodType"
+                  },
+                  {
+                    "name": "label",
+                    "type": "string"
+                  },
+                  {
+                    "name": "isActive",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  },
+                  {
+                    "name": "addedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "RatingScore",
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": "int",
+                    "constraints": [
+                      "min(1)",
+                      "max(5)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "AverageRiderRating",
+                "satisfies": [
+                  "REQ-RDR-020",
+                  "REQ-RDR-021"
+                ],
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(1.0)",
+                      "max(5.0)"
+                    ]
+                  },
+                  {
+                    "name": "totalRatings",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "AccessibilityPreference",
+                "satisfies": [
+                  "REQ-RDR-013"
+                ],
+                "fields": [
+                  {
+                    "name": "wheelchairAccessible",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  },
+                  {
+                    "name": "quietRide",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  },
+                  {
+                    "name": "largerVehicle",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "Appeal",
+                "satisfies": [
+                  "REQ-RDR-025",
+                  "REQ-RDR-026",
+                  "REQ-RDR-027"
+                ],
+                "fields": [
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(2000)"
+                    ]
+                  },
+                  {
+                    "name": "submittedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "status",
+                    "type": "AppealStatus",
+                    "constraints": [
+                      "default(pending)"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "entities": [
+              {
+                "kind": "entity",
+                "name": "Rider",
+                "description": "Rider lifecycle root — signup, profile, ratings, bans",
+                "satisfies": [
+                  "REQ-RDR-001",
+                  "REQ-RDR-002",
+                  "REQ-RDR-003",
+                  "REQ-RDR-004",
+                  "REQ-RDR-005",
+                  "REQ-RDR-006",
+                  "REQ-RDR-010",
+                  "REQ-RDR-011",
+                  "REQ-RDR-012",
+                  "REQ-RDR-013",
+                  "REQ-RDR-020",
+                  "REQ-RDR-021",
+                  "REQ-RDR-022",
+                  "REQ-RDR-023",
+                  "REQ-RDR-024",
+                  "REQ-RDR-025",
+                  "REQ-RDR-026",
+                  "REQ-RDR-027"
+                ],
+                "identity": {
+                  "name": "riderId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "phoneNumber",
+                    "type": "PhoneNumber"
+                  },
+                  {
+                    "name": "phoneVerified",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  },
+                  {
+                    "name": "firstName",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "lastName",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "email",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "status",
+                    "type": "RiderStatus",
+                    "constraints": [
+                      "default(unverified)"
+                    ]
+                  },
+                  {
+                    "name": "verificationCode",
+                    "type": "VerificationCode",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "verificationAttempt",
+                    "type": "VerificationAttempt"
+                  },
+                  {
+                    "name": "savedAddresses",
+                    "type": "list<SavedAddress>"
+                  },
+                  {
+                    "name": "paymentMethods",
+                    "type": "list<PaymentMethodRef>"
+                  },
+                  {
+                    "name": "accessibility",
+                    "type": "AccessibilityPreference"
+                  },
+                  {
+                    "name": "averageRating",
+                    "type": "AverageRiderRating",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "totalRides",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)",
+                      "default(0)"
+                    ]
+                  },
+                  {
+                    "name": "appeal",
+                    "type": "Appeal",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "createdAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "updatedAt",
+                    "type": "datetime"
+                  }
+                ],
+                "operations": [
+                  {
+                    "name": "Sign up rider",
+                    "on": "RegisterRider",
+                    "trigger": {
+                      "command": "RegisterRider"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-001",
+                      "REQ-RDR-004"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RiderRegistered"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "phoneNumber",
+                            "value": {
+                              "path": "registerRider.phoneNumber"
+                            }
+                          },
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "unverified"
+                            }
+                          },
+                          {
+                            "field": "verificationCode",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "generateCode"
+                              }
+                            }
+                          },
+                          {
+                            "field": "verificationAttempt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "VerificationAttempt"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "failedCount"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "value": "0"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "field": "createdAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          },
+                          {
+                            "field": "updatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RiderRegistered",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "phoneNumber",
+                            "value": {
+                              "path": "Rider.phoneNumber"
+                            }
+                          },
+                          {
+                            "field": "verificationCode",
+                            "value": {
+                              "path": "Rider.verificationCode"
+                            }
+                          },
+                          {
+                            "field": "registeredAt",
+                            "value": {
+                              "path": "Rider.createdAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Verify phone",
+                    "on": "VerifyPhone",
+                    "trigger": {
+                      "command": "VerifyPhone"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-002"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RiderPhoneVerified"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "codeOutstanding",
+                        "exprs": [
+                          {
+                            "kind": "isDefined",
+                            "path": "Rider.verificationCode"
+                          }
+                        ],
+                        "reason": "No verification code is outstanding for this rider"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "codeNotExpired",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.verificationCode.expiresAt"
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "The verification code has expired — ask for a new one"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "notLocked",
+                        "exprs": [
+                          {
+                            "left": {
+                              "kind": "isNull",
+                              "path": "Rider.verificationAttempt.lockedUntil"
+                            },
+                            "op": "or",
+                            "right": {
+                              "left": {
+                                "path": "Rider.verificationAttempt.lockedUntil"
+                              },
+                              "op": "<=",
+                              "right": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "Too many failed attempts — this phone number is locked for 15 minutes"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "codeMatches",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "verifyPhone.submittedCode"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "Rider.verificationCode.code"
+                            }
+                          }
+                        ],
+                        "reason": "The code entered does not match the code we sent"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "phoneVerified",
+                            "value": {
+                              "path": "true"
+                            }
+                          },
+                          {
+                            "field": "verificationCode",
+                            "value": {
+                              "path": "null"
+                            }
+                          },
+                          {
+                            "field": "verificationAttempt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "VerificationAttempt"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "failedCount"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "value": "0"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RiderPhoneVerified",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "verifiedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Submit invalid verification code",
+                    "on": "SubmitInvalidVerificationCode",
+                    "trigger": {
+                      "command": "SubmitInvalidVerificationCode"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-003"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "VerificationFailed"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "verificationAttempt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "VerificationAttempt"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "failedCount"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "left": {
+                                        "path": "Rider.verificationAttempt.failedCount"
+                                      },
+                                      "op": "+",
+                                      "right": {
+                                        "value": "1"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "kind": "conditional",
+                                    "condition": {
+                                      "left": {
+                                        "path": "lockedUntil"
+                                      },
+                                      "op": "=",
+                                      "right": {
+                                        "kind": "paren",
+                                        "expr": {
+                                          "left": {
+                                            "left": {
+                                              "path": "Rider.verificationAttempt.failedCount"
+                                            },
+                                            "op": "+",
+                                            "right": {
+                                              "value": "1"
+                                            }
+                                          },
+                                          "op": ">=",
+                                          "right": {
+                                            "value": "3"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "whenTrue": {
+                                      "left": {
+                                        "kind": "call",
+                                        "path": {
+                                          "path": "now"
+                                        }
+                                      },
+                                      "op": "+",
+                                      "right": {
+                                        "kind": "duration",
+                                        "amount": "15",
+                                        "unit": "min"
+                                      }
+                                    },
+                                    "whenFalse": {
+                                      "path": "null"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "VerificationFailed",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "failedCount",
+                            "value": {
+                              "path": "Rider.verificationAttempt.failedCount"
+                            }
+                          },
+                          {
+                            "field": "lockedUntil",
+                            "value": {
+                              "path": "Rider.verificationAttempt.lockedUntil"
+                            }
+                          },
+                          {
+                            "field": "failedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Add payment method",
+                    "on": "AddPaymentMethod",
+                    "trigger": {
+                      "command": "AddPaymentMethod"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-006"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "PaymentMethodAdded"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "phoneVerified",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.phoneVerified"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "true"
+                            }
+                          }
+                        ],
+                        "reason": "A payment method can only be added once the rider's phone number is verified"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "paymentMethods",
+                            "value": {
+                              "left": {
+                                "path": "Rider.paymentMethods"
+                              },
+                              "op": "+",
+                              "right": {
+                                "path": "addPaymentMethod.method"
+                              }
+                            }
+                          },
+                          {
+                            "field": "status",
+                            "value": {
+                              "kind": "conditional",
+                              "condition": {
+                                "kind": "paren",
+                                "expr": {
+                                  "left": {
+                                    "path": "Rider.status"
+                                  },
+                                  "op": "=",
+                                  "right": {
+                                    "path": "unverified"
+                                  }
+                                }
+                              },
+                              "whenTrue": {
+                                "path": "active"
+                              },
+                              "whenFalse": {
+                                "path": "Rider.status"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "PaymentMethodAdded",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "method",
+                            "value": {
+                              "path": "addPaymentMethod.method"
+                            }
+                          },
+                          {
+                            "field": "addedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Save address",
+                    "on": "SaveAddress",
+                    "trigger": {
+                      "command": "SaveAddress"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-010"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "AddressSaved"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "savedAddresses",
+                            "value": {
+                              "left": {
+                                "path": "Rider.savedAddresses"
+                              },
+                              "op": "+",
+                              "right": {
+                                "path": "saveAddress.address"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "AddressSaved",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "address",
+                            "value": {
+                              "path": "saveAddress.address"
+                            }
+                          },
+                          {
+                            "field": "savedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Set accessibility preference",
+                    "on": "SetAccessibilityPreference",
+                    "trigger": {
+                      "command": "SetAccessibilityPreference"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-013"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "AccessibilityPreferenceUpdated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "accessibility",
+                            "value": {
+                              "path": "setAccessibilityPreference.accessibility"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "AccessibilityPreferenceUpdated",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "preference",
+                            "value": {
+                              "path": "Rider.accessibility"
+                            }
+                          },
+                          {
+                            "field": "updatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Record rider rating",
+                    "on": "RecordRiderRating",
+                    "trigger": {
+                      "command": "RecordRiderRating"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-020",
+                      "REQ-RDR-021"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RiderRated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "validRange",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "path": "recordRiderRating.score.value"
+                              },
+                              "op": ">=",
+                              "right": {
+                                "value": "1"
+                              }
+                            },
+                            "op": "and",
+                            "right": {
+                              "left": {
+                                "path": "recordRiderRating.score.value"
+                              },
+                              "op": "<=",
+                              "right": {
+                                "value": "5"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "A rating must be a whole number of stars between 1 and 5"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "averageRating",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "recompute"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "path": "Rider.averageRating"
+                                  },
+                                  {
+                                    "path": "recordRiderRating.score"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "field": "totalRides",
+                            "value": {
+                              "left": {
+                                "path": "Rider.totalRides"
+                              },
+                              "op": "+",
+                              "right": {
+                                "value": "1"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RiderRated",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "rideId",
+                            "value": {
+                              "path": "recordRiderRating.rideId"
+                            }
+                          },
+                          {
+                            "field": "score",
+                            "value": {
+                              "path": "recordRiderRating.score"
+                            }
+                          },
+                          {
+                            "field": "comment",
+                            "value": {
+                              "path": "recordRiderRating.comment"
+                            }
+                          },
+                          {
+                            "field": "newAverage",
+                            "value": {
+                              "path": "Rider.averageRating"
+                            }
+                          },
+                          {
+                            "field": "totalRides",
+                            "value": {
+                              "path": "Rider.totalRides"
+                            }
+                          },
+                          {
+                            "field": "submittedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Issue low-rating warning",
+                    "on": "WarnLowRating",
+                    "trigger": {
+                      "command": "WarnLowRating"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-022"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "LowRatingWarningIssued"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "matureRider",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.totalRides"
+                            },
+                            "op": ">",
+                            "right": {
+                              "value": "10"
+                            }
+                          }
+                        ],
+                        "reason": "A rider with fewer than 10 completed rides has too little history to be warned"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "belowWarningThreshold",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.averageRating.value"
+                            },
+                            "op": "<",
+                            "right": {
+                              "value": "4.0"
+                            }
+                          }
+                        ],
+                        "reason": "The rider's average rating is not below the 4.0 warning threshold"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "LowRatingWarningIssued",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "averageRating",
+                            "value": {
+                              "path": "Rider.averageRating"
+                            }
+                          },
+                          {
+                            "field": "issuedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Propose ban",
+                    "on": "ProposeRiderBan",
+                    "trigger": {
+                      "command": "ProposeRiderBan"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-023"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RiderBanProposalCreated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "matureRider",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.totalRides"
+                            },
+                            "op": ">",
+                            "right": {
+                              "value": "10"
+                            }
+                          }
+                        ],
+                        "reason": "A rider with fewer than 10 completed rides has too little history for a ban proposal"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "belowBanThreshold",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.averageRating.value"
+                            },
+                            "op": "<",
+                            "right": {
+                              "value": "3.5"
+                            }
+                          }
+                        ],
+                        "reason": "The rider's average rating is not below the 3.5 ban threshold"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RiderBanProposalCreated",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "averageRating",
+                            "value": {
+                              "path": "Rider.averageRating"
+                            }
+                          },
+                          {
+                            "field": "proposedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Apply rider ban",
+                    "on": "BanRider",
+                    "trigger": {
+                      "command": "BanRider"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-024",
+                      "REQ-RDR-NFR-004"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RiderBanned"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "operatorApproved",
+                        "exprs": [
+                          {
+                            "kind": "isDefined",
+                            "path": "banRider.operatorId"
+                          }
+                        ],
+                        "reason": "A rider is never banned automatically — a named operator must approve the ban"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "banned"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RiderBanned",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "operatorId",
+                            "value": {
+                              "path": "banRider.operatorId"
+                            }
+                          },
+                          {
+                            "field": "reason",
+                            "value": {
+                              "path": "banRider.reason"
+                            }
+                          },
+                          {
+                            "field": "bannedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Submit ban appeal",
+                    "on": "SubmitBanAppeal",
+                    "trigger": {
+                      "command": "SubmitBanAppeal"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-025"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "BanAppealSubmitted"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isBanned",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "banned"
+                            }
+                          }
+                        ],
+                        "reason": "Only a banned rider may appeal"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "withinAppealWindow",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              },
+                              "op": "-",
+                              "right": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "banAppealWindowStart"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Rider"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "op": "<=",
+                            "right": {
+                              "kind": "duration",
+                              "amount": "30",
+                              "unit": "days"
+                            }
+                          }
+                        ],
+                        "reason": "The 30-day window for appealing this ban has closed"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "appealInReview"
+                            }
+                          },
+                          {
+                            "field": "appeal",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "Appeal"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "submitBanAppeal.reason"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "submittedAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "status"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "pending"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "BanAppealSubmitted",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "submittedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Reject late appeal",
+                    "on": "RejectLateAppeal",
+                    "trigger": {
+                      "command": "RejectLateAppeal"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-027"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RiderBanAppealRejectedAsLate"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isBanned",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "banned"
+                            }
+                          }
+                        ],
+                        "reason": "Only a banned rider may appeal"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "outsideWindow",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              },
+                              "op": "-",
+                              "right": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "banAppealWindowStart"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Rider"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "duration",
+                              "amount": "30",
+                              "unit": "days"
+                            }
+                          }
+                        ],
+                        "reason": "The appeal was filed inside the 30-day window, so it cannot be turned away as late"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RiderBanAppealRejectedAsLate",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "rejectedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Resolve ban appeal",
+                    "on": "ResolveBanAppeal",
+                    "trigger": {
+                      "command": "ResolveBanAppeal"
+                    },
+                    "satisfies": [
+                      "REQ-RDR-026",
+                      "REQ-RDR-NFR-004"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "BanAppealResolved"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "appealUnderReview",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Rider.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "appealInReview"
+                            }
+                          }
+                        ],
+                        "reason": "There is no appeal under review for this rider"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Rider",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "kind": "conditional",
+                              "condition": {
+                                "kind": "paren",
+                                "expr": {
+                                  "left": {
+                                    "path": "resolveBanAppeal.outcome"
+                                  },
+                                  "op": "=",
+                                  "right": {
+                                    "path": "approved"
+                                  }
+                                }
+                              },
+                              "whenTrue": {
+                                "path": "active"
+                              },
+                              "whenFalse": {
+                                "path": "permanentlyBanned"
+                              }
+                            }
+                          },
+                          {
+                            "field": "appeal",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "Appeal"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "reason"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "Rider.appeal.reason"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "submittedAt"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "Rider.appeal.submittedAt"
+                                    }
+                                  },
+                                  {
+                                    "kind": "conditional",
+                                    "condition": {
+                                      "left": {
+                                        "path": "status"
+                                      },
+                                      "op": "=",
+                                      "right": {
+                                        "kind": "paren",
+                                        "expr": {
+                                          "left": {
+                                            "path": "resolveBanAppeal.outcome"
+                                          },
+                                          "op": "=",
+                                          "right": {
+                                            "path": "approved"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "whenTrue": {
+                                      "path": "approved"
+                                    },
+                                    "whenFalse": {
+                                      "path": "rejected"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "BanAppealResolved",
+                        "assignments": [
+                          {
+                            "field": "riderId",
+                            "value": {
+                              "path": "Rider.riderId"
+                            }
+                          },
+                          {
+                            "field": "operatorId",
+                            "value": {
+                              "path": "resolveBanAppeal.operatorId"
+                            }
+                          },
+                          {
+                            "field": "outcome",
+                            "value": {
+                              "path": "resolveBanAppeal.outcome"
+                            }
+                          },
+                          {
+                            "field": "resolvedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "stateMachines": [
+                  {
+                    "name": "RiderLifecycle",
+                    "description": "Signup, activation, ban and appeal",
+                    "states": [
+                      {
+                        "name": "unverified",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "active",
+                        "kind": "state",
+                        "invariants": [
+                          {
+                            "name": "phoneVerified",
+                            "expression": {
+                              "left": {
+                                "path": "Rider.phoneVerified"
+                              },
+                              "op": "=",
+                              "right": {
+                                "path": "true"
+                              }
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "banned",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "appealInReview",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "permanentlyBanned",
+                        "kind": "final"
+                      }
+                    ],
+                    "transitions": [
+                      {
+                        "from": "[*]",
+                        "to": "unverified",
+                        "on": "Sign up rider"
+                      },
+                      {
+                        "from": "unverified",
+                        "to": "active",
+                        "on": "Add payment method"
+                      },
+                      {
+                        "from": "active",
+                        "to": "banned",
+                        "on": "Apply rider ban"
+                      },
+                      {
+                        "from": "banned",
+                        "to": "appealInReview",
+                        "on": "Submit ban appeal"
+                      },
+                      {
+                        "from": "appealInReview",
+                        "to": "active",
+                        "on": "Resolve ban appeal"
+                      },
+                      {
+                        "from": "appealInReview",
+                        "to": "permanentlyBanned",
+                        "on": "Resolve ban appeal"
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "readyToRideRequiresVerifiedPhoneAndPayment",
+                    "description": "Active rider must have verified phone + active payment",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "active"
+                        }
+                      },
+                      "body": {
+                        "left": {
+                          "left": {
+                            "path": "phoneVerified"
+                          },
+                          "op": "=",
+                          "right": {
+                            "path": "true"
+                          }
+                        },
+                        "op": "and",
+                        "right": {
+                          "kind": "exists",
+                          "variable": "pm",
+                          "collection": "paymentMethods",
+                          "predicate": {
+                            "left": {
+                              "path": "pm.isActive"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "true"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  },
+                  {
+                    "name": "noGovernmentIdAtSignup",
+                    "description": "Government ID is not collected at signup",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "unverified"
+                        }
+                      },
+                      "body": {
+                        "left": {
+                          "kind": "isNull",
+                          "path": "firstName"
+                        },
+                        "op": "and",
+                        "right": {
+                          "kind": "isNull",
+                          "path": "lastName"
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              }
+            ],
+            "services": [
+              {
+                "kind": "domain-service",
+                "name": "RiderRatingCalculator",
+                "description": "Recomputes rider average rating",
+                "satisfies": [
+                  "REQ-RDR-020"
+                ],
+                "operations": [
+                  {
+                    "name": "recompute",
+                    "accepts": [
+                      "prior : AverageRiderRating",
+                      "newScore : RatingScore"
+                    ],
+                    "returns": "AverageRiderRating",
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "VerificationCodeChannel",
+                "description": "Telephony provider for SMS verification codes",
+                "satisfies": [
+                  "REQ-RDR-001",
+                  "REQ-RDR-NFR-003"
+                ],
+                "operations": [
+                  {
+                    "name": "sendCode",
+                    "accepts": [
+                      "phoneNumber : PhoneNumber",
+                      "code : string"
+                    ],
+                    "returns": "void"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "PaymentValidationGateway",
+                "description": "ACL to Payment for method validation",
+                "satisfies": [
+                  "REQ-RDR-006"
+                ],
+                "operations": [
+                  {
+                    "name": "validatePaymentMethod",
+                    "accepts": [
+                      "paymentMethodId : uuid"
+                    ],
+                    "returns": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "RiderNotificationService",
+                "description": "Push, SMS, email to riders",
+                "satisfies": [
+                  "REQ-RDR-022",
+                  "REQ-RDR-024",
+                  "REQ-RDR-026"
+                ],
+                "operations": [
+                  {
+                    "name": "notifyRider",
+                    "accepts": [
+                      "riderId : uuid",
+                      "subject : string",
+                      "message : string"
+                    ],
+                    "returns": "void"
+                  }
+                ]
+              }
+            ],
+            "commands": [
+              {
+                "kind": "command",
+                "name": "RegisterRider",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "phoneNumber",
+                    "type": "PhoneNumber"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "VerifyPhone",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "submittedCode",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SubmitInvalidVerificationCode",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "AddPaymentMethod",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "method",
+                    "type": "PaymentMethodRef"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SaveAddress",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "address",
+                    "type": "SavedAddress"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SetAccessibilityPreference",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "accessibility",
+                    "type": "AccessibilityPreference"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "RecordRiderRating",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "score",
+                    "type": "RatingScore"
+                  },
+                  {
+                    "name": "comment",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "WarnLowRating",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ProposeRiderBan",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "BanRider",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SubmitBanAppeal",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "RejectLateAppeal",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ResolveBanAppeal",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "outcome",
+                    "type": "AppealStatus"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SendVerificationCode",
+                "description": "Dispatch the SMS verification code to the rider's phone",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "phoneNumber",
+                    "type": "PhoneNumber"
+                  },
+                  {
+                    "name": "verificationCode",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "NotifyRider",
+                "description": "Send the rider a message on push, SMS or email",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "subject",
+                    "type": "string"
+                  },
+                  {
+                    "name": "message",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "kind": "event",
+                "name": "RiderRegistered",
+                "satisfies": [
+                  "REQ-RDR-001"
+                ],
+                "about": "Rider",
+                "causedBy": "RegisterRider",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "phoneNumber",
+                    "type": "PhoneNumber"
+                  },
+                  {
+                    "name": "verificationCode",
+                    "type": "VerificationCode"
+                  },
+                  {
+                    "name": "registeredAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RiderPhoneVerified",
+                "satisfies": [
+                  "REQ-RDR-002"
+                ],
+                "about": "Rider",
+                "causedBy": "VerifyPhone",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "verifiedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "VerificationFailed",
+                "satisfies": [
+                  "REQ-RDR-003"
+                ],
+                "about": "Rider",
+                "causedBy": "SubmitInvalidVerificationCode",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "failedCount",
+                    "type": "int"
+                  },
+                  {
+                    "name": "lockedUntil",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "failedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "PaymentMethodAdded",
+                "satisfies": [
+                  "REQ-RDR-006"
+                ],
+                "about": "Rider",
+                "causedBy": "AddPaymentMethod",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "method",
+                    "type": "PaymentMethodRef"
+                  },
+                  {
+                    "name": "addedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "AddressSaved",
+                "satisfies": [
+                  "REQ-RDR-010"
+                ],
+                "about": "Rider",
+                "causedBy": "SaveAddress",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "address",
+                    "type": "SavedAddress"
+                  },
+                  {
+                    "name": "savedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "AccessibilityPreferenceUpdated",
+                "satisfies": [
+                  "REQ-RDR-013"
+                ],
+                "about": "Rider",
+                "causedBy": "SetAccessibilityPreference",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "preference",
+                    "type": "AccessibilityPreference"
+                  },
+                  {
+                    "name": "updatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RiderRated",
+                "satisfies": [
+                  "REQ-RDR-020"
+                ],
+                "about": "Rider",
+                "causedBy": "RecordRiderRating",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "score",
+                    "type": "RatingScore"
+                  },
+                  {
+                    "name": "comment",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "newAverage",
+                    "type": "AverageRiderRating"
+                  },
+                  {
+                    "name": "totalRides",
+                    "type": "int"
+                  },
+                  {
+                    "name": "submittedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "LowRatingWarningIssued",
+                "satisfies": [
+                  "REQ-RDR-022"
+                ],
+                "about": "Rider",
+                "causedBy": "WarnLowRating",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "averageRating",
+                    "type": "AverageRiderRating"
+                  },
+                  {
+                    "name": "issuedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RiderBanProposalCreated",
+                "satisfies": [
+                  "REQ-RDR-023"
+                ],
+                "about": "Rider",
+                "causedBy": "ProposeRiderBan",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "averageRating",
+                    "type": "AverageRiderRating"
+                  },
+                  {
+                    "name": "proposedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RiderBanned",
+                "satisfies": [
+                  "REQ-RDR-024",
+                  "REQ-RDR-NFR-004"
+                ],
+                "about": "Rider",
+                "causedBy": "BanRider",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  },
+                  {
+                    "name": "bannedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "BanAppealSubmitted",
+                "satisfies": [
+                  "REQ-RDR-025"
+                ],
+                "about": "Rider",
+                "causedBy": "SubmitBanAppeal",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "submittedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RiderBanAppealRejectedAsLate",
+                "satisfies": [
+                  "REQ-RDR-027"
+                ],
+                "about": "Rider",
+                "causedBy": "RejectLateAppeal",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rejectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "BanAppealResolved",
+                "satisfies": [
+                  "REQ-RDR-026",
+                  "REQ-RDR-NFR-004"
+                ],
+                "about": "Rider",
+                "causedBy": "ResolveBanAppeal",
+                "fields": [
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "outcome",
+                    "type": "AppealStatus"
+                  },
+                  {
+                    "name": "resolvedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "RideCompleted",
+                "description": "A ride finished; the driver may have rated the rider",
+                "from": "RideManagement",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "riderRating",
+                    "type": "RatingScore",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "riderRatingComment",
+                    "type": "string",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "completedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "PaymentMethodValidated",
+                "description": "Payment validated a stored payment method",
+                "from": "Payment",
+                "fields": [
+                  {
+                    "name": "paymentMethodId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "valid",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "validatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              }
+            ],
+            "reactions": [
+              {
+                "kind": "reaction",
+                "name": "SendCodeOnRegistration",
+                "description": "Dispatch SMS code immediately on signup",
+                "satisfies": [
+                  "REQ-RDR-001"
+                ],
+                "triggeredBy": [
+                  "RiderRegistered"
+                ],
+                "effects": "SendVerificationCode"
+              },
+              {
+                "kind": "reaction",
+                "name": "WarnRiderOnLowRating",
+                "description": "Warn at avg < 4.0 with 10+ rides",
+                "satisfies": [
+                  "REQ-RDR-022"
+                ],
+                "triggeredBy": [
+                  "RiderRated"
+                ],
+                "guard": {
+                  "left": {
+                    "left": {
+                      "left": {
+                        "path": "event.totalRides"
+                      },
+                      "op": ">",
+                      "right": {
+                        "value": "10"
+                      }
+                    },
+                    "op": "and",
+                    "right": {
+                      "left": {
+                        "path": "event.newAverage.value"
+                      },
+                      "op": "<",
+                      "right": {
+                        "value": "4.0"
+                      }
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "event.newAverage.value"
+                    },
+                    "op": ">=",
+                    "right": {
+                      "value": "3.5"
+                    }
+                  }
+                },
+                "effects": "WarnLowRating"
+              },
+              {
+                "kind": "reaction",
+                "name": "ProposeBanOnVeryLowRating",
+                "description": "Queue ban proposal at avg < 3.5 with 10+ rides",
+                "satisfies": [
+                  "REQ-RDR-023"
+                ],
+                "triggeredBy": [
+                  "RiderRated"
+                ],
+                "guard": {
+                  "left": {
+                    "left": {
+                      "path": "event.totalRides"
+                    },
+                    "op": ">",
+                    "right": {
+                      "value": "10"
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "event.newAverage.value"
+                    },
+                    "op": "<",
+                    "right": {
+                      "value": "3.5"
+                    }
+                  }
+                },
+                "effects": "ProposeRiderBan"
+              },
+              {
+                "kind": "reaction",
+                "name": "RecordRatingOnRideCompleted",
+                "description": "Bridge from RideManagement — record driver rating of rider",
+                "satisfies": [
+                  "REQ-RDR-020"
+                ],
+                "triggeredBy": [
+                  "RideCompleted"
+                ],
+                "guard": {
+                  "kind": "isDefined",
+                  "path": "event.riderRating"
+                },
+                "effects": "RecordRiderRating"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifyOnBan",
+                "description": "Notify rider of ban with reason and appeal path",
+                "satisfies": [
+                  "REQ-RDR-024"
+                ],
+                "triggeredBy": [
+                  "RiderBanned"
+                ],
+                "effects": "NotifyRider"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifyOnAppealResolution",
+                "description": "Notify rider of appeal outcome",
+                "satisfies": [
+                  "REQ-RDR-026"
+                ],
+                "triggeredBy": [
+                  "BanAppealResolved"
+                ],
+                "effects": "NotifyRider"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

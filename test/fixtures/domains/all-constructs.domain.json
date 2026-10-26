@@ -1,0 +1,1307 @@
+{
+  "parser": {
+    "name": "specy-domain",
+    "version": "1.1.0"
+  },
+  "organizations": [
+    {
+      "name": "Acme",
+      "description": "Acme Corp",
+      "requirementsSource": "specy/acme.sysreq",
+      "subdomains": [
+        {
+          "name": "OrderTaking",
+          "classification": "core",
+          "description": "Turning a customer's intent into a confirmed order"
+        },
+        {
+          "name": "Pricing",
+          "classification": "supporting"
+        },
+        {
+          "name": "Invoicing",
+          "classification": "supporting",
+          "description": "Billing customers and matching their payments",
+          "metadata": {
+            "owner": "Finance"
+          }
+        },
+        {
+          "name": "Identity",
+          "classification": "generic",
+          "metadata": {
+            "sourcing": "SaaS identity provider"
+          }
+        }
+      ],
+      "contexts": [
+        {
+          "name": "Ordering",
+          "shortname": "ord",
+          "description": "Order lifecycle",
+          "models": [
+            "OrderTaking",
+            "Pricing"
+          ],
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "Catalog"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "Payments"
+            },
+            {
+              "direction": "upstream",
+              "pattern": "OHS",
+              "target": "Billing"
+            },
+            {
+              "direction": "symmetric",
+              "pattern": "Partnership",
+              "target": "Shipping"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Orders",
+              "description": "Order handling",
+              "satisfies": [
+                "REQ-ORD-001"
+              ],
+              "exposes": [
+                "OrderApi"
+              ],
+              "requires": [
+                "PaymentGateway",
+                "OrderPersistence"
+              ],
+              "dependencies": [
+                "Shared"
+              ],
+              "definitions": {
+                "interfaces": [
+                  {
+                    "kind": "interface",
+                    "role": "api",
+                    "name": "OrderApi",
+                    "description": "What consumers may call",
+                    "satisfies": [
+                      "REQ-ORD-002"
+                    ],
+                    "exposes": [
+                      "Order.placeOrder",
+                      "Order.cancel"
+                    ]
+                  },
+                  {
+                    "kind": "interface",
+                    "role": "spi",
+                    "name": "PaymentGateway",
+                    "description": "What the domain needs from payments",
+                    "describes": "StripeAdapter",
+                    "operations": [
+                      {
+                        "name": "charge",
+                        "accepts": [
+                          "amount : Money",
+                          "ref : uuid"
+                        ],
+                        "returns": "Receipt",
+                        "description": "Take payment",
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "positiveAmount",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "path": "amount.value"
+                                },
+                                "op": ">",
+                                "right": {
+                                  "value": "0"
+                                }
+                              }
+                            ],
+                            "reason": "Amount must be positive"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "interface",
+                    "role": "spi",
+                    "name": "ProductLookup",
+                    "describes": "ProductRepository",
+                    "operations": [
+                      {
+                        "name": "getById",
+                        "accepts": [
+                          "sku : string"
+                        ],
+                        "returns": "Product"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "interface",
+                    "role": "spi",
+                    "name": "OrderPersistence",
+                    "describes": "OrderRepository",
+                    "operations": [
+                      {
+                        "name": "store",
+                        "accepts": [
+                          "order : Order"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "Currencies",
+                    "description": "ISO 4217",
+                    "valueType": "Currency",
+                    "values": [
+                      {
+                        "name": "usd",
+                        "description": "US Dollar"
+                      },
+                      {
+                        "name": "eur",
+                        "description": "Euro"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "enum",
+                    "name": "Severity",
+                    "values": [
+                      {
+                        "name": "low",
+                        "value": "low"
+                      },
+                      {
+                        "name": "high",
+                        "value": "high"
+                      }
+                    ]
+                  }
+                ],
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Currency",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "string",
+                        "constraints": [
+                          "code",
+                          "maxLength(3)"
+                        ]
+                      },
+                      {
+                        "name": "precision",
+                        "type": "int",
+                        "constraints": [
+                          "min(0)",
+                          "max(4)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "value",
+                    "name": "Money",
+                    "description": "An amount in a currency",
+                    "fields": [
+                      {
+                        "name": "value",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "currency",
+                        "type": "Currency"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "add",
+                        "accepts": [
+                          "other : Money"
+                        ],
+                        "returns": "Money",
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "sameCurrency",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "path": "currency.code"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "path": "other.currency.code"
+                                }
+                              }
+                            ],
+                            "reason": "Cannot add amounts in different currencies"
+                          },
+                          {
+                            "kind": "returns",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "Money"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "value"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "left": {
+                                        "path": "value"
+                                      },
+                                      "op": "+",
+                                      "right": {
+                                        "path": "other.value"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "currency"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "currency"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "invariants": [
+                      {
+                        "name": "nonNegative",
+                        "description": "An amount is never negative",
+                        "expression": {
+                          "left": {
+                            "path": "value"
+                          },
+                          "op": ">=",
+                          "right": {
+                            "value": "0"
+                          }
+                        },
+                        "enforcement": "rejection"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "value",
+                    "name": "Receipt",
+                    "fields": [
+                      {
+                        "name": "ref",
+                        "type": "uuid"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "Product",
+                    "description": "Owned by the Catalog context",
+                    "satisfies": [
+                      "REQ-ORD-003"
+                    ],
+                    "sourcedFrom": "Catalog",
+                    "syncedVia": "asynchronous-projection",
+                    "projectedBy": "CatalogProjector",
+                    "identity": {
+                      "name": "sku",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "price",
+                        "type": "Money"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "isAvailable",
+                        "returns": "boolean",
+                        "safety": "safe",
+                        "detail": [
+                          {
+                            "kind": "returns",
+                            "value": {
+                              "left": {
+                                "path": "price.value"
+                              },
+                              "op": ">",
+                              "right": {
+                                "value": "0"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "OrderLine",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "sku",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "qty",
+                        "type": "int",
+                        "constraints": [
+                          "min(1)"
+                        ]
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal"
+                      }
+                    ]
+                  }
+                ],
+                "repositories": [
+                  {
+                    "kind": "repository",
+                    "name": "ProductRepository",
+                    "for": "Product",
+                    "readOnly": true,
+                    "describedBy": "ProductLookup",
+                    "operations": [
+                      {
+                        "name": "getById",
+                        "accepts": [
+                          "sku : string"
+                        ],
+                        "returns": "Product"
+                      },
+                      {
+                        "name": "findByName",
+                        "accepts": [
+                          "name : string"
+                        ],
+                        "returns": "list<Product>"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "repository",
+                    "name": "OrderRepository",
+                    "for": "Order",
+                    "describedBy": "OrderPersistence",
+                    "operations": [
+                      {
+                        "name": "store",
+                        "accepts": [
+                          "order : Order"
+                        ]
+                      },
+                      {
+                        "name": "getById",
+                        "accepts": [
+                          "id : uuid"
+                        ],
+                        "returns": "Order"
+                      },
+                      {
+                        "name": "remove",
+                        "accepts": [
+                          "id : uuid"
+                        ]
+                      },
+                      {
+                        "name": "findByCustomerId",
+                        "accepts": [
+                          "customerId : uuid"
+                        ],
+                        "returns": "list<Order>"
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Order",
+                    "description": "The order aggregate",
+                    "satisfies": [
+                      "REQ-ORD-004"
+                    ],
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "duplicateDetection": {
+                      "left": {
+                        "left": {
+                          "path": "customerId"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "customerId"
+                        }
+                      },
+                      "op": "and",
+                      "right": {
+                        "left": {
+                          "path": "total"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "total"
+                        }
+                      }
+                    },
+                    "fields": [
+                      {
+                        "name": "customerId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "total",
+                        "type": "Money"
+                      },
+                      {
+                        "name": "placedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "OrderLine"
+                    ],
+                    "references": [
+                      {
+                        "name": "lines",
+                        "target": "OrderLine",
+                        "cardinality": "1..N",
+                        "description": "The line items"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Place the order",
+                        "on": "PlaceOrder",
+                        "trigger": {
+                          "command": "PlaceOrder"
+                        },
+                        "description": "Customer submits",
+                        "satisfies": [
+                          "REQ-ORD-004"
+                        ],
+                        "safety": "unsafe",
+                        "emits": [
+                          "OrderPlaced"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "hasLines",
+                            "exprs": [
+                              {
+                                "kind": "call",
+                                "path": {
+                                  "path": "isNotEmpty"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "lines"
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "reason": "An order must contain at least one line"
+                          },
+                          {
+                            "kind": "postcondition",
+                            "name": "totalMatches",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "path": "total.value"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "sum"
+                                  },
+                                  "args": {
+                                    "args": [
+                                      {
+                                        "path": "lines.amount"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Order",
+                            "assignments": [
+                              {
+                                "field": "placedAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "OrderPlaced",
+                            "assignments": [
+                              {
+                                "field": "orderId",
+                                "value": {
+                                  "path": "id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "recomputeTotal",
+                        "returns": "Money",
+                        "safety": "safe",
+                        "detail": [
+                          {
+                            "kind": "returns",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "sum"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "path": "lines.amount"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "Lifecycle",
+                        "description": "Order lifecycle",
+                        "states": [
+                          {
+                            "name": "draft",
+                            "kind": "state",
+                            "invariants": [
+                              {
+                                "name": "noPlacedAt",
+                                "expression": {
+                                  "kind": "isNotDefined",
+                                  "path": "placedAt"
+                                },
+                                "enforcement": "rejection"
+                              }
+                            ]
+                          },
+                          {
+                            "name": "placed",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "cancelled",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "draft",
+                            "on": "Place the order"
+                          },
+                          {
+                            "from": "draft",
+                            "to": "placed",
+                            "on": "Place the order",
+                            "conditions": [
+                              {
+                                "kind": "precondition",
+                                "name": "notEmpty",
+                                "exprs": [
+                                  {
+                                    "kind": "call",
+                                    "path": {
+                                      "path": "isNotEmpty"
+                                    },
+                                    "args": {
+                                      "args": [
+                                        {
+                                          "path": "lines"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ],
+                                "reason": "Cannot place an empty order"
+                              }
+                            ]
+                          },
+                          {
+                            "from": "placed",
+                            "to": "cancelled",
+                            "on": "cancel"
+                          }
+                        ]
+                      }
+                    ],
+                    "invariants": [
+                      {
+                        "name": "totalIsSumOfLines",
+                        "description": "Order total equals the sum of its lines",
+                        "satisfies": [
+                          "REQ-ORD-001"
+                        ],
+                        "expression": {
+                          "left": {
+                            "path": "total.value"
+                          },
+                          "op": "=",
+                          "right": {
+                            "kind": "call",
+                            "path": {
+                              "path": "sum"
+                            },
+                            "args": {
+                              "args": [
+                                {
+                                  "path": "lines.amount"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "enforcement": "rejection"
+                      },
+                      {
+                        "name": "everyLinePositive",
+                        "description": "Every line has a positive quantity",
+                        "expression": {
+                          "kind": "every",
+                          "variable": "line",
+                          "collection": "lines",
+                          "body": {
+                            "left": {
+                              "path": "line.qty"
+                            },
+                            "op": ">",
+                            "right": {
+                              "value": "0"
+                            }
+                          }
+                        },
+                        "enforcement": "rejection"
+                      },
+                      {
+                        "name": "everyLineHasSku",
+                        "description": "Every line names a product",
+                        "expression": {
+                          "kind": "every",
+                          "variable": "Line",
+                          "collection": "lines",
+                          "body": {
+                            "kind": "isDefined",
+                            "path": "Line.sku"
+                          }
+                        },
+                        "enforcement": "alert"
+                      },
+                      {
+                        "name": "someLineIsBillable",
+                        "description": "At least one line carries an amount",
+                        "expression": {
+                          "kind": "exists",
+                          "variable": "line",
+                          "collection": "lines",
+                          "predicate": {
+                            "left": {
+                              "path": "line.amount"
+                            },
+                            "op": ">",
+                            "right": {
+                              "value": "0"
+                            }
+                          }
+                        },
+                        "enforcement": "alert"
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "PlaceOrder",
+                    "description": "Intention to place an order",
+                    "satisfies": [
+                      "REQ-ORD-004"
+                    ],
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "customerId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "queries": [
+                  {
+                    "kind": "query",
+                    "name": "GetOrder",
+                    "description": "Retrieve one order",
+                    "readsFrom": "OrderRepository",
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ],
+                    "returns": "Order"
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "OrderPlaced",
+                    "description": "An order was placed",
+                    "satisfies": [
+                      "REQ-ORD-004"
+                    ],
+                    "about": "Order",
+                    "causedBy": "PlaceOrder",
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "placedAt",
+                        "type": "datetime"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "error-event",
+                    "name": "OrderRejected",
+                    "description": "The order could not be placed",
+                    "about": "Order",
+                    "causedBy": "PlaceOrder",
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "reason",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "external-event",
+                    "name": "PaymentSettled",
+                    "description": "From the Payments context",
+                    "from": "Payments",
+                    "about": "Order",
+                    "fields": [
+                      {
+                        "name": "correlationId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "orderId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "temporal-event",
+                    "name": "OrderPaymentDeadlineElapsed",
+                    "description": "Payment window closed",
+                    "about": "Order",
+                    "anchor": {
+                      "kind": "relative",
+                      "reference": "OrderPlaced",
+                      "offset": {
+                        "kind": "duration",
+                        "amount": "30",
+                        "unit": "minutes"
+                      }
+                    },
+                    "guard": {
+                      "kind": "isDefined",
+                      "path": "Order.placedAt"
+                    },
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "temporal-event",
+                    "name": "PromoCreditExpired",
+                    "about": "Order",
+                    "anchor": {
+                      "kind": "absolute",
+                      "instant": "Order.placedAt"
+                    },
+                    "guard": {
+                      "left": {
+                        "path": "Order.total.value"
+                      },
+                      "op": ">",
+                      "right": {
+                        "value": "0"
+                      }
+                    },
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "temporal-event",
+                    "name": "WeeklyPayoutDue",
+                    "anchor": {
+                      "kind": "recurring",
+                      "schedule": "0 0 * * MON"
+                    },
+                    "fields": [
+                      {
+                        "name": "cycleId",
+                        "type": "uuid"
+                      }
+                    ]
+                  }
+                ],
+                "reactions": [
+                  {
+                    "kind": "reaction",
+                    "name": "ReleaseOrderOnPayment",
+                    "description": "Release the order once payment settles",
+                    "satisfies": [
+                      "REQ-ORD-005"
+                    ],
+                    "triggeredBy": [
+                      "PaymentSettled",
+                      "OrderPaymentDeadlineElapsed"
+                    ],
+                    "guard": {
+                      "kind": "isDefined",
+                      "path": "Order.placedAt"
+                    },
+                    "effects": "PlaceOrder"
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "domain-service",
+                    "name": "PricingService",
+                    "description": "Spans Order and Product",
+                    "calls": [
+                      "StripeAdapter"
+                    ],
+                    "operations": [
+                      {
+                        "name": "Reprice the order",
+                        "on": "PlaceOrder",
+                        "trigger": {
+                          "command": "PlaceOrder"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "OrderPlaced"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Product",
+                            "source": "Order.lines"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Order",
+                            "assignments": [
+                              {
+                                "field": "total",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "recomputeTotal"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "OrderPlaced",
+                            "assignments": [
+                              {
+                                "field": "orderId",
+                                "value": {
+                                  "path": "Order.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "quote",
+                        "accepts": [
+                          "sku : string"
+                        ],
+                        "returns": "Money",
+                        "safety": "safe",
+                        "idempotent": true,
+                        "detail": [
+                          {
+                            "kind": "returns",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "Money"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "left": {
+                                      "path": "value"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "value": "0"
+                                    }
+                                  },
+                                  {
+                                    "left": {
+                                      "path": "currency"
+                                    },
+                                    "op": "=",
+                                    "right": {
+                                      "path": "Currencies.usd"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "application-service",
+                    "name": "OrderAppService",
+                    "exposedBy": "OrderApi",
+                    "operations": [
+                      {
+                        "name": "Submit an order",
+                        "on": "PlaceOrder",
+                        "trigger": {
+                          "command": "PlaceOrder"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "OrderPlaced"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "serviceCall",
+                            "path": "PricingService.quote",
+                            "args": {
+                              "args": [
+                                {
+                                  "left": {
+                                    "path": "sku"
+                                  },
+                                  "op": "=",
+                                  "right": {
+                                    "path": "x"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "OrderPlaced",
+                            "assignments": [
+                              {
+                                "field": "orderId",
+                                "value": {
+                                  "path": "Order.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "StripeAdapter",
+                    "description": "Payment adapter",
+                    "describedBy": "PaymentGateway",
+                    "operations": [
+                      {
+                        "name": "charge",
+                        "accepts": [
+                          "amount : Money",
+                          "ref : uuid"
+                        ],
+                        "returns": "Receipt"
+                      },
+                      {
+                        "name": "refund",
+                        "accepts": [
+                          "ref : uuid"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "CatalogProjector",
+                    "description": "ACL: refreshes the Product read-model",
+                    "operations": [
+                      {
+                        "name": "refresh",
+                        "accepts": [
+                          "sku : string"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "kind": "invariant",
+                    "name": "OrderTotalPositive",
+                    "description": "A placed order has a positive total",
+                    "on": "Order.placed",
+                    "must": {
+                      "left": {
+                        "path": "total.value"
+                      },
+                      "op": ">",
+                      "right": {
+                        "value": "0"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ],
+                "agreements": [
+                  {
+                    "kind": "agreement",
+                    "name": "StockMatchesOrders",
+                    "description": "Reserved stock equals ordered quantity",
+                    "satisfies": [
+                      "REQ-ORD-006"
+                    ],
+                    "participants": [
+                      "Order",
+                      "Product"
+                    ],
+                    "predicate": {
+                      "left": {
+                        "kind": "call",
+                        "path": {
+                          "path": "sum"
+                        },
+                        "args": {
+                          "args": [
+                            {
+                              "path": "Order.lines.qty"
+                            }
+                          ]
+                        }
+                      },
+                      "op": "<=",
+                      "right": {
+                        "path": "Product.price.value"
+                      }
+                    },
+                    "reconciliation": {
+                      "name": "StockReconciliation",
+                      "trigger": {
+                        "events": [
+                          "OrderPlaced",
+                          "PaymentSettled"
+                        ]
+                      },
+                      "detection": "query",
+                      "compensation": [
+                        "PlaceOrder"
+                      ],
+                      "coordination": "orchestration",
+                      "escalation": [
+                        {
+                          "name": "retryOnce",
+                          "when": {
+                            "path": "true"
+                          },
+                          "action": {
+                            "kind": "retry",
+                            "count": "3"
+                          }
+                        },
+                        {
+                          "name": "compensateNext",
+                          "when": {
+                            "path": "true"
+                          },
+                          "action": {
+                            "kind": "compensate",
+                            "commands": [
+                              "PlaceOrder"
+                            ]
+                          }
+                        },
+                        {
+                          "name": "giveUp",
+                          "when": {
+                            "path": "true"
+                          },
+                          "action": {
+                            "kind": "manual",
+                            "message": "Ops must reconcile stock by hand"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Shared",
+              "definitions": {
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Tag",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Billing",
+          "description": "Invoices and settlement",
+          "satisfies": [
+            "REQ-ORD-001"
+          ],
+          "requirementsSource": "specy/billing.sysreq",
+          "models": [
+            "Invoicing"
+          ],
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Ordering"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

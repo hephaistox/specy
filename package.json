@@ -1,0 +1,61 @@
+{
+  "name": "specy-synthy",
+  "version": "0.2.0",
+  "description": "Spec-conformant synthetic data for Specy .domain models: declare the outcomes, get rows that provably satisfy them, plus a certificate verified by DuckDB",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-browser.mjs",
+    "build:browser": "node scripts/build-browser.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:browser": "vitest run test/browser.test.ts",
+    "bench": "node scripts/bench.mjs",
+    "sync:fixtures": "node scripts/sync-fixtures.mjs",
+    "synthy": "node dist/cli.js",
+    "prepublishOnly": "npm run build && npx vitest run"
+  },
+  "keywords": [
+    "synthetic-data",
+    "test-data",
+    "fixtures",
+    "ddd",
+    "domain-model",
+    "specy",
+    "duckdb",
+    "data-quality"
+  ],
+  "author": "Jérémie Grodziski <jeremie@defsquare.com>",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "esbuild": "^0.28.2",
+    "fast-check": "^4.10.2",
+    "playwright": "^1.64.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  },
+  "types": "dist/index.d.ts",
+  "bin": {
+    "synthy": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./verify/node": "./dist/verify/duckdb-node.js",
+    "./verify/browser": "./dist/verify/duckdb-browser.js",
+    "./browser": "./dist/browser.js",
+    "./bundle/*": "./dist/bundle/*"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,31 @@
+/**
+ * Facts are the answer key. Each one is written from a declaration (scenario
+ * outcome, domain cardinality, invariant, machine) before or while rows are
+ * generated, never measured from the data. The verifier turns every fact into a
+ * SQL question and runs it on an engine that shares no code with the generator.
+ */
+import type { Period } from '../scenario/model.js';
+
+export type Tier = 'hard' | 'advisory';
+
+export type Fact =
+    | { kind: 'row_count'; table: string; count: number; source: string }
+    | { kind: 'curve_period'; table: string; column: string; byColumn: string; period: Period; key: string; units: number; decimals: number; source: string }
+    | { kind: 'curve_total'; table: string; column: string; units: number; decimals: number; source: string }
+    | { kind: 'category_count'; table: string; column: string; value: string | boolean; count: number; source: string }
+    | { kind: 'category_count_period'; table: string; column: string; value: string | boolean; byColumn: string; period: Period; key: string; count: number; source: string }
+    | { kind: 'fk_integrity'; table: string; column: string; parentTable: string; parentColumn: string; tier: Tier; source: string }
+    | { kind: 'cardinality'; parentTable: string; parentId: string; childTable: string; fkColumn: string; min: number; max: number; source: string }
+    | { kind: 'rollup'; parentTable: string; parentId: string; parentColumn: string; childTable: string; fkColumn: string; childColumn: string; decimals: number; source: string }
+    | { kind: 'equality_via_parent'; table: string; column: string; fkColumn: string; parentTable: string; parentId: string; parentColumn: string; decimals: number; source: string }
+    | { kind: 'product_equality'; table: string; column: string; factorA: string; factorB: string; decimals: number; source: string }
+    | { kind: 'bounds'; table: string; column: string; min?: number; max?: number; tier: Tier; source: string }
+    | { kind: 'allowed_values'; table: string; column: string; values: string[]; source: string }
+    | { kind: 'not_null'; table: string; column: string; source: string }
+    | { kind: 'temporal_order'; table: string; column: string; afterColumn: string; source: string }
+    | { kind: 'child_after_parent'; childTable: string; childColumn: string; fkColumn: string; parentTable: string; parentId: string; parentColumn: string; source: string }
+    | { kind: 'sql'; description: string; sql: string; expected: number | string | boolean; tier: Tier; source: string };
+
+export function tierOf(f: Fact): Tier {
+    return 'tier' in f ? f.tier : 'hard';
+}
