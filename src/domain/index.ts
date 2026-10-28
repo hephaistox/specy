@@ -122,6 +122,8 @@ export class DomainIndex {
     readonly events = new Map<string, ConstructModel>();
     readonly commands = new Map<string, ConstructModel>();
     readonly reactions: ConstructModel[] = [];
+    /** Domain, application and infrastructure services and repositories: owners of operations without rows. */
+    readonly services = new Map<string, ConstructModel>();
     readonly moduleInvariants: ConstructModel[] = [];
     readonly moduleOf = new Map<string, string>();
     private readonly all = new Map<string, ConstructModel>();
@@ -178,11 +180,21 @@ export class DomainIndex {
                     case 'invariant':
                         this.moduleInvariants.push(c);
                         break;
+                    case 'domain-service':
+                    case 'application-service':
+                    case 'infrastructure-service':
+                    case 'repository':
+                        this.services.set(c.name, c);
+                        break;
                     default:
                         break;
                 }
             }
         }
+    }
+
+    servicesWithOperations(): ConstructModel[] {
+        return [...this.services.values()].filter(c => (c.operations ?? []).length > 0);
     }
 
     construct(name: string): ConstructModel | undefined {
@@ -386,7 +398,7 @@ export class DomainIndex {
             const [entity, state] = on.split('.');
             if (entity !== c.name) continue;
             out.push({
-                inv: { name: m.name, description: m.description, expression: m.must ?? {}, enforcement: m.enforcement },
+                inv: { name: m.name, description: m.description, expression: m.must ?? {}, enforcement: m.enforcement, satisfies: m.satisfies },
                 scope: state,
             });
         }

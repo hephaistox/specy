@@ -1,13 +1,13 @@
 {
   "name": "specy-synthy",
-  "version": "0.2.0",
+  "version": "0.7.0",
   "description": "Spec-conformant synthetic data for Specy .domain models: declare the outcomes, get rows that provably satisfy them, plus a certificate verified by DuckDB",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/build-browser.mjs",
     "build:browser": "node scripts/build-browser.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "pretest": "tsc -p tsconfig.json",
+    "pretest": "npm run build",
     "test": "vitest run",
     "test:browser": "vitest run test/browser.test.ts",
     "bench": "node scripts/bench.mjs",
@@ -29,10 +29,13 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0"
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^26.6.5",
+    "ajv": "^8.20.0",
     "esbuild": "^0.28.2",
     "fast-check": "^4.10.2",
     "playwright": "^1.64.1",
@@ -48,10 +51,13 @@
     "./verify/node": "./dist/verify/duckdb-node.js",
     "./verify/browser": "./dist/verify/duckdb-browser.js",
     "./browser": "./dist/browser.js",
-    "./bundle/*": "./dist/bundle/*"
+    "./node": "./dist/node/index.js",
+    "./bundle/*": "./dist/bundle/*",
+    "./schema": "./schema/synth-scenario.schema.json"
   },
   "files": [
     "dist",
+    "schema",
     "README.md",
     "CHANGELOG.md"
   ],

@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../../schema/synth-scenario.schema.json
+$schema: https://specy.ai/schemas/synth-scenario/1.json
+parser:
+  name: specy-synth
+  version: 1.5.0
+name: OrdersH1_2025
+description: Six months of e-commerce orders with a declared monthly revenue curve, lifecycle mix and payment-method split.
+domain: orders.domain
+seed: 42
+horizon:
+  from: "2025-01-01"
+  to: "2025-07-01"
+asOf: "2025-07-01T00:00:00Z"
+populations:
+  - entity: Customer
+    count: 200
+  - entity: Product
+    count: 60
+  - entity: Order
+    count: 1200
+  - entity: OrderLine
+    per: Order
+    min: 1
+    max: 5
+  - entity: Payment
+    per: Order
+    exactly: 1
+outcomes:
+  - kind: curve
+    name: monthlyRevenue
+    measure: Order.totalAmount.amount
+    by: Order.placedAt
+    period: month
+    values:
+      2025-01: 180000
+      2025-02: 195000
+      2025-03: 210000
+      2025-04: 205000
+      2025-05: 230000
+      2025-06: 260000
+  - kind: mix
+    machine: Order.OrderLifecycle
+    values:
+      delivered: 0.72
+      shipped: 0.06
+      confirmed: 0.08
+      draft: 0.04
+      cancelled: 0.1
+  - kind: share
+    dimension: Payment.method
+    values:
+      creditCard: 0.6
+      paypal: 0.3
+      bankTransfer: 0.1
+  - kind: rollup
+    total: Order.totalAmount.amount
+    parts: OrderLine.total.amount
+  - kind: rate
+    predicate: Product.available = true
+    values: 0.9
+options:
+  dwell:
+    draft->confirmed: 4h
+    confirmed->shipped: 2d
+    shipped->delivered: 3d
+    draft->cancelled: 1d
+    confirmed->cancelled: 1d

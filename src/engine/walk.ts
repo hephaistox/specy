@@ -71,6 +71,9 @@ export interface WalkStep {
     at: Date;
     operation?: OperationModel;
     command?: string;
+    /** Values this step's `sets` / `creates` clauses give the row's own fields. */
+    sets: Record<string, unknown>;
+    transition: TransitionModel;
 }
 
 export interface PendingEvent {
@@ -78,6 +81,8 @@ export interface PendingEvent {
     at: Date;
     /** Unresolved payload expressions; the generator evaluates them against the finished row. */
     assignments: Record<string, Node>;
+    /** Index of the step that emitted it. */
+    step: number;
 }
 
 export interface WalkResult {
@@ -93,6 +98,10 @@ export interface WalkResult {
 export interface WalkOptions {
     /** Mean dwell in ms before a transition fires. */
     dwellMs: (t: TransitionModel) => number;
+    /** Least whole seconds between two steps (default 1): room for the steps of coupled children. */
+    gapSeconds?: number;
+    /** Whole seconds kept free before as-of after the last step (default 0). */
+    tailSeconds?: number;
 }
 
 /**
@@ -101,50 +110,83 @@ export interface WalkOptions {
  * whole history fits — exactness of the declared end-state mix beats dwell realism.
  */
 export function walk(entity: ConstructModel, index: DomainIndex, path: TransitionModel[], startAt: Date, asOf: Date, rng: Stream, opts: WalkOptions): WalkResult {
+    const gap = Math.max(1, opts.gapSeconds ?? 1) * 1000;
+    const reserve = gap > 1000 || opts.tailSeconds ? (path.length * (gap - 1000) + (opts.tailSeconds ?? 0) * 1000) : 0;
     const dwells = path.map((t, i) => (i === 0 ? 0 : rng.exponential(Math.max(1000, opts.dwellMs(t)))));
     const total = dwells.reduce((s, x) => s + x, 0);
-    const budget = Math.max(0, asOf.getTime() - startAt.getTime()) * 0.95;
+    const budget = Math.max(0, Math.max(0, asOf.getTime() - startAt.getTime()) * 0.95 - reserve);
     const scale = total > budget && total > 0 ? budget / total : 1;
 
+    const instants: Date[] = [];
+    let clock = startAt.getTime();
+    let lastAt = Number.NEGATIVE_INFINITY;
+    path.forEach((_, i) => {
+        clock += dwells[i] * scale;
+        // Strictly increasing, whole seconds: two transitions never share an instant.
+        let atMs = Math.floor(clock / 1000) * 1000;
+        if (atMs < lastAt + gap) atMs = lastAt + gap;
+        lastAt = atMs;
+        instants.push(new Date(atMs));
+    });
+    return applyPath(entity, index, path, instants);
+}
+
+interface StepEffect {
+    op?: OperationModel;
+    assigns: { field: string; value: Node }[];
+    emits: { event: string; payload: Record<string, Node> }[];
+}
+
+const effectCache = new WeakMap<ConstructModel, Map<string, StepEffect>>();
+
+/** What firing a transition does to its row: the operation, the fields it sets, the events it emits. */
+export function stepEffect(entity: ConstructModel, index: DomainIndex, label: string): StepEffect {
+    let byLabel = effectCache.get(entity);
+    if (!byLabel) effectCache.set(entity, (byLabel = new Map()));
+    const hit = byLabel.get(label);
+    if (hit) return hit;
+    const op = index.operationByLabel(entity, label);
+    const effect: StepEffect = { op, assigns: [], emits: [] };
+    for (const clause of op?.detail ?? []) {
+        const kind = clause.kind as string | undefined;
+        const isAssign = kind === 'sets' || kind === 'creates' || (kind === undefined && 'assignments' in clause && 'type' in clause);
+        if (isAssign && (clause.type === entity.name || clause.type === undefined)) {
+            for (const a of (clause.assignments as { field: string; value: unknown }[]) ?? []) effect.assigns.push({ field: a.field, value: parseExpr(a.value) });
+        }
+        const isEmit = kind === 'emits' || (kind === undefined && 'event' in clause);
+        if (isEmit) {
+            const payload: Record<string, Node> = {};
+            for (const a of (clause.assignments as { field: string; value: unknown }[]) ?? []) payload[a.field] = parseExpr(a.value);
+            effect.emits.push({ event: String(clause.event), payload });
+        }
+    }
+    byLabel.set(label, effect);
+    return effect;
+}
+
+/** Fire `path` at the given instants: the steps, the fields they set, the events they emit. */
+export function applyPath(entity: ConstructModel, index: DomainIndex, path: TransitionModel[], instants: Date[]): WalkResult {
     const steps: WalkStep[] = [];
     const assignments: Record<string, unknown> = {};
     const events: PendingEvent[] = [];
     const timestampFields: string[] = [];
-    let clock = startAt.getTime();
     let state = START;
-
-    let lastAt = Number.NEGATIVE_INFINITY;
     path.forEach((t, i) => {
-        clock += dwells[i] * scale;
-        // Strictly increasing, whole seconds: two transitions never share an instant.
-        let atMs = Math.floor(clock / 1000) * 1000;
-        if (atMs <= lastAt) atMs = lastAt + 1000;
-        lastAt = atMs;
-        const at = new Date(atMs);
-        const op = index.operationByLabel(entity, t.on);
-        steps.push({ from: state, to: t.to, on: t.on, at, operation: op, command: op?.on });
+        const at = instants[i];
+        const effect = stepEffect(entity, index, t.on);
+        const sets: Record<string, unknown> = {};
+        steps.push({ from: state, to: t.to, on: t.on, at, operation: effect.op, command: effect.op?.on, sets, transition: t });
         state = t.to;
-        if (!op) return;
-        for (const clause of op.detail ?? []) {
-            const kind = clause.kind as string | undefined;
-            const isAssign = kind === 'sets' || kind === 'creates' || (kind === undefined && 'assignments' in clause && 'type' in clause);
-            if (isAssign && (clause.type === entity.name || clause.type === undefined)) {
-                for (const a of (clause.assignments as { field: string; value: unknown }[]) ?? []) {
-                    const applied = applyAssignment(entity, index, a.field, parseExpr(a.value), at);
-                    if (applied.kind === 'value') assignments[a.field] = applied.value;
-                    if (applied.kind === 'timestamp') {
-                        assignments[a.field] = applied.value;
-                        if (!timestampFields.includes(a.field)) timestampFields.push(a.field);
-                    }
-                }
-            }
-            const isEmit = kind === 'emits' || (kind === undefined && 'event' in clause);
-            if (isEmit) {
-                const payload: Record<string, Node> = {};
-                for (const a of (clause.assignments as { field: string; value: unknown }[]) ?? []) payload[a.field] = parseExpr(a.value);
-                events.push({ name: String(clause.event), at, assignments: payload });
+        if (!effect.op) return;
+        for (const a of effect.assigns) {
+            const applied = applyAssignment(entity, index, a.field, a.value, at);
+            if (applied.kind === 'value') assignments[a.field] = sets[a.field] = applied.value;
+            if (applied.kind === 'timestamp') {
+                assignments[a.field] = sets[a.field] = applied.value;
+                if (!timestampFields.includes(a.field)) timestampFields.push(a.field);
             }
         }
+        for (const e of effect.emits) events.push({ name: e.event, at, assignments: e.payload, step: i });
     });
 
     // Fallback: a machine with no `sets` on its state field still marks the state.
@@ -152,6 +194,21 @@ export function walk(entity: ConstructModel, index: DomainIndex, path: Transitio
 }
 
 type Applied = { kind: 'value'; value: unknown } | { kind: 'timestamp'; value: Date } | { kind: 'skip' };
+
+/**
+ * What a step's assignment of `field` stores, independent of the instant: a
+ * literal, the step's instant (`now()`), its date (`today()`), or nothing the
+ * walk can produce.
+ */
+export function assignmentOf(entity: ConstructModel, index: DomainIndex, label: string, field: string): { kind: 'value'; value: unknown } | { kind: 'now' | 'today' } | undefined {
+    const a = stepEffect(entity, index, label).assigns.find(x => x.field === field);
+    if (!a) return undefined;
+    const v = a.value;
+    if (v.k === 'call' && (v.fn === 'now' || v.fn.endsWith('.now'))) return { kind: 'now' };
+    if (v.k === 'call' && (v.fn === 'today' || v.fn.endsWith('.today'))) return { kind: 'today' };
+    const applied = applyAssignment(entity, index, field, v, new Date(0));
+    return applied.kind === 'value' ? { kind: 'value', value: applied.value } : undefined;
+}
 
 /**
  * Fields the lifecycle owns: those some transition assigns a value the walk can

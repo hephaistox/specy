@@ -3,11 +3,18 @@
  * Regenerate the parsed example domains the tests run on:
  *   test/fixtures/domains/<name>.domain.json   every .domain under ../specy-skill/examples
  *   examples/orders/orders.domain.json         the orders example, also the README's input
+ *   examples/orders/orders.domain              the orders model, so orders.synth resolves next to it
+ *   examples/orders/orders.synth               the orders scenario, copied from specy-skill
+ *   examples/orders/orders.synth.json          the same scenario parsed by specy-synth
+ *   examples/orders/orders.synth.yaml          the same document as YAML (specy-synth parse -f yaml)
+ *   examples/orders/bad-quarter.synth          "give me a bad quarter", written by the synth-design skill
+ *   examples/orders/catalogue.synth (+ .csv)    a real product catalogue as a given, a locale, distribution hints
+ *   schema/synth-scenario.schema.json          the scenario document's JSON Schema, owned by specy-skill
  *
  * Uses the specy-domain parser CLI ($SPECY_DOMAIN_CLI, or the sibling specy-skill
  * checkout, $SPECY_SKILL). Re-run after changing the parser or an example.
  */
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +42,54 @@ for (const file of walk(path.join(skill, 'examples')).sort()) {
         continue;
     }
     writeFileSync(path.join(out, `${name}.domain.json`), r.stdout);
-    if (name === 'orders') writeFileSync(path.join(root, 'examples/orders/orders.domain.json'), r.stdout);
+    if (name === 'orders') {
+        writeFileSync(path.join(root, 'examples/orders/orders.domain.json'), r.stdout);
+        copyFileSync(file, path.join(root, 'examples/orders/orders.domain'));
+    }
     console.error(`${name}.domain.json  ←  ${path.relative(skill, file)}`);
+}
+// The orders scenario: the .synth is the source; its JSON is what specy-synth parses it to.
+const synthCli = path.join(path.dirname(cli), 'synth.js');
+const synthFile = path.join(skill, 'examples/ecommerce/v2/orders.synth');
+if (existsSync(synthCli) && existsSync(synthFile)) {
+    copyFileSync(synthFile, path.join(root, 'examples/orders/orders.synth'));
+    const r = spawnSync(process.execPath, [synthCli, 'parse', synthFile, '--strict', '--pretty'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (r.status !== 0) {
+        console.error(`FAILED ${path.relative(skill, synthFile)}\n${r.stderr.trim()}`);
+        failed++;
+    } else {
+        writeFileSync(path.join(root, 'examples/orders/orders.synth.json'), r.stdout);
+        console.error(`orders.synth.json  ←  ${path.relative(skill, synthFile)}`);
+    }
+    const y = spawnSync(process.execPath, [synthCli, 'parse', synthFile, '--strict', '-f', 'yaml'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (y.status !== 0) {
+        console.error(`FAILED ${path.relative(skill, synthFile)} -f yaml\n${y.stderr.trim()}`);
+        failed++;
+    } else {
+        // the modeline lets an editor with the YAML language server validate the file offline
+        writeFileSync(path.join(root, 'examples/orders/orders.synth.yaml'), `# yaml-language-server: $schema=../../schema/synth-scenario.schema.json\n${y.stdout}`);
+        console.error(`orders.synth.yaml  ←  ${path.relative(skill, synthFile)}`);
+    }
+} else {
+    console.error(`skipped orders.synth: ${existsSync(synthCli) ? 'scenario' : 'specy-synth parser'} not found`);
+}
+// Other scenarios of the orders model, as .synth only ("give me a bad quarter", written by the
+// synth-design skill; a real catalogue as a given, with the CSV it reads).
+for (const extra of ['bad-quarter.synth', 'catalogue.synth', 'catalogue.csv']) {
+    const from = path.join(skill, 'examples/ecommerce/v2', extra);
+    if (existsSync(from)) {
+        copyFileSync(from, path.join(root, 'examples/orders', extra));
+        console.error(`${extra}  ←  ${path.relative(skill, from)}`);
+    }
+}
+// The schema of the scenario document: specy-skill owns it, synthy ships a copy (specy-synthy/schema).
+const schemaFile = path.join(skill, 'src/schemas/synth-scenario.schema.json');
+if (existsSync(schemaFile)) {
+    mkdirSync(path.join(root, 'schema'), { recursive: true });
+    copyFileSync(schemaFile, path.join(root, 'schema/synth-scenario.schema.json'));
+    console.error(`schema/synth-scenario.schema.json  ←  ${path.relative(skill, schemaFile)}`);
+} else {
+    console.error(`FAILED: ${schemaFile} not found`);
+    failed++;
 }
 process.exit(failed ? 1 : 0);

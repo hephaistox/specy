@@ -12,6 +12,7 @@ import type { Question } from '../verify/questions.js';
 import { questionsFromFacts } from '../verify/questions.js';
 import type { Certificate } from '../verify/certificate.js';
 import type { Scenario } from '../scenario/model.js';
+import { writeScenario } from '../scenario/format.js';
 
 export interface OutputFile {
     path: string;
@@ -21,7 +22,7 @@ export interface OutputFile {
 export interface BundleOptions {
     questions?: Question[];
     certificate?: Certificate;
-    /** Included as scenario.json when given, so the archive carries its own declaration. */
+    /** Included as scenario.json (canonical, with $schema) when given, so the archive carries its own declaration. */
     scenario?: Scenario;
     /** Table files as CSV (default) or JSON rows. `synthy verify` reads either. */
     format?: TableFormat;
@@ -44,7 +45,7 @@ export function datasetFiles(dataset: Dataset, opts: BundleOptions = {}): Output
     files.push({ path: 'questions.json', text: JSON.stringify(questions, null, 2) + '\n' });
     files.push({ path: 'questions.sql', text: questionsSql(questions) });
     if (opts.certificate) files.push({ path: 'certificate.json', text: JSON.stringify(opts.certificate, null, 2) + '\n' });
-    if (opts.scenario) files.push({ path: 'scenario.json', text: JSON.stringify(opts.scenario, null, 2) + '\n' });
+    if (opts.scenario) files.push({ path: 'scenario.json', text: writeScenario(opts.scenario, 'json') });
     return files;
 }
 

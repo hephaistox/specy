@@ -14,73 +14,261 @@ with a certificate that DuckDB verifies independently.
 ```
 
 The answer key exists before the data does. `SELECT SUM(amount) WHERE month = '2025-03'`
-has a known result the moment you write `"2025-03": 210000`, and your dbt model,
+has a known result the moment you write `2025-03: 210000`, and your dbt model,
 Spark job or dashboard tile either returns it or has a bug.
 
 ## Status
 
-v0.2.0. Every example domain shipped with specy-skill, from the five-entity orders
+v0.7.0. Every example domain shipped with specy-skill, from the five-entity orders
 model to the 53-entity retail-media one, runs the whole loop with a derived starter
 scenario and passes its certificate ([table below](#every-example-domain-passes)).
-The Specy app has a **Synthetic data** tab that parses the `.domain` in the page,
-checks the scenario as you type, generates, verifies with DuckDB-wasm and downloads
-the same files the CLI writes. The scenario format is JSON today; a `.synth` DSL in
-the Specy style is the next milestone (see [ROADMAP.md](ROADMAP.md)).
+Scenarios are written in **`.synth`**, a Specy-style language whose grammar, metamodel
+and language server live in specy-skill: every entity, field, state and enum member a
+scenario names is resolved against the `.domain` in the editor, with the planner's
+conflict codes raised before any row exists. The same scenario is stored as **JSON or
+YAML** too: one document in three encodings, described by a published JSON Schema and
+converted between them without loss, so programs and language models can write
+scenarios without learning the language. The Specy app has a **Synthetic data**
+tab that parses the `.domain` and the `.synth` in the page, checks the scenario as you
+type, imports and downloads it in the three encodings, generates, verifies with
+DuckDB-wasm and downloads the same files the CLI writes.
+
+The generator now honours most of what a `.domain` says about behaviour, and states
+the rest ([What synthy enforces](#what-synthy-enforces)):
+- a transition fires only when its preconditions hold, including those that read another
+  row (a payment is captured before its order is confirmed);
+- a reaction's command follows the event that triggers it;
+- a temporal event fires when its deadline passes;
+- rejection-level invariants are repaired row by row.
+
+Each precondition also gets **rejected commands**: commands sent where the condition is
+false, which the implementation under test must refuse.
+
+An agent can now drive the whole loop ([For agents](#for-agents-skills-and-the-mcp-server)):
+- two Specy skills: `specy:synth-design` turns "give me a bad quarter" into a scenario that checks,
+  and `specy:domain-build-fixtures` puts the certified data into a project's tests;
+- `synthy mcp`, a Model Context Protocol server with `check`, `generate`, `certify` and
+  `explain_conflict` among its tools.
+
+The certificate travels with the data: `synthy export` writes dbt seeds with one singular test per
+question, or test resources for Java, TypeScript and Clojure next to a `load.sql` any DuckDB client
+runs ([Fixtures in a project](#fixtures-in-a-project)). Requirement ids flow from the scenario and
+from the domain onto the questions, and `traceability.json` maps each requirement to its fixtures
+and questions ([Requirement traceability](#requirement-traceability)).
+
+The data now reads like a business without costing conformance ([Realism within bounds](#realism-within-bounds)):
+- **givens**: a real catalogue or master data flows through unchanged, checked against the model
+  cell by cell, with the columns it leaves out generated around it, and a certificate question
+  that asks every supplied value arrived unchanged;
+- **vocabulary**: locale packs shipped as data files, and word lists for single text fields, so a
+  row's name, email, address and phone come from one person in one place, and swapping packs
+  changes text columns only;
+- **distributions**: lognormal and Zipf hints (skewed prices, best sellers, regulars) that shape
+  values without ever moving an outcome;
+- **plausibility**: a third section of the certificate, never gating. Referenced rows are created
+  first (customers before their orders), and steps are no longer crowded before the snapshot.
+Next: M8, typed values (generators bound to the model's value types: valid IBANs, SIRETs, emails, with the certificate checking patterns), then M9, the certificate as an asset (see [ROADMAP.md](ROADMAP.md)).
 
 ## Try it
 
 ```bash
 npm install && npm run build
-node dist/cli.js starter  examples/orders/orders.domain.json > first.synth.json    # a feasible first scenario
-node dist/cli.js check    examples/orders/orders.domain.json examples/orders/orders.synth.json
-node dist/cli.js generate examples/orders/orders.domain.json examples/orders/orders.synth.json --out out
-node dist/cli.js verify   out                                                      # re-verifies from the files alone
+node dist/cli.js starter  examples/orders/orders.domain --format synth > first.synth   # a feasible first scenario
+node dist/cli.js check    examples/orders/orders.synth                                 # the domain comes from domain-source
+node dist/cli.js check    examples/orders/orders.synth.yaml                            # the same scenario as YAML
+node dist/cli.js convert  examples/orders/orders.synth --to yaml                       # .synth, JSON, YAML: any direction
+node dist/cli.js generate examples/orders/orders.synth --out out
+node dist/cli.js generate examples/orders/catalogue.synth --out shop                   # a real catalogue, French customers, best sellers
+node dist/cli.js verify   out                                                          # re-verifies from the files alone
+node dist/cli.js export   out --to dbt --dest my-dbt-project                           # seeds + one dbt test per question
+node dist/cli.js explain  SYN-E017                                                     # the rule behind a code, with an example
 ```
 
 | Command | Does | Flags |
 |---|---|---|
-| `check <domain> <scenario>` | soundness and feasibility, prints the plan | `--json` |
-| `generate <domain> <scenario>` | tables, facts, questions, certificate into `--out` | `--out DIR` `--seed S` `--format csv\|json` `--no-verify` `--dry-run` `--json` |
+| `check [<domain>] <scenario>` | soundness and feasibility, prints the plan | `--json` |
+| `generate [<domain>] <scenario>` | tables, facts, questions, certificate into `--out` | `--out DIR` `--seed S` `--format csv\|json` `--no-verify` `--dry-run` `--json` |
 | `verify <out-dir>` | re-runs every question of `questions.json` against the table files | `--json` |
-| `starter <domain>` | a feasible scenario derived from the model: one population per entity, children per parent | `--seed S` `--count N` `--reference-count N` `--months N` |
+| `trace <out-dir>` | the requirement → fixture → question map | `--json` |
+| `export <out-dir>` | re-certifies, then writes the fixtures where a stack reads them | `--to files\|dbt\|edn` `--dest DIR` `--format csv\|json` `--prefix P` `--force` `--json` |
+| `explain <code>…` | a code's rule, usual causes, what to change, a before/after | `--all` `--json` |
+| `mcp` | a Model Context Protocol server on stdio | `--parser PATH` |
+| `convert <scenario>` | the scenario in another encoding, canonical | `--to synth\|json\|yaml` `--out FILE` `--schema URI` `--no-schema` `--modeline PATH` |
+| `starter <domain>` | a feasible scenario derived from the model: one population per entity, children per parent | `--format synth\|json\|yaml` `--schema URI` `--modeline PATH` `--seed S` `--count N` `--reference-count N` `--months N` |
+
+`<scenario>` is one document in three encodings: `.synth`, JSON (`.synth.json`) or YAML
+(`.synth.yaml`). Each names its model (`domain-source` in `.synth`, the `domain` key in
+JSON and YAML), resolved next to the scenario, so `<domain>` may be omitted. When that
+`.domain` is missing, or no parser is reachable, synthy reads the parsed model next to it
+(`orders.domain.json` or `.yaml`). A `.synth` is parsed by `specy-synth`, the Langium CLI
+that ships next to `specy-domain` in specy-skill; synthy finds it where it finds the domain
+parser. JSON and YAML need nothing but synthy.
+
+`generate` writes one table per row source. The four log tables are:
+- `synthy_transitions`: every step of every walk.
+- `synthy_events`: every event, whether a transition emitted it, it was recorded as a
+  transition's cause, a deadline fired it, or an operation run by a reaction emitted it.
+  `caused_by` names the command or the reference event behind it.
+- `synthy_commands`: every command. `caused_by` names the event a reaction answered.
+- `synthy_rejections`: commands that must be refused. Each names its precondition, the reason
+  the domain declares, the error event, the state the row stood in, and the arguments that
+  break it. It is sent from a state where its operation applies (`in_source_state` true), so the
+  precondition is what refuses it. The exception is a precondition that only restates the row's
+  state (`status = authorized` on a transition from `authorized`): it is also sent from other
+  states, where the state machine refuses it just as well (`in_source_state` false).
+
+The questions (`questions.json`, `questions.sql`) and `certificate.json` sit next to them, with
+`load.sql` (the DuckDB statements that load every table with its exact types, one per line) and
+`traceability.json`. `manifest.json` describes each column: its type, whether it is nullable, its
+role (`identity`, `fk`, `state`, `clock`, `field`), its path inside the entity when it flattens a
+value type (`totalAmount_amount` is `["totalAmount", "amount"]`), and the entity a foreign key
+points at.
 
 Human output goes to stderr. With `--json`, stdout carries one JSON document: the
 report for `check`, the run summary with the certificate for `generate`, the
-certificate for `verify`; `starter` always prints the scenario. Exit codes are
+certificate for `verify`; `starter` and `convert` without `--out` print the scenario. A
+failure under `--json` is a document too, `{ ok: false, error: { code, message, problems } }`,
+with the conflict code when there is one (`SYN-E022` for a malformed scenario document). A `.synth`
+the parser refuses comes back the same way, each diagnostic a located problem
+(`3:9 [error SYN-E001] 'Oder' is not an entity … Did you mean 'Order'?`). Exit codes are
 stable: **0** done, **1** the declarations cannot all hold (a conflict, an
 infeasible generation, a failed certificate), **2** usage or input problem,
 **3** unexpected error.
 
-The domain input is the JSON that `specy-domain parse` emits, version **1.1.0 or
+The domain input is the JSON (or YAML) that `specy-domain parse` emits, version **1.1.0 or
 newer**: it stamps `parser: { name, version }` on its output and carries the `kind`
 discriminators the expression reader needs. Older or unknown output is refused
 (`SYN-E021`) rather than certified against misread invariants. Pass a `.domain`
 file directly when the parser is reachable (`--parser`, `$SPECY_DOMAIN_CLI`, or
 `../specy-skill` next to the working directory).
 
+## For agents: skills and the MCP server
+
+The engine is a deterministic program; an agent writes scenarios and never rows. Two skills of the
+`specy` Claude Code plugin (specy-skill) carry that rule:
+
+| Skill | From | To |
+|---|---|---|
+| `specy:synth-design` | a `.domain` and prose ("give me a bad quarter", "French customers and our real catalogue") | a `.synth` that `check` finds sound, then on request a certified dataset; the skill reads the model, turns the prose into figures, writes the scenario, maps the user's files as givens, writes word lists of single values (never rows), and runs the check loop |
+| `specy:domain-build-fixtures` | a scenario and a project (dbt, Java/Spring, TypeScript/NestJS, Clojure) | the data where the project's tests read it, the certificate as tests of the project's runner, loaders, tests that the code refuses the refused commands, and a `fixtures.report` |
+
+Both drive synthy through its CLI (`--json` everywhere) or through its MCP server:
+
+```bash
+claude mcp add synthy -- node /path/to/specy-synthy/dist/cli.js mcp     # or: npx -y specy-synthy mcp, once published
+```
+
+| Tool | Does |
+|---|---|
+| `check` | soundness and feasibility: `{ ok, conflicts, summary }` as `synthy check --json` gives it, or `{ ok: false, diagnostics }` for a `.synth` that does not parse |
+| `generate` | rows, questions, certificate, `load.sql` and the traceability map into a folder; answers with the failed questions only |
+| `certify` | re-runs a folder's questions, as a stranger would |
+| `explain_conflict` | a code or a conflict as `check` returned it: the rule, the causes, what to change, a before/after |
+| `starter`, `convert` | a feasible first scenario; the same scenario in another encoding |
+| `trace`, `export` | the requirement map; the fixtures for a stack |
+
+It also serves the scenario JSON Schema (`synthy://schema/synth-scenario.json`) and the codes
+(`synthy://codes`) as resources, and tells the client how to work in its instructions. The server
+speaks the protocol's stdio transport (versions 2024-11-05 to 2025-11-25) without an SDK;
+`test/mcp.test.ts` drives it with the official client.
+
+Every conflict code has an entry in `src/check/codes.ts`: its rule, usual causes, what to change,
+and a before/after written against the orders example that `test/codes.test.ts` runs through the
+parser and the planner. The language server raises the same codes, unresolved names included.
+
+## Fixtures in a project
+
+`synthy export <out-dir>` re-certifies a folder, refuses it when the certificate fails (`--force`
+overrides), and writes it where a stack reads test data:
+
+| `--to` | Writes | Verified with |
+|---|---|---|
+| `dbt` | `seeds/synthy/<seed>.csv` with their `column_types`; `tests/synthy/synthy_qNNNN.sql`, one singular test per question (hard: `error`, advisory: `warn`, tagged `synthy`); `synthy/` with the manifest, questions, certificate and map | dbt-duckdb: 114 tests pass and 1 warns on the orders example, exactly the certificate; a tampered seed fails the matching tests |
+| `files` | the tables (`--format csv\|json`), `load.sql`, questions, certificate, map | JUnit 5 + DuckDB JDBC, vitest + `@duckdb/node-api`: one test per hard question, all passing |
+| `edn` | the same, plus `edn/<Entity>.edn` (maps with `#uuid`, `#inst`, `12.50M`) and `edn/questions.edn` | clojure.test + DuckDB JDBC |
+
+The harnesses themselves live in the `domain-build-fixtures` skill, one per stack. They need DuckDB
+and the files, not synthy: run `load.sql` after `SET file_search_path = '<folder>'`, then each
+question, and compare with synthy's rule (numbers within 1e-9, the rest as text). `test/export.test.ts`
+checks on every example domain that each dbt test fails exactly when its certificate question fails.
+
+## Requirement traceability
+
+Requirement ids reach the questions from two sides:
+- the scenario: an outcome's `satisfies [REQ-…]`, and the scenario's own list;
+- the domain: the `satisfies` of the operation whose precondition a question checks (or of the
+  precondition itself), of an invariant, a reaction, a temporal event or an agreement.
+
+`traceability.json`, written by `generate` and refreshed by `verify`, `export` and `trace`, turns
+them around. For each requirement it lists:
+- the declarations citing it;
+- the tables holding the evidence, as files relative to the folder (or to the dbt project);
+- the questions, and what the certificate answered.
+
+Each requirement gets a status: `verified`, `failed`, `advisory` (only advisory questions) or
+`unverified` (no certificate yet). When the scenario declares `requirements-source`, synthy reads the
+`.sysreq` for titles. Requirements no question covers are then listed as `uncovered`, and ids the
+file does not declare as unknown. `synthy trace <out-dir>` prints the map as a table.
+
 ## What a scenario declares
 
-```jsonc
-{
-  "seed": 42,
-  "horizon": { "from": "2025-01-01", "to": "2025-07-01" },
-  "populations": [
-    { "entity": "Customer", "count": 200 },
-    { "entity": "Order", "count": 1200 },
-    { "entity": "OrderLine", "per": "Order", "min": 1, "max": 5 },
-    { "entity": "Payment", "per": "Order", "exactly": 1 }
-  ],
-  "outcomes": [
-    { "kind": "curve",  "measure": "Order.totalAmount.amount", "by": "Order.placedAt", "period": "month",
-      "values": { "2025-01": 180000, "2025-02": 195000 } },
-    { "kind": "mix",    "machine": "Order.OrderLifecycle", "values": { "delivered": 0.72, "cancelled": 0.10, "draft": 0.18 } },
-    { "kind": "share",  "dimension": "Payment.method", "values": { "creditCard": 0.6, "paypal": 0.4 } },
-    { "kind": "rate",   "predicate": "Product.available = true", "values": 0.9 },
-    { "kind": "rollup", "total": "Order.totalAmount.amount", "parts": "OrderLine.total.amount" }
-  ],
-  "givens": [ { "entity": "Product", "csv": "products.csv" } ]
+```
+scenario OrdersH1_2025 :: "Six months of e-commerce orders" {
+    domain-source "orders.domain"
+    seed 42
+    horizon 2025-01-01 .. 2025-07-01
+
+    populations {
+        Customer  count 200
+        Order     count 1200
+        OrderLine per Order 1..5
+        Payment   per Order exactly 1
+    }
+
+    outcomes {
+        curve monthlyRevenue Order.totalAmount.amount by Order.placedAt per month {
+            2025-01: 180000
+            2025-02: 195000
+        }
+        mix Order.OrderLifecycle { delivered: 72%  cancelled: 10%  draft: 18% }
+        share Payment.method given Payment.status {
+            captured: { creditCard: 60%  paypal: 40% }
+            refunded: { creditCard: 100% }
+        }
+        rate Product.available = true : 90%
+        rollup Order.totalAmount.amount from OrderLine.total.amount satisfies [REQ-FIN-002]
+    }
+
+    givens {
+        Product csv "catalogue.csv" { name from "title"  price.amount from "price_eur" }
+    }
+
+    vocabulary { locale fr }
+
+    distributions {
+        OrderLine.productId zipf 1.1
+        Order.customer      zipf 0.8
+    }
+
+    options { reaction-latency 30s  rejections 3 }
 }
 ```
+
+The language is defined in specy-skill: the metamodel
+([`SYNTH-METAMODEL.md`](../specy-skill/src/metamodels/SYNTH-METAMODEL.md)), the grammar
+(`synth.ebnf`), the Langium language `specy-synth` whose editor validation resolves every
+dot-path against the `.domain` and raises the planner's codes, and a tree-sitter grammar.
+`specy-synth parse` turns the text into the document this engine reads
+(`examples/orders/orders.synth.json` is that output, `orders.synth.yaml` the same as YAML).
+JSON and YAML are first-class encodings of that document, for programs and language models:
+the JSON Schema `schema/synth-scenario.schema.json` (owned by specy-skill, shipped as
+`specy-synthy/schema`) gives editors completion and errors on unknown keys, and the metamodel's
+[Storage formats](../specy-skill/src/metamodels/SYNTH-METAMODEL.md#storage-formats) section maps
+each clause to its key. Fractions may be written `0.72` or `"72%"`. YAML is read with the 1.2
+core schema and refuses duplicate keys, non-core tags and merge keys; writers are canonical,
+so synthy and `specy-synth parse` write the same bytes. `printScenario` writes the language
+back, so the starter the app shows is the scenario the engine runs. An outcome's `satisfies`
+ids travel onto its facts and into the certificate's questions.
 
 | Kind | Pins | Exactness |
 |---|---|---|
@@ -88,15 +276,109 @@ file directly when the parser is reachable (`--parser`, `$SPECY_DOMAIN_CLI`, or
 | `total` | SUM(measure) overall | to the cent |
 | `share` | rows per category of an enum or boolean | exact integer counts |
 | `mix` | rows ending in each state of a machine | exact integer counts, every row reached its state by a valid path |
-| `rate` | rows satisfying `field = value`, overall or per period | exact integer counts |
+| `rate` | rows satisfying a predicate over enum and boolean columns (`and`, `or`, `not`, `!=`), overall or per period | exact integer counts |
 | `rollup` | parent total = Σ child measure | to the cent, per parent |
 
-Everything else comes from the `.domain`: bounds, enums, FK cardinality, state
-machines (which also drive timestamps, event and command logs, and which
-lifecycle fields stay null), equality invariants (`payment.amount = order.total`
-is derived, `total = price × quantity` is solved for an integer factor), and
-conditional invariants (`if method = bankTransfer { total >= 50 }` restricts which
-rows may take that category).
+A share may be **given** another column of the same rows, the state or a column another
+share sets: one split per value. A curve or a per-period rate on a `per` population is keyed
+by its parent's clock (`curve Payment.amount.amount by Order.placedAt per month`): each period
+holds the children of the parents placed in it. An entity may have **several time axes**: the
+first is its clock, the others are date fields the walk does not set, each placed in its
+declared periods. `reaction-latency` (default 1 minute) bounds the delay between an event and
+the command a reaction issues; `rejections` (default 3) sets the rejected commands per
+precondition.
+
+Everything else comes from the `.domain`, as [the table below](#what-synthy-enforces)
+details. It includes:
+- bounds, enums and FK cardinality;
+- state machines, which drive timestamps, the event and command logs, and which lifecycle
+  fields stay null;
+- the preconditions of the transitions they walk;
+- reactions and temporal events;
+- equality invariants (`payment.amount = order.total` is derived, and
+  `total = price × quantity` is solved for an integer factor);
+- row invariants, which are repaired;
+- conditional invariants (`if method = bankTransfer { total >= 50 }` restricts which rows
+  may take that category).
+
+## Realism within bounds
+
+Conformance first: none of what follows can make a certificate fail, and none of it moves an
+outcome. Everything is declared in the scenario and runs identically in the CLI and the browser.
+
+**Givens.** A given supplies rows instead of generating them: a product catalogue, master data
+owned by another context (a `read-only entity`), the instances of an `enum X of ValueType`. It is
+read against the table synthy would generate: each column takes the file column the given maps to
+it (`price.amount from "price_eur"`), or one spelled like its path or column name. Every cell is
+coerced and checked like a generated value (type, bound, length, pattern, enum member, required,
+unique, the row's invariants), and a problem names the file and the line (`SYN-E023`); an unread
+file column is a warning (`SYN-W014`). The columns the file leaves out are generated: identities,
+clocks, references, and any outcome on them; a field with a declared `default` takes it. Yes/no
+columns may read `oui`/`non`, `ja`/`nein`, `sí`/`no`. A hard question compares every supplied value
+of every row with the table. `examples/orders/catalogue.synth` runs the 42 products of
+`catalogue.csv` through unchanged.
+
+**Vocabulary.** Text comes from a locale pack, data files under `src/vocab/packs`: `intl` (the
+default, a European mix), `en-US`, `en-GB`, `fr-FR`, `de-DE`, `es-ES`, `it-IT`, `nl-NL`, or a pack
+file of your own that extends one (`pack "vocab/fr-ch.json"`). A row's name, email, address,
+postcode and phone come from one person living in one place of the pack; birth dates are an adult's.
+A word list gives one text field its values (`Product.name words "vocab/wines.txt"`); the
+`synth-design` skill writes such lists, never rows. Each text value draws from a stream of its own,
+so swapping packs leaves every number, date, enum, boolean and identity byte-identical
+(`test/realism.test.ts` flips packs and compares).
+
+**Distributions.** `uniform`, `lognormal median m sigma s` and `zipf e` shape numbers, enums,
+word-listed text and references (`Order.customer zipf 0.8`: the oldest customers order most; over a
+given, the file's first rows are the most popular). On a
+column an outcome sums, the shape decides how each sum is split; on a column an outcome sets, it is
+refused with a warning (`SYN-W013`). A shape the field cannot take is `SYN-E025`.
+
+**Rows that predate the period.** `Customer count 300 since 2023-01-01` spreads the customers'
+creation from that date, so a quarter does not start with an empty customer base.
+
+**Plausibility.** `certificate.json` has a third section next to hard and advisory questions:
+checks with an expected value and a tolerance, reported and never gating. A row reached through a
+plain reference is created before the row that names it (synthy picks among rows that exist,
+moves a free clock back, or the referencing row's free clock forward), and the check counts what
+two lifecycles left out of order. No machine crowds its steps before as-of: an ending that needs an
+effect still in flight at the snapshot is used only when the mix requires it. Each distribution
+hint is compared with the data. dbt exports them as `warn` tests that honour the tolerance.
+
+## What synthy enforces
+
+The invertible subset of the domain metamodel: for each construct, how the generator makes
+it hold, which question the certificate asks, and what is reported instead when it cannot.
+A hard question gates the certificate; an advisory one is reported only (an alert-level rule,
+an agreement, a rule the data may break by design).
+
+| Construct | Generation | Certificate | Otherwise |
+|---|---|---|---|
+| Field type, `required`, `optional`, enum, `default` | values of the type, nulls only where optional | not null, allowed values | — |
+| `min`, `max`, `range`, `x cmp literal` invariants | values within; alert-level bounds may be exceeded by curves | bounds (hard, or advisory for alert) | — |
+| `unique` | redrawn until distinct | distinct count | refused when the domain is too small |
+| Reference cardinality, `per` populations | exact children per parent within the cardinality | cardinality, foreign keys | — |
+| State machine | every row walks a valid path from `[*]`; the mix is exact | the log ends in the row's state; timestamps in order | a machine with no start transition is not walked |
+| Precondition on the row's state or on fields its walk sets | paths that break it are never walked | held at every transition it guards | — |
+| Precondition on the row's other fields (`= v`, `in`, bounds, `is defined`) | rows that take the transition get values that satisfy it | held | other forms: `SYN-W007` |
+| Precondition on the `per` parent (`Order.status = draft`) | the child's steps are placed where the parent's history allows them | held | — |
+| Precondition on the `per` children (`Payment.status = captured`) | every child is in that state when the parent's step fires; a parent that reads a child gets one | held | two child entities in one condition: `SYN-W007` |
+| Precondition on a referenced row (`Customer.status = active`) | only rows for which it holds at that instant are referenced | held | two plain references in one condition: `SYN-W007` |
+| Precondition on the command's arguments | not represented: commands carry no payload | rejected commands break it | — |
+| Precondition comparing `now()` with a field, calling a function | — | — | `SYN-W007` |
+| Every readable precondition | rejected commands: sent where the row could take the transition but the condition is false | each one breaks its condition; it names the row's state | a precondition on a start transition gets none |
+| Reaction driving a transition (same row, `per` parent, `per` children) | the transition follows the trigger within the reaction latency when the row can take it | the forced transitions happened | another target, a guard the walk cannot decide: `SYN-W011` |
+| Reaction running an operation outside the machine, or another context's command | the command, and the events its operation emits, are logged | every trigger issued its command | unresolvable target: `SYN-W011` |
+| Error or external event no walk emits | recorded as the cause of the transition a reaction drives in response | `caused_by` links are consistent | — |
+| Temporal event: a fixed offset after an event, or at a walk-set instant | a deadline: the row takes the reaction's transition when it passes, other exits come first | fires exactly on time, whenever due | an offset computed from a field: `SYN-W011` |
+| Recurring temporal event | logged on its cron schedule, with the commands its reactions issue | — | driving transitions: `SYN-W011` |
+| `x = sum(children.y)` | a rollup | parent equals the sum | — |
+| `a = b × c`, `x = parent.y` | solved, derived | product, equality through the reference | — |
+| Row invariant over the row's fields and referenced rows (`if`, `or`, `and`, `not`, comparisons, `now()`) | repaired: fields nothing else pinned take values that make it true | holds, SQL CHECK semantics (a null comparison does not break it) | alert-level: advisory; other forms: `SYN-W012` |
+| State invariant | repaired on the rows that end in that state | holds in that state | as above |
+| `every x in children { body }` | the body is repaired on each child | holds on every child | a body reading more than the child: `SYN-W001` |
+| `exists x in children where p`, aggregates over children | — | advisory | `SYN-W012` at rejection level |
+| Agreement | — | advisory, a query over its participants | not readable as a query: `SYN-W001` |
+| Postcondition, operation outside any machine, service, repository, interface | not generated (an operation runs only when a reaction issues its command) | — | — |
 
 ## Principles
 
@@ -119,28 +401,35 @@ through check, generate and certify, and pins the warnings it may raise. The
 fixtures are the parsed JSON under `test/fixtures/domains` (`npm run sync:fixtures`
 regenerates them from a sibling specy-skill checkout).
 
-| Example | Entities | Rows | Hard questions | Advisory | Warnings |
-|---|---|---|---|---|---|
-| all-constructs | 3 | 871 | 24/24 | 0/0 | SYN-W006 |
-| business-loan | 11 | 2573 | 86/86 | 6/6 | SYN-W008 |
-| driver-management | 3 | 1140 | 36/36 | 2/2 | |
-| geolocation-routing | 2 | 200 | 16/16 | 0/0 | SYN-W002 |
-| orders | 5 | 1887 | 67/67 | 2/2 | SYN-W007 |
-| payment | 5 | 2300 | 69/69 | 2/2 | |
-| retail-media | 53 | 6104 | 160/160 | 5/5 | SYN-W002, SYN-W006 |
-| ride-management | 5 | 1744 | 60/60 | 4/4 | |
-| rider-management | 1 | 1000 | 26/26 | 0/0 | |
-| shared | 0 | 0 | 0/0 | 0/0 | SYN-W009 |
-| url-shortener | 14 | 4561 | 88/88 | 0/0 | SYN-W002, SYN-W006 |
+| Example | Entities | Rows | Rejected commands | Hard questions | Advisory | Plausibility | Warnings |
+|---|---|---|---|---|---|---|---|
+| all-constructs | 3 | 1316 | 0 | 34/34 | 2/2 | 1/1 | SYN-W001, SYN-W006 |
+| business-loan | 11 | 2885 | 0 | 98/98 | 6/7 | 3/4 | SYN-W001, SYN-W008, SYN-W011 |
+| driver-management | 3 | 1257 | 18 | 70/70 | 3/4 | 2/2 | SYN-W011, SYN-W012 |
+| geolocation-routing | 2 | 200 | 0 | 23/23 | 0/0 | 0/0 | SYN-W002 |
+| orders | 5 | 2069 | 9 | 100/100 | 4/4 | 3/3 | SYN-W001 |
+| payment | 5 | 2942 | 21 | 118/118 | 2/2 | 4/5 | SYN-W001, SYN-W011 |
+| retail-media | 53 | 6104 | 0 | 164/164 | 5/6 | 2/2 | SYN-W002, SYN-W006, SYN-W012 |
+| ride-management | 5 | 1922 | 33 | 126/126 | 4/5 | 3/3 | SYN-W007, SYN-W011 |
+| rider-management | 1 | 1192 | 12 | 51/51 | 0/0 | 1/1 | SYN-W001, SYN-W007 |
+| shared | 0 | 0 | 0 | 0/0 | 0/0 | 0/0 | SYN-W009 |
+| url-shortener | 14 | 6105 | 6 | 116/116 | 0/3 | 5/5 | SYN-W001, SYN-W002, SYN-W006, SYN-W011 |
+
+The two plausibility notes are pairs of rows that both walk a lifecycle, so neither clock can move:
+3 business-loan escalations created before their loan (the follow-up a loan points at), 2 payment
+receipts dated before their payment.
 
 Warnings are the honest edge of the certificate, each one a construct synthy
-handles by a documented fallback rather than silently:
+handles by a documented fallback rather than silently (`synthy explain <code>` tells more):
 
 | Code | Meaning |
 |---|---|
 | `SYN-W002` | a machine without a datetime field: a synthetic `_at` column carries the start instant |
 | `SYN-W006` | a machine without an enum field covering its states: a synthetic `_state` column carries the final state |
-| `SYN-W007` | a transition precondition on another entity's state is reported, not enforced (walks are independent until M4) |
+| `SYN-W001` | an invariant or an agreement synthy cannot read: neither enforced nor checked |
+| `SYN-W007` | a transition precondition the walk cannot decide (a field generated after it in a form synthy does not pin, `now()` arithmetic, an unknown function, two joined rows at once): neither enforced nor checked |
+| `SYN-W011` | a reaction or a temporal event synthy does not carry out (its target is not reachable through a `per` or a reference, its guard or offset reads what the walk cannot decide) |
+| `SYN-W012` | a rejection-level invariant the certificate checks (advisory) but the generator does not enforce: an `exists`, an aggregate over children, a form the repair does not solve |
 | `SYN-W008` | two entities reference each other; the optional side is filled once both tables exist, from the row that points back |
 | `SYN-W009` | the scenario declares no population (a model of value types and enums only) |
 
@@ -150,9 +439,12 @@ for `submitted`) stores the enum literal; the certificate checks the stored valu
 ## Performance
 
 `npm run bench -- 100000` generates 100 000 orders with their lines, payments and
-the three log tables, 1.76 million rows, in about 5.6 s on an M-series laptop
-(≈310 000 rows/s) with a 1.4 GB heap; no Node flag needed. The CI workflow runs the
-same benchmark with a 30 s budget on a shared runner.
+the log tables, 1.92 million rows, in about 8.4 s on an M-series laptop (≈230 000 rows/s)
+with a 1.7 GB heap; no Node flag needed. Since v0.5 the payments are walked against their
+orders and the logs carry the reactions' commands; since v0.7 each row draws its person and place
+from a stream of its own and references follow creation order, about 13 % more time for the same
+rows. The CI workflow runs the same benchmark with a 30 s budget on a
+shared runner.
 
 ## In the browser
 
@@ -171,8 +463,9 @@ npm run build          # tsc, then dist/bundle/synthy.js (IIFE, window.Synthy), 
 </script>
 ```
 
-Also there: `starterScenario(domain)` (a feasible first scenario derived from the
-model), `estimateRows(summary)` and `capsConflict(summary)` (the in-browser cap,
+Also there: `readScenario(text)` and `writeScenario(scenario, 'synth' | 'json' | 'yaml')`
+(the three encodings; `detectFormat(text)` tells them apart), `starterScenario(domain)` (a
+feasible first scenario derived from the model), `estimateRows(summary)` and `capsConflict(summary)` (the in-browser cap,
 50 000 rows, as a `SYN-E020` conflict pointing to the CLI), `parserCompatibility(domain)`,
 `datasetFiles`, `zipStore`. ESM consumers import `specy-synthy/browser`; the raw
 bundles are under `specy-synthy/bundle/*`. `dist/bundle/demo.html` is a bare harness page.
@@ -197,18 +490,82 @@ const files = datasetFiles(dataset, { certificate, scenario, format: 'json' }); 
 ```
 
 `check(domain, scenario)` returns conflicts and a plan summary without generating
-anything; the Specy app shows it while the user edits the scenario.
+anything; the Specy app shows it while the user edits the scenario. `explain(code | conflict)`
+returns a code's catalogue entry.
 
-## Known limits (v0.2)
+```ts
+import { verifyDirectory, exportFixtures, runGenerate } from 'specy-synthy/node';   // the CLI's file-level pipeline
 
-- Walks are independent per entity: a precondition on another entity's state
-  (`Payment.status = captured` before shipping) is reported, not enforced.
-- Only `Entity.field = literal` and boolean predicates for rates; one time axis per entity.
-- Curves and totals need a `count` population; use a rollup to reach children.
-- Invariants synthy cannot read are listed as warnings and are neither enforced nor checked.
+const { certificate, trace } = await verifyDirectory('test/fixtures/synthy');      // writes nothing unless { write: true }
+await exportFixtures('synthy-out', { to: 'dbt', dest: 'analytics' });
+```
+
+```ts
+import { readScenario, writeScenario } from 'specy-synthy';
+import schema from 'specy-synthy/schema' with { type: 'json' };     // the scenario document's JSON Schema
+
+const scenario = readScenario(yamlText);                            // JSON or YAML, validated; "72%" becomes 0.72
+const yaml = writeScenario(scenario, 'yaml');                       // canonical, $schema first
+const synth = writeScenario(scenario, 'synth');                     // the language, through printScenario
+```
+
+## Known limits (v0.7)
+
+- **Couplings:** two walks are coupled only when one row is generated `per` the other.
+  - A precondition on a row reached through a plain reference restricts which row is referenced.
+  - A reaction across a plain reference is reported (`SYN-W011`).
+  - Coupled walks run parent first: a child adapts to its parent's history, never the reverse.
+- **Commands:** commands carry no arguments. A precondition on them is not represented in the data;
+  it only shapes rejected commands.
+- **Rejected commands:** a precondition on a start transition gets none, because no row exists yet
+  to send the command to.
+- **Temporal events:**
+  - an offset computed from a field (`ETA + 5 min`) is reported;
+  - a recurring event that would drive transitions on every row is reported;
+  - external events cannot be supplied as givens yet.
+- **Reaction guards:**
+  - a guard on a forced transition is decided on the row's walk;
+  - a guard reading the event payload or a gateway is reported for transitions, and evaluated
+    on the finished rows for logged commands.
+- **Rates and shares:**
+  - a rate's predicate reads one entity and at most 4096 combinations of its columns;
+  - a share is given a column of its own row only.
+- **Curves and totals:** a total needs a `count` population. A curve on a `per` population is keyed
+  by the parent's clock. Use a rollup to reach the children otherwise.
+- **Invariants:** those synthy cannot read are listed as warnings and are neither enforced nor
+  checked. Those it can only check are advisory questions (`SYN-W012`).
 - A deferred reference (SYN-W008) takes the row that points back, or a random target
   when nothing does; it does not reason about cardinality beyond 0..1.
-- Scenario is JSON; `.synth` DSL, EBNF and tree-sitter grammar are not written yet.
+- `.synth` input needs the `specy-synth` parser built in specy-skill; without it synthy reads
+  JSON and YAML only. One `.domain` per scenario.
+- The schema's address, `https://specy.ai/schemas/synth-scenario/1.json`, is its name; until
+  the file is served there, point editors at the local copy (a YAML modeline, or
+  `convert --schema <path>` for JSON).
+- **Plausibility:**
+  - when both rows walk a lifecycle (or an outcome dates them), a reference may still point at a row
+    created later; the plausibility section counts these;
+  - values the model does not link stay independent: an order line's `productPrice` and its
+    product's `price`, an order's shipping address and its customer's address;
+  - an ending with an effect in flight at as-of is still used when the mix cannot be met otherwise;
+  - a given entity whose identity is a uuid gets generated ids: the file's own key (a SKU, a
+    reference) is kept only if the model has a field for it.
+- **Givens:**
+  - given rows of an entity with a state machine are not walked: the file supplies the state, and
+    no history or log rows exist for them;
+  - an empty CSV cell is a null;
+  - the instances of an `enum X of ValueType` flow into the columns of that type and are not
+    written as a table of their own;
+  - in the browser, givens, pack files and word list files must be inline (`rows`, `values`).
+- **Vocabulary:** one pack per scenario; a word list gives a field its values but not how they pair
+  with another field's (a city with its postcode comes only from packs).
+- **Distributions:** dates take `uniform` only (their periods are set with curves and rates); a hint
+  on a column an outcome sums shapes the split, not the column's marginal.
+- The dbt tests are DuckDB SQL: on another warehouse, keep the seeds and run the `synthy` tests
+  against a DuckDB target (the skill's dbt heuristic shows how).
+- The MCP server reads a `.synth` from a file only; JSON and YAML may also come inline. It serves
+  stdio, not HTTP.
+- The skills find synthy on the PATH, through `$SYNTHY_CLI`, or as a checkout; `npx specy-synthy`
+  waits for the npm release.
 - In the browser, the whole dataset lives in memory and DuckDB-wasm is fetched from
   jsDelivr (about 36 MB) the first time a certificate is verified; above 50 000 rows
   the page refuses and points to the CLI.
@@ -217,16 +574,26 @@ anything; the Specy app shows it while the user edits the scenario.
 
 ```
 src/domain     types for the parsed .domain JSON, DomainIndex, expression AST, parser version pin
-src/scenario   scenario model, loader, starter scenario
-src/check      conflicts, soundness and feasibility
-src/engine     plan, apportionment (exact splits), walks, values, generate, facts, row estimate
-src/verify     questions from facts, SqlEngine, DuckDB adapters (node, browser), certificate
-src/emit       dataset, CSV, JSON rows, zip (store-only), the output file bundle shared by CLI and browser
+src/scenario   scenario model, loader, the three encodings (format.ts), .synth printer, starter scenario
+schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test)
+src/check      conflicts, soundness and feasibility, the code catalogue (codes.ts)
+src/vocab      locale vocabulary packs (packs/*.json, data files) and the Vocabulary that draws from them
+src/engine     plan, apportionment (exact splits and a max-flow split), walks, values, generate, facts, row estimate;
+               givens (reading a given against its table), realism (vocabulary and distributions planned),
+               precedence (references in creation order), plausibility (the certificate's third section), columns;
+               conditions (preconditions read once), coupling and joint (walks against a parent, interleavings),
+               stn (temporal networks), causality and causalfacts (reactions, deadlines, logs), cron,
+               rejections (negative fixtures), invariants, repair and invfacts, condsql (conditions as SQL)
+src/verify     questions from facts, SqlEngine, DuckDB adapters (node, browser), certificate, traceability map
+src/emit       dataset, CSV, JSON rows, zip (store-only), load.sql, the output file bundle shared by CLI and browser
+src/node       reading inputs and output folders, the generate and verify pipelines, export, .sysreq reader (specy-synthy/node)
+src/mcp        the MCP server (stdio)
 src/cli.ts     the command line; src/browser.ts the browser entry (bundled into dist/bundle)
 browser/       demo.html harness page
 scripts/       build-browser (esbuild), bench, sync-fixtures
 test/          vitest suites: engine, property tests, every example domain, CLI, DuckDB certificate,
-               Chromium (bundle, Specy app tab); fixtures/domains holds the parsed examples
-examples/      orders domain (parsed) and scenario
+               Chromium (bundle, Specy app tab), the MCP server (official client), export and
+               traceability, the code catalogue; fixtures/domains holds the parsed examples
+examples/      orders domain (source and parsed) and scenario (.synth, JSON, YAML)
 .github/       CI: typecheck, build, tests in Chromium, benchmark, pack
 ```

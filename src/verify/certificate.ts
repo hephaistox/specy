@@ -5,7 +5,7 @@
  */
 import type { Dataset, Manifest } from '../emit/dataset.js';
 import type { Tier } from '../engine/facts.js';
-import { questionsFromFacts, type Question } from './questions.js';
+import { allowedDeviation, questionsFromFacts, type Question } from './questions.js';
 import type { SqlEngine } from './sql-engine.js';
 
 export interface QuestionResult extends Question {
@@ -18,9 +18,11 @@ export interface Certificate {
     passed: boolean;
     engine: string;
     verifiedAt: string;
-    summary: { hard: { total: number; passed: number }; advisory: { total: number; passed: number } };
+    summary: { hard: { total: number; passed: number }; advisory: { total: number; passed: number }; plausibility: { total: number; passed: number } };
     hard: QuestionResult[];
     advisory: QuestionResult[];
+    /** How the data looks against what was expected (a tolerance each); never gating. `passed`: within tolerance. */
+    plausibility: QuestionResult[];
     manifest: Manifest;
 }
 
@@ -37,7 +39,7 @@ export async function certify(dataset: Dataset, engine: SqlEngine, opts: Certify
     for (const qn of questions) {
         try {
             const observed = await engine.scalar(qn.sql);
-            results.push({ ...qn, observed: normalize(observed), passed: same(observed, qn.expected) });
+            results.push({ ...qn, observed: normalize(observed), passed: same(observed, qn.expected, allowedDeviation(qn)) });
         } catch (e) {
             results.push({ ...qn, observed: undefined, passed: false, error: e instanceof Error ? e.message : String(e) });
         }
@@ -45,6 +47,7 @@ export async function certify(dataset: Dataset, engine: SqlEngine, opts: Certify
     const pick = (tier: Tier) => results.filter(r => r.tier === tier);
     const hard = pick('hard');
     const advisory = pick('advisory');
+    const plausibility = pick('plausibility');
     return {
         passed: hard.every(r => r.passed),
         engine: engine.name,
@@ -52,9 +55,11 @@ export async function certify(dataset: Dataset, engine: SqlEngine, opts: Certify
         summary: {
             hard: { total: hard.length, passed: hard.filter(r => r.passed).length },
             advisory: { total: advisory.length, passed: advisory.filter(r => r.passed).length },
+            plausibility: { total: plausibility.length, passed: plausibility.filter(r => r.passed).length },
         },
         hard,
         advisory,
+        plausibility,
         manifest: dataset.manifest,
     };
 }
@@ -65,9 +70,12 @@ function normalize(v: unknown): unknown {
     return v;
 }
 
-function same(observed: unknown, expected: number | string | boolean): boolean {
+function same(observed: unknown, expected: number | string | boolean, allowed = 1e-9): boolean {
     const o = normalize(observed);
-    if (typeof expected === 'number') return typeof o === 'number' ? Math.abs(o - expected) < 1e-9 : Number(o) === expected;
+    if (typeof expected === 'number') {
+        const x = typeof o === 'number' ? o : o === null || o === undefined ? NaN : Number(o);
+        return allowed > 1e-9 ? Math.abs(x - expected) <= allowed : Math.abs(x - expected) < 1e-9 || x === expected;
+    }
     if (typeof expected === 'boolean') return o === expected || String(o) === String(expected);
     return String(o) === expected;
 }

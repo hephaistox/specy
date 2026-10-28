@@ -1,0 +1,343 @@
+/**
+ * Every SYN code, explained once: what it means, what usually causes it, what
+ * to change, and a before/after in `.synth`. `synthy explain`, the MCP
+ * server's `explain_conflict` and the skills read this table; a test keeps it
+ * equal to the codes the planner raises and to the metamodel's Conflicts table.
+ */
+import type { Conflict } from './conflicts.js';
+
+export interface CodeInfo {
+    code: string;
+    severity: 'error' | 'warning';
+    title: string;
+    /** What the code says about the scenario. */
+    means: string;
+    causes: string[];
+    remedies: string[];
+    /** A `.synth` fragment against examples/orders/orders.domain that raises the code, and one that does not (test/codes.test.ts runs both). */
+    example?: { wrong: string; right: string };
+    /** The heading of SYNTH-METAMODEL.md that defines the rule. */
+    section: string;
+}
+
+const e = (code: string, info: Omit<CodeInfo, 'code' | 'severity'>): CodeInfo => ({ code, severity: 'error', ...info });
+const w = (code: string, info: Omit<CodeInfo, 'code' | 'severity'>): CodeInfo => ({ code, severity: 'warning', ...info });
+
+const ENTRIES: CodeInfo[] = [
+    e('SYN-E001', {
+        title: 'unknown entity',
+        means: 'A population, outcome or given names something that is not an entity, aggregate or value type of the domain model.',
+        causes: ['a typo or a plural ("Orders" for Order)', 'a name from another model than the one domain-source points at', 'an event or command name where an entity is expected'],
+        remedies: ['Use the exact PascalCase name declared in the .domain.', 'Check that domain-source names the model you mean.'],
+        example: { wrong: 'Orders count 200', right: 'Order count 200' },
+        section: 'Population',
+    }),
+    e('SYN-E002', {
+        title: 'two populations for one entity',
+        means: 'An entity is sized twice in populations; each row source has exactly one population.',
+        causes: ['a count and a per for the same entity', 'the same line pasted twice'],
+        remedies: ['Keep one: `count n` for a free-standing entity, `per Parent a..b` for a child.'],
+        example: { wrong: 'OrderLine count 600\nOrderLine per Order 1..5', right: 'OrderLine per Order 1..5' },
+        section: 'Population',
+    }),
+    e('SYN-E003', {
+        title: 'nothing to point at, or a range the model forbids',
+        means: 'A row source needs rows of another one that has no population or given, or a `per` range does not fit the cardinality the domain declares.',
+        causes: ['a `per` parent left out of populations', 'a mandatory reference to an entity that is not generated', 'a range wider or narrower than the reference cardinality (the domain says exactly 1, the scenario 0..2)', 'a path whose head is a value type, which has no table of its own'],
+        remedies: ['Add a population (or a given) for the parent or the referenced entity.', 'Narrow or widen the `per` range to the cardinality the arithmetic shows.'],
+        example: { wrong: 'OrderLine per Order 0..5      // Order.lines is 1..N', right: 'OrderLine per Order 1..5' },
+        section: 'Per population',
+    }),
+    e('SYN-E005', {
+        title: 'path does not resolve',
+        means: 'A dot-path names a field, value-type member or reference that does not exist along the way.',
+        causes: ['a field name that is not on the entity', 'stopping at a value type instead of its member (`totalAmount` for `totalAmount.amount`)'],
+        remedies: ['Follow the model: Entity.field, then member names of its value type, down to a primitive or enum.'],
+        example: { wrong: 'total Order.total.amount = 50000', right: 'total Order.totalAmount.amount = 50000' },
+        section: 'Dot-path',
+    }),
+    e('SYN-E006', {
+        title: 'path of the wrong kind',
+        means: "A path crosses a reference where the outcome must pin a column of its own table, or its leaf has the wrong type for its role (a curve on a string, a clock that is not a date), or a second time axis is a field the state machine's walk sets.",
+        causes: ['pinning a field of a referenced entity (`Order.customer.status`) instead of declaring the outcome on that entity', 'a curve or total on a non-numeric field', 'a `by` field that is not a date or datetime', 'a second time axis that the walk already sets'],
+        remedies: ['Declare the outcome on the entity that owns the column.', 'Use a numeric leaf for curves and totals, a date or datetime for `by` and clocks.', 'Choose a time axis the walk does not set, or the clock itself.'],
+        example: { wrong: 'share Order.customer.status { active: 100% }', right: 'share Customer.status { active: 90%  suspended: 6%  closed: 4% }' },
+        section: 'Dot-path',
+    }),
+    e('SYN-E007', {
+        title: 'share does not add up',
+        means: 'A share names a value its column cannot take, a fraction outside [0, 1], or fractions that do not sum to 1; with `given`, every entry must itself be a split.',
+        causes: ['a member that is not in the enum', 'percentages that sum to 99% or 101%', 'mixing split entries and plain entries under `given`'],
+        remedies: ['Use the members the remedy lists.', 'Make the fractions sum to exactly 100%; a member left out has share 0.'],
+        example: { wrong: 'share Payment.method { creditCard: 60%  paypal: 30% }', right: 'share Payment.method { creditCard: 60%  paypal: 30%  bankTransfer: 10% }' },
+        section: 'Share',
+    }),
+    e('SYN-E008', {
+        title: 'mix does not fit the machine',
+        means: 'A mix names an entity with no state machine (or not the one named), a state the machine does not declare or cannot reach from [*], a fraction outside [0, 1], or fractions that do not sum to 1.',
+        causes: ['a state spelled differently from the machine', 'a state no transition reaches', 'percentages that do not sum to 100%'],
+        remedies: ['Use the states the remedy lists; drop unreachable ones.', 'Make the fractions sum to exactly 100%.'],
+        example: { wrong: 'mix Order.OrderLifecycle { delivered: 70%  canceled: 30% }', right: 'mix Order.OrderLifecycle { delivered: 70%  cancelled: 30% }' },
+        section: 'Mix',
+    }),
+    e('SYN-E009', {
+        title: 'rate or share synthy cannot pin',
+        means: "A rate's predicate is unreadable, reads two row sources, combines more than 4096 values, compares an enum without `= member`, or has a fraction outside [0, 1]; or a share or single-atom rate pins a column the state machine drives.",
+        causes: ['a predicate over two entities (`Order.status = x and Payment.method = y`)', 'a share or rate on the state column (use a mix)', 'a value that is not a member of the enum'],
+        remedies: ['Keep a predicate on one entity: Entity.field = member, Entity.booleanField, combined with and, or, not.', 'Declare a mix for a column the state machine drives.'],
+        example: { wrong: 'rate Order.status = cancelled : 10%', right: 'mix Order.OrderLifecycle { cancelled: 10%  delivered: 90% }' },
+        section: 'Rate',
+    }),
+    e('SYN-E010', {
+        title: 'periods and timeline disagree',
+        means: 'A period key is not written for its period, lies outside the horizon, or as-of precedes the horizon; or a population\'s `since` is not before the horizon\'s end, or applies to a clock an outcome places in periods.',
+        causes: ['`2025-1` for `2025-01`, or a quarter key under `per month`', 'a month after the horizon ends (the horizon end is exclusive)', 'as-of before horizon start', '`since` on an entity whose clock a curve or a per-period rate keys'],
+        remedies: ['Keys look like 2025-01 (month), 2025-Q1 (quarter), 2025-W03 (week), 2025-01-15 (day), 2025 (year).', 'Extend the horizon or drop the period.'],
+        example: { wrong: 'horizon 2025-01-01 .. 2025-04-01\ncurve Order.totalAmount.amount by Order.placedAt per month { 2025-03: 60000  2025-04: 60000 }', right: 'horizon 2025-01-01 .. 2025-05-01\ncurve Order.totalAmount.amount by Order.placedAt per month { 2025-03: 60000  2025-04: 60000 }' },
+        section: 'Curve',
+    }),
+    e('SYN-E011', {
+        title: 'a figure out of reach',
+        means: "A declared figure cannot be reached with the rows the scenario sizes and the bounds the domain declares, or the outcome sits on a population that cannot carry it (a total, or a curve or per-period rate by the row's own field, on a `per` population).",
+        causes: ['n rows each at least min already exceed the total', 'n rows each at most max cannot reach it', 'a period with a value but no rows', 'counts that do not sum to the population count', 'a curve by a child field on a `per` population'],
+        remedies: ['Change the figure, the count or the field bounds as the arithmetic shows.', 'Key a curve on a per population by the parent clock (`by Order.placedAt`), or use a rollup.'],
+        example: { wrong: 'Product count 60\ntotal Product.rating = 400      // rating is range(1, 5): at most 60 x 5', right: 'Product count 60\ntotal Product.rating = 200' },
+        section: 'Curve',
+    }),
+    e('SYN-E012', {
+        title: 'two outcomes on one column or axis',
+        means: 'Two outcomes set the same column (a rollup sets its parts too), outcomes on one time axis disagree on the period, an entity has two mixes, or a share is given a column nothing sets before it.',
+        causes: ['a curve and a total on the same measure', 'a curve per month and a rate per quarter on the same `by` field', 'a share given a column that is generated later'],
+        remedies: ['Keep one outcome per column.', 'Use one period per time axis.', 'Give a share a column that a share, a mix or the walk sets first.'],
+        example: { wrong: 'curve Order.totalAmount.amount by Order.placedAt per month { 2025-01: 30000  2025-02: 30000  2025-03: 40000 }\ntotal Order.totalAmount.amount = 100000', right: 'curve Order.totalAmount.amount by Order.placedAt per month { 2025-01: 30000  2025-02: 30000  2025-03: 40000 }' },
+        section: 'Outcome',
+    }),
+    e('SYN-E013', {
+        title: 'rollup without per',
+        means: "A rollup sums children into their parent, so the child must be generated `per` that parent.",
+        causes: ['the child sized with `count`', 'the child declared per another parent'],
+        remedies: ['Declare the child `per Parent a..b`.'],
+        example: { wrong: 'OrderLine count 600\nrollup Order.totalAmount.amount from OrderLine.total.amount', right: 'OrderLine per Order 1..5\nrollup Order.totalAmount.amount from OrderLine.total.amount' },
+        section: 'Rollup',
+    }),
+    e('SYN-E014', {
+        title: 'givens disagree',
+        means: 'A row source has two givens; a given supplies a different number of rows than its count population declares; a given entity is declared per a parent; or an outcome sets a column the given supplies (a share, a rate, a curve, a mix on its state).',
+        causes: ['a csv and rows for the same entity', 'a count left over after supplying the rows', 'a `per` population kept for rows that are now given', 'an outcome written before the column was supplied by a file'],
+        remedies: ['Keep one given per entity; drop the count or make it equal to the rows supplied.', 'Supply the parent key in the given rows instead of a per population.', 'Drop the outcome, or stop supplying the column and let synthy generate it.'],
+        example: { wrong: 'Product count 20\nshare Product.available { true: 90% false: 10% }\ngivens {\n    Product rows [ { name: "Lamp", available: true } { name: "Kettle", available: false } ]\n}', right: 'share Product.available { true: 90% false: 10% }\ngivens {\n    Product rows [ { name: "Lamp" } { name: "Kettle" } ]\n}' },
+        section: 'Given',
+    }),
+    e('SYN-E015', {
+        title: 'option out of range',
+        means: 'An option has a value outside its range or a duration synthy cannot read.',
+        causes: ['alpha not positive', 'decimals outside 0..9', 'null-rate outside [0, 1]', 'reaction-latency under one second', 'rejections outside 0..1000', 'a dwell like `4 hours` instead of `4h`'],
+        remedies: ['Durations are written 30s, 15m, 4h, 2d, 1w.', 'Keep each option in its documented range.'],
+        example: { wrong: 'decimals 12', right: 'decimals 2' },
+        section: 'Options',
+    }),
+    e('SYN-E016', {
+        title: 'mandatory reference cycle',
+        means: 'Row sources reference each other through mandatory references only, so no table can be generated first.',
+        causes: ['A requires B and B requires A in the domain'],
+        remedies: ['Make one side optional in the domain model, or give one of them as a given.'],
+        section: 'Population',
+    }),
+    e('SYN-E017', {
+        title: "the domain's behaviour and the figures cannot meet",
+        means: "Once preconditions, reactions and deadlines are read, a declared figure is impossible: a mix names a state no walk reaches, a child's mix asks for more than its parents' histories allow, or an outcome pins a field of the same row that a walked transition's precondition requires. A precondition that reads another row (Customer.status = active when an order is placed) is not a conflict: synthy only references rows that satisfy it.",
+        causes: ['a Payment mix with more refunds than there are cancelled orders', 'a state guarded by a precondition no generated row can meet', 'a share that pins a field a transition requires to hold a specific value'],
+        remedies: ["Lower the child's share of that state to what the arithmetic allows, or raise the parent's.", "Drop the outcome on the column the precondition requires; the walk sets it."],
+        example: { wrong: 'mix Order.OrderLifecycle { cancelled: 10%  delivered: 90% }\nmix Payment.PaymentLifecycle { refunded: 15%  captured: 85% }', right: 'mix Order.OrderLifecycle { cancelled: 10%  delivered: 90% }\nmix Payment.PaymentLifecycle { refunded: 5%  captured: 95% }' },
+        section: "The domain's behaviour in the data",
+    }),
+    e('SYN-E020', {
+        title: 'too big for the browser',
+        means: 'The in-browser build stops at 50 000 rows; the scenario would produce more.',
+        causes: ['large counts or wide per ranges in the Specy app'],
+        remedies: ['Lower the counts, or run the same scenario with the CLI: synthy generate <scenario> --out <dir>.'],
+        section: 'Conflicts',
+    }),
+    e('SYN-E021', {
+        title: 'domain model from an unsupported parser',
+        means: 'The parsed model was written by a specy-domain older than 1.1.0, or by an unknown tool, so its invariants cannot be read reliably.',
+        causes: ['an old `specy-domain parse` output kept next to the scenario'],
+        remedies: ['Re-parse the .domain with specy-domain 1.1.0 or newer, or pass the .domain itself.'],
+        section: 'Conflicts',
+    }),
+    e('SYN-E022', {
+        title: 'malformed scenario document',
+        means: 'A JSON or YAML scenario has an unknown key, a wrong type, a form .synth cannot write, or YAML outside the core schema.',
+        causes: ['a misspelled key (the message suggests the right one)', 'a percentage written as 60 instead of 0.6 or "60%"', 'a YAML anchor or tag'],
+        remedies: ['Fix each problem listed; the JSON Schema (synth-scenario.schema.json) describes the document.'],
+        section: 'Storage formats',
+    }),
+    e('SYN-E023', {
+        title: 'a given does not fit the model',
+        means: 'A row of a given breaks the model: a cell that is not of its column\'s type, a value outside a bound, a length or a pattern, a member the enum does not have, an empty required field or identity, a repeated unique value, a broken invariant, a state the machine does not have; or the given maps a column that does not exist, or names a file column the file does not have.',
+        causes: ['a CSV exported with another decimal separator or date format', 'a header renamed in the file but not in `columns`', 'master data that predates a constraint of the model', 'an entity with a state machine whose state column is not supplied'],
+        remedies: ['Fix the row the message names (line numbers count the CSV header as line 1).', 'Map the file column with `<path> from "<header>"` in the given\'s block.', 'Supply the state column of an entity that walks a machine, or generate those rows instead.'],
+        example: { wrong: 'givens {\n    Product rows [ { name: "Lamp", price: { amount: -3 } } ]\n}', right: 'givens {\n    Product rows [ { name: "Lamp", price: { amount: 12.5 } } ]\n}' },
+        section: 'Given',
+    }),
+    e('SYN-E024', {
+        title: 'vocabulary does not fit',
+        means: 'The vocabulary names an unknown locale or an unreadable pack, or gives a word list to a field that is not text, with a value that breaks the field\'s length or pattern, or with fewer distinct words than a unique field has rows.',
+        causes: ['a locale written as a country ("France") or with a region synthy has no pack for', 'a list on a number or an enum (enums take their members from the domain)', 'words longer than the field\'s maxLength'],
+        remedies: ['Use a built-in locale (intl, en, fr, de, es, it, nl, "en-GB", …) or write a pack file and name it with `pack`.', 'Give lists only to string fields; shape numbers and enums with a distribution.', 'Shorten or filter the words the message lists.'],
+        example: { wrong: 'vocabulary {\n    locale klingon\n}', right: 'vocabulary {\n    locale fr\n}' },
+        section: 'Vocabulary',
+    }),
+    e('SYN-E025', {
+        title: 'distribution does not fit the field',
+        means: 'A distribution hint has a shape the field cannot take (zipf on a decimal, lognormal on an enum or a date, any shape on a boolean), a parameter out of range, a median outside the field\'s bounds, a text field without a word list, or a second hint for the same field.',
+        causes: ['zipf on a money amount (amounts are decimals: use lognormal)', 'a shape on a date (periods are set with curves and rates)', 'zipf on text that has no word list to rank'],
+        remedies: ['Shapes: numbers take lognormal or uniform, bounded integers zipf; enums, word-listed text and references take zipf or uniform; dates uniform.', 'Keep sigma and exponents in (0, 5], and the median within the field\'s bounds.'],
+        example: { wrong: 'distributions {\n    Product.price.amount zipf 2\n}', right: 'distributions {\n    Product.price.amount lognormal median 40 sigma 0.6\n}' },
+        section: 'Distributions',
+    }),
+    w('SYN-W001', {
+        title: 'invariant or agreement not read',
+        means: 'An invariant or agreement uses a form synthy cannot evaluate; it is neither enforced nor checked.',
+        causes: ['a function synthy does not know', 'a field that is not on the constrained row'],
+        remedies: ['Rewrite it over fields and references of the rows it constrains, if the domain allows.', 'Otherwise, accept that the certificate does not cover it.'],
+        section: "The domain's behaviour in the data",
+    }),
+    w('SYN-W002', {
+        title: 'synthetic _at column',
+        means: 'An entity has a state machine but no datetime field; a synthetic `_at` column carries the start instant of its walk.',
+        causes: ['the model has no creation timestamp on the entity'],
+        remedies: ['Add a datetime field to the entity in the domain, or accept the synthetic column.'],
+        section: 'Clock',
+    }),
+    w('SYN-W003', {
+        title: 'curve may exceed an alert bound',
+        means: 'The measure has an alert-level upper bound; the curve may put some rows above it.',
+        causes: ['a curve figure high enough that some rows land above the soft maximum'],
+        remedies: ['Lower the figure or raise the count if no row should cross the bound.'],
+        section: 'Curve',
+    }),
+    w('SYN-W004', {
+        title: 'default horizon',
+        means: 'No horizon is declared; clocks default to the calendar year 2024.',
+        causes: ['horizon left out'],
+        remedies: ['Declare `horizon 2025-01-01 .. 2025-07-01` so timestamps land where you expect.'],
+        section: 'Scenario',
+    }),
+    w('SYN-W005', {
+        title: 'optional reference left empty',
+        means: 'An optional reference points at an entity that is not generated; the column stays null.',
+        causes: ['the referenced entity has no population'],
+        remedies: ['Add a population for the referenced entity if the column should be filled.'],
+        section: 'Population',
+    }),
+    w('SYN-W006', {
+        title: 'synthetic _state column',
+        means: 'No enum field covers the states of the machine; a synthetic `_state` column carries the final state.',
+        causes: ['the model keeps the state implicit'],
+        remedies: ['Add an enum field whose members are the states, or accept the synthetic column.'],
+        section: "The domain's behaviour in the data",
+    }),
+    w('SYN-W007', {
+        title: 'precondition not decided',
+        means: "A transition precondition the walk cannot decide (now() arithmetic, an unknown function, a field generated after the walk, two joined rows at once): it is neither enforced nor checked.",
+        causes: ['a precondition on a value synthy generates after the walk', 'a joint walk too large to enumerate'],
+        remedies: ['Rewrite the precondition over state and fields the walk knows, if the domain allows; otherwise the certificate does not cover it.'],
+        section: "The domain's behaviour in the data",
+    }),
+    w('SYN-W008', {
+        title: 'reference cycle filled afterwards',
+        means: 'Two entities reference each other; the optional side is filled once both tables exist, from the row that points back.',
+        causes: ['a back-reference in the domain'],
+        remedies: ['Nothing to change; this states how the cycle is closed.'],
+        section: 'Population',
+    }),
+    w('SYN-W009', {
+        title: 'no population',
+        means: 'The scenario declares no population, so nothing is generated.',
+        causes: ['a model of value types and enums only', 'populations left empty'],
+        remedies: ['Add `populations { Entity count n }`.'],
+        section: 'Population',
+    }),
+    w('SYN-W010', {
+        title: 'foreign $schema version',
+        means: '$schema names a scenario format version this synthy does not read; it reads the document as its own version.',
+        causes: ['a document written by a newer tool'],
+        remedies: ['Upgrade synthy, or convert the document with the tool that wrote it.'],
+        section: 'Storage formats',
+    }),
+    w('SYN-W011', {
+        title: 'reaction or deadline not carried out',
+        means: "A reaction or temporal event synthy does not carry out: its target is not reachable through a `per` or a reference, or its guard or offset reads what the walk cannot decide.",
+        causes: ['a reaction across a plain reference', 'an offset computed from a field (`ETA + 5 min`)', 'a recurring event that would drive transitions'],
+        remedies: ['Generate the rows it reaches per the row that triggers it, if the scenario allows; otherwise the certificate does not cover it.'],
+        section: "The domain's behaviour in the data",
+    }),
+    w('SYN-W013', {
+        title: 'declaration never applies',
+        means: 'A distribution hint or a word list cannot change the data: an outcome sets the column exactly (a share, a rate, a mix), a given supplies it, an invariant computes it from other columns, or an outcome fixes its sum and the hint gives a median (only the shape of the split applies). Or `since` is set on an entity without a clock.',
+        causes: ['a zipf hint on an enum that a share already splits', 'a word list on a column the given file supplies', 'a hint on a line price that `total = price × quantity` solves from a summed total'],
+        remedies: ['Drop the hint, or drop the outcome if the hint says what you mean.', 'For a summed measure, give sigma alone.', 'Shape the column the value is computed from (the order total a line price is split from).'],
+        example: { wrong: 'share Payment.method { creditCard: 60% paypal: 30% bankTransfer: 10% }\ndistributions {\n    Payment.method zipf\n}', right: 'distributions {\n    Payment.method zipf\n}' },
+        section: 'Distributions',
+    }),
+    w('SYN-W014', {
+        title: 'given column ignored',
+        means: 'A column of a given file matches no field of its entity, by `columns` mapping, path or column name; its values are not used.',
+        causes: ['a column the model has no field for (an image URL, an internal code)', 'a header spelled differently from the field and not mapped'],
+        remedies: ['Map it with `<path> from "<header>"` if it holds a field, or leave it: the warning only says it is unused.'],
+        example: { wrong: 'givens {\n    Product rows [ { name: "Lamp", colour: "red" } ]\n}', right: 'givens {\n    Product rows [ { name: "Lamp" } ]\n}' },
+        section: 'Given',
+    }),
+    w('SYN-W015', {
+        title: 'enum member without an instance',
+        means: 'A given supplies the instances of an `enum X of ValueType` but not one per member; values of the type are drawn from the instances given.',
+        causes: ['a reference file older than the enum', 'a member that the data should never use'],
+        remedies: ['Add the missing instances, or accept that those members never appear.'],
+        section: 'Given',
+    }),
+    w('SYN-W012', {
+        title: 'invariant only checked',
+        means: 'A rejection-level invariant the certificate checks as an advisory question but the generator does not enforce (an exists, an aggregate over children, a form the repair does not solve).',
+        causes: ['an invariant over a set of rows'],
+        remedies: ['Read its advisory question in the certificate; the data may break it.'],
+        section: "The domain's behaviour in the data",
+    }),
+];
+
+export const CODES: Readonly<Record<string, CodeInfo>> = Object.fromEntries(ENTRIES.map(c => [c.code, c]));
+
+/** The catalogue entry for a code, accepting `E017`, `syn-e017` or `SYN-E017`. */
+export function codeInfo(code: string): CodeInfo | undefined {
+    const m = /^(?:SYN-)?([EW])(\d{1,3})$/i.exec(code.trim());
+    if (!m) return undefined;
+    return CODES[`SYN-${m[1].toUpperCase()}${m[2].padStart(3, '0')}`];
+}
+
+export interface Explanation extends CodeInfo {
+    /** The conflict as raised, when one was given. */
+    conflict?: Conflict;
+}
+
+/** A conflict (or a bare code) with its catalogue entry. */
+export function explain(what: string | Conflict): Explanation | undefined {
+    const conflict = typeof what === 'string' ? undefined : what;
+    const info = codeInfo(typeof what === 'string' ? what : what.code);
+    if (!info) return undefined;
+    return conflict ? { ...info, conflict } : { ...info };
+}
+
+/** The explanation as text, for a terminal or a model. */
+export function formatExplanation(x: Explanation): string {
+    const lines = [`${x.code} (${x.severity}): ${x.title}`, '', x.means];
+    if (x.conflict) {
+        lines.push('', `Raised: ${x.conflict.message}`);
+        for (const d of x.conflict.declarations) lines.push(`  declared: ${d}`);
+        if (x.conflict.arithmetic) lines.push(`  arithmetic: ${x.conflict.arithmetic}`);
+        if (x.conflict.remedy) lines.push(`  remedy: ${x.conflict.remedy}`);
+    }
+    lines.push('', 'Usual causes:', ...x.causes.map(c => `  - ${c}`), '', 'What to change:', ...x.remedies.map(r => `  - ${r}`));
+    if (x.example) lines.push('', 'Raises it:', ...x.example.wrong.split('\n').map(l => `    ${l}`), 'Does not:', ...x.example.right.split('\n').map(l => `    ${l}`));
+    lines.push('', `Rule: SYNTH-METAMODEL.md, "${x.section}".`);
+    return lines.join('\n');
+}

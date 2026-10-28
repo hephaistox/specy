@@ -130,3 +130,21 @@ describe('generate (orders example)', () => {
         expect((payload.totalAmount as Record<string, unknown>).currency).toBe('EUR');
     });
 });
+
+describe('requirement ids on outcomes', () => {
+    it('travel from the outcome to its facts and the certificate questions', async () => {
+        const { generate } = await import('../src/engine/generate.js');
+        const { questionsFromFacts } = await import('../src/verify/questions.js');
+        const { ordersDomain, ordersScenario } = await import('./helpers.js');
+        const scenario = ordersScenario();
+        scenario.outcomes![1] = { ...scenario.outcomes![1], satisfies: ['REQ-ORD-014'] }; // the mix
+        scenario.outcomes![3] = { ...scenario.outcomes![3], satisfies: ['REQ-FIN-001', 'REQ-FIN-002'] }; // the rollup
+        const ds = generate(ordersDomain(), scenario);
+        const qs = questionsFromFacts(ds.facts);
+        const mixQs = qs.filter(q => q.source.startsWith('outcomes: mix'));
+        expect(mixQs.length).toBeGreaterThan(0);
+        expect(mixQs.every(q => q.satisfies?.join() === 'REQ-ORD-014')).toBe(true);
+        expect(qs.filter(q => q.kind === 'rollup').map(q => q.satisfies)).toEqual([['REQ-FIN-001', 'REQ-FIN-002']]);
+        expect(qs.filter(q => q.source.startsWith('outcomes: curve')).every(q => q.satisfies === undefined)).toBe(true);
+    });
+});

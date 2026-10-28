@@ -1,42 +1,49 @@
 #!/usr/bin/env node
 /**
- * synthy check    <domain> <scenario.json> [--json]
- * synthy generate <domain> <scenario.json> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
+ * synthy check    [<domain>] <scenario> [--json]
+ * synthy generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
  * synthy verify   <out-dir> [--json]
- * synthy starter  <domain> [--seed S] [--count N] [--reference-count N] [--months N]
+ * synthy trace    <out-dir> [--json]
+ * synthy export   <out-dir> --to files|dbt|edn --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+ * synthy explain  <code>... | --all [--json]
+ * synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
+ * synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
+ * synthy mcp      (a Model Context Protocol server on stdio)
  *
- * <domain> is the JSON from `specy-domain parse` (1.1.0 or newer), or a .domain
- * file when the parser is reachable (--parser, $SPECY_DOMAIN_CLI, ../specy-skill).
+ * <domain> is the model as `specy-domain parse` writes it (JSON or YAML, 1.1.0 or
+ * newer), or a .domain file when the parser is reachable (--parser,
+ * $SPECY_DOMAIN_CLI, ../specy-skill). <scenario> is one document in any of three
+ * encodings: .synth (parsed by `specy-synth`, found next to the domain parser),
+ * JSON or YAML. A scenario names its model (`domain-source`, the `domain` key),
+ * so <domain> may be omitted.
  *
  * Exit codes: 0 done · 1 the declarations cannot all hold (conflict, infeasible
  * generation, failed certificate) · 2 usage or input problem · 3 unexpected error.
  * Human output goes to stderr. With --json, stdout carries one JSON document.
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import type { DomainModel } from './domain/model.js';
-import { parserCompatibility } from './domain/parser-version.js';
-import { parseScenario, ScenarioFormatError } from './scenario/load.js';
-import type { Scenario, Given } from './scenario/model.js';
 import { starterScenario } from './scenario/starter.js';
+import { detectFormat, formatOfFile, writeScenario, SCENARIO_FORMATS, type ScenarioFormat, type WriteOptions } from './scenario/format.js';
+import type { Scenario } from './scenario/model.js';
 import { check, type CheckReport } from './check/index.js';
 import { formatConflict, InfeasibleScenario, type Conflict } from './check/conflicts.js';
-import { generate, GenerationInfeasible } from './engine/generate.js';
-import { parseCsv, coerceCell } from './emit/csv.js';
-import { fromJsonRows } from './emit/json.js';
-import { datasetFiles } from './emit/bundle.js';
-import type { Column, Dataset, Manifest, Table, TableFormat } from './emit/dataset.js';
-import { questionsFromFacts, type Question } from './verify/questions.js';
-import { certify, type Certificate } from './verify/certificate.js';
-import { createNodeEngine } from './verify/duckdb-node.js';
+import { CODES, explain, formatExplanation } from './check/codes.js';
+import { GenerationInfeasible } from './engine/generate.js';
+import type { TableFormat } from './emit/dataset.js';
+import type { Certificate } from './verify/certificate.js';
+import { formatTrace } from './verify/trace.js';
+import { InputError, isSynth, loadDomain, loadInputs, loadScenario, readOutputFolder, type InputOptions } from './node/inputs.js';
+import { refreshTrace, runGenerate, verifyDirectory } from './node/run.js';
+import { exportFixtures, ExportRefused, EXPORT_TARGETS, type ExportTarget } from './node/export.js';
+import { serveMcp } from './mcp/server.js';
 import { VERSION } from './version.js';
 
 export const EXIT = { ok: 0, conflict: 1, usage: 2, internal: 3 } as const;
 
 class CliError extends Error {
-    constructor(message: string, readonly code: number = EXIT.usage) {
+    constructor(message: string, readonly code: number = EXIT.usage, readonly detail: { conflict?: string; problems?: string[] } = {}) {
         super(message);
         this.name = 'CliError';
     }
@@ -49,7 +56,7 @@ interface Args {
 }
 
 /** Flags that never take a value, so `--dry-run <positional>` keeps the positional. */
-const BOOLEAN_FLAGS = new Set(['json', 'dry-run', 'verify', 'help', 'version']);
+const BOOLEAN_FLAGS = new Set(['json', 'dry-run', 'verify', 'help', 'version', 'force', 'all']);
 
 function parseArgs(argv: string[]): Args {
     const [command = '', ...rest] = argv;
@@ -76,13 +83,21 @@ function parseArgs(argv: string[]): Args {
 
 const USAGE = `specy-synthy ${VERSION}
 
-  synthy check    <domain> <scenario.json> [--json]
-  synthy generate <domain> <scenario.json> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
+  synthy check    [<domain>] <scenario> [--json]
+  synthy generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
   synthy verify   <out-dir> [--json]
-  synthy starter  <domain> [--seed S] [--count N] [--reference-count N] [--months N]
+  synthy trace    <out-dir> [--json]
+  synthy export   <out-dir> --to files|dbt|edn --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+  synthy explain  <code>... | --all [--json]
+  synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
+  synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
+  synthy mcp      serve check, generate, certify, explain_conflict… to an agent (Model Context Protocol, stdio)
 
-<domain> is the JSON from "specy-domain parse" (1.1.0 or newer), or a .domain file when a
-parser is reachable (--parser <out/cli/index.js>, $SPECY_DOMAIN_CLI, or ../specy-skill).
+<domain> is the model as "specy-domain parse" writes it (JSON or YAML, 1.1.0 or newer), or
+a .domain file when a parser is reachable (--parser <out/cli/index.js>, $SPECY_DOMAIN_CLI,
+or ../specy-skill). <scenario> is one document in three encodings: .synth, JSON
+(.synth.json) or YAML (.synth.yaml). A scenario names its model (domain-source, the
+"domain" key), so <domain> may be omitted: synthy check orders.synth.yaml.
 
 Exit codes: 0 done · 1 the declarations cannot all hold · 2 usage or input · 3 unexpected error.
 Human output goes to stderr; with --json, stdout carries one JSON document.`;
@@ -98,70 +113,33 @@ function emit(payload: unknown): void {
 }
 
 // ---------------------------------------------------------------------------
-// Inputs
+// Inputs (src/node/inputs.ts reads them; the MCP server shares it)
 // ---------------------------------------------------------------------------
 
-function findParser(explicit?: string): string | undefined {
-    const candidates = [
-        explicit,
-        process.env.SPECY_DOMAIN_CLI,
-        path.resolve(process.cwd(), '../specy-skill/src/langium/specy-domain/out/cli/index.js'),
-        path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../specy-skill/src/langium/specy-domain/out/cli/index.js'),
-    ].filter((p): p is string => !!p);
-    return candidates.find(p => existsSync(p));
+function inputOptions(flags: Args['flags']): InputOptions {
+    return { parser: typeof flags.parser === 'string' ? flags.parser : undefined, note: m => log(`note: ${m}`) };
 }
 
-function readJson(file: string, what: string): unknown {
-    if (!existsSync(file)) throw new CliError(`${what} file not found: ${file}`);
-    try {
-        return JSON.parse(readFileSync(file, 'utf8'));
-    } catch (e) {
-        throw new CliError(`${file} is not valid JSON: ${(e as Error).message}`);
+/** `check <domain> <scenario>` or `check <scenario>`: a scenario names its model. */
+function loadPair(positional: string[], flags: Args['flags'], command: string) {
+    if (positional.length >= 2) return loadInputs({ domain: positional[0], scenario: positional[1] }, inputOptions(flags));
+    if (positional.length === 1) {
+        try {
+            return loadInputs({ scenario: positional[0] }, inputOptions(flags));
+        } catch (e) {
+            if (e instanceof InputError && /names no model/.test(e.message)) usage(`${e.message.replace(/; pass the domain explicitly\.$/, '')}; pass it explicitly: ${command} <domain> <scenario>`);
+            throw e;
+        }
     }
+    return usage(`${command} needs <domain> and <scenario>, or a scenario that names its model`);
 }
 
-function loadDomain(file: string, parserFlag?: string): DomainModel {
-    let model: DomainModel;
-    if (file.endsWith('.domain')) {
-        const parser = findParser(parserFlag);
-        if (!parser) throw new CliError(`Cannot parse ${file}: no specy-domain parser found. Pass --parser <path to out/cli/index.js> or set SPECY_DOMAIN_CLI.`);
-        if (!existsSync(file)) throw new CliError(`domain file not found: ${file}`);
-        const r = spawnSync(process.execPath, [parser, 'parse', path.resolve(file), '--strict'], { encoding: 'utf8', maxBuffer: 1 << 28 });
-        if (r.status !== 0) throw new CliError(`specy-domain could not parse ${file}:\n${(r.stderr || r.stdout).trim()}`);
-        model = JSON.parse(r.stdout) as DomainModel;
-    } else {
-        model = readJson(file, 'domain') as DomainModel;
-    }
-    const compat = parserCompatibility(model);
-    if (!compat.ok) throw new CliError(`${file}: ${compat.message}\n  remedy: ${compat.remedy}`);
-    return model;
-}
-
-function loadScenario(file: string): Scenario {
-    let scenario: Scenario;
-    try {
-        scenario = parseScenario(readJson(file, 'scenario'));
-    } catch (e) {
-        if (e instanceof ScenarioFormatError) throw new CliError(`${file}: ${e.message}`);
-        throw e;
-    }
-    const dir = path.dirname(path.resolve(file));
-    for (const g of scenario.givens ?? []) resolveGiven(g, dir);
-    return scenario;
-}
-
-function resolveGiven(g: Given, dir: string): void {
-    if (g.rows) return;
-    if (g.json) {
-        g.rows = readJson(path.resolve(dir, g.json), `given ${g.entity}`) as Record<string, unknown>[];
-        delete g.json;
-    } else if (g.csv) {
-        const file = path.resolve(dir, g.csv);
-        if (!existsSync(file)) throw new CliError(`given ${g.entity}: file not found: ${file}`);
-        const { header, rows } = parseCsv(readFileSync(file, 'utf8'));
-        g.rows = rows.map(r => Object.fromEntries(header.map((h, i) => [h, r[i] === '' ? null : r[i]])));
-        delete g.csv;
-    }
+/** --schema <uri> writes that $schema (a local copy, say), --no-schema none; --modeline <path> heads a YAML file for yaml-language-server. */
+function writeFlags(flags: Args['flags']): WriteOptions {
+    return {
+        schema: flags.schema === false ? false : typeof flags.schema === 'string' ? flags.schema : undefined,
+        modeline: typeof flags.modeline === 'string' ? flags.modeline : undefined,
+    };
 }
 
 function numberFlag(flags: Args['flags'], key: string): number | undefined {
@@ -195,29 +173,12 @@ function reportCertificate(cert: Certificate): void {
         if (r.passed) continue;
         log(`  ${r.tier === 'hard' ? 'FAIL' : 'warn'} ${r.id} ${r.description}\n       expected ${JSON.stringify(r.expected)} observed ${JSON.stringify(r.observed)}${r.error ? ` (${r.error})` : ''}\n       ${r.sql}`);
     }
-    log(`certificate: ${cert.passed ? 'PASSED' : 'FAILED'} — hard ${cert.summary.hard.passed}/${cert.summary.hard.total}, advisory ${cert.summary.advisory.passed}/${cert.summary.advisory.total} (${cert.engine})`);
-}
-
-function readTable(dir: string, t: Manifest['tables'][number], format: TableFormat): Table {
-    const known: Column[] = t.columns.map(c => ({ name: c.name, type: c.type, path: [c.name], nullable: true }));
-    if (format === 'json') {
-        const rows = readJson(path.join(dir, `${t.name}.json`), 'table') as Record<string, unknown>[];
-        return { name: t.name, entity: t.entity, columns: known, rows: fromJsonRows(known, rows) };
+    for (const r of cert.plausibility ?? []) {
+        if (r.passed) continue;
+        log(`  note ${r.id} ${r.description}\n       expected ${JSON.stringify(r.expected)} observed ${JSON.stringify(r.observed)}${r.error ? ` (${r.error})` : ''}`);
     }
-    const file = path.join(dir, `${t.name}.csv`);
-    if (!existsSync(file)) throw new CliError(`table file not found: ${file}`);
-    const { header, rows } = parseCsv(readFileSync(file, 'utf8'));
-    const columns = header.map(h => known.find(c => c.name === h) ?? ({ name: h, type: 'string', path: [h], nullable: true } as Column));
-    return { name: t.name, entity: t.entity, columns, rows: rows.map(r => Object.fromEntries(columns.map((c, i) => [c.name, coerceCell(r[i] ?? '', c.type)]))) };
-}
-
-async function withEngine<T>(fn: (engine: Awaited<ReturnType<typeof createNodeEngine>>) => Promise<T>): Promise<T> {
-    const engine = await createNodeEngine();
-    try {
-        return await fn(engine);
-    } finally {
-        await engine.close();
-    }
+    const p = cert.summary.plausibility;
+    log(`certificate: ${cert.passed ? 'PASSED' : 'FAILED'} — hard ${cert.summary.hard.passed}/${cert.summary.hard.total}, advisory ${cert.summary.advisory.passed}/${cert.summary.advisory.total}${p?.total ? `, plausibility ${p.passed}/${p.total}` : ''} (${cert.engine})`);
 }
 
 // ---------------------------------------------------------------------------
@@ -227,31 +188,26 @@ async function withEngine<T>(fn: (engine: Awaited<ReturnType<typeof createNodeEn
 async function main(argv: string[]): Promise<number> {
     const args = parseArgs(argv);
     const json = args.flags.json === true;
-    const parserFlag = typeof args.flags.parser === 'string' ? args.flags.parser : undefined;
     const t0 = Date.now();
 
     switch (args.command) {
         case 'check': {
-            if (args.positional.length < 2) usage('check needs <domain> and <scenario.json>');
-            const domain = loadDomain(args.positional[0], parserFlag);
-            const scenario = loadScenario(args.positional[1]);
+            const { domain, scenario } = loadPair(args.positional, args.flags, 'check');
             return finishCheck(check(domain, scenario), json, 'check');
         }
 
         case 'generate': {
-            if (args.positional.length < 2) usage('generate needs <domain> and <scenario.json>');
             const format = String(args.flags.format ?? 'csv');
             if (format !== 'csv' && format !== 'json') usage(`--format must be csv or json, got "${format}"`);
-            const domain = loadDomain(args.positional[0], parserFlag);
-            const scenario = loadScenario(args.positional[1]);
+            const inputs = loadPair(args.positional, args.flags, 'generate');
             const out = path.resolve(String(args.flags.out ?? 'synthy-out'));
             const seed = args.flags.seed !== undefined ? String(args.flags.seed) : undefined;
             if (args.flags['dry-run'] === true) {
-                return finishCheck(check(domain, scenario), json, 'generate', { dryRun: true, out, format });
+                return finishCheck(check(inputs.domain, inputs.scenario), json, 'generate', { dryRun: true, out, format });
             }
-            let dataset: Dataset;
+            let run: Awaited<ReturnType<typeof runGenerate>>;
             try {
-                dataset = generate(domain, scenario, { seed });
+                run = await runGenerate(inputs, { out, seed, format: format as TableFormat, verify: args.flags.verify !== false, note: m => log(`note: ${m}`) });
             } catch (e) {
                 if (e instanceof InfeasibleScenario) {
                     if (json) emit({ command: 'generate', ok: false, conflicts: e.conflicts });
@@ -267,24 +223,16 @@ async function main(argv: string[]): Promise<number> {
                 }
                 throw e;
             }
+            const { dataset, certificate } = run;
             printConflicts(dataset.warnings);
-            mkdirSync(out, { recursive: true });
-            const questions = questionsFromFacts(dataset.facts);
-            // the same files the browser packs into its zip (src/emit/bundle.ts)
-            for (const f of datasetFiles(dataset, { questions, scenario, format })) writeFileSync(path.join(out, f.path), f.text);
             for (const t of dataset.tables) log(`  ${t.name.padEnd(24)} ${String(t.rows.length).padStart(8)} rows  ${t.columns.length} columns`);
-            log(`  ${dataset.facts.length} facts → ${questions.length} questions written to ${out} (${format})`);
-            let certificate: Certificate | undefined;
-            if (args.flags.verify !== false) {
-                certificate = await withEngine(engine => certify(dataset, engine, { questions }));
-                writeFileSync(path.join(out, 'certificate.json'), JSON.stringify(certificate, null, 2) + '\n');
-                reportCertificate(certificate);
-            }
-            const ok = certificate ? certificate.passed : true;
+            log(`  ${dataset.facts.length} facts → ${run.questions.length} questions written to ${out} (${format})`);
+            if (certificate) reportCertificate(certificate);
+            if (run.trace.requirements.length) log(`  traceability: ${traceLine(run.trace.summary)}`);
             if (json) {
                 emit({
                     command: 'generate',
-                    ok,
+                    ok: run.ok,
                     out,
                     format,
                     seed: dataset.manifest.seed,
@@ -293,40 +241,112 @@ async function main(argv: string[]): Promise<number> {
                     warnings: dataset.warnings,
                     verified: certificate !== undefined,
                     certificate,
+                    traceability: run.trace,
                 });
             }
             log(`done in ${Date.now() - t0} ms${certificate ? '' : ' (not verified)'}`);
-            return ok ? EXIT.ok : EXIT.conflict;
+            return run.ok ? EXIT.ok : EXIT.conflict;
         }
 
         case 'verify': {
             if (args.positional.length < 1) usage('verify needs <out-dir>');
-            const dir = path.resolve(args.positional[0]);
-            const manifest = readJson(path.join(dir, 'manifest.json'), 'manifest') as Manifest & { plan: Dataset['plan'] };
-            const questions = readJson(path.join(dir, 'questions.json'), 'questions') as Question[];
-            const format: TableFormat = manifest.format ?? 'csv';
-            const tables = manifest.tables.map(t => readTable(dir, t, format));
-            const dataset: Dataset = { tables, facts: [], manifest, warnings: [], plan: manifest.plan };
-            const cert = await withEngine(engine => certify(dataset, engine, { questions }));
-            writeFileSync(path.join(dir, 'certificate.json'), JSON.stringify(cert, null, 2) + '\n');
+            const { folder, certificate: cert, trace } = await verifyDirectory(args.positional[0], { write: true });
             reportCertificate(cert);
-            if (json) emit({ command: 'verify', ok: cert.passed, dir, format, certificate: cert });
-            log(`verified ${tables.length} tables (${format}) in ${Date.now() - t0} ms`);
+            if (json) emit({ command: 'verify', ok: cert.passed, dir: folder.dir, format: folder.format, certificate: cert, traceability: trace });
+            log(`verified ${folder.manifest.tables.length} tables (${folder.format}) in ${Date.now() - t0} ms`);
             return cert.passed ? EXIT.ok : EXIT.conflict;
+        }
+
+        case 'trace': {
+            if (args.positional.length < 1) usage('trace needs <out-dir>');
+            const folder = readOutputFolder(args.positional[0]);
+            const trace = refreshTrace(folder, folder.certificate);
+            if (json) emit({ command: 'trace', ok: true, dir: folder.dir, traceability: trace });
+            else process.stdout.write(trace.requirements.length ? formatTrace(trace) : 'No outcome or domain element of this run names a requirement (satisfies [REQ-…]).\n');
+            if (!folder.certificate) log('note: no certificate.json here; statuses are "unverified" until synthy verify runs.');
+            return EXIT.ok;
+        }
+
+        case 'export': {
+            if (args.positional.length < 1) usage('export needs <out-dir>');
+            const to = String(args.flags.to ?? '');
+            if (!(EXPORT_TARGETS as readonly string[]).includes(to)) usage(`export needs --to ${EXPORT_TARGETS.join('|')}`);
+            if (typeof args.flags.dest !== 'string') usage('export needs --dest DIR');
+            const format = args.flags.format === undefined ? undefined : String(args.flags.format);
+            if (format !== undefined && format !== 'csv' && format !== 'json') usage(`--format must be csv or json, got "${format}"`);
+            try {
+                const r = await exportFixtures(args.positional[0], {
+                    to: to as ExportTarget,
+                    dest: args.flags.dest as string,
+                    format: format as TableFormat | undefined,
+                    prefix: typeof args.flags.prefix === 'string' ? args.flags.prefix : undefined,
+                    force: args.flags.force === true,
+                });
+                reportCertificate(r.certificate);
+                log(`exported ${r.files.length} files to ${r.dest} (${to})${r.removed.length ? `, removed ${r.removed.length} left by an earlier export` : ''}${r.ok ? '' : ' — the certificate FAILS (--force)'}`);
+                if (json) emit({ command: 'export', ok: r.ok, to, dest: r.dest, files: r.files, removed: r.removed, seeds: r.seeds, summary: r.certificate.summary, traceability: r.trace.summary });
+                return r.ok ? EXIT.ok : EXIT.conflict;
+            } catch (e) {
+                if (e instanceof ExportRefused) {
+                    log(e.message);
+                    for (const f of e.failed.slice(0, 20)) log(`  FAIL ${f}`);
+                    if (json) emit({ command: 'export', ok: false, error: { code: 'certificate', message: e.message, problems: e.failed } });
+                    return EXIT.conflict;
+                }
+                throw e;
+            }
+        }
+
+        case 'explain': {
+            const codes = args.flags.all === true ? Object.keys(CODES) : args.positional;
+            if (!codes.length) usage('explain needs a code (SYN-E017, E017) or --all');
+            const found = codes.map(c => ({ asked: c, x: explain(c) }));
+            const unknown = found.filter(f => !f.x).map(f => f.asked);
+            if (unknown.length) usage(`unknown code${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}; synthy explain --all lists them`);
+            if (json) emit({ command: 'explain', ok: true, codes: found.map(f => f.x) });
+            else if (args.flags.all === true) process.stdout.write(found.map(f => `${f.x!.code}  ${f.x!.severity.padEnd(7)}  ${f.x!.title}`).join('\n') + '\n');
+            else process.stdout.write(found.map(f => formatExplanation(f.x!)).join('\n\n---\n\n') + '\n');
+            return EXIT.ok;
         }
 
         case 'starter': {
             if (args.positional.length < 1) usage('starter needs <domain>');
-            const domain = loadDomain(args.positional[0], parserFlag);
+            const domain: DomainModel = loadDomain(args.positional[0], inputOptions(args.flags));
             const rawSeed = args.flags.seed;
             const seed = rawSeed === undefined ? undefined : /^\d+$/.test(String(rawSeed)) ? Number(rawSeed) : String(rawSeed);
             const scenario = starterScenario(domain, { seed, count: numberFlag(args.flags, 'count'), referenceCount: numberFlag(args.flags, 'reference-count'), months: numberFlag(args.flags, 'months') });
-            emit(scenario); // the scenario is the output, JSON or not
+            const starterFormat = String(args.flags.format ?? 'json') as ScenarioFormat;
+            if (!SCENARIO_FORMATS.includes(starterFormat)) usage(`--format must be synth, json or yaml, got "${starterFormat}"`);
+            // the scenario names its model, so `synthy check starter.synth.yaml` needs nothing else
+            const domainFile = path.basename(args.positional[0]).replace(/\.(json|ya?ml)$/i, '');
+            scenario.domain = domainFile.endsWith('.domain') ? domainFile : `${domainFile}.domain`;
+            process.stdout.write(writeScenario(scenario, starterFormat, writeFlags(args.flags))); // the scenario is the output, whatever --json says
             const report = check(domain, scenario);
             printConflicts(report.conflicts);
             log(report.ok ? `starter: ${scenario.populations.length} population(s), horizon ${scenario.horizon!.from} .. ${scenario.horizon!.to}, seed ${String(scenario.seed)}` : 'starter: not feasible as written (see conflicts above)');
             return report.ok ? EXIT.ok : EXIT.conflict;
         }
+
+        case 'convert': {
+            if (args.positional.length !== 1) usage('convert needs one <scenario>');
+            const input = args.positional[0];
+            const outFile = typeof args.flags.out === 'string' ? args.flags.out : undefined;
+            const to = (typeof args.flags.to === 'string' ? args.flags.to : outFile ? formatOfFile(outFile) : undefined) as ScenarioFormat | undefined;
+            if (!to || !SCENARIO_FORMATS.includes(to)) usage(`convert needs --to synth, json or yaml${outFile ? ` (cannot tell from ${outFile})` : ''}`);
+            const from = isSynth(input) ? 'synth' : (formatOfFile(input) ?? (existsSync(input) ? detectFormat(readFileSync(input, 'utf8')) : 'json'));
+            const scenario: Scenario = loadScenario(input, { ...inputOptions(args.flags), keepFiles: true });
+            const text = writeScenario(scenario, to!, { domain: scenario.domain, ...writeFlags(args.flags) });
+            if (outFile) {
+                writeFileSync(outFile, text);
+                log(`${input} (${from}) → ${outFile} (${to})`);
+                if (json) emit({ command: 'convert', ok: true, from, to, input, out: path.resolve(outFile) });
+            } else process.stdout.write(text);
+            return EXIT.ok;
+        }
+
+        case 'mcp':
+            await serveMcp({ parser: typeof args.flags.parser === 'string' ? args.flags.parser : undefined });
+            return EXIT.ok;
 
         case 'version':
         case '--version':
@@ -344,13 +364,32 @@ async function main(argv: string[]): Promise<number> {
     }
 }
 
+function traceLine(s: { requirements: number; verified: number; failed: number; advisory: number; unverified: number; uncovered: number }): string {
+    return `${s.requirements} requirement(s): ${s.verified} verified, ${s.failed} failed, ${s.advisory} advisory only, ${s.unverified} not certified, ${s.uncovered} not covered (synthy trace <out>)`;
+}
+
+/**
+ * Exit once stdout and stderr are flushed: on macOS a pipe is written
+ * asynchronously, and exiting at once would cut a large --json document short.
+ */
+function exitWhenFlushed(code: number): void {
+    process.stdout.write('', () => process.stderr.write('', () => process.exit(code)));
+}
+
 main(process.argv.slice(2))
-    .then(code => process.exit(code))
+    .then(code => exitWhenFlushed(code))
     .catch(e => {
+        if (e instanceof InputError) e = new CliError(e.message, EXIT.usage, { conflict: e.code, problems: e.problems });
         if (e instanceof CliError) {
             console.error(e.message);
-            process.exit(e.code);
+            // with --json, a failure is a document too: the conflict code when there is one
+            if (process.argv.includes('--json')) {
+                const [command = ''] = process.argv.slice(2);
+                emit({ command, ok: false, error: { code: e.detail.conflict ?? 'usage', message: e.message.split('\n\n')[0], problems: e.detail.problems } });
+            }
+            exitWhenFlushed(e.code);
+            return;
         }
         console.error(e instanceof Error ? e.stack ?? e.message : String(e));
-        process.exit(EXIT.internal);
+        exitWhenFlushed(EXIT.internal);
     });

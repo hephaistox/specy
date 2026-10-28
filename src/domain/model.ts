@@ -37,6 +37,7 @@ export interface InvariantModel {
     params?: string[];
     expression: Expr;
     enforcement?: string;
+    satisfies?: string[];
 }
 
 export interface StateModel {
@@ -71,6 +72,7 @@ export interface OperationModel {
     idempotent?: boolean;
     emits?: string[];
     detail?: Clause[];
+    satisfies?: string[];
 }
 
 export interface EnumValueModel {

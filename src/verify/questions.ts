@@ -3,7 +3,7 @@
  * answer, both derived from declarations. Money-like sums are compared in
  * integer units (ROUND(SUM(x) * 10^decimals)) so exactness is exact.
  */
-import type { Fact, Tier } from '../engine/facts.js';
+import type { Fact, Tier, Tolerance } from '../engine/facts.js';
 import { tierOf } from '../engine/facts.js';
 import { sqlPeriodExpr } from '../engine/periods.js';
 import { quoteIdent as q, quoteLiteral as lit } from '../emit/dataset.js';
@@ -16,12 +16,22 @@ export interface Question {
     sql: string;
     expected: number | string | boolean;
     source: string;
+    /** Requirement ids of the outcome the question verifies, when it declared any. */
+    satisfies?: string[];
+    /** Plausibility questions: how far the answer may stray from `expected` and still read as expected. */
+    tolerance?: Tolerance;
+}
+
+/** The largest |observed − expected| a question accepts: 1e-9 unless it carries a tolerance. */
+export function allowedDeviation(q: Pick<Question, 'expected' | 'tolerance'>): number {
+    if (!q.tolerance || typeof q.expected !== 'number') return 1e-9;
+    return Math.max(1e-9, q.tolerance.absolute ?? 0, (q.tolerance.relative ?? 0) * Math.abs(q.expected));
 }
 
 const scaled = (expr: string, decimals: number) => `CAST(ROUND((${expr}) * POWER(10, ${decimals})) AS BIGINT)`;
 
 export function questionsFromFacts(facts: Fact[]): Question[] {
-    return facts.map((f, i) => ({ ...questionFor(f), id: `Q${String(i + 1).padStart(4, '0')}`, kind: f.kind, tier: tierOf(f), source: f.source }));
+    return facts.map((f, i) => ({ ...questionFor(f), id: `Q${String(i + 1).padStart(4, '0')}`, kind: f.kind, tier: tierOf(f), source: f.source, ...(f.satisfies ? { satisfies: f.satisfies } : {}), ...(f.kind === 'sql' && f.tolerance ? { tolerance: f.tolerance } : {}) }));
 }
 
 function questionFor(f: Fact): { description: string; sql: string; expected: number | string | boolean } {

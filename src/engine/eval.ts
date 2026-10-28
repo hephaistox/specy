@@ -251,6 +251,8 @@ function evaluateCall(fn: string, args: Node[], scope: Scope, now: Date): unknow
             return xs ? xs.reduce((s, x) => s + x, 0) : undefined;
         }
         case 'count':
+            // a collection counts its items; one value counts 0 or 1
+            return Array.isArray(argv[0]) ? argv[0].length : argv[0] === null || argv[0] === undefined ? 0 : 1;
         case 'size':
             return Array.isArray(argv[0]) ? argv[0].length : typeof argv[0] === 'string' ? argv[0].length : undefined;
         case 'min': {

@@ -10,11 +10,11 @@ export class Stream {
     private s2: number;
     private s3: number;
 
-    constructor(state: [number, number, number, number]) {
+    constructor(state: [number, number, number, number], warm = true) {
         [this.s0, this.s1, this.s2, this.s3] = state.map(x => x >>> 0) as [number, number, number, number];
         if ((this.s0 | this.s1 | this.s2 | this.s3) === 0) this.s0 = 0x9e3779b9;
-        // Warm up: decorrelate from the hash structure.
-        for (let i = 0; i < 8; i++) this.next();
+        // Warm up: decorrelate from the hash structure (a fork's state is already four outputs of a warm stream).
+        if (warm) for (let i = 0; i < 8; i++) this.next();
     }
 
     /** Next uint32. */
@@ -110,6 +110,16 @@ export class Stream {
         const sum = g.reduce((s, x) => s + x, 0);
         if (sum === 0) return alphas.map(() => 1 / alphas.length);
         return g.map(x => x / sum);
+    }
+
+    /**
+     * An independent stream seeded from four words of this one. The parent always
+     * advances by exactly four words, however much the child is used: a value that
+     * needs a variable number of draws (a word list, a pack's shapes) forks, so the
+     * values drawn after it from the parent do not depend on it.
+     */
+    fork(): Stream {
+        return new Stream([this.next(), this.next(), this.next(), this.next()], false);
     }
 
     /** RFC 4122 v4-shaped UUID string. */

@@ -6,9 +6,27 @@
  */
 import type { Period } from '../scenario/model.js';
 
-export type Tier = 'hard' | 'advisory';
+/**
+ * hard: a declaration the data must satisfy; it gates the certificate.
+ * advisory: a declaration the data may break by design (alert-level invariants, inferred keys); reported.
+ * plausibility: how the data looks, against an expectation with a tolerance; reported, never gating.
+ */
+export type Tier = 'hard' | 'advisory' | 'plausibility';
 
-export type Fact =
+/** How far an observed answer may stray from the expected one (plausibility questions only). */
+export interface Tolerance {
+    absolute?: number;
+    relative?: number;
+}
+
+/** Requirement ids an outcome carries travel with its facts into the certificate. */
+export interface Traceable {
+    satisfies?: string[];
+}
+
+export type Fact = FactCore & Traceable;
+
+type FactCore =
     | { kind: 'row_count'; table: string; count: number; source: string }
     | { kind: 'curve_period'; table: string; column: string; byColumn: string; period: Period; key: string; units: number; decimals: number; source: string }
     | { kind: 'curve_total'; table: string; column: string; units: number; decimals: number; source: string }
@@ -24,7 +42,7 @@ export type Fact =
     | { kind: 'not_null'; table: string; column: string; source: string }
     | { kind: 'temporal_order'; table: string; column: string; afterColumn: string; source: string }
     | { kind: 'child_after_parent'; childTable: string; childColumn: string; fkColumn: string; parentTable: string; parentId: string; parentColumn: string; source: string }
-    | { kind: 'sql'; description: string; sql: string; expected: number | string | boolean; tier: Tier; source: string };
+    | { kind: 'sql'; description: string; sql: string; expected: number | string | boolean; tier: Tier; source: string; tolerance?: Tolerance };
 
 export function tierOf(f: Fact): Tier {
     return 'tier' in f ? f.tier : 'hard';

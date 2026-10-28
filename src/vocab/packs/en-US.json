@@ -1,0 +1,406 @@
+{
+  "locale": "en-US",
+  "name": "English (United States)",
+  "country": "US",
+  "people": {
+    "firstNames": [
+      "Olivia",
+      "Emma",
+      "Charlotte",
+      "Amelia",
+      "Sophia",
+      "Mia",
+      "Isabella",
+      "Ava",
+      "Evelyn",
+      "Harper",
+      "Luna",
+      "Camila",
+      "Sofia",
+      "Scarlett",
+      "Elizabeth",
+      "Eleanor",
+      "Emily",
+      "Chloe",
+      "Mila",
+      "Violet",
+      "Liam",
+      "Noah",
+      "Oliver",
+      "James",
+      "Elijah",
+      "William",
+      "Henry",
+      "Lucas",
+      "Benjamin",
+      "Theodore",
+      "Mateo",
+      "Levi",
+      "Sebastian",
+      "Daniel",
+      "Jack",
+      "Michael",
+      "Alexander",
+      "Owen",
+      "Asher",
+      "Samuel",
+      "Ethan",
+      "Jayden",
+      "Malik",
+      "Aaliyah",
+      "Jamal",
+      "Priya",
+      "Wei",
+      "Mei"
+    ],
+    "lastNames": [
+      "Smith",
+      "Johnson",
+      "Williams",
+      "Brown",
+      "Jones",
+      "Garcia",
+      "Miller",
+      "Davis",
+      "Rodriguez",
+      "Martinez",
+      "Hernandez",
+      "Lopez",
+      "Gonzalez",
+      "Wilson",
+      "Anderson",
+      "Thomas",
+      "Taylor",
+      "Moore",
+      "Jackson",
+      "Martin",
+      "Lee",
+      "Perez",
+      "Thompson",
+      "White",
+      "Harris",
+      "Sanchez",
+      "Clark",
+      "Ramirez",
+      "Lewis",
+      "Robinson",
+      "Walker",
+      "Young",
+      "Allen",
+      "King",
+      "Wright",
+      "Scott",
+      "Torres",
+      "Nguyen",
+      "Hill",
+      "Flores",
+      "Green",
+      "Adams",
+      "Nelson",
+      "Baker",
+      "Hall",
+      "Rivera",
+      "Campbell",
+      "Mitchell",
+      "Carter",
+      "Roberts",
+      "Patel",
+      "Kim"
+    ]
+  },
+  "places": [
+    {
+      "city": "New York",
+      "postalCode": "100##",
+      "region": "NY"
+    },
+    {
+      "city": "Los Angeles",
+      "postalCode": "900##",
+      "region": "CA"
+    },
+    {
+      "city": "Chicago",
+      "postalCode": "606##",
+      "region": "IL"
+    },
+    {
+      "city": "Houston",
+      "postalCode": "770##",
+      "region": "TX"
+    },
+    {
+      "city": "Phoenix",
+      "postalCode": "850##",
+      "region": "AZ"
+    },
+    {
+      "city": "Philadelphia",
+      "postalCode": "191##",
+      "region": "PA"
+    },
+    {
+      "city": "San Antonio",
+      "postalCode": "782##",
+      "region": "TX"
+    },
+    {
+      "city": "San Diego",
+      "postalCode": "921##",
+      "region": "CA"
+    },
+    {
+      "city": "Dallas",
+      "postalCode": "752##",
+      "region": "TX"
+    },
+    {
+      "city": "Austin",
+      "postalCode": "787##",
+      "region": "TX"
+    },
+    {
+      "city": "Jacksonville",
+      "postalCode": "322##",
+      "region": "FL"
+    },
+    {
+      "city": "Columbus",
+      "postalCode": "432##",
+      "region": "OH"
+    },
+    {
+      "city": "Charlotte",
+      "postalCode": "282##",
+      "region": "NC"
+    },
+    {
+      "city": "Indianapolis",
+      "postalCode": "462##",
+      "region": "IN"
+    },
+    {
+      "city": "San Francisco",
+      "postalCode": "941##",
+      "region": "CA"
+    },
+    {
+      "city": "Seattle",
+      "postalCode": "981##",
+      "region": "WA"
+    },
+    {
+      "city": "Denver",
+      "postalCode": "802##",
+      "region": "CO"
+    },
+    {
+      "city": "Nashville",
+      "postalCode": "372##",
+      "region": "TN"
+    },
+    {
+      "city": "Boston",
+      "postalCode": "021##",
+      "region": "MA"
+    },
+    {
+      "city": "Portland",
+      "postalCode": "972##",
+      "region": "OR"
+    },
+    {
+      "city": "Detroit",
+      "postalCode": "482##",
+      "region": "MI"
+    },
+    {
+      "city": "Atlanta",
+      "postalCode": "303##",
+      "region": "GA"
+    },
+    {
+      "city": "Miami",
+      "postalCode": "331##",
+      "region": "FL"
+    },
+    {
+      "city": "Minneapolis",
+      "postalCode": "554##",
+      "region": "MN"
+    },
+    {
+      "city": "Raleigh",
+      "postalCode": "276##",
+      "region": "NC"
+    },
+    {
+      "city": "Kansas City",
+      "postalCode": "641##",
+      "region": "MO"
+    },
+    {
+      "city": "Pittsburgh",
+      "postalCode": "152##",
+      "region": "PA"
+    },
+    {
+      "city": "Salt Lake City",
+      "postalCode": "841##",
+      "region": "UT"
+    },
+    {
+      "city": "Madison",
+      "postalCode": "537##",
+      "region": "WI"
+    },
+    {
+      "city": "Albuquerque",
+      "postalCode": "871##",
+      "region": "NM"
+    }
+  ],
+  "streets": {
+    "format": "{number} {street}",
+    "names": [
+      "Main Street",
+      "Oak Street",
+      "Maple Avenue",
+      "Cedar Lane",
+      "Park Avenue",
+      "Elm Street",
+      "Washington Street",
+      "Lake Drive",
+      "Hill Road",
+      "Pine Street",
+      "Sunset Boulevard",
+      "Church Street",
+      "Highland Avenue",
+      "Walnut Street",
+      "Spring Street",
+      "River Road",
+      "Lincoln Avenue",
+      "Jefferson Street",
+      "Willow Lane",
+      "Chestnut Street",
+      "Franklin Avenue",
+      "Forest Drive",
+      "Meadow Lane",
+      "Center Street",
+      "Broadway",
+      "Mill Road",
+      "Valley View Drive",
+      "Ridge Road",
+      "Harbor Way",
+      "Orchard Lane"
+    ]
+  },
+  "phones": [
+    "+1 (###) 555-01##"
+  ],
+  "companies": {
+    "suffixes": [
+      "Inc.",
+      "LLC",
+      "Co.",
+      "Corp.",
+      "& Sons"
+    ],
+    "names": [
+      "Supply",
+      "Works",
+      "Outfitters",
+      "Trading",
+      "Labs",
+      "Goods",
+      "Partners",
+      "Logistics",
+      "Design",
+      "Provisions"
+    ]
+  },
+  "products": {
+    "format": "{line} {noun}",
+    "nouns": [
+      "Lamp",
+      "Kettle",
+      "Backpack",
+      "Notebook",
+      "Headphones",
+      "Blanket",
+      "Sneakers",
+      "Mug",
+      "Jacket",
+      "Speaker",
+      "Watch",
+      "Chair",
+      "Desk",
+      "Plant",
+      "Poster",
+      "Bottle",
+      "Scarf",
+      "Camera",
+      "Tent",
+      "Candle",
+      "Pillow",
+      "Teapot",
+      "Vase",
+      "Apron",
+      "Basket"
+    ],
+    "lines": [
+      "Alder",
+      "Brio",
+      "Cobalt",
+      "Delta",
+      "Ember",
+      "Fjord",
+      "Granite",
+      "Harbor",
+      "Indigo",
+      "Juniper",
+      "Kestrel",
+      "Lumen",
+      "Meadow",
+      "Nimbus",
+      "Onyx",
+      "Quartz",
+      "Ripple",
+      "Sable",
+      "Tundra",
+      "Willow"
+    ]
+  },
+  "words": [
+    "delivery",
+    "fast",
+    "package",
+    "thanks",
+    "quality",
+    "delay",
+    "return",
+    "exchange",
+    "support",
+    "customer",
+    "order",
+    "product",
+    "packaging",
+    "careful",
+    "happy",
+    "waiting",
+    "tracking",
+    "address",
+    "invoice",
+    "discount",
+    "stock",
+    "available",
+    "warranty",
+    "price",
+    "advice",
+    "request",
+    "urgent",
+    "fragile",
+    "gift",
+    "update"
+  ]
+}

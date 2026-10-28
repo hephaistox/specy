@@ -1,0 +1,14 @@
+{
+  "locale": "intl",
+  "name": "International (a European mix; the default)",
+  "text": "en-GB",
+  "currency": "EUR",
+  "mix": {
+    "fr-FR": 3,
+    "de-DE": 3,
+    "en-GB": 2,
+    "es-ES": 2,
+    "it-IT": 2,
+    "nl-NL": 1
+  }
+}

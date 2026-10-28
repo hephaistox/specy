@@ -7,3 +7,4 @@ out/
 synthy-out/
 *.cpuprofile
 coverage/
+.claude/scheduled_tasks.lock

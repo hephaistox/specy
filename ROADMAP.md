@@ -2,8 +2,12 @@
 
 Synthy turns a Specy `.domain` model plus a declared scenario into data that satisfies
 both, and proves it with a certificate an independent SQL engine re-verifies. This file
-is the plan: eight milestones, each with a goal, scope, what "done" means, and what it
+is the plan: ten milestones, each with a goal, scope, what "done" means, and what it
 depends on. Effort figures are rough focused-work estimates, not commitments.
+
+Renumbered on 2026-10-27: M4 (JSON and YAML scenario formats) was inserted after M3; the
+former M4–M7 are now M5–M8. Renumbered again on 2026-10-28: M8 (typed values) was inserted
+after M7; the former M8 (the certificate as an asset) is now M9.
 
 Guiding principles, so the milestones can be judged against them:
 
@@ -52,7 +56,7 @@ initialised; version 0.2.0, `npm pack` verified (780 kB).
 not run on GitHub yet (no remote). Constructs still handled by fallback rather than
 semantics are the SYN-W00x warnings above; `enum X of ValueType` instances,
 temporal events, agreements and `map<K,V>` fields parse and generate (as json
-columns or plain values) but carry no facts of their own, which is M4/M6 ground.
+columns or plain values) but carry no facts of their own, which is M5/M7 ground.
 
 **Scope.**
 - `git init`, CI (build, typecheck, tests), `CHANGELOG.md`, publish `specy-synthy@0.2.0`.
@@ -74,11 +78,30 @@ not model yet; budget half the milestone for that.
 
 ---
 
-## M2 — The `.synth` language · ~7 days
+## M2 — The `.synth` language · done (2026-10-26)
 
 **Goal.** Replace JSON with a Specy-style DSL that the editor validates against the `.domain`.
 
-**Scope.**
+**Delivered.** In specy-skill: `src/metamodels/SYNTH-METAMODEL.md` (scenario, populations,
+the six outcome kinds, dot-paths, givens, options, conflicts, traceability, what the
+certificate proves), `src/grammars/synth.ebnf` with its semantic rules and codes, the
+Langium language `specy-synth` in the existing package (one shared service set with
+`specy-domain`; a scope provider that resolves every dot-path segment from the previous
+one, a linker whose errors name what was expected and the closest candidate, a validator
+mirroring the planner's refusals with the same `SYN-E…` codes, a cascade filter), the
+`specy-synth parse | validate` CLI, `parseSynth` in the browser bundle, the language server
+serving both languages, 18 tests, a tree-sitter grammar with highlights, README and
+TREE-SITTER docs, `examples/ecommerce/v2/orders.synth`. In synthy: `.synth` input on the
+CLI (domain inferred from `domain-source`), `printScenario`, `starter --format synth`,
+`satisfies` on outcomes carried into the certificate, the app tab editing `.synth` text.
+Decision: all Specy grammars live in specy-skill; synthy owns the engine and the printer.
+
+**Left open.** Hover and go-to-definition work through Langium's defaults but have no
+tests; a `.synth` opened outside a workspace that contains its `.domain` reports the
+domain as not loaded instead of loading it on demand; multi-file domains (one `.synth`
+against several `.domain` files) are not supported; percentages print only when exact.
+
+**Scope (as planned).**
 - `SYNTH-METAMODEL.md` in specy-skill: Scenario, Population (count | per), Given, Outcome
   kinds (curve, total, share, mix, rate, rollup), Options, dot-path references, `satisfies [REQ-…]`
   traceability on outcomes. Written like the other metamodels, with the EBNF paired section by section.
@@ -141,12 +164,213 @@ after M2.
 
 ---
 
-## M4 — Semantic depth: the invertible subset · ~10 days
+## M4 — Scenario storage formats: JSON and YAML · done (2026-10-27)
+
+**Delivered.** In specy-skill: `src/schemas/synth-scenario.schema.json` (JSON Schema 2020-12
+written in the keyword subset draft-07 validators also read; `$id`
+`https://specy.ai/schemas/synth-scenario/1.json`), a Storage formats section in
+`SYNTH-METAMODEL.md` (clause-to-key table, rules of the document, YAML rules, editors, what
+conversion does not keep) linked from the README, `specy-synth parse -f json|yaml` with
+`$schema` on its output and canonical key order, 8 schema tests, package 1.3.0. In synthy
+(0.4.0): `src/scenario/format.ts` (`detectFormat`, `readScenario`, `writeScenario`,
+`canonicalScenario`), a loader that refuses unknown keys with the closest name and accepts
+percentage strings (`SYN-E022`), the editor's option and range rules in the planner,
+`SYN-W010`, `synthy convert`, every encoding usable alone on `check` and `generate`, YAML
+models, `--json` failure documents, the schema shipped as `specy-synthy/schema`,
+`examples/orders/orders.synth.yaml`, the app's import, convert and three-way download, 34 new
+tests (113 in all) including the agreement corpus and two fast-check properties. The YAML
+language server that VS Code's YAML extension runs (1.25, driven headless) validates the
+example through its modeline and flags a typo in a key on its line.
+
+**Deviations.** The schema is not served from the Specy app host: `app.specy.ai` sits behind
+Cloudflare Access, so editors could not fetch it there. The `$id` names `specy.ai` instead,
+and editors use the local copy (modeline, `json.schemas`, or `convert --schema <path>`)
+until the file is published. To keep conversion lossless the document was narrowed to what
+`.synth` can write (see CHANGELOG 0.4.0, Changed).
+
+**Left open.** Publish the schema at `https://specy.ai/schemas/synth-scenario/1.json`; until
+then a JSON file whose `$schema` is that URL makes VS Code report it cannot load the schema.
+The Specy VS Code extension does not yet associate `*.synth.json` and `*.synth.yaml` with the
+schema. VS Code itself was not opened; the editor check ran through the language server.
+Entity-qualified dwell keys (`Order.draft->confirmed`), which the planner can read, are out of
+the document until `.synth` can write them. A `.synth` string cannot hold a double quote, so
+one in a JSON or YAML description becomes `'` when printed.
+
+**Goal.** Make JSON and YAML first-class encodings of a scenario, equal to `.synth`:
+documented in the metamodel, checked by a published JSON Schema, read and written by synthy
+and the Specy app, and convertible in every direction without loss.
+
+**Why now.** JSON exists today only as "what `specy-synth parse` emits": no schema, no
+format version, a hand-rolled loader, and `synthy check x.synth.json` still needs the domain
+argument. YAML does not exist. Programs, MCP clients and LLM skills (M6) write JSON or YAML
+far more reliably than a DSL, and the certificate files (M9) will need the same `$schema`
+and versioning conventions. Fixing the document before M5 means every new construct lands
+in the three encodings at once instead of being retrofitted.
+
+**Design.** One document model, three encodings. The document is synthy's `Scenario`
+(`src/scenario/model.ts`), exactly the tree `specy-synth parse` emits; YAML is that same
+tree, not a second language: no YAML-only or JSON-only construct, outcomes stay an array
+discriminated by `kind`, dot-paths stay strings the engine resolves on its own index.
+`.synth` remains the text people edit, with dot-path validation in the editor; JSON and
+YAML are what programs store and exchange, with structural validation from the schema in
+any editor that understands `$schema` (VS Code JSON, yaml-language-server modeline) and
+semantic validation from `synthy check`. Conversion is lossless on the document model;
+comments, layout and the `72%` spelling of an inexact fraction are not part of it.
+
+**Scope (as planned).**
+
+In specy-skill (owner of the definition):
+- `src/schemas/synth-scenario.schema.json`: JSON Schema 2020-12, hand-written, descriptions
+  taken from the metamodel, versioned `$id` (`…/synth-scenario/1.json`). It encodes what the
+  loader checks: `count` xor `per`, `exactly` xor `min`/`max`, `kind`-discriminated `oneOf`,
+  period keys (`2025`, `2025-01`, `2025-01-15`, `2025-W03`, `2025-Q1`), fractions as a number
+  in `[0, 1]` or a percent string, durations, dwell keys `from->to`, `satisfies` id lists;
+  `$schema` and `parser` allowed, unknown keys refused. Order checks (`horizon.from` before
+  `horizon.to`) stay in the loader, where a schema cannot express them. The schema
+  is the formal companion of the metamodel for the document, as the EBNF is for the text.
+- `SYNTH-METAMODEL.md`: a **Storage formats** section: one document, three encodings; the
+  clause-to-key table (`domain-source` → `domain`, `as-of` → `asOf`, `per Order 1..5` →
+  `per`/`min`/`max`, `over n rows` → `counts`, `draft --> confirmed : 4h` → `dwell`
+  `"draft->confirmed": "4h"`, `72%` → `0.72` or `"72%"`); the orders scenario in YAML; the
+  `$schema` key and the yaml-language-server modeline; YAML rules (YAML 1.2 core schema, so
+  `2025-01-01` and `yes` are strings; `true`/`false` share keys come back as the strings the
+  schema expects; aliases accepted, anchors never written, custom tags refused, duplicate
+  keys an error); what conversion cannot keep. Linked from the Specy README.
+- `specy-synth parse -f json|yaml` (mirrors `specy-domain parse -f`), output carrying
+  `$schema` and `parser`; build script smoke-tests `-f yaml`; a test validates the orders
+  output against the schema (ajv as a devDependency) and a corpus of invalid documents fails it.
+  `specy-synth validate` stays `.synth`-only: dot-path diagnostics with positions need the
+  text; for JSON and YAML that job is `synthy check`.
+- Serve the schema from the Specy app host under `/schemas/` so `$schema` resolves in
+  editors; README folder tree and `CLAUDE.md` gain `src/schemas/`. Package 1.3.0.
+
+In synthy (owner of readers, writers and the engine):
+- `src/scenario/format.ts`: `detectFormat(text | fileName)` (`scenario` keyword → `.synth`,
+  leading `{` → JSON, otherwise YAML; extensions `.synth`, `.synth.json`/`.json`,
+  `.synth.yaml`/`.synth.yml`/`.yaml`/`.yml`), `readScenario(text, { format?, fileName? })`
+  (YAML through the `yaml` package, the one specy-skill already uses, 1.2 core schema,
+  duplicate keys refused, custom tags refused), `writeScenario(s, 'json' | 'yaml')` with one
+  canonical key order (the metamodel's: `$schema`, `name`, `description`, `domain`,
+  `requirementsSource`, `satisfies`, `seed`, `horizon`, `asOf`, `populations`, `outcomes`,
+  `givens`, `options`), two-space indentation, block-style YAML, quoting only where the
+  core schema would retype a value, no anchors. Writers emit `$schema` and never `parser`:
+  `parser` is provenance and only `specy-synth` writes it.
+- Loader: fractions accept `"72%"` strings wherever `.synth` accepts `72%` (share, mix,
+  rate, `null-rate`) and normalise to numbers; `$schema` accepted and checked by its trailing
+  `synth-scenario/<major>.json` (another major → `SYN-W010`); unknown top-level and
+  outcome keys refused with their names (typo protection, same answer as the schema);
+  `ScenarioFormatError` gets the code `SYN-E022` so `--json` reports carry it.
+- CLI: `check|generate <scenario>` alone infers the model from `domain` for every encoding,
+  not only `.synth`; `synthy convert <scenario> --to synth|json|yaml [--out FILE]` (`.synth`
+  in through `specy-synth`, `.synth` out through `printScenario`); `starter --format
+  synth|json|yaml`; `.domain.yaml` accepted next to `.domain.json` since the parser already
+  emits it. The `generate` bundle's scenario copy stays JSON and gains `$schema`.
+- Library and browser: export `readScenario`, `writeScenario`, `detectFormat`; publish the
+  schema as `specy-synthy/schema` (`dist/schema/synth-scenario.schema.json`, copied from
+  specy-skill by `sync:fixtures`, with a test asserting the copy equals the source when the
+  sibling checkout exists). The browser bundle grows by the `yaml` package (about 100 kB).
+- Specy app: pasted or imported text is detected (`.synth`, JSON, YAML) and converted to
+  `.synth` on import so the editor keeps its red squiggles; **Import file** and **Download
+  as `.synth` / `.json` / `.yaml`**; storage in localStorage stays `.synth` text.
+- Tests: schema conformance of every fixture the loader accepts (orders JSON, the starter of
+  all eleven domains, the print round-trip corpus); an **agreement test** running a corpus of
+  valid and invalid documents through both the loader and the schema (the drift guard
+  between the hand-rolled validator and the hand-written schema); round trips
+  `.synth → json → yaml → json` deep-equal and `yaml → .synth → yaml` byte-equal on the
+  canonical writer; a fast-check property `read(write(s)) = s` over random valid scenarios
+  for both encodings; the YAML gotcha corpus above; CLI cases (`check orders.synth.yaml`
+  alone, the six `convert` directions, `starter --format yaml`); an app test pasting YAML.
+- Fixtures and docs: `examples/orders/orders.synth.yaml` regenerated by `sync:fixtures` from
+  the `.synth`; README formats paragraph, command table and limits; `CHANGELOG.md`; synthy 0.4.0.
+
+**Done when.** `synthy check examples/orders/orders.synth.yaml` passes with no domain
+argument; the three encodings of the orders scenario convert into one another and every
+one validates against the published schema; a `.synth.yaml` with a typo in a key is
+underlined in VS Code through the schema modeline; the metamodel's Storage formats section
+is linked from the Specy README.
+
+**Depends on.** M2. **Risk.** YAML's implicit typing; contained by the 1.2 core schema, the
+gotcha corpus and the schema's string patterns. The only moving part is the loader/schema
+pair, which the agreement test pins.
+
+---
+
+## M5 — Semantic depth: the invertible subset · done (2026-10-27)
+
+**Delivered.**
+- **Preconditions.** Every precondition of a walked transition is read once and classified
+  by what it reads (`src/engine/conditions.ts`), then made to hold:
+  - paths that break a condition on the row's own walk are never walked;
+  - fields generated after the walk are pinned on the rows that take the transition;
+  - a child generated `per` a parent is walked against the parent's fixed history;
+  - a row behind a plain reference is chosen among those that satisfy the condition.
+- **Joint walks.** A child's paths and their interleavings with each parent path are
+  enumerated at plan time (`coupling.ts`, `joint.ts`), and its instants are placed by a
+  temporal network (`stn.ts`). A child mix is met exactly by a max flow, and an impossible
+  one is `SYN-E017` at check time.
+- **Reactions** follow their triggers within a latency, on the same row, the `per` parent or
+  the `per` children, as transitions or as logged operations. Error and external events no
+  walk emits are recorded as causes (`causality.ts`).
+- **Temporal events** with a fixed offset are deadlines; recurring ones are logged on their
+  cron schedule.
+- **Logs** link commands and events through `caused_by`.
+- **`synthy_rejections`** holds commands that must be refused, certified to break their
+  condition (`rejections.ts`).
+- **Invariants:**
+  - row and state invariants are repaired;
+  - `every` bodies are repaired per child;
+  - `exists`, child aggregates, alert-level invariants and agreements are advisory SQL
+    questions (`invariants.ts`, `repair.ts`, `invfacts.ts`).
+- **Outcomes:** compound rate predicates, shares `given` another column, curves and rates on
+  `per` populations keyed by the parent's clock, several time axes per entity, and the options
+  `reaction-latency` and `rejections`. All of it is in `.synth`, JSON and YAML: Langium grammar,
+  validator, scope and JSON model, schema, EBNF, tree-sitter highlights, specy-synth 1.4.0.
+- **The invertible subset table** is in the README ([What synthy enforces](README.md#what-synthy-enforces))
+  and summarized in `SYNTH-METAMODEL.md`.
+- **Codes:** `SYN-E017`, `SYN-W011` and `SYN-W012` are new; `SYN-W001` and `SYN-W007` are
+  narrowed.
+- **Tests:** 147 in synthy, 34 new in four files; 30 in the Langium package.
+- **Done-when met:**
+  - the orders example passes with no `SYN-W007`, with the Payment walked against its Order;
+  - every orders precondition holds and is certified;
+  - rejected commands are generated and certified on six example domains;
+  - the subset table is published.
+
+**Deviations.**
+- **Coupled walks run parent first:** a child adapts to its parent's fixed history, never the
+  reverse. This keeps the solver local, as the risk note asked. A parent only walks paths a
+  child can follow and keeps a few seconds between steps for the child's.
+- **Commands from users:** a reaction's command may also come from a user, so a transition a
+  reaction can issue is not forced to have a trigger. It gets one when the trigger is an event
+  no walk emits, and a parent prefers paths a child can cause.
+- **Reactions across plain references are reported**, not enforced.
+- **Agreements are checked, not enforced:** they accept a window of inconsistency by
+  definition.
+- **The orders example now raises `SYN-W001`** for `productMustBeAvailable`, an invariant
+  that reads a field OrderLine does not have; it was silently ignored before.
+
+**Left open.**
+- **External events** cannot be supplied as givens; they are synthesized as causes.
+- **Temporal events:**
+  - an offset computed from a field (`estimatedDriverArrivalTime + 5 min`) is reported;
+  - a recurring event that would drive transitions on every row is reported.
+- **Rejected commands:**
+  - a precondition on a start transition gets none: no row exists yet to send it to;
+  - commands carry no arguments in the history, so argument preconditions only shape the
+    rejected commands.
+- **Rates and shares:**
+  - a rate's predicate reads one entity;
+  - a share's `given` is a column of its own row.
+- **Editor gap:** the editor does not know which fields a walk sets, so a second time axis on
+  such a field is refused by the generator only (`SYN-E006`).
+- **Performance:** generation of the 100 000-order benchmark went from 5.6 s to 7.6 s, with
+  9% more rows.
+
 
 **Goal.** Enforce more of what the `.domain` says, and document exactly what is enforced,
 checked, or ignored.
 
-**Scope.**
+**Scope (as planned).**
 - Cross-entity coupling between walks. When a transition precondition reads another
   entity's state (`Payment.status = captured` before `confirmed`), walk parent and child
   jointly: the child's path must reach the required state before the parent's instant.
@@ -171,11 +395,84 @@ keep the solver local (pair-wise) and refuse combinatorial cases with a conflict
 
 ---
 
-## M5 — Skills and agent surface · ~5 days
+## M6 — Skills and agent surface · done (2026-10-27)
+
+**Delivered.**
+- **`specy:synth-design`** (specy-skill): from a `.domain` and prose, it writes a `.synth` and runs
+  `check` until sound. It never writes rows.
+  - It carries an inventory method, a phrasebook (prose → construct), a typical-fix table per code,
+    and a worked example.
+  - Its examples and phrasebook snippets are checked against the orders model.
+  - Runtime files: the synth grammar, the synth and domain metamodels, the scenario schema, and the
+    orders pair.
+- **`specy:domain-build-fixtures`** (specy-skill): it puts certified data where a stack's tests read
+  it, runs the certificate in the project's own runner, and writes loaders, tests that the code
+  refuses the refused commands, and a `fixtures.report`.
+  - Four heuristics: dbt, Java/Spring, TypeScript/NestJS, Clojure.
+  - Each certificate harness (dbt singular tests, JUnit 5 + DuckDB JDBC, vitest +
+    `@duckdb/node-api`, clojure.test + DuckDB JDBC) was run against synthy's exports.
+- **`synthy mcp`**: a Model Context Protocol server on stdio, written without an SDK and tested with
+  the official client.
+  - Tools: `check`, `generate`, `certify`, `explain_conflict`, `starter`, `convert`, `trace`,
+    `export`.
+  - Resources: the scenario schema and the code catalogue.
+- **`synthy explain`** and a code catalogue (`src/check/codes.ts`). Every code has a rule, causes,
+  remedies and a before/after that a test runs against the orders model. The language server now
+  codes unresolved names (E001, E005, E006, E007, E008, E009).
+- **`synthy export --to files|dbt|edn`** re-certifies, refuses uncertified data, and removes what an
+  earlier export left. Every output folder also gets `load.sql`.
+- **Traceability.**
+  - Domain `satisfies` ids (operations, precondition clauses, invariants, reactions, temporal
+    events) flow onto the questions, beside the outcomes' ids.
+  - `traceability.json` and `synthy trace` give requirement → declarations → fixture files →
+    questions → verdicts, with titles, uncovered and unknown ids from `requirements-source`.
+- **Engine fixes found by the acceptance run.**
+  - A curve's declared row counts are certified.
+  - Rejected commands are sent only where they test their precondition (`in_source_state`).
+  - `count()` of a single value.
+  - Manifest columns carry `role`, `path`, `target`, `nullable`.
+- **Tests:** 202 in synthy, 55 of them new; 30 in the Langium package.
+- **Done-when met, by fresh agents working from the skills alone.**
+  - "Give me a bad quarter for this domain" on the orders model gave `bad-quarter.synth`. It was
+    sound on the first check, and its data certified (now 114/114 hard, 3/4 advisory). It ships as
+    `examples/orders/bad-quarter.synth`.
+  - `domain-build-code` generated a TypeScript project from the same model.
+  - `domain-build-fixtures` put the data into that project: the certificate as 114 vitest tests,
+    loaders through the code's own rehydration, row validity, refused commands, history replay.
+  - `npm test` passes. Code-versus-model disagreements are marked, not hidden, and
+    `npm run fixtures:regen` reproduces the fixtures.
+
+**Deviations.**
+- **The MCP server has no SDK:** the protocol surface it uses is small, and a runtime dependency
+  would have weighed on every CLI install. Conformance is checked with the official client, a dev
+  dependency.
+- **Fixture placement is the skill's job; encodings are synthy's.** `export` writes formats (`files`,
+  `edn`, `dbt`), not stacks, and the skill chooses the folder. This keeps the "LLMs never write rows"
+  rule mechanical.
+- **Part of M9 came early:** the dbt seeds and tests, and `load.sql`.
+- **The certificate harnesses need DuckDB, not synthy**, so a project's test run does not depend on
+  the generator. `specy-synthy/node` `verifyDirectory` remains for projects that prefer it.
+- **The plugin does not register the MCP server:** synthy is not on npm yet, and a server that cannot
+  start would fail every plugin user's session.
+
+**Left open.**
+- **Publishing:** `npm publish` (it also makes `npx -y specy-synthy mcp` work), registering the MCP
+  server in the `specy` plugin, and serving the scenario schema at its `$id`.
+- **Plausibility** gaps found by the acceptance run moved to M7:
+  - referenced rows created after the rows that reference them;
+  - reaction-forced steps squeezed before as-of.
+- **Model gaps** the acceptance run found in the orders example (specy-skill):
+  - `PaymentFailed` is never emitted;
+  - "Process payment for an order" drives both `[*] → pending` and `pending → captured`, so the
+    generated code skips `pending` and cannot fail a payment;
+  - `productMustBeAvailable` reads a product the order line only names by id (`SYN-W001`), so lines
+    reference unavailable products.
+- **Rejected commands carry no arguments** beyond those that break an argument condition.
+- **The dbt tests are DuckDB SQL**; another warehouse needs a DuckDB target for them.
 
 **Goal.** Make synthy usable by saying what you want.
 
-**Scope.**
+**Scope (as planned).**
 - `specy:synth-design`: from prose plus a `.domain`, write a `.synth`; run `check` in a
   loop until sound; never emit rows. The LLM supplies vocabulary and scenario shape only.
 - `specy:domain-build-fixtures`: generate, certify, and write fixtures where the target
@@ -187,15 +484,84 @@ keep the solver local (pair-wise) and refuse combinatorial cases with a conflict
 **Done when.** "Give me a bad quarter for this domain" produces a `.synth`, a certified
 dataset and fixtures a generated project's tests consume.
 
-**Depends on.** M2 (the skill writes `.synth`), M3 optional.
+**Depends on.** M2 (the skill writes `.synth`), M4 (the MCP server and the skill exchange
+scenarios as JSON or YAML with the published schema), M3 optional.
 
 ---
 
-## M6 — Givens, vocabulary, realism within bounds · ~5 days
+## M7 — Givens, vocabulary, realism within bounds · done (2026-10-28)
+
+**Delivered.**
+- **Givens read against the model** (`src/engine/givens.ts`).
+  - A given is read against the table the entity would have. Columns are mapped in the given's
+    block (`price.amount from "price_eur"`), or matched by path or column name, or read from nested
+    JSON.
+  - Every cell is coerced and checked like a generated value; a problem is `SYN-E023` with the
+    file and line. An unread file column is `SYN-W014`.
+- **Give and generate.** Given rows go through the generator with what they supply fixed:
+  identities, clocks, defaults, references and outcomes fill the rest. An outcome on a supplied
+  column is `SYN-E014`. A hard question asks that every supplied value arrived unchanged.
+- **Enum instances and read-only entities.**
+  - `enum X of ValueType` instances are given (matched by the code field) or derived one per member;
+    a field of that type holds one of them.
+  - Read-only entities are ordinary givens, usually with generated identities.
+- **Vocabulary packs as data files** (`src/vocab/packs`): `intl` (default), `en-US`, `en-GB`,
+  `fr-FR`, `de-DE`, `es-ES`, `it-IT`, `nl-NL`, and pack files that extend one.
+  - A row's name, email, address, postcode and phone come from one person in one place.
+  - Each text value forks its stream, so a pack swap changes text columns only. The anchoring test
+    flips packs and compares every other column.
+- **Word lists** for single text fields (`Product.name words "vocab/wines.txt"`), checked against
+  the field (`SYN-E024`). The skill's vocabulary step writes them, never rows.
+- **Distribution hints**: `uniform`, `lognormal median sigma` and `zipf` on numbers, enums,
+  word-listed text and references.
+  - On a summed column the hint shapes the exact split.
+  - `SYN-E025` refuses a shape that does not fit; `SYN-W013` reports one an outcome overrides.
+- **Plausibility, fixed and reported.**
+  - References follow creation order (`src/engine/precedence.ts`): a referenced row exists first,
+    a free clock moves back or forward when none does, and a back-pointing optional reference picks
+    a follow-up.
+  - Constrained walks avoid endings with an effect in flight at as-of.
+  - The certificate's third tier, `plausibility`, holds checks with a tolerance that never gate,
+    in the CLI, MCP, dbt (warn), EDN and the app.
+- **Language** (specy-synth 1.5.0): grammar, EBNF, tree-sitter, JSON Schema, metamodel sections,
+  editor validation with the planner's codes, printer and canonical writers.
+- **Done-when met**, as a test (`test/givens.test.ts`, "done when"):
+  - `examples/orders/catalogue.synth` runs the 42 products of `catalogue.csv` through unchanged,
+    with French customers, best sellers and regulars;
+  - flipping `locale fr` to `de` changes no numeric, date, enum, boolean or id column;
+  - both datasets certify.
+- **`since`** on count populations: customers who existed before the period.
+- **Acceptance run** with a fresh agent and the skill alone:
+  - a French wine shop's own catalogue export (French headers and yes/no values, columns the
+    model lacks) became a certified Q3 dataset, all plausibility checks passing and the file
+    unchanged;
+  - its findings were fixed: localized yes/no, column-wide problems reported once, remedies,
+    declared defaults on given rows, file-order popularity, `SYN-W013` on computed columns, future
+    dates near as-of, quieter `SYN-W003`, and the skill's wording on scale and computed columns.
+- 244 synthy tests (42 new), 35 in the Langium package.
+
+**Deviations.**
+- **Plausibility is a certificate tier, not a separate report.** The questions run in the same SQL
+  harnesses as the others, with a tolerance, so dbt and the skills' harnesses carry them without
+  new code.
+- **References were fixed in the generator, not only reported.** The plausibility section counts
+  what remains: pairs of rows that both walk a lifecycle.
+- **Enum instances are not emitted as a table;** they flow into the columns of their value type.
+- **The default pack changed the text of every dataset:** forking streams for text was the price
+  of the anchoring property.
+
+**Left open.**
+- Values the model does not link stay independent: an order line's price against its product's,
+  an order's shipping address against its customer's.
+- Given rows of an entity with a state machine are not walked: no history, no logs.
+- A given entity with a uuid identity loses the file's own key unless the model has a field for it.
+- References between two walked entities can still be out of order. Fixing that needs joint
+  placement of the two walks.
+- The benchmark moved from 7.4 s to 8.4 s for 1.92 M rows: per-row personas and reference ordering.
 
 **Goal.** Better-looking data without compromising conformance.
 
-**Scope.**
+**Scope (as planned).**
 - Givens: CSV/JSON loaders with coercion and validation against the domain; `enum X of
   ValueType` instances and read-only entities as givens; a give-and-generate mix (some
   columns supplied, the rest generated).
@@ -204,6 +570,11 @@ dataset and fixtures a generated project's tests consume.
 - Optional distribution hints per field (`lognormal`, `uniform`, `zipf`) as advisory shape,
   never overriding an exact outcome.
 - Optional LLM vocabulary step in the skill: generate word lists, never rows.
+- Plausibility the M6 acceptance run found missing:
+  - a row reached through a plain reference exists before the row that references it (customers
+    created before their orders), as `per` children already follow their parent;
+  - steps a reaction forces near as-of are not squeezed into its last seconds;
+  - an advisory "plausibility" section of the report for what the certificate does not cover.
 
 **Done when.** A real product catalogue flows through unchanged, the locale pack flips
 without touching numeric columns, and the certificate still passes.
@@ -212,7 +583,73 @@ without touching numeric columns, and the certificate still passes.
 
 ---
 
-## M7 — The certificate as an asset · ~5 days
+## M8 — Typed values: generators bound to value types · ~3 days · proposed (2026-10-28)
+
+**Goal.** A value type of the domain model (`EmailAddress`, `PhoneNumber`, `Iban`, `Siret`,
+`Money`, `Percentage`, `Slug`…) yields valid instances of that concept, not strings that look
+like one; and the certificate verifies what the model declares about them. Faker does this
+with typed generators (`finance.iban()`); synthy's unit of typing is the value type, which
+is the domain's own name for the concept and already carries its constraints and invariants.
+
+**Why now.** `genString` reads the field's name and treats `pattern(...)` as a hint: an `@`
+means an email, a digit class means `#####`, anything else a filler word. A generated value
+is never checked against its pattern, and the certificate has a question for `bounds` only,
+none for `pattern`, `minLength` or `maxLength`. So `value Iban { value : string
+pattern("^FR\\d{2}[A-Z0-9]{23}$") }` yields `48213` in silence. Given rows are checked
+against the pattern (SYN-E023), generated rows are not: the two halves disagree.
+
+**Scope.**
+- **A registry of typed generators**, dependency-free, deterministic from the row's forked
+  stream, each a pair `generate(stream, locale, persona, constraints)` / `validate(value)`:
+  `email`, `phone`, `url`, `slug`, `postal-code`, `iban` (mod-97, country from the pack),
+  `bic`, `siren`, `siret` (Luhn), `vat` (per-country shape and check), `isbn`, `ean`,
+  `card-number` (Luhn, test prefixes only), `percentage`, `money` (amount and the pack's
+  currency), `color`, `ip`, `plate` (per locale). Persona-coherent: the email is the row's
+  person, the IBAN country is the pack's country, the phone follows the pack's shapes.
+- **Binding to the model**, by precedence:
+  1. an explicit binding in the scenario's vocabulary block, `Iban as iban` or
+     `Customer.contact as phone`: a value type or a field path realised by a named kind; the
+     editor and SYN-E024 refuse an unknown kind, or one whose output cannot satisfy the
+     field's constraints;
+  2. the value type's `pattern(...)` (or a `matches` invariant): a reverse-regex generator
+     producing strings that match (literals, classes, `\d \w \s`, quantifiers, groups,
+     alternation, anchors); unsupported syntax is a warning and a fallback, never a silent
+     mismatch;
+  3. the value type's name and its field's name as the default (`EmailAddress`, `PhoneNumber`,
+     `Iban`, `Siret`, `Url`, `Slug`, `Percentage`, `Money`): today's field-name heuristics
+     lifted to the type level, where the domain actually names the concept.
+  The `.domain` stays free of generation concerns; no annotation is added to the domain
+  language. The alternative, a Specy standard library of value types (`std.Iban`) that the
+  binding would reference by type, is a domain-language decision and is left to its author.
+- **Certificate.** Hard questions for `pattern`, `minLength` and `maxLength` on every string
+  column (DuckDB `regexp_matches`, `length`), and, for kinds whose check is expressible in
+  SQL (Luhn, mod-97 by 9-digit chunks, EAN), a hard question "every X has a valid check
+  digit". These questions exist before M9 freezes the certificate schema.
+- **Givens.** A given cell of a bound value type goes through the same `validate`, so an
+  invalid IBAN in a file is SYN-E023 with a remedy, and files and generated rows meet one
+  definition.
+- **Vocabulary from Faker, offline.** A devDependency script compiles `@faker-js/faker` locale
+  data into pack files (real-sized lists, more locales), and `synthy vocab words --faker
+  <method> --locale fr -n 200` writes word lists. Faker never runs at generation time: its
+  locale data changes between releases (fixtures in git would drift), it is seeded as a whole
+  (per-value anchoring would need a reseed per value), and it is heavy in the browser bundle.
+  Its identifier algorithms are not reused either: synthy's must also run inside the
+  certificate's SQL.
+- **Editor and docs.** `as <kind>` in the vocabulary block of `.synth` and in the two other
+  encodings; the schema's enum of kinds; a "Typed values" section of the metamodel with the
+  kinds table and the precedence; skill phrasebook entries ("French IBANs", "valid SIRET
+  numbers"); the new codes.
+
+**Done when.** A `BankAccount.iban : Iban` column holds IBANs that pass mod-97 in DuckDB with
+no binding in the scenario (name and pattern suffice); an explicit `as iban` overrides a
+mis-named type; every `pattern` of the orders example has a hard question that passes; a
+pack swap still changes text columns only.
+
+**Depends on.** M7 (packs, personas, forked streams). M9 freezes the certificate schema after it.
+
+---
+
+## M9 — The certificate as an asset · ~5 days
 
 **Goal.** Make the output portable, re-verifiable by strangers, and useful beyond fixtures.
 
@@ -229,7 +666,9 @@ without touching numeric columns, and the certificate still passes.
 **Done when.** A certificate re-verifies from Python with only duckdb installed, and an
 evalpack from the orders example runs against an unrelated SQL agent.
 
-**Depends on.** M1; M4 for richer questions.
+**Depends on.** M1; M4 for the `$schema` and versioning conventions the certificate files
+reuse; M5 for richer questions; M8 for the pattern and check-digit questions the frozen
+schema must carry.
 
 ---
 
@@ -249,13 +688,16 @@ evalpack from the orders example runs against an unrelated SQL agent.
 | Decision | Recommendation | Why |
 |---|---|---|
 | Where the `.synth` grammar lives | specy-skill, alongside the other DSLs | One toolchain, one metamodel style, editor support for free |
-| Interchange format | the parsed JSON, versioned | Engine stays parser-agnostic; browser and CLI share one path |
+| Interchange format | the parsed JSON, versioned by `$schema`; YAML as a second encoding of the same document (M4) | Engine stays parser-agnostic; browser and CLI share one path |
 | Scenario file extension | `.synth` | Short, matches the tool, does not collide with Specy's existing extensions |
-| Cross-entity coupling scope for M4 | parent–child pairs only | Keeps the solver local; refuses the rest explicitly |
-| Certificate stability | freeze schema at M7, mark earlier as `0.x` | Switching cost comes from adoption of the format, not the algorithm |
+| Where the scenario JSON Schema lives | specy-skill `src/schemas/`, next to the metamodel and the EBNF; synthy vendors a copy | The definition repo owns every formal description of the language; the engine repo proves it conforms |
+| YAML scenarios | a second encoding of the one document model, never a second language | One loader shape, one schema, lossless conversion; no YAML-only constructs to keep in sync |
+| Cross-entity coupling scope for M5 | parent–child pairs only, parent first | Keeps the solver local; reports the rest explicitly (done) |
+| Certificate stability | freeze schema at M9, mark earlier as `0.x` | Switching cost comes from adoption of the format, not the algorithm |
 
 ## Suggested order
 
-M1 → M2 → M3 → M4 → M5 → M6 → M7. M3 may start on JSON scenarios right after M1 if the
-app integration is the priority; M6 and M7 are independent of each other and can slot in
-wherever a change of pace is useful.
+M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9. M3 may start on JSON scenarios right after M1 if the
+app integration is the priority; M4 goes before M5 so the document is fixed before new
+constructs arrive in three encodings at once; M8 goes before M9 so the questions it adds
+(patterns, lengths, check digits) are in the certificate schema when M9 freezes it.

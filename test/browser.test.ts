@@ -75,7 +75,9 @@ describe('synthy in Chromium', () => {
                 engine: cert.engine,
                 hard: cert.summary.hard,
                 advisory: cert.summary.advisory,
-                failed: [...cert.hard, ...cert.advisory].filter(r => !r.passed).map(r => `${r.id} ${r.description}: observed ${JSON.stringify(r.observed)} ${r.error ?? ''}`),
+                // advisory questions (alert-level rules, agreements) may fail by design; hard ones may not
+                failed: cert.hard.filter(r => !r.passed).map(r => `${r.id} ${r.description}: observed ${JSON.stringify(r.observed)} ${r.error ?? ''}`),
+                broken: cert.advisory.filter(r => r.error !== undefined).map(r => `${r.id} ${r.description}: ${r.error}`),
                 archiveBytes: archive.length,
                 generateMs,
                 certifyMs,
@@ -84,6 +86,7 @@ describe('synthy in Chromium', () => {
         expect(errors).toEqual([]);
         expect(result.ok).toBe(true);
         expect(result.failed).toEqual([]);
+        expect(result.broken).toEqual([]);
         expect(result.passed).toBe(true);
         expect(result.hard.passed).toBe(result.hard.total);
         expect(result.engine).toMatch(/^duckdb-wasm .* \(browser\)$/);

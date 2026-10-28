@@ -8,11 +8,23 @@
  * domain language reserves for the DDD construct.
  */
 
+import type { VocabularyPack } from '../vocab/index.js';
+
 export type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 export interface Scenario {
+    /** The JSON Schema of the document: https://specy.ai/schemas/synth-scenario/1.json (format version 1). */
+    $schema?: string;
+    /** Written by `specy-synth parse`; absent when the scenario was written as JSON by hand. */
+    parser?: { name: string; version: string };
     name?: string;
     description?: string;
+    /** The `.domain` the scenario was written against, relative to the scenario file (`domain-source`). */
+    domain?: string;
+    /** The `.sysreq` the `satisfies` ids come from (`requirements-source`). */
+    requirementsSource?: string;
+    /** Requirement ids the scenario as a whole evidences. */
+    satisfies?: string[];
     /** Seed for every anchored stream. Same seed and same spec give the same bytes. */
     seed?: string | number;
     /** Time window that clocks fall in (ISO dates, inclusive from, exclusive to). */
@@ -22,6 +34,8 @@ export interface Scenario {
     populations: Population[];
     outcomes?: Outcome[];
     givens?: Given[];
+    vocabulary?: VocabularyDecl;
+    distributions?: Distribution[];
     options?: Options;
 }
 
@@ -35,6 +49,11 @@ export interface PopulationBase {
 /** A fixed number of rows. */
 export interface CountPopulation extends PopulationBase {
     count: number;
+    /**
+     * The rows' clocks fall in [since, horizon end) instead of the horizon: rows that
+     * existed before the window (customers who signed up years ago). A date.
+     */
+    since?: string;
 }
 
 /** Rows per parent row: exactly k, or k drawn in [min, max]. */
@@ -51,10 +70,17 @@ export function isPer(p: Population): p is PerPopulation {
     return typeof (p as PerPopulation).per === 'string';
 }
 
-/** SUM(measure) per period of `by` equals the declared value, exactly, in cents. */
-export interface CurveOutcome {
-    kind: 'curve';
+/** What every outcome may carry besides its figure: a name for the certificate, prose, requirement ids. */
+export interface OutcomeBase {
     name?: string;
+    description?: string;
+    /** Requirement ids the outcome evidences; copied onto its facts and the certificate's questions. */
+    satisfies?: string[];
+}
+
+/** SUM(measure) per period of `by` equals the declared value exactly, in the measure's own unit (180000 is 180 000.00 of a decimal amount). */
+export interface CurveOutcome extends OutcomeBase {
+    kind: 'curve';
     measure: string;
     by: string;
     period: Period;
@@ -66,35 +92,40 @@ export interface CurveOutcome {
 }
 
 /** SUM(measure) over the whole population equals the declared value. */
-export interface TotalOutcome {
+export interface TotalOutcome extends OutcomeBase {
     kind: 'total';
-    name?: string;
     measure: string;
     value: number;
     alpha?: number;
 }
 
-/** Fraction of rows per category of an enum or boolean dimension. Counts are made exact. */
-export interface ShareOutcome {
+/**
+ * Fraction of rows per category of an enum or boolean dimension. Counts are made exact.
+ * With `given`, one split per value of another column of the same rows (the state, or a
+ * column another share sets): `values` maps each of its values to a split.
+ */
+export interface ShareOutcome extends OutcomeBase {
     kind: 'share';
-    name?: string;
     dimension: string;
-    values: Record<string, number>;
+    given?: string;
+    values: Record<string, number> | Record<string, Record<string, number>>;
 }
 
 /** Fraction of rows whose state-machine walk ends in each state. Counts are made exact. */
-export interface MixOutcome {
+export interface MixOutcome extends OutcomeBase {
     kind: 'mix';
-    name?: string;
     /** `Entity` (first machine) or `Entity.MachineName`. */
     machine: string;
     values: Record<string, number>;
 }
 
-/** Fraction of rows satisfying `path = literal` or a boolean path, overall or per period. */
-export interface RateOutcome {
+/**
+ * Fraction of rows satisfying a predicate over enum and boolean columns of one entity:
+ * `Order.channel = web`, `Order.express`, combined with `and`, `or`, `not`, `!=` and
+ * parentheses. Overall or per period.
+ */
+export interface RateOutcome extends OutcomeBase {
     kind: 'rate';
-    name?: string;
     predicate: string;
     by?: string;
     period?: Period;
@@ -102,22 +133,73 @@ export interface RateOutcome {
 }
 
 /** A parent total equals the sum of a child measure: `Order.totalAmount.amount` = Σ `OrderLine.total.amount`. */
-export interface RollupOutcome {
+export interface RollupOutcome extends OutcomeBase {
     kind: 'rollup';
-    name?: string;
     total: string;
     parts: string;
 }
 
 export type Outcome = CurveOutcome | TotalOutcome | ShareOutcome | MixOutcome | RateOutcome | RollupOutcome;
 
-/** Reference data supplied rather than generated: enum-like value sets, catalogues, master data. */
+/**
+ * Reference data supplied rather than generated: catalogues, master data, the
+ * instances of an `enum X of ValueType`. The rows may supply only some columns:
+ * synthy generates the others (the identity, a clock, a default), as for its own rows.
+ */
 export interface Given {
+    /** A row source of the domain, or an enum of a value type. */
     entity: string;
     rows?: Record<string, unknown>[];
     /** Resolved by the CLI (Node). The browser passes `rows`. */
     csv?: string;
     json?: string;
+    /**
+     * Where a domain path takes its values from: `{ "price.amount": "price_eur" }`.
+     * Paths it does not name match a file column spelled like the path (`price.amount`)
+     * or like the table column (`price_amount`).
+     */
+    columns?: Record<string, string>;
+    description?: string;
+}
+
+/** The file a given's rows were read from (set by the CLI, which replaces `csv`/`json` with `rows`), for messages. */
+export const givenOrigin = new WeakMap<Given, string>();
+
+/** Where text columns take their words: a locale pack, a pack file, word lists for single fields. */
+export interface VocabularyDecl {
+    /** A built-in pack: intl (the default), en-US, en-GB, fr-FR, de-DE, es-ES, it-IT, nl-NL, or a language alone (fr). */
+    locale?: string;
+    /** A pack document, or (before the CLI reads it) the file that holds one, relative to the scenario. */
+    pack?: string | VocabularyPack;
+    /** Words for one text field each. */
+    words?: WordList[];
+}
+
+/** The values one text field draws from: a file (one per line, or a JSON list) or the list itself. */
+export interface WordList {
+    /** `Entity.field`, or a text field inside a value type: `Customer.shippingAddress.city`. */
+    field: string;
+    file?: string;
+    values?: string[];
+    description?: string;
+}
+
+export type Shape = 'uniform' | 'lognormal' | 'zipf';
+
+/**
+ * How one field's values spread: advisory, never a fact. An outcome that fixes the
+ * column's sum keeps its sum, and the shape only decides how it is split.
+ */
+export interface Distribution {
+    /** A numeric, date or enum field, a word-listed text field, or a reference (`Order.customer`). */
+    field: string;
+    shape: Shape;
+    /** lognormal: the middle value. */
+    median?: number;
+    /** lognormal: the spread of log values; 0.25 is tight, 1.5 is wide. */
+    sigma?: number;
+    /** zipf: how fast popularity falls with rank; 1 is the classic law. */
+    exponent?: number;
     description?: string;
 }
 
@@ -132,4 +214,8 @@ export interface Options {
     defaultDwell?: string;
     /** Probability an optional field is left null when nothing else decides it. Default 0.2. */
     nullRate?: number;
+    /** Longest delay between an event and the command a reaction issues in response, e.g. "30s". Default 1 minute. */
+    reactionLatency?: string;
+    /** Commands to generate per precondition that must be rejected (negative fixtures). Default 3; 0 for none. */
+    rejections?: number;
 }

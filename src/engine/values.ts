@@ -1,9 +1,12 @@
 /**
  * Scalar and value-type generation from a field's type and constraints.
  *
- * Deliberately modest vocabularies: synthy's job is conformance, not realism,
- * and realistic reference data is better supplied as a `given`. The LLM, when
- * one is involved, writes the scenario; it never writes a row.
+ * Text comes from a vocabulary pack (src/vocab): names, places, streets, phone
+ * shapes and product words of one locale, or the word list a scenario gives a
+ * field. Every text value forks the stream it is drawn from, so its draws never
+ * shift the values drawn after it: swapping packs changes text columns only.
+ * Realistic reference data is better supplied as a `given`; the LLM, when one is
+ * involved, writes the scenario and word lists, never a row.
  */
 import type { ConstructModel, FieldModel } from '../domain/model.js';
 import { DomainIndex, type FieldConstraints, type TypeInfo } from '../domain/index.js';
@@ -12,6 +15,8 @@ import type { Stream } from '../rng/stream.js';
 import { evaluate, getPath, rowScope, setPath, type Scope } from './eval.js';
 import { lowerFirst } from '../domain/index.js';
 import type { Node } from '../domain/expr.js';
+import type { Distribution } from '../scenario/model.js';
+import { Vocabulary, fillShape, pickAt, slug, zipfIndex, type Lexicon, type Persona } from '../vocab/index.js';
 
 export interface GenContext {
     index: DomainIndex;
@@ -19,63 +24,146 @@ export interface GenContext {
     asOf: Date;
     nullRate: number;
     decimals: number;
+    /** The scenario's pack; the default pack when absent. */
+    vocabulary?: Vocabulary;
+    /** Word lists by field path (`Product.name`, `Customer.shippingAddress.city`). */
+    words?: Map<string, string[]>;
+    /** Distribution hints by field path. */
+    hints?: Map<string, Distribution>;
+    /** The instances of `enum X of ValueType`, by value type: a field of that type takes one of them. */
+    instances?: Map<string, Record<string, unknown>[]>;
+    /** What a distribution hint should show, by field path, measured while generating (the plausibility section reads it). */
+    expected?: Map<string, number>;
 }
 
-const FIRST = ['Ada', 'Marie', 'Louis', 'Nora', 'Hugo', 'Ines', 'Jules', 'Lea', 'Noah', 'Chloe', 'Samir', 'Yara', 'Tom', 'Elise', 'Rayan', 'Maya', 'Oscar', 'Zoe', 'Idris', 'Alma'];
-const LAST = ['Martin', 'Bernard', 'Dubois', 'Moreau', 'Laurent', 'Garcia', 'Roux', 'Fournier', 'Lambert', 'Rousseau', 'Okafor', 'Haddad', 'Nguyen', 'Silva', 'Kowalski', 'Novak', 'Brennan', 'Costa', 'Schmidt', 'Ivanova'];
-const CITIES = ['Lyon', 'Nantes', 'Lille', 'Bordeaux', 'Toulouse', 'Rennes', 'Porto', 'Gent', 'Basel', 'Turin', 'Malmo', 'Cork', 'Leeds', 'Graz', 'Utrecht'];
-const STREETS = ['rue de la Paix', 'avenue Jean Jaures', 'boulevard Voltaire', 'rue des Lilas', 'place du Marche', 'chemin des Vignes', 'rue Pasteur', 'allee des Tilleuls', 'quai de Seine', 'rue Victor Hugo'];
-const COUNTRIES = ['FR', 'BE', 'CH', 'DE', 'ES', 'IT', 'NL', 'PT', 'IE', 'SE', 'AT', 'PL'];
-const WORDS = ['alpha', 'brio', 'cobalt', 'delta', 'ember', 'fjord', 'granite', 'harbor', 'indigo', 'juniper', 'kestrel', 'lumen', 'meadow', 'nimbus', 'onyx', 'pollen', 'quartz', 'ripple', 'sable', 'tundra', 'umber', 'velvet', 'willow', 'xenon', 'yarrow', 'zephyr'];
-const PRODUCTS = ['Lamp', 'Kettle', 'Backpack', 'Notebook', 'Headphones', 'Blanket', 'Sneakers', 'Mug', 'Jacket', 'Speaker', 'Watch', 'Chair', 'Desk', 'Plant', 'Poster', 'Bottle', 'Scarf', 'Camera', 'Tent', 'Candle'];
+/** Where a field is generated: its row source and the path of the value it sits in, and the row's persona. */
+export interface FieldSite {
+    entity: string;
+    prefix: string[];
+    /** The row's person and place, shared by its fields: a name, an email and an address agree. */
+    persona?: () => Persona;
+    /** Given rows: a field the file does not supply takes its declared `default`, always. */
+    defaults?: boolean;
+}
+
+/** A field's declared default as a value of its type, when it has one synthy can read. */
+function defaultOf(t: TypeInfo, c: FieldConstraints, ctx: GenContext): unknown {
+    if (c.default === undefined) return undefined;
+    if (t.kind === 'enum') {
+        const m = ctx.index.enumMembers(t.name);
+        return m.includes(c.default) ? ctx.index.enumLiteral(t.name, c.default) : undefined;
+    }
+    if (t.kind !== 'primitive') return undefined;
+    switch (t.primitive) {
+        case 'boolean':
+            return c.default === 'true' ? true : c.default === 'false' ? false : undefined;
+        case 'int':
+        case 'long':
+        case 'decimal':
+        case 'double':
+        case 'float':
+        case 'number':
+            return Number.isFinite(Number(c.default)) ? Number(c.default) : undefined;
+        case 'string':
+        case 'text':
+            return c.default;
+        default:
+            return undefined;
+    }
+}
+
+let defaultVocabulary: Vocabulary | undefined;
+function vocabularyOf(ctx: GenContext): Vocabulary {
+    return ctx.vocabulary ?? (defaultVocabulary ??= Vocabulary.resolve());
+}
+
+/** The path a word list or a hint is declared on. */
+export function sitePath(site: FieldSite | undefined, field: string): string | undefined {
+    return site ? [site.entity, ...site.prefix, field].join('.') : undefined;
+}
 
 function titleCase(s: string): string {
     return s.length ? s[0].toUpperCase() + s.slice(1) : s;
 }
 
-function fitLength(s: string, c: FieldConstraints, rng: Stream): string {
+function fitLength(s: string, c: FieldConstraints, rng: Stream, lx: Lexicon): string {
     let out = s;
-    if (c.maxLength !== undefined && out.length > c.maxLength) out = out.slice(0, c.maxLength);
+    if (c.maxLength !== undefined && out.length > c.maxLength) out = out.slice(0, c.maxLength).trimEnd();
     if (c.minLength !== undefined && out.length < c.minLength) {
-        while (out.length < c.minLength) out += rng.pick(WORDS);
+        while (out.length < c.minLength) out += (out ? ' ' : '') + pickAt(lx.words, rng.uniform());
         if (c.maxLength !== undefined && out.length > c.maxLength) out = out.slice(0, c.maxLength);
     }
     return out;
 }
 
-function words(rng: Stream, n: number): string {
+function words(rng: Stream, lx: Lexicon, n: number): string {
     const ws: string[] = [];
-    for (let i = 0; i < n; i++) ws.push(rng.pick(WORDS));
+    for (let i = 0; i < n; i++) ws.push(pickAt(lx.words, rng.uniform()));
     return ws.join(' ');
 }
 
-export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, owner?: string): string {
+const PRODUCT_OWNER = /product|item|article|catalog|sku|offer|listing|book|dish|menu/i;
+const COMPANY_OWNER = /company|supplier|vendor|merchant|organi[sz]ation|business|partner|carrier|brand|employer|advertiser|agency|bank|shop|store/i;
+
+function fill(format: string, slots: Record<string, string>): string {
+    return format.replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? '');
+}
+
+/**
+ * A text value. The field's word list when the scenario gives one; otherwise its
+ * name and owner choose what it holds: a person, an email, a place, a phone, a
+ * product or company name, a sentence, a code.
+ */
+export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, owner: string | undefined, ctx: GenContext, site?: FieldSite): string {
+    const r = rng.fork();
+    const vocab = vocabularyOf(ctx);
+    const path = ctx.words?.size || ctx.hints?.size ? sitePath(site, field.name) : undefined;
+    const list = path ? ctx.words?.get(path) : undefined;
+    const hint = path ? ctx.hints?.get(path) : undefined;
+    if (list?.length) {
+        const pick = hint?.shape === 'zipf' ? list[zipfIndex(list.length, hint.exponent ?? 1, r.uniform())] : pickAt(list, r.uniform());
+        return fitLength(pick, c, r, vocab.text);
+    }
+    const p = site?.persona?.() ?? vocab.persona(r);
+    const lx = p.lexicon;
+    const tx = p.text;
+    if (c.default !== undefined) return fitLength(c.default, c, r, tx);
     const name = field.name.toLowerCase();
-    const ownerName = (owner ?? '').toLowerCase();
+    const ownerName = owner ?? '';
+    const email = () => `${slug(p.first)}.${slug(p.last)}${p.number}@${p.domain}`;
+    const person = () => `${p.first} ${p.last}`;
+    const product = () => fill(tx.productFormat, { noun: pickAt(tx.productNouns, r.uniform()), line: pickAt(tx.productLines, r.uniform()) });
+    const company = () => fill(lx.companyFormat, { name: pickAt(lx.companyNames, r.uniform()), last: p.last, suffix: pickAt(lx.companySuffixes, r.uniform()) });
     let s: string;
-    if (c.default !== undefined) return fitLength(c.default, c, rng);
     if (c.pattern) {
-        if (/@/.test(c.pattern)) s = `${rng.pick(FIRST).toLowerCase()}.${rng.pick(LAST).toLowerCase()}${rng.int(1, 999)}@example.com`;
-        else if (/\\d|\[0-9\]/.test(c.pattern)) s = String(rng.int(10_000, 99_999));
-        else s = words(rng, 1);
-    } else if (name === 'email' || name.endsWith('email')) s = `${rng.pick(FIRST).toLowerCase()}.${rng.pick(LAST).toLowerCase()}${rng.int(1, 999)}@example.com`;
-    else if (name === 'firstname') s = rng.pick(FIRST);
-    else if (name === 'lastname' || name === 'surname') s = rng.pick(LAST);
-    else if (name === 'name' || name === 'fullname' || name === 'label' || name === 'title') {
-        s = ownerName.includes('product') || ownerName.includes('item') || ownerName.includes('catalog')
-            ? `${titleCase(rng.pick(WORDS))} ${rng.pick(PRODUCTS)}`
-            : `${rng.pick(FIRST)} ${rng.pick(LAST)}`;
-    } else if (name === 'city') s = rng.pick(CITIES);
-    else if (name === 'street' || name.includes('address')) s = `${rng.int(1, 180)} ${rng.pick(STREETS)}`;
-    else if (name === 'country' || name === 'countrycode') s = rng.pick(COUNTRIES);
-    else if (name === 'zipcode' || name === 'postalcode' || name === 'zip') s = String(rng.int(10_000, 99_999));
-    else if (name === 'currency') s = 'EUR';
-    else if (name === 'phone' || name.includes('phone')) s = `+33 ${rng.int(6, 7)} ${rng.int(10, 99)} ${rng.int(10, 99)} ${rng.int(10, 99)} ${rng.int(10, 99)}`;
-    else if (name === 'description' || name === 'comment' || name === 'notes' || name === 'reason') s = titleCase(words(rng, rng.int(4, 9)));
-    else if (name === 'url' || name === 'link' || name === 'website') s = `https://example.com/${rng.pick(WORDS)}/${rng.int(1, 9999)}`;
-    else if (name === 'sku' || name === 'code' || name === 'reference' || name.endsWith('number') || name.endsWith('code')) s = `${rng.pick(WORDS).slice(0, 3).toUpperCase()}-${rng.int(1000, 99_999)}`;
-    else s = words(rng, 2);
-    return fitLength(s, c, rng);
+        if (/@/.test(c.pattern)) s = email();
+        else if (/\\d|\[0-9\]/.test(c.pattern)) s = fillShape('#####', r);
+        else s = pickAt(tx.words, r.uniform());
+    } else if (name === 'email' || name.endsWith('email') || name === 'mail') s = email();
+    else if (name === 'firstname' || name === 'givenname' || name === 'forename') s = p.first;
+    else if (name === 'lastname' || name === 'surname' || name === 'familyname') s = p.last;
+    else if (/^(company|companyname|organi[sz]ation|employer|businessname|legalname|tradename)$/.test(name)) s = company();
+    else if (name === 'name' || name === 'fullname' || name === 'displayname' || name.endsWith('name') && !name.endsWith('username') && name !== 'filename') {
+        if (PRODUCT_OWNER.test(ownerName) || /^(product|item|article)name$/.test(name)) s = product();
+        else if (COMPANY_OWNER.test(ownerName) || /^(company|supplier|vendor|merchant|brand)name$/.test(name)) s = company();
+        else if (name === 'name' || name === 'fullname' || name === 'displayname' || /^(customer|contact|holder|owner|person|recipient|driver|rider|patient|employee|user|client|account)name$/.test(name)) s = person();
+        else s = titleCase(words(r, tx, 2));
+    } else if (name === 'username' || name === 'login' || name === 'handle') s = `${slug(p.first)}${slug(p.last).slice(0, 1)}${p.number}`;
+    else if (name === 'title' || name === 'label' || name === 'subject' || name === 'headline') s = PRODUCT_OWNER.test(ownerName) ? product() : titleCase(words(r, tx, 2 + Math.floor(r.uniform() * 3)));
+    else if (name === 'city' || name === 'town' || name === 'locality') s = p.place.city;
+    else if (name === 'region' || name === 'state' && !/status/.test(ownerName) || name === 'province' || name === 'county') s = p.place.region ?? p.place.city;
+    else if (name === 'street' || name === 'address' || name === 'addressline' || name === 'addressline1' || name === 'line1' || name === 'streetaddress') {
+        s = fill(lx.streetFormat, { number: String(1 + Math.floor(r.uniform() * 180)), street: pickAt(lx.streets, r.uniform()) });
+    } else if (name === 'country' || name === 'countrycode') s = lx.country;
+    else if (name === 'zipcode' || name === 'postalcode' || name === 'zip' || name === 'postcode') s = fillShape(p.place.postalCode ?? '#####', r);
+    else if (name === 'currency' || name === 'currencycode') s = vocab.currency;
+    else if (name === 'phone' || name.includes('phone') || name === 'mobile' || name === 'tel' || name === 'telephone') s = fillShape(pickAt(lx.phones, r.uniform()), r);
+    else if (/^(description|comment|comments|notes|note|reason|message|summary|bio|remarks|details)$/.test(name)) s = titleCase(words(r, tx, 4 + Math.floor(r.uniform() * 6)));
+    else if (name === 'url' || name === 'link' || name === 'website' || name === 'homepage') s = `https://www.example.com/${slug(pickAt(tx.words, r.uniform()))}/${1 + Math.floor(r.uniform() * 9999)}`;
+    else if (name === 'tags' || name === 'tag' || name === 'keywords' || name === 'labels' || name === 'categories') s = pickAt(tx.words, r.uniform());
+    else if (name === 'sku' || name === 'code' || name === 'reference' || name === 'ref' || name.endsWith('number') || name.endsWith('code') || name.endsWith('reference')) s = fillShape('???-#####', r);
+    else s = words(r, tx, 2);
+    return fitLength(s, c, r, tx);
 }
 
 function roundTo(x: number, decimals: number): number {
@@ -83,38 +171,66 @@ function roundTo(x: number, decimals: number): number {
     return Math.round(x * f) / f;
 }
 
-export function genNumber(prim: string, c: FieldConstraints, rng: Stream, ctx: GenContext): number {
+/** A number within the field's bounds; shaped by a distribution hint when there is one. */
+export function genNumber(prim: string, c: FieldConstraints, rng: Stream, ctx: GenContext, hint?: Distribution): number {
     const integer = prim === 'int' || prim === 'long';
     if (c.default !== undefined && Number.isFinite(Number(c.default))) return Number(c.default);
     let lo = c.min ?? 0;
     let hi = c.max ?? (integer ? Math.max(lo + 10, 100) : Math.max(lo + 10, 1000));
     if (hi < lo) [lo, hi] = [hi, lo];
+    const clampHard = (x: number) => Math.min(c.max ?? Number.POSITIVE_INFINITY, Math.max(c.min ?? Number.NEGATIVE_INFINITY, x));
+    if (hint?.shape === 'lognormal') {
+        const median = hint.median ?? (lo + hi) / 2;
+        const sigma = hint.sigma ?? 0.5;
+        let x = median;
+        for (let k = 0; k < 8; k++) {
+            x = median * Math.exp(sigma * rng.normal());
+            if (x >= (c.min ?? Number.NEGATIVE_INFINITY) && x <= (c.max ?? Number.POSITIVE_INFINITY)) break;
+        }
+        x = clampHard(x);
+        return integer ? clampHard(Math.round(x)) : roundTo(x, ctx.decimals);
+    }
+    if (hint?.shape === 'zipf' && integer) {
+        const a = Math.ceil(lo);
+        const k = Math.max(1, Math.floor(hi) - a + 1);
+        return a + zipfIndex(k, hint.exponent ?? 1, rng.uniform());
+    }
     if (integer) return rng.int(Math.ceil(lo), Math.floor(hi));
+    if (hint?.shape === 'uniform') return roundTo(lo + (hi - lo) * rng.uniform(), ctx.decimals);
     // Mildly skewed toward the low end, like most money-shaped columns.
     const u = Math.pow(rng.uniform(), 1.6);
     return roundTo(lo + (hi - lo) * u, ctx.decimals);
 }
 
-export function genTemporal(prim: string, c: FieldConstraints, rng: Stream, ctx: GenContext): Date {
-    const DAY = 86_400_000;
+const DAY = 86_400_000;
+
+export function genTemporal(prim: string, c: FieldConstraints, rng: Stream, ctx: GenContext, name = ''): Date {
     let start = ctx.horizon.from.getTime();
     let end = ctx.horizon.to.getTime();
     const asOf = ctx.asOf.getTime();
-    switch (c.temporal) {
-        case 'past':
-            end = Math.min(end, asOf - 1000);
-            break;
-        case 'pastOrPresent':
-            end = Math.min(end, asOf);
-            break;
-        case 'future':
-            start = Math.max(start, asOf + 1000);
-            end = Math.max(end, start + 365 * DAY);
-            break;
-        case 'futureOrPresent':
-            start = Math.max(start, asOf);
-            end = Math.max(end, start + 365 * DAY);
-            break;
+    if (/birth|^dob$/i.test(name) && c.temporal !== 'future' && c.temporal !== 'futureOrPresent') {
+        // a birth date: an adult's, 18 to 85 years before as-of
+        start = asOf - 85 * 365.25 * DAY;
+        end = asOf - 18 * 365.25 * DAY;
+    } else {
+        switch (c.temporal) {
+            case 'past':
+                end = Math.min(end, asOf - 1000);
+                break;
+            case 'pastOrPresent':
+                end = Math.min(end, asOf);
+                break;
+            // a future date lies within one horizon's length after as-of (at least 30 days): a delivery
+            // estimate or a deadline, not a date years away
+            case 'future':
+                start = Math.max(start, asOf + 1000);
+                end = Math.max(end, start + Math.max(30 * DAY, ctx.horizon.to.getTime() - ctx.horizon.from.getTime()));
+                break;
+            case 'futureOrPresent':
+                start = Math.max(start, asOf);
+                end = Math.max(end, start + Math.max(30 * DAY, ctx.horizon.to.getTime() - ctx.horizon.from.getTime()));
+                break;
+        }
     }
     if (end <= start) end = start + DAY;
     const t = start + rng.uniform() * (end - start);
@@ -123,10 +239,11 @@ export function genTemporal(prim: string, c: FieldConstraints, rng: Stream, ctx:
     return new Date(Math.floor(t / 1000) * 1000);
 }
 
-/** Enum draw honouring a declared default most of the time. */
-export function genEnum(enumName: string, c: FieldConstraints, rng: Stream, ctx: GenContext): string {
+/** Enum draw honouring a declared default most of the time; Zipf over the declared order with a hint. */
+export function genEnum(enumName: string, c: FieldConstraints, rng: Stream, ctx: GenContext, hint?: Distribution): string {
     const members = ctx.index.enumMembers(enumName);
     if (members.length === 0) return '';
+    if (hint?.shape === 'zipf') return members[zipfIndex(members.length, hint.exponent ?? 1, rng.uniform())];
     if (c.default !== undefined && members.includes(c.default)) {
         return rng.boolean(0.85) ? c.default : rng.pick(members);
     }
@@ -143,37 +260,43 @@ export function genBoolean(c: FieldConstraints, rng: Stream): boolean {
 
 /**
  * Generate a field value. `owner` is the construct that declares the field
- * (used for vocabulary hints). Collections of scalars become arrays; value types
- * become nested objects; entity-typed fields are left to the reference pass.
+ * (used for vocabulary hints), `site` where it sits (for word lists, hints and
+ * the row's persona). Collections of scalars become arrays; value types become
+ * nested objects; entity-typed fields are left to the reference pass.
  */
-export function genField(field: FieldModel, owner: ConstructModel, rng: Stream, ctx: GenContext): unknown {
+export function genField(field: FieldModel, owner: ConstructModel, rng: Stream, ctx: GenContext, site?: FieldSite): unknown {
     const c = ctx.index.constraintsOf(field);
     const t = ctx.index.typeOf(field.type);
+    if (site?.defaults && c.default !== undefined) {
+        const d = defaultOf(t, c, ctx);
+        if (d !== undefined) return d;
+    }
     if (c.optional && c.default === undefined && rng.boolean(ctx.nullRate)) return null;
-    return genOfType(t, field, owner, c, rng, ctx);
+    return genOfType(t, field, owner, c, rng, ctx, site);
 }
 
-function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: FieldConstraints, rng: Stream, ctx: GenContext): unknown {
+function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: FieldConstraints, rng: Stream, ctx: GenContext, site?: FieldSite): unknown {
+    const hint = ctx.hints?.size ? ctx.hints.get(sitePath(site, field.name) ?? '') : undefined;
     switch (t.kind) {
         case 'primitive':
             switch (t.primitive) {
                 case 'string':
                 case 'text':
-                    return genString(field, c, rng, owner.name);
+                    return genString(field, c, rng, owner.name, ctx, site);
                 case 'int':
                 case 'long':
                 case 'decimal':
                 case 'double':
                 case 'float':
                 case 'number':
-                    return genNumber(t.primitive, c, rng, ctx);
+                    return genNumber(t.primitive, c, rng, ctx, hint);
                 case 'boolean':
                     return genBoolean(c, rng);
                 case 'uuid':
                     return rng.uuid();
                 case 'date':
                 case 'datetime':
-                    return genTemporal(t.primitive, c, rng, ctx);
+                    return genTemporal(t.primitive, c, rng, ctx, field.name);
                 case 'time':
                     return `${String(rng.int(0, 23)).padStart(2, '0')}:${String(rng.int(0, 59)).padStart(2, '0')}:00`;
                 case 'duration':
@@ -181,17 +304,19 @@ function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: Fie
             }
             return null;
         case 'enum':
-            return genEnum(t.name, c, rng, ctx);
+            return genEnum(t.name, c, rng, ctx, hint);
         case 'value': {
+            const instances = ctx.instances?.get(t.name);
+            if (instances?.length) return structuredClone(hint?.shape === 'zipf' ? instances[zipfIndex(instances.length, hint.exponent ?? 1, rng.uniform())] : instances[Math.floor(rng.uniform() * instances.length)]);
             const vt = ctx.index.values.get(t.name);
-            return vt ? genValue(vt, rng, ctx) : null;
+            return vt ? genValue(vt, rng, ctx, {}, site ? { ...site, prefix: [...site.prefix, field.name] } : undefined) : null;
         }
         case 'collection': {
             if (!t.element) return [];
             if (t.element.kind === 'value' || t.element.kind === 'entity') return undefined; // child table, handled by the planner
             const n = rng.int(0, 3);
             const out: unknown[] = [];
-            for (let i = 0; i < n; i++) out.push(genOfType(t.element, field, owner, { raw: [] }, rng, ctx));
+            for (let i = 0; i < n; i++) out.push(genOfType(t.element, field, owner, { raw: [] }, rng, ctx, site));
             return t.collection === 'set' ? [...new Set(out.map(String))] : out;
         }
         case 'entity':
@@ -208,7 +333,7 @@ function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: Fie
  * Equalities with an evaluable right-hand side are derived; bounds are clipped;
  * anything else is checked and regenerated a few times, then left as is.
  */
-export function genValue(vt: ConstructModel, rng: Stream, ctx: GenContext, pinned: Record<string, unknown> = {}): Record<string, unknown> {
+export function genValue(vt: ConstructModel, rng: Stream, ctx: GenContext, pinned: Record<string, unknown> = {}, site?: FieldSite): Record<string, unknown> {
     for (let attempt = 0; attempt < 6; attempt++) {
         const row: Record<string, unknown> = {};
         for (const f of vt.fields ?? []) {
@@ -216,13 +341,13 @@ export function genValue(vt: ConstructModel, rng: Stream, ctx: GenContext, pinne
                 row[f.name] = pinned[f.name];
                 continue;
             }
-            const v = genField(f, vt, rng, ctx);
+            const v = genField(f, vt, rng, ctx, site);
             if (v !== undefined) row[f.name] = v;
         }
         if (applyValueInvariants(vt, row, ctx, pinned)) return row;
     }
     const row: Record<string, unknown> = {};
-    for (const f of vt.fields ?? []) row[f.name] = f.name in pinned ? pinned[f.name] : genField(f, vt, rng, ctx);
+    for (const f of vt.fields ?? []) row[f.name] = f.name in pinned ? pinned[f.name] : genField(f, vt, rng, ctx, site);
     return row;
 }
 

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { check } from '../src/check/index.js';
+import { starterScenario } from '../src/scenario/starter.js';
 import { ordersDomain, ordersScenario, clone } from './helpers.js';
 import type { CurveOutcome, MixOutcome, ShareOutcome } from '../src/scenario/model.js';
 
@@ -71,10 +74,14 @@ describe('check', () => {
         expect(r2.conflicts.find(c => c.code === 'SYN-E003')?.remedy).toContain('OrderLine');
     });
 
-    it('warns about what it cannot enforce rather than failing', () => {
+    it('enforces cross-entity preconditions on joint walks, and warns about what it cannot enforce rather than failing', () => {
         const r = check(ordersDomain(), clone(ordersScenario()));
         expect(r.ok).toBe(true);
-        expect(r.conflicts.some(c => c.code === 'SYN-W007')).toBe(true);
+        expect(r.conflicts.some(c => c.code === 'SYN-W007')).toBe(false);
+        const rides = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/domains/ride-management.domain.json'), 'utf8'));
+        const rr = check(rides, starterScenario(rides, { until: new Date(Date.UTC(2025, 6, 1)) }));
+        expect(rr.ok).toBe(true);
+        expect(rr.conflicts.find(c => c.code === 'SYN-W007')?.message).toContain('estimatedDriverArrivalTime');
     });
 });
 
@@ -89,5 +96,23 @@ describe('parser pin', () => {
         expect(codes(old)).toEqual(['SYN-E021']);
         expect(old.conflicts[0].remedy).toContain('1.1.0');
         expect(check(ordersDomain(), ordersScenario()).ok).toBe(true);
+    });
+});
+
+describe('the scenario document', () => {
+    it('reads a date-time without offset as UTC, whatever the machine zone', () => {
+        const s = { ...ordersScenario(), horizon: { from: '2025-01-01T00:00', to: '2025-07-01T00:00' }, asOf: '2025-06-30T12:00' };
+        const r = check(ordersDomain(), s);
+        expect(r.ok).toBe(true);
+        expect(r.summary!.horizon).toEqual({ from: '2025-01-01T00:00:00.000Z', to: '2025-07-01T00:00:00.000Z' });
+        expect(r.summary!.asOf).toBe('2025-06-30T12:00:00.000Z');
+    });
+
+    it('warns when $schema names a format version this synthy does not read (SYN-W010)', () => {
+        const codes = (schema: string) => check(ordersDomain(), { ...ordersScenario(), $schema: schema }).conflicts.map(c => c.code);
+        expect(codes('https://specy.ai/schemas/synth-scenario/2.json')).toContain('SYN-W010');
+        expect(codes('https://example.com/other.json')).toContain('SYN-W010');
+        expect(codes('https://specy.ai/schemas/synth-scenario/1.json')).not.toContain('SYN-W010');
+        expect(codes('../../schema/synth-scenario.schema.json')).not.toContain('SYN-W010');
     });
 });

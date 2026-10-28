@@ -11,6 +11,30 @@ export interface Column {
     nullable: boolean;
     /** Domain-level role for readers of the manifest. */
     role?: 'identity' | 'fk' | 'state' | 'clock' | 'field' | 'synthetic';
+    /** fk: the entity the column points at. */
+    target?: string;
+}
+
+/** A column as the manifest describes it: enough for a reader to map it back to the domain. */
+export interface ManifestColumn {
+    name: string;
+    type: ColumnType;
+    nullable?: boolean;
+    role?: Column['role'];
+    /** The field path inside the entity when the column flattens a value type (`totalAmount.amount` → ["totalAmount", "amount"]). */
+    path?: string[];
+    target?: string;
+}
+
+export function manifestColumn(c: Column): ManifestColumn {
+    return {
+        name: c.name,
+        type: c.type,
+        nullable: c.nullable,
+        ...(c.role ? { role: c.role } : {}),
+        ...(c.path.length > 1 || (c.path.length === 1 && c.path[0] !== c.name) ? { path: c.path } : {}),
+        ...(c.target ? { target: c.target } : {}),
+    };
 }
 
 export interface Table {
@@ -49,7 +73,7 @@ export interface Manifest {
     domainDigest: string;
     asOf: string;
     horizon?: { from: string; to: string };
-    tables: { name: string; entity?: string; rows: number; columns: { name: string; type: ColumnType }[] }[];
+    tables: { name: string; entity?: string; rows: number; columns: ManifestColumn[] }[];
     facts: number;
     /** How the table files were written: `<Table>.csv` (default) or `<Table>.json`. Set by the bundle. */
     format?: TableFormat;
