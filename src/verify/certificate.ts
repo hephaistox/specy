@@ -7,6 +7,7 @@ import type { Dataset, Manifest } from '../emit/dataset.js';
 import type { Tier } from '../engine/facts.js';
 import { allowedDeviation, questionsFromFacts, type Question } from './questions.js';
 import type { SqlEngine } from './sql-engine.js';
+import { CERTIFICATE_SCHEMA_ID, type FileDigests } from '../emit/formats.js';
 
 export interface QuestionResult extends Question {
     observed: unknown;
@@ -15,9 +16,13 @@ export interface QuestionResult extends Question {
 }
 
 export interface Certificate {
+    /** The output format (src/emit/formats.ts); absent from certificates written before 0.9. */
+    $schema?: string;
     passed: boolean;
     engine: string;
     verifiedAt: string;
+    /** SHA-256 of every table file and of questions.json: the bytes these answers hold for. Set when the files are written. */
+    files?: FileDigests;
     summary: { hard: { total: number; passed: number }; advisory: { total: number; passed: number }; plausibility: { total: number; passed: number } };
     hard: QuestionResult[];
     advisory: QuestionResult[];
@@ -49,6 +54,7 @@ export async function certify(dataset: Dataset, engine: SqlEngine, opts: Certify
     const advisory = pick('advisory');
     const plausibility = pick('plausibility');
     return {
+        $schema: CERTIFICATE_SCHEMA_ID,
         passed: hard.every(r => r.passed),
         engine: engine.name,
         verifiedAt: new Date().toISOString(),
@@ -61,6 +67,27 @@ export async function certify(dataset: Dataset, engine: SqlEngine, opts: Certify
         advisory,
         plausibility,
         manifest: dataset.manifest,
+    };
+}
+
+/**
+ * The certificate as a folder holds it: the digests of the files it was asked
+ * of, and the manifest the folder writes (format and inputs included, plan and
+ * warnings left to manifest.json). Keys in a fixed order, `$schema` first.
+ */
+export function certificateDocument(cert: Certificate, files: FileDigests, manifest: Manifest = cert.manifest): Certificate {
+    const { plan: _plan, warnings: _warnings, ...m } = manifest as Manifest & { plan?: unknown; warnings?: unknown };
+    return {
+        $schema: CERTIFICATE_SCHEMA_ID,
+        passed: cert.passed,
+        engine: cert.engine,
+        verifiedAt: cert.verifiedAt,
+        files,
+        summary: cert.summary,
+        hard: cert.hard,
+        advisory: cert.advisory,
+        plausibility: cert.plausibility,
+        manifest: m,
     };
 }
 

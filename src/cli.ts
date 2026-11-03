@@ -4,7 +4,7 @@
  * synthy generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
  * synthy verify   <out-dir> [--json]
  * synthy trace    <out-dir> [--json]
- * synthy export   <out-dir> --to files|dbt|edn --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+ * synthy export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
  * synthy explain  <code>... | --all [--json]
  * synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
  * synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
@@ -94,7 +94,7 @@ const USAGE = `specy-synthy ${VERSION}
   synthy generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
   synthy verify   <out-dir> [--json]
   synthy trace    <out-dir> [--json]
-  synthy export   <out-dir> --to files|dbt|edn --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+  synthy export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
   synthy explain  <code>... | --all [--json]
   synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
   synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
@@ -294,8 +294,9 @@ async function main(argv: string[]): Promise<number> {
                     force: args.flags.force === true,
                 });
                 reportCertificate(r.certificate);
+                if (r.evalpack) log(`  evalpack: ${r.evalpack.items} questions (${r.evalpack.byCategory.aggregate} aggregate, ${r.evalpack.byCategory.integrity} integrity)${r.evalpack.unverified.length ? `; left out, their plain answer did not verify: ${r.evalpack.unverified.join(', ')}` : ''}`);
                 log(`exported ${r.files.length} files to ${r.dest} (${to})${r.removed.length ? `, removed ${r.removed.length} left by an earlier export` : ''}${r.ok ? '' : ' — the certificate FAILS (--force)'}`);
-                if (json) emit({ command: 'export', ok: r.ok, to, dest: r.dest, files: r.files, removed: r.removed, seeds: r.seeds, summary: r.certificate.summary, traceability: r.trace.summary });
+                if (json) emit({ command: 'export', ok: r.ok, to, dest: r.dest, files: r.files, removed: r.removed, seeds: r.seeds, evalpack: r.evalpack, summary: r.certificate.summary, traceability: r.trace.summary });
                 return r.ok ? EXIT.ok : EXIT.conflict;
             } catch (e) {
                 if (e instanceof ExportRefused) {

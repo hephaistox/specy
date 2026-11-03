@@ -19,7 +19,7 @@ Spark job or dashboard tile either returns it or has a bug.
 
 ## Status
 
-v0.8.0. Every example domain shipped with specy-skill, from the five-entity orders
+v0.9.0. Every example domain shipped with specy-skill, from the five-entity orders
 model to the 53-entity retail-media one, runs the whole loop with a derived starter
 scenario and passes its certificate ([table below](#every-example-domain-passes)).
 Scenarios are written in **`.synth`**, a Specy-style language whose grammar, metamodel
@@ -75,7 +75,15 @@ model, and every check digit, as a hard question DuckDB answers. Nothing is adde
 language: the value type's name and constraints say it, and a scenario binds a kind where they do
 not (`AccountNumber as iban`).
 
-Next: M9, the certificate as an asset (see [ROADMAP.md](ROADMAP.md)).
+The certificate is now an asset of its own ([The certificate as an asset](#the-certificate-as-an-asset)).
+The output folder has a frozen format, described by three published JSON Schemas. The certificate records
+the SHA-256 of every file its answers hold for, and the manifest those of the files the data was made from.
+`verify.py`, written into every folder, re-verifies the certificate with Python and DuckDB alone, no synthy.
+`synthy export` also writes Parquet, a PostgreSQL script, and an **evalpack**: the questions as a text-to-SQL
+test with gold answers and a scorer. `report.md` shows how the data looks, column by column, apart from
+whether it conforms.
+
+M9 was the last numbered milestone; the backlog is in [ROADMAP.md](ROADMAP.md).
 
 ## Try it
 
@@ -88,6 +96,7 @@ node dist/cli.js convert  examples/orders/orders.synth --to yaml                
 node dist/cli.js generate examples/orders/orders.synth --out out
 node dist/cli.js generate examples/orders/catalogue.synth --out shop                   # a real catalogue, French customers, best sellers
 node dist/cli.js verify   out                                                          # re-verifies from the files alone
+python out/verify.py                                                                     # the same with Python and duckdb, no synthy
 node dist/cli.js export   out --to dbt --dest my-dbt-project                           # seeds + one dbt test per question
 node dist/cli.js explain  SYN-E017                                                     # the rule behind a code, with an example
 ```
@@ -96,9 +105,9 @@ node dist/cli.js explain  SYN-E017                                              
 |---|---|---|
 | `check [<domain>] <scenario>` | soundness and feasibility, prints the plan | `--json` |
 | `generate [<domain>] <scenario>` | tables, facts, questions, certificate into `--out` | `--out DIR` `--seed S` `--format csv\|json` `--no-verify` `--dry-run` `--json` |
-| `verify <out-dir>` | re-runs every question of `questions.json` against the table files | `--json` |
+| `verify <out-dir>` | re-runs every question of `questions.json` against the table files (CSV, JSON or Parquet), rewrites the certificate with their digests and the report | `--json` |
 | `trace <out-dir>` | the requirement → fixture → question map | `--json` |
-| `export <out-dir>` | re-certifies, then writes the fixtures where a stack reads them | `--to files\|dbt\|edn` `--dest DIR` `--format csv\|json` `--prefix P` `--force` `--json` |
+| `export <out-dir>` | re-certifies, then writes the fixtures where a stack reads them | `--to files\|dbt\|edn\|postgres\|parquet\|evalpack` `--dest DIR` `--format csv\|json` `--prefix P` `--force` `--json` |
 | `explain <code>…` | a code's rule, usual causes, what to change, a before/after | `--all` `--json` |
 | `mcp` | a Model Context Protocol server on stdio | `--parser PATH` |
 | `convert <scenario>` | the scenario in another encoding, canonical | `--to synth\|json\|yaml` `--out FILE` `--schema URI` `--no-schema` `--modeline PATH` |
@@ -126,11 +135,16 @@ parser. JSON and YAML need nothing but synthy.
   states, where the state machine refuses it just as well (`in_source_state` false).
 
 The questions (`questions.json`, `questions.sql`) and `certificate.json` sit next to them, with
-`load.sql` (the DuckDB statements that load every table with its exact types, one per line) and
-`traceability.json`. `manifest.json` describes each column: its type, whether it is nullable, its
-role (`identity`, `fk`, `state`, `clock`, `field`), its path inside the entity when it flattens a
-value type (`totalAmount_amount` is `["totalAmount", "amount"]`), and the entity a foreign key
-points at.
+`load.sql` (the DuckDB statements that load every table with its exact types, one per line),
+`verify.py`, `report.md` and `traceability.json`. `manifest.json` describes each column:
+- its type, and whether it is nullable;
+- its role (`identity`, `fk`, `state`, `clock`, `field`);
+- its path inside the entity when it flattens a value type (`totalAmount_amount` is
+  `["totalAmount", "amount"]`);
+- the entity a foreign key points at;
+- the values an enum or a machine allows.
+
+See [The certificate as an asset](#the-certificate-as-an-asset).
 
 Human output goes to stderr. With `--json`, stdout carries one JSON document: the
 report for `check`, the run summary with the certificate for `generate`, the
@@ -194,8 +208,12 @@ overrides), and writes it where a stack reads test data:
 | `dbt` | `seeds/synthy/<seed>.csv` with their `column_types`; `tests/synthy/synthy_qNNNN.sql`, one singular test per question (hard: `error`, advisory: `warn`, tagged `synthy`); `synthy/` with the manifest, questions, certificate and map | dbt-duckdb: 114 tests pass and 1 warns on the orders example, exactly the certificate; a tampered seed fails the matching tests |
 | `files` | the tables (`--format csv\|json`), `load.sql`, questions, certificate, map | JUnit 5 + DuckDB JDBC, vitest + `@duckdb/node-api`: one test per hard question, all passing |
 | `edn` | the same, plus `edn/<Entity>.edn` (maps with `#uuid`, `#inst`, `12.50M`) and `edn/questions.edn` | clojure.test + DuckDB JDBC |
+| `postgres` | the CSV folder, plus `postgres.sql`: `CREATE TABLE` (identities as primary keys) and batched `INSERT`s in one transaction, for `psql -f` or a Testcontainers init script | loaded into PostgreSQL 17: row counts, sums and types as certified; the questions stay DuckDB SQL, `verify.py` runs them on the CSVs |
+| `parquet` | `<Table>.parquet` written by DuckDB, `load.sql` reading them | `synthy verify` and `verify.py` re-verify the Parquet folder |
+| `evalpack` | a text-to-SQL test of the certified questions ([below](#evalpack)) | `run.py --gold` scores every gold answer |
 
-The harnesses themselves live in the `domain-build-fixtures` skill, one per stack. They need DuckDB
+Every folder `export` writes (but the dbt project) carries `verify.py`, and its certificate records the
+SHA-256 of the exported files. The harnesses themselves live in the `domain-build-fixtures` skill, one per stack. They need DuckDB
 and the files, not synthy: run `load.sql` after `SET file_search_path = '<folder>'`, then each
 question, and compare with synthy's rule (numbers within 1e-9, the rest as text). `test/export.test.ts`
 checks on every example domain that each dbt test fails exactly when its certificate question fails.
@@ -217,6 +235,88 @@ Each requirement gets a status: `verified`, `failed`, `advisory` (only advisory 
 `unverified` (no certificate yet). When the scenario declares `requirements-source`, synthy reads the
 `.sysreq` for titles. Requirements no question covers are then listed as `uncovered`, and ids the
 file does not declare as unknown. `synthy trace <out-dir>` prints the map as a table.
+
+## The certificate as an asset
+
+A folder synthy writes describes itself and can be re-verified by anyone, without synthy:
+
+```
+synthy-out/
+  Order.csv …               the tables (CSV, JSON rows, or Parquet after an export)
+  manifest.json             tables and columns (type, role, path in the entity, allowed values), inputs with their SHA-256, the plan
+  questions.json            one question per fact: gold SQL, expected answer, tier, and its plain form (ask)
+  certificate.json          every answer and verdict, and the SHA-256 of every table file and of questions.json
+  verify.py                 re-verifies the certificate with Python and DuckDB alone
+  load.sql, questions.sql   the same for any DuckDB client
+  report.md, report.json    how the data looks, column by column (advisory)
+  scenario.json, traceability.json
+```
+
+**Format 1.** `manifest.json` and `certificate.json` name their JSON Schema in `$schema`
+(`https://specy.ai/schemas/synthy-manifest/1.json`, `…/synthy-certificate/1.json`). `questions.json`
+stays a bare array, which the fixture code `domain-build-fixtures` generates reads as one; its schema is
+`…/synthy-questions/1.json`, and the manifest's `$schema` versions the whole folder. The schemas ship in
+`schema/` (`specy-synthy/schema/synthy-certificate.schema.json`). Format 1 is frozen: a later synthy adds
+members, never removes or changes one, and a reader ignores members it does not know. synthy reads
+folders of format 0 (before v0.9) and refuses a later major.
+
+**Digests.** The certificate records the SHA-256 of every table file and of `questions.json`: the bytes its
+answers hold for. `synthy verify` and `synthy export` record the bytes on disk. The manifest lists the files
+the data was made from, with the SHA-256 of their bytes: the model, the scenario, given rows, a pack, word
+lists. Paths are given from the scenario's folder, so `sha256sum` reproduces each digest and no machine's
+own directories leak into the folder.
+
+**verify.py.**
+
+```sh
+pip install duckdb
+python synthy-out/verify.py               # or: python verify.py <folder> [--json] [--ignore-digests]
+```
+
+The script first checks every file against its recorded digest. It then loads the tables with the
+manifest's types, asks every question, and compares each answer by the certificate's rule. It exits 0 when
+the files are the certified ones and every hard question holds, and 1 otherwise.
+
+It needs nothing but the standard library and `duckdb`, and shares no code with synthy. It turns DuckDB's
+file access off before asking, so an edited `questions.json` cannot read or write files.
+
+On the orders example, DuckDB 2.0 for Python agrees with DuckDB-wasm 1.5 on all 131 questions. Changing one
+order's status in `Order.csv` fails the digest and three hard questions: the status counts, and the
+transition log, which no longer ends where the row says.
+
+<a id="evalpack"></a>**Evalpack.** `synthy export <out-dir> --to evalpack --dest DIR` turns the questions
+into a text-to-SQL test. Each hard question with a plain form, whose plain answer DuckDB confirms on the
+data, becomes an item:
+- `questions.jsonl` for the agent, and `gold.jsonl` (SQL, answer, tolerance) for the scorer, kept apart;
+- `schema.sql`: the agent's view, with types and what the model says of each column (references, allowed
+  values, value-type paths), and no row counts;
+- `run.py` scores with DuckDB alone:
+  - `--predictions answers.jsonl` scores a file of answers;
+  - `--agent "command"` asks a command each question, as JSON on stdin, and reads its SQL on stdout;
+  - `--gold` checks the harness itself.
+
+A sum is asked as an amount, rounded to its decimals (`What is the total total amount of the Order records
+with a placed at in March 2025, rounded to 2 decimals?`), not in the certificate's integer units. Free-form
+questions are left out: they ask about synthy's own logs, or restate a precondition in SQL. Only the entity
+tables travel. The orders example gives 69 questions: 25 aggregate (counts and sums) and 44 integrity (how
+many rows break a rule of the model, 0 in certified data).
+
+An agent unrelated to synthy (Claude Haiku), shown only `questions.jsonl` and `schema.sql`, wrote its SQL
+without seeing the data and scored 69/69. That says the pack runs end to end. It also says the pack is easy:
+the questions name columns almost as the schema does, and an integrity question's 0 can be hit by a wrong
+query.
+
+**Report.** `generate` and `verify` write `report.md` (and `report.json`). For every column of every entity
+table it gives:
+- the null rate and the distinct count;
+- for numbers and instants, the range and quartiles, and for numbers the mean;
+- for booleans, the share of true;
+- for an enum's members or a machine's states, how many rows hold each, and which none hold.
+
+It asserts nothing and never gates: the certificate says whether the data holds what was declared, and the
+report shows what it looks like. On the orders example it shows what the certificate cannot see.
+`Payment.failureReason` is filled on 81 % of payments, yet only 4.8 % failed: the model does not tie the
+field to the state.
 
 ## What a scenario declares
 
@@ -501,7 +601,8 @@ with a 1.7 GB heap; no Node flag needed. Since v0.5 the payments are walked agai
 orders and the logs carry the reactions' commands; since v0.7 each row draws its person and place
 from a stream of its own and references follow creation order, about 13 % more time for the same
 rows. The typed values of v0.8 cost nothing measurable: 16.3 s against 16.2 s for v0.7 on the
-same (slower) Linux machine. The CI workflow runs the same benchmark with a 30 s budget on a
+same (slower) Linux machine. Neither do v0.9's digests, report and `verify.py`, which are written with
+the folder after generation: 16.6 s against 16.6 s. The CI workflow runs the same benchmark with a 30 s budget on a
 shared runner.
 
 ## In the browser
@@ -554,8 +655,16 @@ returns a code's catalogue entry.
 ```ts
 import { verifyDirectory, exportFixtures, runGenerate } from 'specy-synthy/node';   // the CLI's file-level pipeline
 
-const { certificate, trace } = await verifyDirectory('test/fixtures/synthy');      // writes nothing unless { write: true }
+const { certificate, trace, report } = await verifyDirectory('test/fixtures/synthy');   // writes nothing unless { write: true }
 await exportFixtures('synthy-out', { to: 'dbt', dest: 'analytics' });
+await exportFixtures('synthy-out', { to: 'evalpack', dest: 'evalpack' });            // or 'parquet', 'postgres', 'files', 'edn'
+```
+
+```ts
+import { describeData, reportMarkdown, sha256 } from 'specy-synthy';
+import certificateSchema from 'specy-synthy/schema/synthy-certificate.schema.json' with { type: 'json' };
+
+const report = await describeData(dataset.manifest, engine);       // after certify, on the same engine
 ```
 
 ```ts
@@ -567,7 +676,7 @@ const yaml = writeScenario(scenario, 'yaml');                       // canonical
 const synth = writeScenario(scenario, 'synth');                     // the language, through printScenario
 ```
 
-## Known limits (v0.8)
+## Known limits (v0.9)
 
 - **Couplings:** two walks are coupled only when one row is generated `per` the other.
   - A precondition on a row reached through a plain reference restricts which row is referenced.
@@ -632,6 +741,18 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   stdio, not HTTP.
 - The skills find synthy on the PATH, through `$SYNTHY_CLI`, or as a checkout; `npx specy-synthy`
   waits for the npm release.
+- **The certificate as an asset:**
+  - the output schemas' addresses (`https://specy.ai/schemas/synthy-*/1.json`) are their names until
+    the files are served there;
+  - the certificate is not signed: its digests tie the answers to the files, not the certificate to its
+    author;
+  - synthy writes no `.duckdb` database: DuckDB-wasm in Node does not persist one (its checkpoints never
+    reach the file). Export Parquet and run `duckdb synthy.duckdb < load.sql` there instead;
+  - `postgres.sql` declares no foreign keys (an advisory reference may dangle, two entities may reference
+    each other), and the questions stay DuckDB SQL;
+  - the evalpack leaves out the free-form questions (preconditions, reactions, invariants as SQL); the
+    report is written by the CLI and the MCP server, not by the browser's zip;
+  - the manifest lists input files in node runs only: the browser and inline scenarios have none.
 - In the browser, the whole dataset lives in memory and DuckDB-wasm is fetched from
   jsDelivr (about 36 MB) the first time a certificate is verified; above 50 000 rows
   the page refuses and points to the CLI.
@@ -641,7 +762,8 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
 ```
 src/domain     types for the parsed .domain JSON, DomainIndex, expression AST, parser version pin
 src/scenario   scenario model, loader, the three encodings (format.ts), .synth printer, starter scenario
-schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test)
+schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test), and the output
+               folder's three (synthy-manifest, synthy-questions, synthy-certificate, format 1)
 src/check      conflicts, soundness and feasibility, the code catalogue (codes.ts)
 src/vocab      locale vocabulary packs (packs/*.json, data files) and the Vocabulary that draws from them
 src/kinds      typed values: the kinds (index.ts), their check digits (checks.ts), the reverse-regex generator (regex.ts)
@@ -652,8 +774,10 @@ src/engine     plan, apportionment (exact splits and a max-flow split), walks, v
                conditions (preconditions read once), coupling and joint (walks against a parent, interleavings),
                stn (temporal networks), causality and causalfacts (reactions, deadlines, logs), cron,
                rejections (negative fixtures), invariants, repair and invfacts, condsql (conditions as SQL)
-src/verify     questions from facts, check digits as SQL (checksql.ts), SqlEngine, DuckDB adapters, certificate, traceability map
-src/emit       dataset, CSV, JSON rows, zip (store-only), load.sql, the output file bundle shared by CLI and browser
+src/verify     questions from facts (and their plain form), check digits as SQL (checksql.ts), SqlEngine, DuckDB adapters,
+               certificate, traceability map, the advisory report (report.ts)
+src/emit       dataset, CSV, JSON rows, zip (store-only), load.sql, the output file bundle shared by CLI and browser;
+               formats (output format 1), sha256, verify.py (verifypy.ts), postgres.sql, the evalpack and its run.py
 src/node       reading inputs and output folders, the generate and verify pipelines, export, .sysreq reader,
                Faker compiled into packs and word lists (specy-synthy/node)
 src/mcp        the MCP server (stdio)

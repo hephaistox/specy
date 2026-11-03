@@ -12,6 +12,8 @@ export interface SqlEngine {
     loadTable(table: Table): Promise<void>;
     /** First column of the first row of the result. */
     scalar(sql: string): Promise<unknown>;
+    /** Every row of the result, as plain objects (the advisory report reads summaries this way). */
+    rows?(sql: string): Promise<Record<string, unknown>[]>;
     close(): Promise<void>;
 }
 
@@ -21,6 +23,14 @@ export function csvLoadPlan(table: Table): { fileName: string; csv: string; sql:
     const columns = table.columns.map(c => `'${c.name.replace(/'/g, "''")}': '${sqlType(c.type)}'`).join(', ');
     const sql = `CREATE OR REPLACE TABLE ${quoteIdent(table.name)} AS SELECT * FROM read_csv('${fileName}', header = true, columns = {${columns}}, nullstr = '', timestampformat = '%Y-%m-%d %H:%M:%S')`;
     return { fileName, csv: toCsv(table), sql };
+}
+
+type ArrowRows = { toArray(): { toJSON(): Record<string, unknown> }[] };
+
+/** Rows of an Arrow result as plain objects; 64-bit integers become numbers. */
+export function rowsFromArrow(result: ArrowRows | undefined): Record<string, unknown>[] {
+    if (!result) return [];
+    return result.toArray().map(r => Object.fromEntries(Object.entries(r.toJSON()).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])));
 }
 
 export function scalarFromArrow(result: { numRows: number; getChildAt(i: number): { get(i: number): unknown } | null } | undefined): unknown {

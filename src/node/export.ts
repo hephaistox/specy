@@ -2,30 +2,38 @@
  * Fixtures for a project: a certified output folder rewritten where a stack
  * expects test data. The rows are never touched, only re-encoded: `files`
  * copies the folder (CSV or JSON tables), `edn` adds Clojure data next to the
- * CSVs, `dbt` writes seeds and turns every question into a dbt singular test.
- * The data is re-certified first; uncertified data is not exported.
+ * CSVs, `postgres` a PostgreSQL script, `dbt` writes seeds and turns every
+ * question into a dbt singular test, `parquet` stores the tables through
+ * DuckDB, `evalpack` makes a text-to-SQL test of the questions.
+ * The data is re-certified first; uncertified data is not exported, and the
+ * certificate written records the SHA-256 of the files it holds for.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Column, ColumnType, Table, TableFormat } from '../emit/dataset.js';
-import { sqlType } from '../emit/dataset.js';
+import type { Column, ColumnType, Manifest, Table, TableFormat } from '../emit/dataset.js';
+import { quoteIdent, sqlType, tableFile } from '../emit/dataset.js';
 import { toCsv } from '../emit/csv.js';
 import { toJson } from '../emit/json.js';
 import { formatCell } from '../emit/csv.js';
 import { loadSql } from '../emit/loadsql.js';
-import { questionsSql } from '../emit/bundle.js';
-import { certify, type Certificate } from '../verify/certificate.js';
+import { manifestDocument, questionsSql } from '../emit/bundle.js';
+import { postgresSql } from '../emit/postgres.js';
+import { evalCategory, evalpackReadme, evalpackSchema, RUN_PY, type EvalCategory, type EvalItem, type GoldItem } from '../emit/evalpack.js';
+import { VERIFY_PY } from '../emit/verifypy.js';
+import type { FileDigests } from '../emit/formats.js';
+import { certificateDocument, certify, type Certificate } from '../verify/certificate.js';
 import { allowedDeviation, type Question } from '../verify/questions.js';
-import type { TraceMap } from '../verify/trace.js';
-import { readOutputFolder, InputError } from './inputs.js';
+import type { SqlEngine } from '../verify/sql-engine.js';
+import { tablesRead, type TraceMap } from '../verify/trace.js';
+import { readOutputFolder, InputError, nodeSha256, type OutputFolder } from './inputs.js';
 import { refreshTrace, withEngine } from './run.js';
 
-export const EXPORT_TARGETS = ['files', 'dbt', 'edn'] as const;
+export const EXPORT_TARGETS = ['files', 'dbt', 'edn', 'postgres', 'parquet', 'evalpack'] as const;
 export type ExportTarget = (typeof EXPORT_TARGETS)[number];
 
 export interface ExportOptions {
     to: ExportTarget;
-    /** Where to write: the fixtures folder (files, edn) or the dbt project root (dbt). */
+    /** Where to write: the fixtures folder (files, edn, postgres, parquet, evalpack) or the dbt project root (dbt). */
     dest: string;
     /** files: the table encoding (default: the folder's). */
     format?: TableFormat;
@@ -47,13 +55,20 @@ export interface ExportResult {
     removed: string[];
     /** dbt: seed name of each table. */
     seeds?: Record<string, string>;
+    /** evalpack: the questions it holds, by category, and those left out because their answer did not verify. */
+    evalpack?: { items: number; byCategory: Record<EvalCategory, number>; unverified: string[] };
 }
 
 export async function exportFixtures(dir: string, opts: ExportOptions): Promise<ExportResult> {
     if (!(EXPORT_TARGETS as readonly string[]).includes(opts.to)) throw new InputError(`export --to must be one of ${EXPORT_TARGETS.join(', ')}, got "${opts.to}"`);
     const folder = readOutputFolder(dir, { tables: true });
+    // the engine stays open after certifying: Parquet and the evalpack's answers go through it
+    return withEngine(engine => exportWith(engine, folder, dir, opts));
+}
+
+async function exportWith(engine: SqlEngine, folder: OutputFolder, dir: string, opts: ExportOptions): Promise<ExportResult> {
     const dataset = folder.dataset!;
-    const certificate = await withEngine(engine => certify(dataset, engine, { questions: folder.questions }));
+    const asked = await certify(dataset, engine, { questions: folder.questions });
     const dest = path.resolve(opts.dest);
     const previous = previousExport(dest, opts.to);
     const written: string[] = [];
@@ -63,46 +78,132 @@ export async function exportFixtures(dir: string, opts: ExportOptions): Promise<
         writeFileSync(file, text);
         written.push(rel);
     };
-    if (!certificate.passed && !opts.force) {
-        const failed = certificate.hard.filter(r => !r.passed).map(r => `${r.id} ${r.description}`);
+    if (!asked.passed && !opts.force) {
+        const failed = asked.hard.filter(r => !r.passed).map(r => `${r.id} ${r.description}`);
         throw new ExportRefused(`${dir}: the certificate fails (${failed.length} hard question(s)); nothing exported. Pass --force to export anyway.`, failed);
     }
-    const meta = (base: string, trace: TraceMap) => {
-        write(`${base}manifest.json`, JSON.stringify({ ...folder.manifest }, null, 2) + '\n');
+    let certificate = asked;
+    // manifest, scenario, questions, then the certificate with the digests of the table files and questions.json
+    const meta = (base: string, manifest: Manifest, tableFilesRel: string[], trace: () => TraceMap) => {
+        write(`${base}manifest.json`, JSON.stringify(manifestDocument(manifest), null, 2) + '\n');
         const scenarioFile = path.join(folder.dir, 'scenario.json');
         if (existsSync(scenarioFile)) write(`${base}scenario.json`, readFileSync(scenarioFile, 'utf8'));
         write(`${base}questions.json`, JSON.stringify(folder.questions, null, 2) + '\n');
+        certificate = certificateDocument(asked, digestsAt(dest, base, [...tableFilesRel, `${base}questions.json`]), manifest);
         write(`${base}certificate.json`, JSON.stringify(certificate, null, 2) + '\n');
-        write(`${base}traceability.json`, JSON.stringify(trace, null, 2) + '\n');
+        write(`${base}traceability.json`, JSON.stringify(trace(), null, 2) + '\n');
     };
     let seeds: Record<string, string> | undefined;
-    let trace: TraceMap;
-
+    let trace: TraceMap | undefined;
+    let evalpack: ExportResult['evalpack'];
     if (opts.to === 'dbt') {
         seeds = seedNames(dataset.tables.map(t => t.name), opts.prefix ?? 'synthy_');
         const seedFile = (t: string) => `seeds/synthy/${seeds![t]}.csv`;
-        trace = refreshTrace(folder, certificate, seedFile);
         for (const t of dataset.tables) write(seedFile(t.name), toCsv(t));
         write('seeds/synthy/_synthy__seeds.yml', seedsYaml(dataset.tables, seeds, folder.manifest));
         for (const q of folder.questions) write(`tests/synthy/synthy_${q.id.toLowerCase()}.sql`, dbtTest(q, seeds));
-        meta('synthy/', trace);
+        meta('synthy/', folder.manifest, dataset.tables.map(t => seedFile(t.name)), () => (trace = refreshTrace(folder, certificate, seedFile)));
         write('synthy/README.md', dbtReadme(folder.manifest, seeds));
+    } else if (opts.to === 'evalpack') {
+        evalpack = await writeEvalpack(engine, folder, asked, write);
     } else {
-        const format: TableFormat = opts.to === 'edn' ? 'csv' : (opts.format ?? folder.format);
-        trace = refreshTrace({ ...folder, manifest: { ...folder.manifest, format } }, certificate);
-        for (const t of dataset.tables) write(`${t.name}.${format}`, format === 'json' ? toJson(t) : toCsv(t));
-        write('load.sql', loadSql({ ...folder.manifest, format }));
+        const format = opts.to === 'parquet' ? 'parquet' : opts.to === 'files' ? (opts.format ?? folder.format) : 'csv';
+        const manifest: Manifest = { ...folder.manifest, format };
+        if (format === 'parquet') for (const t of dataset.tables) await copyOut(engine, dest, `${t.name}.parquet`, `COPY ${quoteIdent(t.name)} TO %FILE% (FORMAT parquet)`, written);
+        else for (const t of dataset.tables) write(`${t.name}.${format}`, format === 'json' ? toJson(t) : toCsv(t));
+        write('load.sql', loadSql(manifest));
         write('questions.sql', questionsSql(folder.questions));
-        meta('', trace);
+        meta('', manifest, dataset.tables.map(t => tableFile(manifest, t.name)), () => (trace = refreshTrace({ ...folder, manifest: { ...folder.manifest, ...manifest } }, certificate)));
+        write('verify.py', VERIFY_PY);
         if (opts.to === 'edn') {
             for (const t of dataset.tables) write(`edn/${t.name}.edn`, tableEdn(t));
             write('edn/questions.edn', questionsEdn(folder.questions));
+        }
+        if (opts.to === 'postgres') {
+            const columns = (t: string) => folder.manifest.tables.find(m => m.name === t)?.columns ?? [];
+            write('postgres.sql', postgresSql(dataset.tables, columns, [`synthy: ${dataset.tables.length} tables generated and certified by specy-synthy ${folder.manifest.version} (seed ${folder.manifest.seed}).`, 'psql -v ON_ERROR_STOP=1 -f postgres.sql loads them; the CSVs next to this file hold the same rows, and verify.py re-verifies the certificate on them.']));
         }
     }
     // what an earlier export wrote and this one did not: a table or a question that no longer exists
     const removed = previous.filter(f => !written.includes(f));
     for (const f of removed) rmSync(path.join(dest, f), { force: true });
-    return { ok: certificate.passed, to: opts.to, dest, certificate, trace, files: written, removed, ...(seeds ? { seeds } : {}) };
+    return { ok: asked.passed, to: opts.to, dest, certificate, trace: trace ?? refreshTrace(folder, certificate), files: written, removed, ...(seeds ? { seeds } : {}), ...(evalpack ? { evalpack } : {}) };
+}
+
+/** SHA-256 of files written under dest, keyed by their path relative to the folder holding the certificate (`base`). */
+function digestsAt(dest: string, base: string, files: string[]): FileDigests {
+    const out: FileDigests = {};
+    for (const f of files) out[path.posix.relative(base || '.', f) || f] = nodeSha256(readFileSync(path.join(dest, f)));
+    return out;
+}
+
+const sqlStr = (s: string) => `'${s.replace(/'/g, "''")}'`;
+
+/** A file DuckDB writes itself (in Node it reads and writes the real file system), readable by all like the rest. */
+async function copyOut(engine: SqlEngine, dest: string, rel: string, sql: string, written: string[]): Promise<void> {
+    const file = path.join(dest, rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    rmSync(file, { force: true });
+    await engine.scalar(sql.replace('%FILE%', sqlStr(file)));
+    chmodSync(file, 0o644);
+    written.push(rel);
+}
+
+/**
+ * The evalpack: entity tables only (synthy's own logs are not what an agent is
+ * asked about), every hard question with a plain form whose answer the engine
+ * confirms on the data, and run.py to score an agent.
+ */
+async function writeEvalpack(engine: SqlEngine, folder: OutputFolder, cert: Certificate, write: (rel: string, text: string) => void): Promise<NonNullable<ExportResult['evalpack']>> {
+    const dataset = folder.dataset!;
+    const tables = folder.manifest.tables.filter(t => !t.name.startsWith('synthy_'));
+    const known = new Set(tables.map(t => t.name));
+    const all = new Set(folder.manifest.tables.map(t => t.name));
+    const passed = new Set(cert.hard.filter(r => r.passed).map(r => r.id));
+    const items: EvalItem[] = [];
+    const gold: GoldItem[] = [];
+    const unverified: string[] = [];
+    for (const q of folder.questions) {
+        if (!q.ask || q.tier !== 'hard' || !passed.has(q.id)) continue;
+        const sql = q.ask.sql ?? q.sql;
+        const read = tablesRead(sql, all);
+        if (!read.length || read.some(t => !known.has(t))) continue;
+        const answer = q.ask.answer ?? q.expected;
+        const within = q.ask.within ?? (typeof answer === 'number' ? allowedDeviation(q) : undefined);
+        let observed: unknown;
+        try {
+            observed = await engine.scalar(sql);
+        } catch {
+            observed = undefined;
+        }
+        if (!answers(observed, answer, within ?? 1e-9)) {
+            unverified.push(q.id);
+            continue;
+        }
+        items.push({ id: q.id, question: q.ask.question, category: evalCategory(q.kind) });
+        gold.push({ id: q.id, sql, answer, ...(within !== undefined && within > 1e-9 ? { within } : {}), kind: q.kind, source: q.source });
+    }
+    for (const t of dataset.tables) if (known.has(t.name)) write(`${t.name}.csv`, toCsv(t));
+    const manifest: Manifest = { ...folder.manifest, format: 'csv', tables };
+    write('manifest.json', JSON.stringify(manifestDocument(manifest), null, 2) + '\n');
+    write('load.sql', loadSql(manifest));
+    write('schema.sql', evalpackSchema(tables));
+    write('questions.jsonl', items.map(i => JSON.stringify(i)).join('\n') + (items.length ? '\n' : ''));
+    write('gold.jsonl', gold.map(g => JSON.stringify(g)).join('\n') + (gold.length ? '\n' : ''));
+    write('run.py', RUN_PY);
+    const byCategory: Record<EvalCategory, number> = { aggregate: items.filter(i => i.category === 'aggregate').length, integrity: items.filter(i => i.category === 'integrity').length };
+    const scenarioFile = path.join(folder.dir, 'scenario.json');
+    const scenario = existsSync(scenarioFile) ? (JSON.parse(readFileSync(scenarioFile, 'utf8')) as { name?: string }).name : undefined;
+    write('README.md', evalpackReadme({ scenario, seed: folder.manifest.seed, version: folder.manifest.version, tables, items: items.length, byCategory }));
+    return { items: items.length, byCategory, unverified };
+}
+
+/** run.py's rule: numbers within the tolerance, the rest as text. */
+function answers(observed: unknown, answer: number | string | boolean, within: number): boolean {
+    if (observed === undefined) return false;
+    const o = typeof observed === 'bigint' ? Number(observed) : observed;
+    if (typeof answer === 'number') return o !== null && Math.abs(Number(o) - answer) <= Math.max(within, 1e-9);
+    return String(o) === String(answer);
 }
 
 /**
@@ -122,7 +223,7 @@ function previousExport(dest: string, to: ExportTarget): string[] {
         return [];
     }
     if (manifest.tool !== 'specy-synthy') return [];
-    return (manifest.tables ?? []).flatMap(t => [`${t.name}.csv`, `${t.name}.json`, `edn/${t.name}.edn`]).filter(f => existsSync(path.join(dest, f)));
+    return (manifest.tables ?? []).flatMap(t => [`${t.name}.csv`, `${t.name}.json`, `${t.name}.parquet`, `edn/${t.name}.edn`]).filter(f => existsSync(path.join(dest, f)));
 }
 
 export class ExportRefused extends Error {

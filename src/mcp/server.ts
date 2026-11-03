@@ -122,7 +122,7 @@ const TOOLS: Tool[] = [
     {
         name: 'generate',
         title: 'Generate and certify',
-        description: 'Generate the rows a scenario declares into a folder (one CSV or JSON file per table, the log tables, questions, load.sql, traceability.json) and certify them with DuckDB. Returns the tables, the warnings, the certificate digest (failed questions only) and the traceability summary. The scenario must pass check first.',
+        description: 'Generate the rows a scenario declares into a folder (one CSV or JSON file per table, the log tables, questions, load.sql, verify.py, traceability.json, report.md) and certify them with DuckDB. Returns the tables, the warnings, the certificate digest (failed questions only) and the traceability summary. The scenario must pass check first.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -267,13 +267,13 @@ const TOOLS: Tool[] = [
     {
         name: 'export',
         title: 'Export fixtures',
-        description: `Write a certified output folder where a project's tests read it: "files" copies tables (CSV or JSON), questions, certificate, load.sql and the traceability map to dest (Java, TypeScript); "edn" adds Clojure data (edn/<table>.edn, edn/questions.edn); "dbt" writes seeds and one singular test per question into the dbt project at dest. Re-certifies first and refuses uncertified data unless force.`,
+        description: `Write a certified output folder where a project's tests read it: "files" copies tables (CSV or JSON), questions, certificate, load.sql, verify.py and the traceability map to dest (Java, TypeScript); "edn" adds Clojure data (edn/<table>.edn, edn/questions.edn); "postgres" adds postgres.sql (CREATE TABLE and INSERTs, for psql or a Testcontainers init script); "parquet" writes the tables as Parquet through DuckDB; "dbt" writes seeds and one singular test per question into the dbt project at dest; "evalpack" writes a text-to-SQL test (questions.jsonl, gold.jsonl, schema.sql, run.py) of the hard questions that have a plain form and verified. Re-certifies first and refuses uncertified data unless force; the certificate written records the SHA-256 of the files it holds for.`,
         inputSchema: {
             type: 'object',
             properties: {
                 out: str('The folder generate wrote.'),
                 to: { type: 'string', enum: [...EXPORT_TARGETS] },
-                dest: str('Fixtures folder (files, edn) or dbt project root (dbt).'),
+                dest: str('Fixtures folder (files, edn, postgres, parquet, evalpack) or dbt project root (dbt).'),
                 tableFormat: { type: 'string', enum: ['csv', 'json'], description: 'files: table encoding (default: the folder\'s).' },
                 prefix: str('dbt: seed name prefix (default synthy_).'),
                 force: { type: 'boolean', description: 'Export even when the certificate fails.' },
@@ -291,7 +291,7 @@ const TOOLS: Tool[] = [
                     force: args.force === true,
                 });
                 const text = `Exported ${r.files.length} files to ${r.dest} (${r.to}); certificate ${r.ok ? 'PASSED' : 'FAILED (forced)'}.`;
-                return { data: { ok: r.ok, to: r.to, dest: r.dest, files: r.files, removed: r.removed, seeds: r.seeds, certificate: certificateDigest(r.certificate), traceability: r.trace.summary }, text, isError: !r.ok };
+                return { data: { ok: r.ok, to: r.to, dest: r.dest, files: r.files, removed: r.removed, seeds: r.seeds, evalpack: r.evalpack, certificate: certificateDigest(r.certificate), traceability: r.trace.summary }, text, isError: !r.ok };
             } catch (e) {
                 if (e instanceof ExportRefused) return { data: { ok: false, failed: e.failed }, text: e.message, isError: true };
                 throw e;

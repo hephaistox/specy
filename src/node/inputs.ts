@@ -4,6 +4,7 @@
  * parsers as child processes).
  */
 import { readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,8 @@ import type { VocabularyPack } from '../vocab/index.js';
 import { formatOfFile, readScenario, type ScenarioFormat } from '../scenario/format.js';
 import { parseCsv, coerceCell } from '../emit/csv.js';
 import { fromJsonRows } from '../emit/json.js';
-import type { Column, Dataset, Manifest, Table, TableFormat } from '../emit/dataset.js';
+import type { Column, Dataset, Manifest, StoredFormat, Table, TableFormat } from '../emit/dataset.js';
+import { OUTPUT_FORMAT_MAJOR, type InputFile } from '../emit/formats.js';
 import type { Question } from '../verify/questions.js';
 import type { Certificate } from '../verify/certificate.js';
 
@@ -29,6 +31,29 @@ export class InputError extends Error {
 }
 
 /** One diagnostic of the .synth parser: where, how bad, its SYN code when it has one. */
+/** SHA-256 of a file's bytes, or of a text as UTF-8 (Node's native hash). */
+export const nodeSha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
+
+// the files each loaded document came from, by the object they were read into (absolute paths)
+const readFrom = new WeakMap<object, InputFile[]>();
+
+function recordRead(owner: object, role: InputFile['role'], file: string, of?: string): void {
+    const list = readFrom.get(owner) ?? [];
+    list.push({ role, file: path.resolve(file), sha256: nodeSha256(readFileSync(file)), ...(of ? { of } : {}) });
+    readFrom.set(owner, list);
+}
+
+/**
+ * The files read to make a dataset, for its manifest: the model, the scenario,
+ * given rows, a pack, word lists. Paths are relative to the scenario's folder,
+ * so a manifest never carries the machine's own directories.
+ */
+export function inputFiles(inputs: Pick<Inputs, 'domain' | 'scenario' | 'scenarioFile'>): InputFile[] {
+    const base = inputs.scenarioFile ? path.dirname(path.resolve(inputs.scenarioFile)) : process.cwd();
+    const rel = (f: string) => path.relative(base, f).split(path.sep).join('/');
+    return [...(readFrom.get(inputs.domain) ?? []), ...(readFrom.get(inputs.scenario) ?? [])].map(f => ({ ...f, file: rel(f.file) }));
+}
+
 export interface Diagnostic {
     line: number;
     column: number;
@@ -119,6 +144,7 @@ export function loadDomain(file: string, opts: InputOptions = {}): DomainModel {
     } else {
         model = readModel(file) as DomainModel;
     }
+    if (model && typeof model === 'object') recordRead(model, 'domain', file);
     const compat = parserCompatibility(model);
     if (!compat.ok) throw new InputError(`${file}: ${compat.message}\n  remedy: ${compat.remedy}`, 'SYN-E021');
     return model;
@@ -152,6 +178,7 @@ export function loadScenario(file: string, opts: InputOptions & { keepFiles?: bo
         if (e instanceof ScenarioFormatError) throw new InputError(`${file}: ${e.message}`, SCENARIO_FORMAT_CODE, e.problems);
         throw e;
     }
+    recordRead(scenario, 'scenario', file);
     if (!opts.keepFiles) resolveGivens(scenario, path.dirname(path.resolve(file)));
     return scenario;
 }
@@ -170,14 +197,15 @@ export function loadScenarioText(text: string, format: Exclude<ScenarioFormat, '
 }
 
 function resolveGivens(scenario: Scenario, dir: string): void {
-    for (const g of scenario.givens ?? []) resolveGiven(g, dir);
+    for (const g of scenario.givens ?? []) resolveGiven(g, dir, scenario);
     resolveVocabulary(scenario, dir);
 }
 
-function resolveGiven(g: Given, dir: string): void {
+function resolveGiven(g: Given, dir: string, scenario: Scenario): void {
     if (g.rows) return;
     if (g.json) {
         const rows = readJson(path.resolve(dir, g.json), `given ${g.entity}`);
+        recordRead(scenario, 'given', path.resolve(dir, g.json), g.entity);
         if (!Array.isArray(rows)) throw new InputError(`given ${g.entity}: ${g.json} must hold a JSON array of objects, one per row`);
         givenOrigin.set(g, g.json);
         g.rows = rows as Record<string, unknown>[];
@@ -186,6 +214,7 @@ function resolveGiven(g: Given, dir: string): void {
         const file = path.resolve(dir, g.csv);
         if (!existsSync(file)) throw new InputError(`given ${g.entity}: file not found: ${file}`);
         const { header, rows } = parseCsv(readFileSync(file, 'utf8'));
+        recordRead(scenario, 'given', file, g.entity);
         givenOrigin.set(g, g.csv);
         g.rows = rows.map(r => Object.fromEntries(header.map((h, i) => [h, r[i] === '' || r[i] === undefined ? null : r[i]])));
         delete g.csv;
@@ -199,12 +228,14 @@ function resolveVocabulary(scenario: Scenario, dir: string): void {
     if (typeof v.pack === 'string') {
         const pack = readJson(path.resolve(dir, v.pack), 'vocabulary pack');
         if (!pack || typeof pack !== 'object' || Array.isArray(pack)) throw new InputError(`vocabulary: ${v.pack} must hold a JSON object (a vocabulary pack)`);
+        recordRead(scenario, 'pack', path.resolve(dir, v.pack));
         v.pack = pack as VocabularyPack;
     }
     for (const w of v.words ?? []) {
         if (w.values || w.file === undefined) continue;
         const file = path.resolve(dir, w.file);
         if (!existsSync(file)) throw new InputError(`vocabulary: word list of ${w.field}: file not found: ${file}`);
+        recordRead(scenario, 'words', file, w.field);
         if (/\.json$/i.test(file)) {
             const list = readJson(file, `word list of ${w.field}`);
             if (!Array.isArray(list) || list.some(x => typeof x !== 'string')) throw new InputError(`vocabulary: ${w.file} must hold a JSON array of strings`);
@@ -260,7 +291,7 @@ export interface OutputFolder {
     dir: string;
     manifest: Manifest & { plan: Dataset['plan'] };
     questions: Question[];
-    format: TableFormat;
+    format: StoredFormat;
     /** The certificate written there, when there is one. */
     certificate?: Certificate;
     /** The tables, read only when asked for. */
@@ -272,12 +303,16 @@ export function readOutputFolder(dir: string, opts: { tables?: boolean } = {}): 
     const abs = path.resolve(dir);
     if (!existsSync(path.join(abs, 'manifest.json'))) throw new InputError(`${dir} holds no manifest.json: not a folder synthy generate wrote`);
     const manifest = readJson(path.join(abs, 'manifest.json'), 'manifest') as OutputFolder['manifest'];
-    const questions = readJson(path.join(abs, 'questions.json'), 'questions') as Question[];
-    const format: TableFormat = manifest.format ?? 'csv';
+    const doc = readJson(path.join(abs, 'questions.json'), 'questions') as Question[] | { questions?: Question[] };
+    const questions = Array.isArray(doc) ? doc : (doc.questions ?? []);
+    const format: StoredFormat = manifest.format ?? 'csv';
+    const major = manifest.$schema?.match(/\/(\d+)\.json$/)?.[1];
+    if (major && Number(major) > OUTPUT_FORMAT_MAJOR) throw new InputError(`${dir} was written in output format ${major} (${manifest.$schema}); this synthy reads format ${OUTPUT_FORMAT_MAJOR} and earlier. Upgrade specy-synthy.`);
     const certFile = path.join(abs, 'certificate.json');
     const certificate = existsSync(certFile) ? (readJson(certFile, 'certificate') as Certificate) : undefined;
     const folder: OutputFolder = { dir: abs, manifest, questions, format, certificate };
     if (opts.tables) {
+        if (format !== 'csv' && format !== 'json') throw new InputError(`${dir} holds its tables as ${format}; synthy reads rows from CSV or JSON folders. Export again from the folder synthy generate wrote.`);
         const tables = manifest.tables.map(t => readTable(abs, t, format));
         folder.dataset = { tables, facts: [], manifest, warnings: [], plan: manifest.plan };
     }

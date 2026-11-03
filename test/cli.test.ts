@@ -213,7 +213,7 @@ describe.skipIf(!existsSync(cli) || !existsSync(synthParser) || !existsSync(synt
         expect(e.code, e.err).toBe(0);
         expect(e.json()).toMatchObject({ ok: true, to: 'dbt', seeds: { Order: 'synthy_order' } });
         expect(readFileSync(join(tmp, 'dbt/synthy/traceability.json'), 'utf8')).toContain('"file": "seeds/synthy/synthy_order.csv"');
-        expect(run('export', out, '--to', 'parquet', '--dest', join(tmp, 'x')).code).toBe(2);
+        expect(run('export', out, '--to', 'xlsx', '--dest', join(tmp, 'x')).code).toBe(2);
         rmSync(tmp, { recursive: true, force: true });
     });
 

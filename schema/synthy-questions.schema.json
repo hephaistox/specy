@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specy.ai/schemas/synthy-questions/1.json",
+  "title": "synthy questions, format 1",
+  "description": "questions.json of a folder synthy wrote: one question per fact the generator wrote from a declaration, each with its gold SQL (DuckDB) and the answer the declaration expects. A bare array, as every version wrote it; the folder's format is the one manifest.json names. A reader ignores members it does not know.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/question" },
+  "$defs": {
+    "answer": { "type": ["number", "string", "boolean"] },
+    "question": {
+      "type": "object",
+      "required": ["id", "kind", "tier", "description", "sql", "expected", "source"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^Q\\d{4,}$" },
+        "kind": {
+          "enum": ["row_count", "curve_period", "curve_total", "category_count", "category_count_period", "fk_integrity", "cardinality", "rollup", "equality_via_parent", "product_equality", "bounds", "allowed_values", "not_null", "pattern", "length", "check_digit", "temporal_order", "child_after_parent", "sql"]
+        },
+        "tier": { "enum": ["hard", "advisory", "plausibility"], "description": "hard: the data must answer as expected, and the certificate fails otherwise. advisory: a declaration the data may break by design; reported. plausibility: how the data looks, within a tolerance; reported." },
+        "description": { "type": "string" },
+        "sql": { "type": "string", "description": "DuckDB SQL over the folder's tables; the answer is the first column of the first row." },
+        "expected": { "$ref": "#/$defs/answer" },
+        "source": { "type": "string", "description": "The declaration the fact was written from." },
+        "satisfies": { "type": "array", "items": { "type": "string" }, "description": "Requirement ids the declaration cites." },
+        "tolerance": {
+          "type": "object",
+          "description": "How far a numeric answer may stray and still read as expected: max(1e-9, absolute, relative × |expected|). Without it, numbers must match within 1e-9 and anything else as text.",
+          "properties": { "absolute": { "type": "number", "minimum": 0 }, "relative": { "type": "number", "minimum": 0 } }
+        },
+        "ask": {
+          "type": "object",
+          "description": "The fact as a plain question, the material of an evalpack. sql and answer are given where they differ from the certificate's (a sum asked as an amount rather than in integer units).",
+          "required": ["question"],
+          "properties": {
+            "question": { "type": "string" },
+            "sql": { "type": "string" },
+            "answer": { "$ref": "#/$defs/answer" },
+            "within": { "type": "number", "minimum": 0, "description": "How far a numeric answer may stray." }
+          }
+        }
+      }
+    }
+  }
+}

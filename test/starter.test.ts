@@ -50,7 +50,7 @@ describe('zip archive', () => {
         const { domain, scenario } = loadOrders();
         const ds = generate(domain, scenario);
         const files = datasetFiles(ds, { scenario });
-        expect(files.map(f => f.path)).toEqual([...ds.tables.map(t => `${t.name}.csv`), 'manifest.json', 'questions.json', 'questions.sql', 'scenario.json']);
+        expect(files.map(f => f.path)).toEqual([...ds.tables.map(t => `${t.name}.csv`), 'manifest.json', 'questions.json', 'questions.sql', 'scenario.json', 'verify.py']);
         const bytes = datasetArchive(ds, { scenario });
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         expect(view.getUint32(0, true)).toBe(0x04034b50); // local header

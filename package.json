@@ -1,6 +1,6 @@
 {
   "name": "specy-synthy",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Spec-conformant synthetic data for Specy .domain models: declare the outcomes, get rows that provably satisfy them, plus a certificate verified by DuckDB",
   "main": "dist/index.js",
   "scripts": {
@@ -62,7 +62,8 @@
     "./browser": "./dist/browser.js",
     "./node": "./dist/node/index.js",
     "./bundle/*": "./dist/bundle/*",
-    "./schema": "./schema/synth-scenario.schema.json"
+    "./schema": "./schema/synth-scenario.schema.json",
+    "./schema/*": "./schema/*"
   },
   "files": [
     "dist",

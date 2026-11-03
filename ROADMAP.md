@@ -712,11 +712,81 @@ pack swap still changes text columns only.
 
 ---
 
-## M9 — The certificate as an asset · ~5 days
+## M9 — The certificate as an asset · done (2026-11-03)
 
-**Goal.** Make the output portable, re-verifiable by strangers, and useful beyond fixtures.
+**Delivered.**
+- **Output format 1**, frozen: `schema/synthy-manifest`, `synthy-questions` and `synthy-certificate`
+  (JSON Schema 2020-12, `$id` `https://specy.ai/schemas/<name>/1.json`).
+  - manifest.json and certificate.json name theirs in `$schema`, and the manifest's versions the folder.
+  - Later versions add members only. synthy reads format 0 and refuses a later major.
+  - A test keeps the schema's question kinds equal to the generator's (`FACT_KINDS`).
+- **Digests:**
+  - the certificate's `files` holds the SHA-256 of every table file and of questions.json, as `generate`,
+    `verify` and `export` wrote or read them;
+  - the manifest's `inputs` holds the SHA-256 of the files the data was made from (model, scenario,
+    givens, pack, word lists), by path from the scenario;
+  - the SHA-256 is dependency-free, so the browser's zip carries the same digests.
+- **`verify.py`**, in every folder and zip: Python's standard library and `duckdb`, no synthy.
+  - It checks the digests, loads CSV, JSON or Parquet with the manifest's types, asks every question
+    and compares by the certificate's rule.
+  - DuckDB's file access is off while it asks.
+  - On the orders example, DuckDB 2.0 for Python agrees with DuckDB-wasm 1.5 on all 131 questions.
+  - A changed status fails the digest and three hard questions.
+- **Export targets:**
+  - `parquet`, through DuckDB, re-verified by `synthy verify` and `verify.py`;
+  - `postgres`: `postgres.sql` with the CSVs, loaded into PostgreSQL 17 with the certified counts and
+    sums;
+  - `evalpack` (below).
+  - Every exported folder but the dbt project carries `verify.py`.
+- **Evalpack.**
+  - Each question gets `ask`, its plain form, with its own SQL and answer where the certificate's
+    differ (sums as amounts).
+  - The export keeps the hard questions whose plain answer DuckDB confirms.
+  - questions.jsonl (for the agent) is kept apart from gold.jsonl (for the scorer).
+  - schema.sql describes the entity tables, with no row counts.
+  - `run.py` scores `--predictions`, an `--agent` command, or `--gold`, with the agent's SQL kept off
+    the file system.
+- **Advisory report.** `report.md` and `report.json` come from the DuckDB session that certified.
+  - They hold null rates, exact distinct counts, ranges and quartiles, means, true shares, and the
+    coverage of enum members and states.
+  - The manifest's columns now list the `values` the model allows.
+- **Done when:**
+  - the orders certificate re-verifies from Python 3.12 with only `duckdb` installed;
+  - an evalpack from the orders example (69 questions: 25 aggregate, 44 integrity) ran against an
+    unrelated SQL agent, Claude Haiku, shown only the questions and the schema. It scored 69/69,
+    scored by `run.py` with DuckDB.
+- Generated tables are byte-identical to 0.8.0 on the three orders examples, and the benchmark is
+  unchanged (16.6 s against 16.6 s). 328 synthy tests (20 new); CI installs Python and `duckdb`.
 
-**Scope.**
+**Deviations.**
+- **No `.duckdb` file.** DuckDB-wasm 1.5.4 in Node does not persist a database it writes: an attached
+  file, or one opened as the main database, keeps its empty header whatever `CHECKPOINT` says, and the
+  rows stay in the WAL. A native DuckDB for one target was not worth a dependency, so the target was
+  dropped. `--to parquet` then `duckdb synthy.duckdb < load.sql` makes one.
+- **questions.json stays a bare array** rather than an object carrying `$schema`. The fixture tests
+  domain-build-fixtures generates (Java, TypeScript, Clojure) read it as an array, so the manifest
+  versions it.
+- **"SQL inserts" are `postgres.sql`.** It is plain PostgreSQL (UUID, JSONB, NUMERIC, TIMESTAMP),
+  and most of it loads elsewhere. The CSVs travel with it, so the certificate is re-verified there.
+- **The evalpack leaves out free-form questions** (logs, preconditions, reactions, invariants as SQL):
+  there is no plain way to ask them. It keeps the integrity questions, marked as such.
+- **The report is node-side**, written by `generate` and `verify`; the browser's zip has none.
+- **Fixed on the way:** a required member of an optional value was declared not nullable. Loading
+  `postgres.sql` into PostgreSQL found it.
+
+**Left open.**
+- Publishing the schemas at their `$id`s, and signing the certificate. Today its digests tie the
+  answers to the files, not the certificate to its author.
+- The evalpack is easy:
+  - its questions name columns almost as the schema does;
+  - its integrity answers are 0, which a wrong query can hit;
+  - harder phrasings (domain words, joins asked in business terms) and questions with non-zero integrity
+    answers (an uncertified variant of the data) would make it discriminate.
+- `postgres.sql` declares no foreign keys, and the questions are not translated to PostgreSQL.
+- The report surfaces what the model does not tie together. On the orders example, `failureReason` is
+  filled on 81 % of payments while 4.8 % failed.
+
+**Scope (as planned).**
 - Versioned JSON schema for `manifest.json`, `questions.json`, `certificate.json`; digests
   of inputs; a tiny standalone `verify.py` needing only duckdb, so an auditor needs no synthy.
 - Output targets through DuckDB: Parquet, a `.duckdb` file, SQL inserts; dbt seed export;

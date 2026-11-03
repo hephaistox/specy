@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Table } from '../emit/dataset.js';
-import { csvLoadPlan, scalarFromArrow, type SqlEngine } from './sql-engine.js';
+import { csvLoadPlan, rowsFromArrow, scalarFromArrow, type SqlEngine } from './sql-engine.js';
 
 export async function createNodeEngine(): Promise<SqlEngine> {
     const require = createRequire(import.meta.url);
@@ -28,6 +28,9 @@ export async function createNodeEngine(): Promise<SqlEngine> {
         },
         async scalar(sql: string) {
             return scalarFromArrow(conn.query(sql) as unknown as Parameters<typeof scalarFromArrow>[0]);
+        },
+        async rows(sql: string) {
+            return rowsFromArrow(conn.query(sql) as unknown as Parameters<typeof rowsFromArrow>[0]);
         },
         async close() {
             conn.close();

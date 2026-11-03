@@ -9,7 +9,7 @@
  */
 import * as duckdb from '@duckdb/duckdb-wasm';
 import type { Table } from '../emit/dataset.js';
-import { csvLoadPlan, scalarFromArrow, type SqlEngine } from './sql-engine.js';
+import { csvLoadPlan, rowsFromArrow, scalarFromArrow, type SqlEngine } from './sql-engine.js';
 
 export interface BrowserEngineOptions {
     /** Defaults to the jsDelivr bundles; pass your own for self-hosting. */
@@ -57,6 +57,9 @@ export async function createBrowserEngine(opts: BrowserEngineOptions = {}): Prom
         async scalar(sql: string) {
             const result = await conn.query(sql);
             return scalarFromArrow(result as unknown as Parameters<typeof scalarFromArrow>[0]);
+        },
+        async rows(sql: string) {
+            return rowsFromArrow((await conn.query(sql)) as unknown as Parameters<typeof rowsFromArrow>[0]);
         },
         async close() {
             await conn.close();

@@ -41,24 +41,26 @@ export function columnsFor(ep: EntityPlan, index: DomainIndex): Column[] {
     if (ep.per) cols.push({ name: ep.per.fkColumn, type: columnType(index.typeOf(index.rowSource(ep.per.parent)?.identity?.type ?? 'uuid')), path: [ep.per.fkColumn], nullable: false, role: 'fk', target: ep.per.parent });
     if (ep.per && ep.isValueType) cols.push({ name: 'position', type: 'int', path: ['position'], nullable: false, role: 'synthetic' });
     const refFieldNames = new Set(ep.singleRefs.filter(r => r.fieldName).map(r => r.fieldName!));
-    const addFields = (owner: ConstructModel, prefix: string[], depth: number) => {
+    // a member of an optional value is empty whenever the value is absent, however the value type declares it
+    const addFields = (owner: ConstructModel, prefix: string[], depth: number, inOptional: boolean) => {
         for (const f of owner.fields ?? []) {
             if (prefix.length === 0 && refFieldNames.has(f.name)) continue;
             const t = index.typeOf(f.type);
             const path = [...prefix, f.name];
+            const c = index.constraintsOf(f);
+            const optional = !!c.optional && !c.required;
             if (t.kind === 'value' && depth < 4) {
                 const vt = index.values.get(t.name);
-                if (vt) addFields(vt, path, depth + 1);
+                if (vt) addFields(vt, path, depth + 1, inOptional || optional);
                 continue;
             }
             if (t.kind === 'collection' && t.element && (t.element.kind === 'value' || t.element.kind === 'entity')) continue;
             if (t.kind === 'entity') continue;
-            const c = index.constraintsOf(f);
             const role: Column['role'] = prefix.length === 0 && f.name === ep.stateField ? 'state' : prefix.length === 0 && f.name === ep.clock ? 'clock' : 'field';
-            cols.push({ name: path.join('_'), type: columnType(t), path, nullable: !!c.optional && !c.required, role });
+            cols.push({ name: path.join('_'), type: columnType(t), path, nullable: inOptional || optional, role });
         }
     };
-    addFields(ep.construct, [], 0);
+    addFields(ep.construct, [], 0, false);
     for (const r of ep.singleRefs) {
         if (ep.per && r.column === ep.per.fkColumn) continue;
         const target = index.rowSource(r.target);

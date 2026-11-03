@@ -48,6 +48,33 @@ type FactCore =
     | { kind: 'child_after_parent'; childTable: string; childColumn: string; fkColumn: string; parentTable: string; parentId: string; parentColumn: string; source: string }
     | { kind: 'sql'; description: string; sql: string; expected: number | string | boolean; tier: Tier; source: string; tolerance?: Tolerance };
 
+/** Every kind of fact, so the output schema's list of question kinds can be checked against it. */
+export const FACT_KINDS = [
+    'row_count',
+    'curve_period',
+    'curve_total',
+    'category_count',
+    'category_count_period',
+    'fk_integrity',
+    'cardinality',
+    'rollup',
+    'equality_via_parent',
+    'product_equality',
+    'bounds',
+    'allowed_values',
+    'not_null',
+    'pattern',
+    'length',
+    'check_digit',
+    'temporal_order',
+    'child_after_parent',
+    'sql',
+] as const satisfies readonly Fact['kind'][];
+
+// a kind added to Fact and not to FACT_KINDS fails to compile here
+const everyKind: Record<Exclude<Fact['kind'], (typeof FACT_KINDS)[number]>, never> = {};
+void everyKind;
+
 export function tierOf(f: Fact): Tier {
     return 'tier' in f ? f.tier : 'hard';
 }

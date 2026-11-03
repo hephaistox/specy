@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.9.0 — 2026-11-03 · M9, the certificate as an asset
+
+### Added
+- **Output format 1**, frozen, with a JSON Schema per file in `schema/` (`specy-synthy/schema/*`):
+  `synthy-manifest`, `synthy-questions`, `synthy-certificate`, published at
+  `https://specy.ai/schemas/<name>/1.json`. `manifest.json` and `certificate.json` name theirs in
+  `$schema`, first key. `questions.json` stays a bare array, versioned by the manifest. Later versions
+  add members, never remove or change one. synthy reads format 0 folders and refuses a later major.
+- **Digests.** `certificate.json` records `files`: the SHA-256 of every table file and of
+  `questions.json`. `generate`, `verify` and `export` each record the bytes they wrote or read. The
+  manifest lists `inputs`: the model, the scenario, given files, a pack and word lists, each with the
+  SHA-256 of its bytes and its path from the scenario's folder. The SHA-256 is dependency-free
+  (`src/emit/sha256.ts`), so the browser's zip carries the same digests; Node uses its native hash.
+- **`verify.py`** in every output folder and zip: re-verifies the certificate with Python and the
+  `duckdb` package alone. It checks the digests, loads the tables with the manifest's types (CSV, JSON
+  or Parquet), asks every question and compares by the certificate's rule. `--json` and
+  `--ignore-digests` are available. DuckDB's file access is off while it asks.
+- **Export targets** (`synthy export --to …`, and the MCP `export` tool):
+  - `postgres`: the CSV folder plus `postgres.sql`, `CREATE TABLE` (identities as primary keys, `NOT NULL`
+    from the model) and batched `INSERT`s in one transaction. Loaded into PostgreSQL 17 on the orders
+    example;
+  - `parquet`: `<Table>.parquet` written by DuckDB, a `load.sql` reading them. `synthy verify` and
+    `verify.py` re-verify Parquet folders;
+  - `evalpack`: a text-to-SQL test. Each hard question with a plain form, whose plain answer DuckDB
+    confirms, becomes an item. `questions.jsonl` (for the agent) is kept apart from `gold.jsonl` (SQL,
+    answer, tolerance). `schema.sql` describes the entity tables with what the model says of each
+    column, and no row counts. `run.py` scores `--predictions`, an `--agent` command, or `--gold`.
+    The orders example gives 69 questions; an unrelated agent (Claude Haiku), shown only the questions
+    and the schema, scored 69/69.
+  Every exported folder but the dbt project carries `verify.py`.
+- **Plain questions:** each question but the free-form ones carries `ask`, the fact in words
+  (`How many Order records have status 'delivered'?`). A sum is asked as an amount rounded to its
+  decimals, with its own SQL, answer and tolerance.
+- **Advisory report:** `report.md` and `report.json`, written by `generate` and `verify` from the same
+  DuckDB session. For every column of every entity table they give:
+  - the null rate and the exact distinct count;
+  - for numbers and instants, the range and quartiles, and for numbers the mean and standard deviation;
+  - for booleans, the share of true;
+  - for an enum's members or a machine's states, how many rows hold each, and which none hold.
+  `describeData` and `reportMarkdown` are in the library.
+- The manifest's columns list the `values` an enum or a machine allows.
+- `SqlEngine.rows(sql)`, optional, in both DuckDB adapters.
+- CI installs Python and `duckdb`: `verify.py` and `run.py` are tested on every push.
+
+### Changed
+- `load.sql` reads Parquet folders too, and says `python verify.py` does the whole check.
+- `export --to files --format json` now writes `"format": "json"` into the exported manifest.
+  Before, it kept the source folder's format, and `synthy verify` looked for CSVs.
+
+### Fixed
+- A required member of an optional value (`Customer.shippingAddress.street`, the address being
+  optional) was declared `nullable: false` in the manifest, although every row without an address
+  holds null there. The flag is now true. A given file whose rows leave such a value out is no longer
+  refused (SYN-E023). Found by loading `postgres.sql` into PostgreSQL.
+
+### Unchanged
+- Generated tables are byte-identical to 0.8.0 on the three orders examples, and the 100 000-order
+  benchmark is unchanged (16.6 s against 16.6 s).
+- 328 tests across 28 files pass.
+
 ## 0.8.0 — 2026-10-28 · M8, typed values
 
 ### Added

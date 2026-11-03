@@ -6,7 +6,7 @@
  * declarations that cite it, the tables that hold its evidence, the questions
  * that check it and what the certificate answered.
  */
-import type { Manifest, TableFormat } from '../emit/dataset.js';
+import { tableFile, type Manifest } from '../emit/dataset.js';
 import type { Question } from './questions.js';
 import type { Certificate } from './certificate.js';
 
@@ -88,8 +88,7 @@ export function tablesRead(sql: string, known: Set<string>): string[] {
 const viaOf = (q: Question): 'scenario' | 'domain' => (/^(outcomes|populations):/.test(q.source) ? 'scenario' : 'domain');
 
 export function traceability(questions: Question[], manifest: Manifest, opts: TraceOptions = {}): TraceMap {
-    const format: TableFormat = manifest.format ?? 'csv';
-    const fileOf = opts.fileOf ?? ((t: string) => `${t}.${format}`);
+    const fileOf = opts.fileOf ?? ((t: string) => tableFile(manifest, t));
     const known = new Set(manifest.tables.map(t => t.name));
     const rowsOf = new Map(manifest.tables.map(t => [t.name, t.rows]));
     const results = new Map<string, boolean>();

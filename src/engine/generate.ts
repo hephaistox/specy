@@ -47,7 +47,8 @@ import { patternGenerator, RegexUnsupported } from '../kinds/regex.js';
 import { CHECKED_KINDS, type CheckedKind } from '../verify/checksql.js';
 import type { Column, ColumnType, Dataset, Table } from '../emit/dataset.js';
 import { coerceCell } from '../emit/csv.js';
-import { manifestColumn, quoteIdent, quoteLiteral as lit } from '../emit/dataset.js';
+import { manifestColumn, quoteIdent, quoteLiteral as lit, type ManifestColumn } from '../emit/dataset.js';
+import { MANIFEST_SCHEMA_ID } from '../emit/formats.js';
 import { columnsFor } from './columns.js';
 import { VERSION } from '../version.js';
 
@@ -117,12 +118,16 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
 
     const summary = summarize(plan, scenario);
     summary.seed = String(seed);
+    // the members an enum or a machine allows, for a reader of the manifest (and the advisory report's coverage)
+    const allowed = new Map<string, string[]>();
+    for (const f of facts) if (f.kind === 'allowed_values') allowed.set(`${f.table}.${f.column}`, f.values);
     return {
         tables,
         facts,
         warnings,
         plan: summary,
         manifest: {
+            $schema: MANIFEST_SCHEMA_ID,
             tool: 'specy-synthy',
             version: VERSION,
             seed: String(seed),
@@ -130,11 +135,13 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
             domainDigest: digest(JSON.stringify(index.model)),
             asOf: plan.asOf.toISOString(),
             horizon: { from: plan.horizon.from.toISOString(), to: plan.horizon.to.toISOString() },
-            tables: tables.map(t => ({ name: t.name, entity: t.entity, rows: t.rows.length, columns: t.columns.map(manifestColumn) })),
+            tables: tables.map(t => ({ name: t.name, entity: t.entity, rows: t.rows.length, columns: t.columns.map(c => withValues(manifestColumn(c), allowed.get(`${t.name}.${c.name}`))) })),
             facts: facts.length,
         },
     };
 }
+
+const withValues = (c: ManifestColumn, values: string[] | undefined): ManifestColumn => (values ? { ...c, values } : c);
 
 // ---------------------------------------------------------------------------
 // Instances of `enum X of ValueType`
