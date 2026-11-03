@@ -167,6 +167,9 @@ function vocabulary(v: VocabularyDecl | undefined): string[] {
         const desc = x.description ? ` :: ${str(x.description)}` : '';
         lines.push(`${x.field.padEnd(w)} words ${x.file !== undefined ? str(x.file) : `[${(x.values ?? []).map(str).join(', ')}]`}${desc}`);
     }
+    const bindings = v.bindings ?? [];
+    const t = Math.max(0, ...bindings.map(x => x.target.length));
+    for (const x of bindings) lines.push(`${x.target.padEnd(t)} as ${x.kind}${x.description ? ` :: ${str(x.description)}` : ''}`);
     return lines;
 }
 

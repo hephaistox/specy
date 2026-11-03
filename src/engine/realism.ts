@@ -36,6 +36,16 @@ export interface ColumnOwner {
     derived?: string;
 }
 
+/** The pack the scenario names, or the default when it names none it can have (planRealism reports why). */
+export function vocabularyOf(scenario: Scenario): Vocabulary {
+    const v = scenario.vocabulary;
+    try {
+        return Vocabulary.resolve(v?.locale, typeof v?.pack === 'object' ? v.pack : undefined);
+    } catch {
+        return Vocabulary.resolve();
+    }
+}
+
 export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<string, EntityPlan>, conflicts: Conflicts, ownerOf: (ep: EntityPlan, column: string) => ColumnOwner): RealismPlan {
     const v = scenario.vocabulary;
     let vocabulary = Vocabulary.resolve();

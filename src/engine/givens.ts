@@ -25,8 +25,11 @@ import { givenOrigin, type Given } from '../scenario/model.js';
 import { evaluate, getPath, rowScope, setPath } from './eval.js';
 import { columnsFor } from './columns.js';
 import type { EntityPlan } from './plan.js';
+import type { TypedFields } from './typed.js';
 import type { Fact } from './facts.js';
 import { quoteIdent as q } from '../emit/dataset.js';
+
+const an = (w: string) => (/^[aeiou]/.test(w) ? 'an' : 'a');
 
 type Row = Record<string, unknown>;
 
@@ -154,7 +157,7 @@ export function coerceGiven(v: unknown, type: Column['type']): { value: unknown 
  * Read a given against the entity's table. Sets nothing on `ep`; the caller keeps
  * the result. Returns undefined when the given has problems (reported).
  */
-export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conflicts: Conflicts, asOf: Date): GivenTable | undefined {
+export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conflicts: Conflicts, asOf: Date, typed?: TypedFields): GivenTable | undefined {
     const origin = originOf(given);
     const decl = `givens: ${ep.name} ${given.csv !== undefined ? `csv "${given.csv}"` : given.json !== undefined ? `json "${given.json}"` : origin === 'rows' ? 'rows [...]' : `(${origin})`}`;
     const problems: string[] = [];
@@ -168,6 +171,8 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
             if (e.at.length < 3) e.at.push(at);
         } else cellProblems.set(key, { at: [at], first: message, count: 1 });
     };
+    // what to change for a value that is not of its column's kind, by kind
+    const kindRemedies = new Map<string, string>();
     const raw = given.rows;
     if (raw === undefined) {
         conflicts.error('SYN-E023', `The given file "${given.csv ?? given.json}" of ${ep.name} was not read.`, [decl], { remedy: 'The CLI and the MCP server read given files next to the scenario; in the browser, pass the rows themselves.' });
@@ -242,8 +247,12 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
     for (const col of columns) {
         const src = source.get(col.name);
         if (!src) continue;
-        const { c, r } = constraintsOf(col);
+        const { c, r, field } = constraintsOf(col);
         const p = col.path.join('.');
+        // a typed column: the file's values must be valid instances of its kind, as generated ones are
+        const owner = r?.hops[r.hops.length - 1]?.owner;
+        const typing = typed && field && owner && col.type === 'string' ? typed.of(owner.name, field, `${ep.name}.${p}`) : undefined;
+        const kind = typing?.kind;
         const enumName = r?.leaf.kind === 'enum' ? r.leaf.name : undefined;
         const members = enumName ? index.enumMembers(enumName) : undefined;
         const literals = enumName ? members!.map(m => index.enumLiteral(enumName, m)) : undefined;
@@ -293,6 +302,16 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
                 if (c.maxLength !== undefined && value.length > c.maxLength) return problem(`${at} is ${value.length} characters long, more than maxLength(${c.maxLength})`);
                 if (c.minLength !== undefined && value.length < c.minLength) return problem(`${at} is ${value.length} characters long, less than minLength(${c.minLength})`);
                 if (re && !re.test(value)) return problem(`${at} = "${value}" does not match pattern(${c.pattern})`);
+            }
+            if (typeof value === 'string' && kind?.problem) {
+                const why = kind.problem(value);
+                if (why) {
+                    const where = `${owner!.name}.${field!.name}`;
+                    kindRemedies.set(kind.name, typing!.by === 'binding'
+                        ? `Fix the file at the rows named, or bind the kind that fits the file (\`${where} as <kind>\`, \`as text\` for none).`
+                        : `Fix the file at the rows named. If ${where} is not ${an(kind.name)} ${kind.name} although its name says so, write \`${where} as text\` (or another kind) in the vocabulary.`);
+                    return cellProblem(`${col.name}|kind`, row1(i), `${at} = "${value}" ${why}; ${p} holds ${an(kind.name)} ${kind.name}${typing!.by === 'binding' ? ' (bound in the vocabulary)' : ` (${owner!.name === ep.name ? 'its name' : `the name ${owner!.name}`} says so)`}`);
+                }
             }
             if (value instanceof Date && c?.temporal) {
                 const t = value.getTime();
@@ -350,7 +369,7 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
         problems.push(e.count === 1 ? e.first : `${e.first}, and so do ${e.count - 1} more rows (${e.at.slice(1).join(', ')}${e.count > 3 ? ', …' : ''})`);
     }
     if (problems.length) {
-        const remedy = 'Fix the file at the rows named, or map the right file column in the given\'s block (`<path> from "<header>"`). A file you may not change can stay unmapped for that column: synthy then generates it.';
+        const remedy = ['Fix the file at the rows named, or map the right file column in the given\'s block (`<path> from "<header>"`). A file you may not change can stay unmapped for that column: synthy then generates it.', ...kindRemedies.values()].join(' ');
         for (const p of problems.slice(0, MAX_PROBLEMS)) conflicts.error('SYN-E023', `Given ${ep.name} (${origin}): ${p}.`, [decl], { remedy });
         if (problems.length > MAX_PROBLEMS) conflicts.error('SYN-E023', `Given ${ep.name} (${origin}): ${problems.length - MAX_PROBLEMS} more problems.`, [decl], { remedy });
         return undefined;

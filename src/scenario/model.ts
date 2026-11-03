@@ -173,6 +173,8 @@ export interface VocabularyDecl {
     pack?: string | VocabularyPack;
     /** Words for one text field each. */
     words?: WordList[];
+    /** The kind of value a value type or a field holds: `Iban as iban`. */
+    bindings?: Binding[];
 }
 
 /** The values one text field draws from: a file (one per line, or a JSON list) or the list itself. */
@@ -181,6 +183,19 @@ export interface WordList {
     field: string;
     file?: string;
     values?: string[];
+    description?: string;
+}
+
+/**
+ * A value type or a field realised by a kind of typed value (src/kinds): `Iban as iban`,
+ * `Customer.contact as phone`. Without one, the value type's or the field's name chooses
+ * the kind, and its pattern constrains it.
+ */
+export interface Binding {
+    /** A value type (`Iban`), one of its fields (`Iban.value`), or a path from an entity (`Customer.email`). */
+    target: string;
+    /** email, phone, url, slug, postcode, iban, bic, siren, siret, vat, isbn, ean, card, color, ip, plate, percentage, money, or text (no kind). */
+    kind: string;
     description?: string;
 }
 

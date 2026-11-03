@@ -39,6 +39,8 @@ import { refreshTrace, runGenerate, verifyDirectory } from './node/run.js';
 import { exportFixtures, ExportRefused, EXPORT_TARGETS, type ExportTarget } from './node/export.js';
 import { serveMcp } from './mcp/server.js';
 import { VERSION } from './version.js';
+import { KINDS, KIND_NAMES } from './kinds/index.js';
+import { fakerPack, fakerWords, FakerUnavailable } from './node/faker.js';
 
 export const EXIT = { ok: 0, conflict: 1, usage: 2, internal: 3 } as const;
 
@@ -64,6 +66,11 @@ function parseArgs(argv: string[]): Args {
     const flags: Record<string, string | boolean> = {};
     for (let i = 0; i < rest.length; i++) {
         const a = rest[i];
+        // -n N: how many words (synthy vocab words)
+        if (a === '-n' && i + 1 < rest.length) {
+            flags.count = rest[++i];
+            continue;
+        }
         if (!a.startsWith('--')) {
             positional.push(a);
             continue;
@@ -91,6 +98,10 @@ const USAGE = `specy-synthy ${VERSION}
   synthy explain  <code>... | --all [--json]
   synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
   synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
+  synthy vocab    kinds [--json]                     the kinds of typed values a vocabulary binds (Iban as iban)
+  synthy vocab    words --faker <module.method> [--locale L] [-n N] [--seed S] [--out FILE]
+  synthy vocab    pack --faker <locale> [--size N] [--seed S] [--out FILE]
+                  compile word lists and pack files from @faker-js/faker (installed separately), once
   synthy mcp      serve check, generate, certify, explain_conflict… to an agent (Model Context Protocol, stdio)
 
 <domain> is the model as "specy-domain parse" writes it (JSON or YAML, 1.1.0 or newer), or
@@ -342,6 +353,49 @@ async function main(argv: string[]): Promise<number> {
                 if (json) emit({ command: 'convert', ok: true, from, to, input, out: path.resolve(outFile) });
             } else process.stdout.write(text);
             return EXIT.ok;
+        }
+
+        case 'vocab': {
+            const [sub, ...more] = args.positional;
+            const out = typeof args.flags.out === 'string' ? args.flags.out : undefined;
+            const seed = numberFlag(args.flags, 'seed') ?? 1;
+            const write = (text: string, what: string) => {
+                if (out) {
+                    writeFileSync(out, text);
+                    log(`${what} → ${out}`);
+                } else process.stdout.write(text);
+            };
+            try {
+                if (sub === 'kinds') {
+                    const kinds = KIND_NAMES.map(k => KINDS[k]);
+                    if (json) emit({ command: 'vocab', ok: true, kinds: kinds.map(k => ({ name: k.name, of: k.of, description: k.description, ...(k.of === 'text' && k.length ? { length: k.length } : {}), ...(k.of === 'text' && k.check ? { check: k.check.algorithm } : {}), ...(k.of === 'text' && k.example ? { example: k.example } : {}) })) });
+                    else process.stdout.write(kinds.map(k => `${k.name.padEnd(11)} ${k.description}${k.of === 'text' && k.example ? `: ${k.example}` : ''}`).join('\n') + '\n');
+                    return EXIT.ok;
+                }
+                if (sub === 'words') {
+                    const name = typeof args.flags.faker === 'string' ? args.flags.faker : more[0];
+                    if (!name || args.flags.faker === undefined) usage('vocab words needs --faker <module.method>, e.g. --faker commerce.productName');
+                    const locale = typeof args.flags.locale === 'string' ? args.flags.locale : 'en';
+                    const n = numberFlag(args.flags, 'count') ?? 200;
+                    const words = await fakerWords(name, locale, n, seed);
+                    write(`# ${name}, Faker locale ${locale}, seed ${seed}: ${words.length} values\n${words.join('\n')}\n`, `${words.length} values of ${name} (${locale})`);
+                    if (words.length < n) log(`note: Faker gave ${words.length} distinct values, fewer than the ${n} asked`);
+                    if (json && out) emit({ command: 'vocab', ok: true, out: path.resolve(out), count: words.length });
+                    return EXIT.ok;
+                }
+                if (sub === 'pack') {
+                    const locale = typeof args.flags.faker === 'string' ? args.flags.faker : typeof args.flags.locale === 'string' ? args.flags.locale : more[0];
+                    if (!locale || args.flags.faker === undefined) usage('vocab pack needs --faker <locale>, e.g. --faker pt-BR');
+                    const pack = await fakerPack(locale, numberFlag(args.flags, 'size') ?? 400, seed);
+                    write(JSON.stringify(pack, null, 2) + '\n', `pack ${pack.locale}, extending ${pack.extends}`);
+                    if (json && out) emit({ command: 'vocab', ok: true, out: path.resolve(out), locale: pack.locale, extends: pack.extends });
+                    return EXIT.ok;
+                }
+            } catch (e) {
+                if (e instanceof FakerUnavailable) throw new CliError(e.message, EXIT.usage);
+                throw e;
+            }
+            return usage(sub ? `unknown vocab command "${sub}": kinds, words, pack` : 'vocab needs kinds, words or pack');
         }
 
         case 'mcp':

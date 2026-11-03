@@ -20,7 +20,8 @@ import { planCoupling, type Coupling } from './coupling.js';
 import { DEFAULT_LATENCY_SECONDS } from './causality.js';
 import { DEFAULT_REJECTIONS } from './rejections.js';
 import { planInvariants } from './invariants.js';
-import { planRealism, type ColumnOwner } from './realism.js';
+import { planRealism, vocabularyOf, type ColumnOwner } from './realism.js';
+import { planTyped, type TypedFields } from './typed.js';
 import { planGiven, planInstances, type InstanceTable } from './givens.js';
 import type { Vocabulary } from '../vocab/index.js';
 import type { Distribution } from '../scenario/model.js';
@@ -192,6 +193,8 @@ export interface Plan {
     hints: Map<string, Distribution>;
     /** Given instances of enums of a value type, by value type. */
     instances: Map<string, InstanceTable>;
+    /** Which kind, pattern or heuristic makes each text field (src/engine/typed.ts). */
+    typed: TypedFields;
 }
 
 const DAY = 86_400_000;
@@ -399,10 +402,12 @@ export function buildPlan(index: DomainIndex, scenario: Scenario, conflicts: Con
         ep.count = g.rows?.length;
         byName.set(name, ep);
     }
+    // typed values: the scenario's bindings, and the kinds names call for, before the givens that are checked against them
+    const typed = planTyped(index, scenario, vocabularyOf(scenario), byName, conflicts);
     // given rows, read and checked against the tables they fill
     for (const ep of byName.values()) {
         if (ep.mode !== 'given' || !ep.given) continue;
-        const t = planGiven(index, ep, ep.given, conflicts, asOf);
+        const t = planGiven(index, ep, ep.given, conflicts, asOf, typed);
         if (!t) continue;
         ep.givenRows = t.rows;
         ep.supplied = t.supplied;
@@ -1153,5 +1158,5 @@ export function buildPlan(index: DomainIndex, scenario: Scenario, conflicts: Con
     if (!conflicts.ok) return undefined;
 
     const invariants = planInvariants(index, byName);
-    return { order: result.order, byName, horizon, asOf, decimals, alpha, nullRate, dwellMs, coupling, rejections, invariants, ...realism, instances };
+    return { order: result.order, byName, horizon, asOf, decimals, alpha, nullRate, dwellMs, coupling, rejections, invariants, ...realism, instances, typed };
 }

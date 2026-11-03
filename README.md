@@ -19,7 +19,7 @@ Spark job or dashboard tile either returns it or has a bug.
 
 ## Status
 
-v0.7.0. Every example domain shipped with specy-skill, from the five-entity orders
+v0.8.0. Every example domain shipped with specy-skill, from the five-entity orders
 model to the 53-entity retail-media one, runs the whole loop with a derived starter
 scenario and passes its certificate ([table below](#every-example-domain-passes)).
 Scenarios are written in **`.synth`**, a Specy-style language whose grammar, metamodel
@@ -67,7 +67,15 @@ The data now reads like a business without costing conformance ([Realism within 
   values without ever moving an outcome;
 - **plausibility**: a third section of the certificate, never gating. Referenced rows are created
   first (customers before their orders), and steps are no longer crowded before the snapshot.
-Next: M8, typed values (generators bound to the model's value types: valid IBANs, SIRETs, emails, with the certificate checking patterns), then M9, the certificate as an asset (see [ROADMAP.md](ROADMAP.md)).
+
+Values are now instances of what the model names them ([Typed values](#typed-values)): an `Iban` value
+type yields IBANs that pass mod-97, a `siret` field SIRETs that pass Luhn and agree with the row's
+SIREN and VAT number, and the certificate asks every `pattern`, `minLength` and `maxLength` of the
+model, and every check digit, as a hard question DuckDB answers. Nothing is added to the domain
+language: the value type's name and constraints say it, and a scenario binds a kind where they do
+not (`AccountNumber as iban`).
+
+Next: M9, the certificate as an asset (see [ROADMAP.md](ROADMAP.md)).
 
 ## Try it
 
@@ -344,6 +352,55 @@ two lifecycles left out of order. No machine crowds its steps before as-of: an e
 effect still in flight at the snapshot is used only when the mix requires it. Each distribution
 hint is compared with the data. dbt exports them as `warn` tests that honour the tolerance.
 
+## Typed values
+
+A value type of the model names a concept, `EmailAddress`, `Iban`, `Siret`, `Percentage`, and
+synthy generates valid instances of it, not strings that look like one. A **kind** is such a
+concept with a generator and a validity test (`synthy vocab kinds` lists them): `email`, `phone`,
+`url`, `slug`, `postcode`, `iban`, `bic`, `siren`, `siret`, `vat`, `isbn`, `ean`, `card`, `color`,
+`ip`, `plate`, `percentage`, `money`, and `text` for none.
+
+A field gets its kind from, in order:
+1. a binding in the scenario's vocabulary: `AccountNumber as iban`, `Customer.contact as phone`;
+2. the name of its value type (`EmailAddress.value`, `PhoneNumber.number`), its own name
+   (`Company.siret`), or the name of the field holding its value type (`BankAccount.iban :
+   AccountNumber`), when the kind's values can satisfy the field's pattern and lengths;
+3. its `pattern(...)` alone: strings generated to match it;
+4. otherwise the field-name heuristics, which pick words from the pack.
+
+The pattern constrains every kind: a value that does not match is drawn again, then the pattern's
+own generator takes over, and a kind reads the country the pattern fixes (`^FR\d{2}…` gives
+French IBANs whatever the pack). Otherwise kinds follow the row's persona: its email is its person,
+its IBAN, BIC, VAT number and plate are its country's, and its SIREN, SIRET and French VAT number
+agree. Values stay harmless: phones in fiction ranges, addresses at example domains, IPs in the
+documentation blocks, cards in processor test ranges. A pack swap still changes text columns only.
+
+The certificate asks what the model declares about text, as hard questions:
+- every `pattern`, through DuckDB's `regexp_matches`;
+- every `minLength` and `maxLength`;
+- for kinds with a check digit, that every value has a valid one: IBAN mod-97 (folded nine digits at
+  a time), Luhn for SIREN, SIRET, cards and Italian VAT numbers, GS1 for EAN and ISBN, the national
+  rules of seven VAT formats.
+
+These checks are written in SQL without lambdas, so any DuckDB answers them, and a test makes them
+agree with the JavaScript checks value by value. A given file meets the same definition: an invalid
+IBAN in a column typed as IBAN is `SYN-E023`, with `as text` as the way out when the column is not
+what its name says.
+
+The planner refuses a binding that cannot apply (`SYN-E024`): an unknown kind, an entity alone, a
+field of another sort, a value type with several candidate fields, or a kind none of whose values
+fits the field. It warns on a pattern it cannot generate from (lookaround, backreferences,
+`\b`, `\p{…}`; `SYN-W016`, and no question is asked about it), and on a name whose kind the
+field's constraints rule out (`SYN-W017`).
+
+**Vocabulary from Faker, once.** With `@faker-js/faker` installed (an optional peer dependency),
+`synthy vocab pack --faker pt-BR --out vocab/pt-BR.json` compiles a pack file for any of Faker's
+locales, extending the built-in pack of its language, and `synthy vocab words --faker
+commerce.productName --locale fr -n 200 --out vocab/products.txt` writes a word list. Faker never
+runs while synthy generates: the files are what the scenario names, so fixtures do not drift with
+Faker's releases. A compiled pack pairs cities with postcode shapes at random and takes Faker's
+phone shapes, which are not fiction ranges; the built-in packs stay curated.
+
 ## What synthy enforces
 
 The invertible subset of the domain metamodel: for each construct, how the generator makes
@@ -443,7 +500,8 @@ the log tables, 1.92 million rows, in about 8.4 s on an M-series laptop (≈230 
 with a 1.7 GB heap; no Node flag needed. Since v0.5 the payments are walked against their
 orders and the logs carry the reactions' commands; since v0.7 each row draws its person and place
 from a stream of its own and references follow creation order, about 13 % more time for the same
-rows. The CI workflow runs the same benchmark with a 30 s budget on a
+rows. The typed values of v0.8 cost nothing measurable: 16.3 s against 16.2 s for v0.7 on the
+same (slower) Linux machine. The CI workflow runs the same benchmark with a 30 s budget on a
 shared runner.
 
 ## In the browser
@@ -509,7 +567,7 @@ const yaml = writeScenario(scenario, 'yaml');                       // canonical
 const synth = writeScenario(scenario, 'synth');                     // the language, through printScenario
 ```
 
-## Known limits (v0.7)
+## Known limits (v0.8)
 
 - **Couplings:** two walks are coupled only when one row is generated `per` the other.
   - A precondition on a row reached through a plain reference restricts which row is referenced.
@@ -558,6 +616,14 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   - in the browser, givens, pack files and word list files must be inline (`rows`, `values`).
 - **Vocabulary:** one pack per scenario; a word list gives a field its values but not how they pair
   with another field's (a city with its postcode comes only from packs).
+- **Typed values:**
+  - a kind generates a text field, or a percentage or an amount; a kind does not reach the elements
+    of a list of text;
+  - `phone` and `postcode` check a shape, not a numbering plan; `vat` checks seven countries and
+    reads others' shape only; national IBAN checks are computed for France, Spain, Italy and Belgium
+    and not tested on given files, only mod-97 and the length are;
+  - a country a kind has no format for writes German values (an en-US row's IBAN);
+  - a pattern outside the generated subset is not asked in SQL (`SYN-W016`).
 - **Distributions:** dates take `uniform` only (their periods are set with curves and rates); a hint
   on a column an outcome sums shapes the split, not the column's marginal.
 - The dbt tests are DuckDB SQL: on another warehouse, keep the seeds and run the `synthy` tests
@@ -578,15 +644,18 @@ src/scenario   scenario model, loader, the three encodings (format.ts), .synth p
 schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test)
 src/check      conflicts, soundness and feasibility, the code catalogue (codes.ts)
 src/vocab      locale vocabulary packs (packs/*.json, data files) and the Vocabulary that draws from them
+src/kinds      typed values: the kinds (index.ts), their check digits (checks.ts), the reverse-regex generator (regex.ts)
 src/engine     plan, apportionment (exact splits and a max-flow split), walks, values, generate, facts, row estimate;
                givens (reading a given against its table), realism (vocabulary and distributions planned),
+               typed (which kind, pattern or heuristic makes each text field),
                precedence (references in creation order), plausibility (the certificate's third section), columns;
                conditions (preconditions read once), coupling and joint (walks against a parent, interleavings),
                stn (temporal networks), causality and causalfacts (reactions, deadlines, logs), cron,
                rejections (negative fixtures), invariants, repair and invfacts, condsql (conditions as SQL)
-src/verify     questions from facts, SqlEngine, DuckDB adapters (node, browser), certificate, traceability map
+src/verify     questions from facts, check digits as SQL (checksql.ts), SqlEngine, DuckDB adapters, certificate, traceability map
 src/emit       dataset, CSV, JSON rows, zip (store-only), load.sql, the output file bundle shared by CLI and browser
-src/node       reading inputs and output folders, the generate and verify pipelines, export, .sysreq reader (specy-synthy/node)
+src/node       reading inputs and output folders, the generate and verify pipelines, export, .sysreq reader,
+               Faker compiled into packs and word lists (specy-synthy/node)
 src/mcp        the MCP server (stdio)
 src/cli.ts     the command line; src/browser.ts the browser entry (bundled into dist/bundle)
 browser/       demo.html harness page

@@ -7,6 +7,7 @@ import type { Fact, Tier, Tolerance } from '../engine/facts.js';
 import { tierOf } from '../engine/facts.js';
 import { sqlPeriodExpr } from '../engine/periods.js';
 import { quoteIdent as q, quoteLiteral as lit } from '../emit/dataset.js';
+import { checkDigitSql, re2Pattern } from './checksql.js';
 
 export interface Question {
     id: string;
@@ -110,6 +111,24 @@ function questionFor(f: Fact): { description: string; sql: string; expected: num
                 sql: `SELECT COUNT(*) FROM ${q(f.table)} WHERE ${q(f.column)} IS NOT NULL AND CAST(${q(f.column)} AS VARCHAR) NOT IN (${f.values.map(v => lit(v)).join(', ')})`,
                 expected: 0,
             };
+        case 'pattern':
+            return {
+                description: `every ${f.table}.${f.column} matches ${f.pattern}`,
+                sql: `SELECT COUNT(*) FROM ${q(f.table)} WHERE ${q(f.column)} IS NOT NULL AND NOT regexp_matches(${q(f.column)}, ${lit(re2Pattern(f.pattern))})`,
+                expected: 0,
+            };
+        case 'length': {
+            const parts: string[] = [];
+            if (f.min !== undefined) parts.push(`length(${q(f.column)}) < ${f.min}`);
+            if (f.max !== undefined) parts.push(`length(${q(f.column)}) > ${f.max}`);
+            return {
+                description: `${f.table}.${f.column} is ${f.min !== undefined && f.max !== undefined ? `${f.min} to ${f.max}` : f.min !== undefined ? `at least ${f.min}` : `at most ${f.max}`} characters long`,
+                sql: `SELECT COUNT(*) FROM ${q(f.table)} WHERE ${q(f.column)} IS NOT NULL AND (${parts.join(' OR ')})`,
+                expected: 0,
+            };
+        }
+        case 'check_digit':
+            return { description: `every ${f.table}.${f.column} is a valid ${f.valueKind}, check digits included`, sql: checkDigitSql(f.table, f.column, f.valueKind), expected: 0 };
         case 'not_null':
             return { description: `${f.table}.${f.column} is never null`, sql: `SELECT COUNT(*) FROM ${q(f.table)} WHERE ${q(f.column)} IS NULL`, expected: 0 };
         case 'temporal_order':

@@ -43,6 +43,8 @@ import { codeFieldOf, givenFacts } from './givens.js';
 import { plausibilityFacts } from './plausibility.js';
 import type { TransitionModel } from '../domain/model.js';
 import type { Fact, Tier } from './facts.js';
+import { patternGenerator, RegexUnsupported } from '../kinds/regex.js';
+import { CHECKED_KINDS, type CheckedKind } from '../verify/checksql.js';
 import type { Column, ColumnType, Dataset, Table } from '../emit/dataset.js';
 import { coerceCell } from '../emit/csv.js';
 import { manifestColumn, quoteIdent, quoteLiteral as lit } from '../emit/dataset.js';
@@ -79,7 +81,7 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
     const plan = assertFeasible(report);
     const seed = opts.seed ?? scenario.seed ?? 0;
     const anchor = new Anchor(seed);
-    const ctx: GenContext = { index, horizon: plan.horizon, asOf: plan.asOf, nullRate: plan.nullRate, decimals: plan.decimals, vocabulary: plan.vocabulary ?? Vocabulary.resolve(), words: plan.words, hints: plan.hints };
+    const ctx: GenContext = { index, horizon: plan.horizon, asOf: plan.asOf, nullRate: plan.nullRate, decimals: plan.decimals, vocabulary: plan.vocabulary ?? Vocabulary.resolve(), words: plan.words, hints: plan.hints, typed: plan.typed };
     const facts: Fact[] = [];
     const warnings: Conflict[] = report.conflicts.filter(c => c.severity === 'warning');
     const store = new Map<string, EntityData>();
@@ -1720,9 +1722,30 @@ function structuralFacts(plan: Plan, ctx: GenContext, store: Map<string, EntityD
             if (last?.field && !last.field.optional && ctx.index.constraintsOf(last.field).required) {
                 facts.push({ kind: 'not_null', table: ep.table, column: col.name, source: `${ep.name}.${rel} required` });
             }
+            if (col.type === 'string' && last?.field && r && !r.viaReference) textFacts(ep, col.name, rel, last.owner.name, last.field, ctx, facts);
         }
         if (ep.clock && !ep.clockSynthetic) facts.push({ kind: 'not_null', table: ep.table, column: ep.clock, source: `clock of ${ep.name}` });
         void store;
+    }
+}
+
+/**
+ * What the domain declares about a text column, asked of every row: its pattern
+ * (when DuckDB reads it as JavaScript does, see SYN-W016), its lengths, and the
+ * check digit of its kind.
+ */
+function textFacts(ep: EntityPlan, column: string, rel: string, owner: string, field: FieldModel, ctx: GenContext, facts: Fact[]): void {
+    const c = ctx.index.constraintsOf(field);
+    const where = `${owner}.${field.name}`;
+    if (c.pattern && !(patternGenerator(c.pattern) instanceof RegexUnsupported)) {
+        facts.push({ kind: 'pattern', table: ep.table, column, pattern: c.pattern, source: `${where} pattern(${c.pattern})` });
+    }
+    if (c.minLength !== undefined || c.maxLength !== undefined) {
+        facts.push({ kind: 'length', table: ep.table, column, min: c.minLength, max: c.maxLength, source: `${where} ${[c.minLength !== undefined ? `minLength(${c.minLength})` : '', c.maxLength !== undefined ? `maxLength(${c.maxLength})` : ''].filter(Boolean).join(' ')}` });
+    }
+    const t = ctx.typed?.of(owner, field, `${ep.name}.${rel}`);
+    if (t?.kind?.check && (CHECKED_KINDS as readonly string[]).includes(t.kind.name)) {
+        facts.push({ kind: 'check_digit', table: ep.table, column, valueKind: t.kind.name as CheckedKind, source: `${where} as ${t.kind.name}${t.by === 'binding' ? ' (vocabulary)' : ' (by its name)'}` });
     }
 }
 

@@ -10,7 +10,7 @@
  * encodings is lossless. A key the schema does not know is refused by name, as
  * the schema refuses it in an editor. test/schema.test.ts pins the two together.
  */
-import type { Distribution, Given, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
+import type { Binding, Distribution, Given, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
 
 /** The format version of the scenario document synthy reads (schema/synth-scenario.schema.json). */
 export const SCENARIO_SCHEMA_MAJOR = 1;
@@ -53,7 +53,8 @@ const OUTCOME_KEYS: Record<(typeof KINDS)[number], string[]> = {
     rollup: ['kind', 'name', 'total', 'parts', 'description', 'satisfies'],
 };
 const GIVEN_KEYS = ['entity', 'rows', 'csv', 'json', 'columns', 'description'];
-const VOCABULARY_KEYS = ['locale', 'pack', 'words'];
+const VOCABULARY_KEYS = ['locale', 'pack', 'words', 'bindings'];
+const BINDING_KEYS = ['target', 'kind', 'description'];
 const WORD_LIST_KEYS = ['field', 'file', 'values', 'description'];
 const DISTRIBUTION_KEYS = ['field', 'shape', 'median', 'sigma', 'exponent', 'description'];
 const SHAPES = ['uniform', 'lognormal', 'zipf'];
@@ -61,6 +62,8 @@ const SHAPES = ['uniform', 'lognormal', 'zipf'];
 const RELATIVE_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 /** A path from a row source: `Product.name`, `Customer.shippingAddress.city`. */
 const FIELD_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/;
+/** A binding's target: a value type alone, or a path from a value type or an entity. */
+const TARGET_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 /** A locale as `.synth` writes it: an identifier (`fr`) or a quoted tag (`"fr-FR"`). */
 const LOCALE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const OPTION_KEYS = ['alpha', 'decimals', 'nullRate', 'defaultDwell', 'dwell', 'reactionLatency', 'rejections'];
@@ -295,7 +298,7 @@ export function parseScenario(input: unknown): Scenario {
     // --- vocabulary ------------------------------------------------------------
     let vocabulary: VocabularyDecl | undefined;
     if (s.vocabulary !== undefined) {
-        if (!isObject(s.vocabulary)) fail('vocabulary: a map with locale, pack and words');
+        if (!isObject(s.vocabulary)) fail('vocabulary: a map with locale, pack, words and bindings');
         else {
             const v = s.vocabulary;
             unknownKeys(v, VOCABULARY_KEYS, 'vocabulary', fail);
@@ -319,9 +322,25 @@ export function parseScenario(input: unknown): Scenario {
                     return pick(w, WORD_LIST_KEYS) as unknown as WordList;
                 });
             }
-            vocabulary = { ...(pick(v, ['locale', 'pack']) as VocabularyDecl), ...(words?.length ? { words } : {}) };
+            let bindings: Binding[] | undefined;
+            if (v.bindings !== undefined) {
+                if (!Array.isArray(v.bindings)) fail('vocabulary.bindings: an array of { target, kind }');
+                else bindings = v.bindings.map((b, i) => {
+                    const at = `vocabulary.bindings[${i}]`;
+                    if (!isObject(b)) {
+                        fail(`${at}: an object { target, kind }`);
+                        return b as unknown as Binding;
+                    }
+                    unknownKeys(b, BINDING_KEYS, at, fail);
+                    if (typeof b.target !== 'string' || !TARGET_PATH.test(b.target)) fail(`${at}.target: a value type, or a path such as Iban.value or Customer.email`);
+                    if (typeof b.kind !== 'string' || !IDENTIFIER.test(b.kind)) fail(`${at}.kind: a kind such as iban, email or phone`);
+                    optString(b.description, `${at}.description`);
+                    return pick(b, BINDING_KEYS) as unknown as Binding;
+                });
+            }
+            vocabulary = { ...(pick(v, ['locale', 'pack']) as VocabularyDecl), ...(words?.length ? { words } : {}), ...(bindings?.length ? { bindings } : {}) };
             // an empty block says nothing: the writers leave it out, so the reader does too
-            if (vocabulary.locale === undefined && vocabulary.pack === undefined && !vocabulary.words) vocabulary = undefined;
+            if (vocabulary.locale === undefined && vocabulary.pack === undefined && !vocabulary.words && !vocabulary.bindings) vocabulary = undefined;
         }
     }
 

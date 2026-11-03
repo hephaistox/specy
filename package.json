@@ -1,6 +1,6 @@
 {
   "name": "specy-synthy",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Spec-conformant synthetic data for Specy .domain models: declare the outcomes, get rows that provably satisfy them, plus a certificate verified by DuckDB",
   "main": "dist/index.js",
   "scripts": {
@@ -33,6 +33,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^26.6.5",
     "ajv": "^8.20.0",
@@ -41,6 +42,14 @@
     "playwright": "^1.64.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "@faker-js/faker": ">=9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@faker-js/faker": {
+      "optional": true
+    }
   },
   "types": "dist/index.d.ts",
   "bin": {

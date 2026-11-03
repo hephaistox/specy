@@ -583,7 +583,70 @@ without touching numeric columns, and the certificate still passes.
 
 ---
 
-## M8 — Typed values: generators bound to value types · ~3 days · proposed (2026-10-28)
+## M8 — Typed values: generators bound to value types · done (2026-10-28)
+
+**Delivered.**
+- **Nineteen kinds** (`src/kinds`), each a generator and a validity test: `email`, `phone`, `url`,
+  `slug`, `postcode`, `iban`, `bic`, `siren`, `siret`, `vat`, `isbn`, `ean`, `card`, `color`, `ip`,
+  `plate`, `percentage`, `money`, and `text` for none.
+  - They are dependency-free and draw from the value's forked stream and the row's persona: the
+    IBAN, BIC, VAT number and plate are the row's country's, and the SIREN, SIRET and French VAT
+    number of a row agree.
+  - IBANs carry their national checks (FR, ES, IT, BE).
+  - Values stay harmless: fiction phone ranges, example domains, RFC 5737 IPs, test card ranges.
+- **A reverse-regex generator** (`src/kinds/regex.ts`) for the subset RE2 reads as JavaScript does.
+  It budgets `minLength`/`maxLength` across the pattern and checks every value with the JavaScript
+  RegExp, so it can fail but never mismatch. What it refuses (lookaround, backreferences, `\b`,
+  `\p{…}`, POSIX classes) is `SYN-W016`.
+- **Binding**, with nothing added to the domain language:
+  - a vocabulary binding comes first (`AccountNumber as iban`, `Customer.contact as phone`; JSON
+    `vocabulary.bindings`);
+  - then the name of the field's value type, of the field, or of the field holding its value type;
+  - then the pattern, then today's heuristics.
+  `SYN-E024` refuses what cannot apply. `SYN-W017` reports a name ruled out by the field's
+  constraints.
+- **Certificate**: hard questions for every `pattern`, `minLength` and `maxLength`, and a
+  check-digit question per typed column (IBAN mod-97 folded nine digits at a time, Luhn, GS1, seven
+  VAT rules). The SQL has no lambdas, and a test makes it agree with the JavaScript checks value by
+  value.
+- **Givens**: a typed cell goes through the kind's test (`SYN-E023`, with `as text` in the remedy).
+- **Faker, offline**: `synthy vocab pack --faker <locale>` and `synthy vocab words --faker
+  <module.method>` compile files a scenario names; `@faker-js/faker` is an optional peer
+  dependency.
+- **Language** (specy-synth 1.6.0): grammar, EBNF, tree-sitter, JSON Schema enum, editor validation
+  and completion, a Typed values section of the metamodel, phrasebook entries in `synth-design`.
+- **Done-when met**, as tests (`test/typed.test.ts`, "typed values, done when"):
+  - `BankAccount.iban : Iban` with `pattern("^FR\\d{2}[A-Z0-9]{23}$")` holds IBANs that pass mod-97
+    in DuckDB, with no binding, under the `intl` pack;
+  - `Swift as iban` overrides a type named like a BIC;
+  - every pattern of the orders example (and of the test domain) has a hard question that passes;
+  - flipping `fr` to `de` changes text columns only.
+- The three orders examples generate byte-identical tables, and the benchmark is unchanged
+  (16.3 s against 16.2 s on the same machine). 306 synthy tests (62 new), 47 in the Langium
+  package.
+
+**Deviations.**
+- **The pattern constrains the kind instead of preceding it.** Taken literally, "binding, then
+  pattern, then name" cannot meet the done-when: a reverse regex for `^FR\d{2}[A-Z0-9]{23}$`
+  makes IBANs that fail mod-97. A name's kind therefore comes before the pattern, but only when 32
+  fixed samples show its values can satisfy the pattern and lengths. Each value is drawn again until
+  it matches, and the pattern's generator is the fallback.
+- **Kind names are single identifiers**: `postcode` and `card` rather than `postal-code` and
+  `card-number`, which `.synth` would have to quote. `text` was added to turn inference off.
+- **Faker compiles files a scenario names, not built-in packs.** The curated packs keep their
+  coherent places (a city with its postcode shape and region) and fiction phone ranges, the browser
+  bundle stays small, and no existing dataset changes. A compiled pack extends the built-in pack of
+  its language and says that its phones are not fiction ranges. The CLI command replaces the
+  planned dev script, so users compile the locales they need.
+- **Patterns outside the subset get no SQL question** rather than one DuckDB might read differently;
+  `SYN-W016` says so.
+
+**Left open.**
+- A kind does not reach the elements of a `list<string>`.
+- `phone` and `postcode` check a shape, not a numbering plan. `vat` checks seven countries and
+  others' shape only. Given IBANs are checked for mod-97 and length, not for their national digits.
+- A country a kind has no format for gives German values (en-US IBANs).
+- A Specy standard library of value types (`std.Iban`) remains the domain language's decision.
 
 **Goal.** A value type of the domain model (`EmailAddress`, `PhoneNumber`, `Iban`, `Siret`,
 `Money`, `Percentage`, `Slug`…) yields valid instances of that concept, not strings that look
@@ -598,7 +661,7 @@ none for `pattern`, `minLength` or `maxLength`. So `value Iban { value : string
 pattern("^FR\\d{2}[A-Z0-9]{23}$") }` yields `48213` in silence. Given rows are checked
 against the pattern (SYN-E023), generated rows are not: the two halves disagree.
 
-**Scope.**
+**Scope (as planned).**
 - **A registry of typed generators**, dependency-free, deterministic from the row's forked
   stream, each a pair `generate(stream, locale, persona, constraints)` / `validate(value)`:
   `email`, `phone`, `url`, `slug`, `postal-code`, `iban` (mod-97, country from the pack),

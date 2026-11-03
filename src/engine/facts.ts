@@ -5,6 +5,7 @@
  * SQL question and runs it on an engine that shares no code with the generator.
  */
 import type { Period } from '../scenario/model.js';
+import type { CheckedKind } from '../verify/checksql.js';
 
 /**
  * hard: a declaration the data must satisfy; it gates the certificate.
@@ -40,6 +41,9 @@ type FactCore =
     | { kind: 'bounds'; table: string; column: string; min?: number; max?: number; tier: Tier; source: string }
     | { kind: 'allowed_values'; table: string; column: string; values: string[]; source: string }
     | { kind: 'not_null'; table: string; column: string; source: string }
+    | { kind: 'pattern'; table: string; column: string; pattern: string; source: string }
+    | { kind: 'length'; table: string; column: string; min?: number; max?: number; source: string }
+    | { kind: 'check_digit'; table: string; column: string; valueKind: CheckedKind; source: string }
     | { kind: 'temporal_order'; table: string; column: string; afterColumn: string; source: string }
     | { kind: 'child_after_parent'; childTable: string; childColumn: string; fkColumn: string; parentTable: string; parentId: string; parentColumn: string; source: string }
     | { kind: 'sql'; description: string; sql: string; expected: number | string | boolean; tier: Tier; source: string; tolerance?: Tolerance };

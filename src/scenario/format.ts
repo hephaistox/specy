@@ -170,8 +170,9 @@ const ORDER = {
         rollup: ['kind', 'name', 'total', 'parts', 'description', 'satisfies'],
     } as Record<Outcome['kind'], string[]>,
     given: ['entity', 'rows', 'csv', 'json', 'columns', 'description'],
-    vocabulary: ['locale', 'pack', 'words'],
+    vocabulary: ['locale', 'pack', 'words', 'bindings'],
     words: ['field', 'file', 'values', 'description'],
+    bindings: ['target', 'kind', 'description'],
     distribution: ['field', 'shape', 'median', 'sigma', 'exponent', 'description'],
     options: ['alpha', 'decimals', 'nullRate', 'defaultDwell', 'dwell', 'reactionLatency', 'rejections'],
 };
@@ -202,8 +203,15 @@ export function canonicalScenario(s: Scenario, opts: Pick<WriteOptions, 'schema'
 }
 
 function vocabularyOf(v: VocabularyDecl | undefined): Record<string, unknown> | undefined {
-    if (!v || (v.locale === undefined && v.pack === undefined && !v.words?.length)) return undefined;
-    return ordered({ ...v, words: v.words?.length ? v.words.map(w => ordered(w as unknown as Record<string, unknown>, ORDER.words)) : undefined } as Record<string, unknown>, ORDER.vocabulary);
+    if (!v || (v.locale === undefined && v.pack === undefined && !v.words?.length && !v.bindings?.length)) return undefined;
+    return ordered(
+        {
+            ...v,
+            words: v.words?.length ? v.words.map(w => ordered(w as unknown as Record<string, unknown>, ORDER.words)) : undefined,
+            bindings: v.bindings?.length ? v.bindings.map(b => ordered(b as unknown as Record<string, unknown>, ORDER.bindings)) : undefined,
+        } as Record<string, unknown>,
+        ORDER.vocabulary,
+    );
 }
 
 /** Known keys in order, then any others (the loader refuses those, the writer does not invent order for them). */

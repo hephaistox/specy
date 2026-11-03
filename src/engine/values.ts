@@ -17,6 +17,7 @@ import { lowerFirst } from '../domain/index.js';
 import type { Node } from '../domain/expr.js';
 import type { Distribution } from '../scenario/model.js';
 import { Vocabulary, fillShape, pickAt, slug, zipfIndex, type Lexicon, type Persona } from '../vocab/index.js';
+import { satisfies, type TypedFields, type Typing } from './typed.js';
 
 export interface GenContext {
     index: DomainIndex;
@@ -34,6 +35,8 @@ export interface GenContext {
     instances?: Map<string, Record<string, unknown>[]>;
     /** What a distribution hint should show, by field path, measured while generating (the plausibility section reads it). */
     expected?: Map<string, number>;
+    /** The kind or pattern that makes each text field, when one does (src/engine/typed.ts). */
+    typed?: TypedFields;
 }
 
 /** Where a field is generated: its row source and the path of the value it sits in, and the row's persona. */
@@ -110,9 +113,27 @@ function fill(format: string, slots: Record<string, string>): string {
 }
 
 /**
- * A text value. The field's word list when the scenario gives one; otherwise its
- * name and owner choose what it holds: a person, an email, a place, a phone, a
- * product or company name, a sentence, a code.
+ * A typed text value: the field's kind, drawn again until it satisfies the
+ * field's pattern and lengths, then the pattern's own generator. Undefined when
+ * neither yields one (the heuristics then do what they can).
+ */
+function typedText(t: Typing, c: FieldConstraints, r: Stream, p: Persona, vocab: Vocabulary): string | undefined {
+    if (t.currency) return vocab.currency;
+    if (t.kind?.generate) {
+        // enough draws that a kind matching a share of the pattern's values almost always finds one
+        const attempts = t.rate >= 1 ? 4 : Math.min(32, Math.ceil(Math.log(0.001) / Math.log(1 - t.rate)));
+        for (let i = 0; i < attempts; i++) {
+            const s = t.kind.generate(r, { persona: p, prefix: t.prefix, minLength: c.minLength, maxLength: c.maxLength });
+            if (satisfies(s, c, t.re) && !t.kind.problem?.(s)) return s;
+        }
+    }
+    return t.pattern?.generate(r, c);
+}
+
+/**
+ * A text value. The field's word list when the scenario gives one; then its
+ * kind or pattern (src/engine/typed.ts); otherwise its name and owner choose
+ * what it holds: a person, a place, a product or company name, a sentence, a code.
  */
 export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, owner: string | undefined, ctx: GenContext, site?: FieldSite): string {
     const r = rng.fork();
@@ -128,6 +149,11 @@ export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, o
     const lx = p.lexicon;
     const tx = p.text;
     if (c.default !== undefined) return fitLength(c.default, c, r, tx);
+    const typing = ctx.typed?.at(owner ?? '', field, site);
+    if (typing) {
+        const s = typedText(typing, c, r, p, vocab);
+        if (s !== undefined) return s;
+    }
     const name = field.name.toLowerCase();
     const ownerName = owner ?? '';
     const email = () => `${slug(p.first)}.${slug(p.last)}${p.number}@${p.domain}`;
@@ -135,6 +161,7 @@ export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, o
     const product = () => fill(tx.productFormat, { noun: pickAt(tx.productNouns, r.uniform()), line: pickAt(tx.productLines, r.uniform()) });
     const company = () => fill(lx.companyFormat, { name: pickAt(lx.companyNames, r.uniform()), last: p.last, suffix: pickAt(lx.companySuffixes, r.uniform()) });
     let s: string;
+    // a pattern synthy cannot generate from (SYN-W016), or whose lengths leave nothing: a value that may match
     if (c.pattern) {
         if (/@/.test(c.pattern)) s = email();
         else if (/\\d|\[0-9\]/.test(c.pattern)) s = fillShape('#####', r);
@@ -288,8 +315,12 @@ function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: Fie
                 case 'decimal':
                 case 'double':
                 case 'float':
-                case 'number':
-                    return genNumber(t.primitive, c, rng, ctx, hint);
+                case 'number': {
+                    // a percentage lies in [0, 100] and an amount of money is never negative, unless the field says otherwise
+                    const nt = ctx.typed?.numberAt(owner.name, field, site);
+                    const cc = nt === 'percentage' ? { ...c, min: c.min ?? 0, max: c.max ?? 100 } : nt === 'amount' ? { ...c, min: c.min ?? 0 } : c;
+                    return genNumber(t.primitive, cc, rng, ctx, hint);
+                }
                 case 'boolean':
                     return genBoolean(c, rng);
                 case 'uuid':

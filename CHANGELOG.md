@@ -1,5 +1,65 @@
 # Changelog
 
+## 0.8.0 — 2026-10-28 · M8, typed values
+
+### Added
+- **Kinds of typed values** (`src/kinds`): `email`, `phone`, `url`, `slug`, `postcode`, `iban`, `bic`,
+  `siren`, `siret`, `vat`, `isbn`, `ean`, `card`, `color`, `ip`, `plate`, `percentage`, `money`, and
+  `text` for none. Each pairs a generator with a validity test. Generators are dependency-free and
+  draw from the value's own stream and the row's persona:
+  - an IBAN, a BIC, a VAT number, a plate are of the row's country, and a kind reads the country a
+    pattern fixes (`^FR…`);
+  - IBANs carry their national check (France's RIB key, Spain's, Italy's CIN, Belgium's) and the
+    mod-97 digits;
+  - a row's SIREN, SIRET and French VAT number agree;
+  - phones stay in the packs' fiction ranges, IPs in RFC 5737's blocks, cards in processor test
+    ranges.
+  A country a kind has no format for gives German values.
+- **Binding to the model**, without touching the domain language:
+  1. a binding in the vocabulary: `AccountNumber as iban`, `Iban.value as iban`,
+     `Customer.contact as phone` (JSON and YAML: `vocabulary.bindings: [ { target, kind } ]`);
+  2. the name of the field's value type, of the field, or of the field holding its value type,
+     when the kind's values can satisfy the field's pattern and lengths (32 fixed samples tell);
+  3. the field's `pattern` alone, through a **reverse-regex generator** (`src/kinds/regex.ts`). It
+     reads literals, classes, `.`, `\d \w \s`, quantifiers, groups and alternation, the subset
+     DuckDB's RE2 reads as JavaScript does, and budgets lengths across the pattern so that
+     `minLength` and `maxLength` hold.
+  The pattern constrains every kind: a value that misses is drawn again, then the pattern's
+  generator takes over.
+- **Certificate questions** on text, all hard:
+  - every `pattern` (`regexp_matches`), every `minLength` and `maxLength`;
+  - for typed columns, a check-digit question: IBAN mod-97 with the registry's lengths, Luhn
+    (SIREN, SIRET, cards, Italian VAT), GS1 (EAN, ISBN), seven national VAT rules.
+  The SQL uses no lambdas, so any DuckDB answers it (`src/verify/checksql.ts`), and a test makes it
+  agree with the JavaScript checks on valid, digit-changed and transposed values. Each orders
+  example gains 12 questions (one pattern, eleven lengths) and still passes.
+- **Givens meet the same definition**: a cell of a typed column must be a valid instance of its
+  kind (`SYN-E023`, grouped per column, with a remedy that names `as text`).
+- **Codes**: `SYN-E024` also refuses bindings: an unknown kind (with the closest one), an entity
+  alone, a field of another sort, a value type with several candidate fields, a path through a
+  reference, a kind whose values fit none of the field's lengths or pattern, a target bound twice.
+  `SYN-W016` warns on a pattern synthy cannot generate from (no SQL question is asked about it);
+  `SYN-W017` on a name whose kind the field's constraints rule out.
+- **`synthy vocab`**: `kinds` lists the kinds; `words --faker <module.method> --locale L -n N` and
+  `pack --faker <locale>` compile word lists and pack files from `@faker-js/faker`, an optional
+  peer dependency. Faker never runs while synthy generates. A compiled pack extends the built-in
+  pack of its language, follows the locale's street-number order, and keeps the parent's words
+  where Faker's are Latin.
+- **Language** (specy-skill, `specy-synth` 1.6.0): `<target> as <kind>` in the vocabulary block of
+  the grammar, the EBNF and tree-sitter. The JSON Schema enumerates the kinds. The editor raises
+  `SYN-E024` with the planner's rules and completes kinds after `as`. The metamodel has a Typed
+  values section, and the `synth-design` skill has phrasebook entries ("French IBANs", "valid SIRET
+  numbers", "test card numbers").
+- 306 tests (62 new) in 27 files.
+
+### Changed
+- Nothing in the data of a scenario whose fields the old heuristics already typed: the `email`,
+  `phone`, `url` and `postcode` kinds draw exactly what the heuristics drew, and the three orders
+  examples generate byte-identical tables. Fields that only a kind now recognises change: a
+  `PhoneNumber.number` is a phone rather than a code, a `licencePlate` a plate, an `Iban.value` an
+  IBAN, an unbounded `Percentage` a number in `[0, 100]`.
+- Parsed fixtures carry the parser header 1.6.0.
+
 ## 0.7.0 — 2026-10-28 · M7, givens, vocabulary, realism within bounds
 
 ### Added
