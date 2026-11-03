@@ -1,17 +1,110 @@
 # specy-synthy
 
-Spec-conformant synthetic data for Specy `.domain` models.
+Individuals for a Specy `.domain` model. Every entity, aggregate, value type, enum, reference,
+state machine and invariant the model declares becomes rows that are instances of it: a
+`Customer` with an `EmailAddress` that matches its pattern, an `Order` whose `Money` total is the
+sum of its `OrderLine`s, whose `OrderLifecycle` was walked step by step to the state it carries,
+and whose `Payment` was captured before it was confirmed, because the model says so.
 
-You already have the schema: entities, value types, enums, references, state
-machines, invariants. Synthy reads it, you declare the **outcomes** the data must
-add up to, and it manufactures rows that satisfy both at once, then proves it
-with a certificate that DuckDB verifies independently.
+The model is the source of truth for structure and behaviour. A scenario (`.synth`) adds only what
+the model cannot say: how many, over which period, which mix of states, which totals. Synthy
+manufactures rows that satisfy both at once, writes the answer key before the rows, and proves
+the result with a certificate that DuckDB verifies independently.
 
 ```
 .domain  ──┐
            ├──► check ──► generate ──► tables + facts ──► certify (DuckDB) ──► certificate.json
 .synth   ──┘
 ```
+
+## From the model to individuals
+
+Take the `Order` aggregate as `examples/orders/orders.domain` declares it (abridged):
+
+```
+value Money {
+    fields {
+        amount : decimal min(0)
+        currency : string default("EUR") maxLength(3)
+    }
+}
+
+value EmailAddress {
+    fields { value : string pattern("^[^@]+@[^@]+\\.[^@]+$") }
+}
+
+entity Order :: "A customer order" {
+    identity id : uuid
+    fields {
+        status : OrderStatus default("draft")
+        totalAmount : Money
+        shippingAddress : Address
+        placedAt : datetime optional pastOrPresent
+        confirmedAt : datetime optional pastOrPresent
+        …
+    }
+    references {
+        customer : Customer 1..1
+        lines : OrderLine 1..N
+    }
+    operations {
+        machine OrderLifecycle {
+            [*] --> draft on "Place a new order"
+            draft --> confirmed on "Confirm an order after payment"   // precondition: Payment.status = captured
+            confirmed --> shipped on "Ship a confirmed order"
+            …
+        }
+    }
+    invariants { totalAmount.amount >= 0 … }
+}
+```
+
+`synthy generate examples/orders/orders.synth` makes 1 200 orders of it. One of them, across the
+tables it touches:
+
+```
+Order.csv            id 7f3d1ee2-…   status delivered   totalAmount_amount 1380.46   totalAmount_currency EUR
+                     shippingAddress_street "56 School Lane"   _city Belfast   _zipCode "BT5 7PJ"   _country GB
+                     placedAt 2025-06-07 22:56:42   confirmedAt 06-08 03:12:14   shippedAt 06-10 22:42:05   deliveredAt 06-11 12:25:27
+                     customer_id 7a7cd291-…
+OrderLine.csv        order_id 7f3d1ee2-…   position 1   productId 67f14a04-…   quantity 2   productPrice_amount 690.23   total_amount 1380.46
+Payment.csv          order_id 7f3d1ee2-…   amount_amount 1380.46   method paypal   status captured   processedAt 2025-06-08 03:04:25
+Customer.csv         id 7a7cd291-…   name "Ava Harrison"   email_value ava.harrison712@example.net   status active
+                     shippingAddress 111 West Street, London SW11 6PF, GB   createdAt 2025-05-08 07:02:13
+synthy_transitions   [*] → draft 06-07 22:56:42 · draft → confirmed 06-08 03:12:14 · confirmed → shipped 06-10 22:42:05 · shipped → delivered 06-11 12:25:27
+```
+
+Everything in those rows is there because a declaration asked for it. The `Money` value type is an
+instance inside the row, one column per member, `min(0)` and `maxLength(3)` held. The two `Money`
+amounts agree with the line's `2 × 690.23` because the model derives the total. The payment was
+captured at 03:04 and the order confirmed at 03:12, because `Confirm an order after payment` has the
+precondition `Payment.status = captured`. The customer was created a month before her order and is
+`active`, because `Place a new order` requires it. Belfast goes with `BT5 7PJ` and London with
+`SW11 6PF` because the row's persona is drawn once, from one place.
+
+Construct by construct:
+
+| Specy construct | What synthy generates | Where it lands |
+|---|---|---|
+| `entity`, aggregate root, with `identity id : uuid` | one individual per row, as many as the scenario's population says (`Order.count = 1200`) or as many per parent as a `per` population says; a fresh identity each | a table named after the entity, column `id` |
+| `fields { x : T }`, `required`, `optional`, `default` | a value of the type on every row, null only where the field is optional | a typed column (`int`, `decimal`, `boolean`, `uuid`, `date`, `datetime`, `string`, `json`) |
+| a value type as a field (`totalAmount : Money`) | an instance of the value type inside the row: each member a column, its constraints held, nested value types flattened too | `totalAmount_amount`, `totalAmount_currency`; the manifest's `path` says which value type they came from |
+| a value type that names a concept (`EmailAddress`, `Iban`, `Siret`, `Percentage`, `Money`) or carries a `pattern` | an instance of the concept, not a string shaped like one: the row's own person's email, an IBAN of the row's country that passes mod-97, a SIRET that passes Luhn and agrees with the row's SIREN | the column; the certificate asks the pattern, the lengths and the check digits ([Typed values](#typed-values)) |
+| `enum` field (`status : CustomerStatus`) | one member per row, in the mix the scenario declares or spread otherwise, stored as its literal | a string column; the manifest lists the members under `values` |
+| `enum X of ValueType` (declared instances) | the instances become the vocabulary of that value type's columns; given rows supply them | the columns of the fields typed `X` |
+| `references { customer : Customer 1..1 }` | a reference that resolves: the row points at a `Customer` generated before it, and the cardinality is met on both sides | a `customer_id` column with `role: fk` and `target: Customer` |
+| an owned collection of value types (`lines : OrderLine 1..N`) | one individual per element, `per` its owner, between 1 and N of them as declared | a table of its own with `order_id` and `position` |
+| `machine OrderLifecycle` | every row walks a valid path from `[*]`, step by step and in time, to the state it ends in; the scenario's mix of final states is exact; the fields its transitions set (`confirmedAt`, `shippedAt`) are set when they fired | the `status` column (`role: state`); every step in `synthy_transitions` |
+| operations and their preconditions | a transition fires only where its preconditions hold, including those that read another row (`Payment.status = captured`, `Customer.status = active`); every command is logged, and for each precondition **rejected commands** are sent where it is false, for the implementation under test to refuse | `synthy_commands`, `synthy_rejections` |
+| events, reactions, temporal events | every event a transition emits, with the command that caused it; a reaction's command follows its trigger within the latency; a deadline fires when it passes | `synthy_events` with `caused_by` |
+| `invariants` on the row, on a state, `every x in lines { … }` | repaired row by row until they hold; alert-level invariants may be broken by design and are reported instead | the rows; a hard or advisory question each |
+| derivations (`total = sum(lines.total)`, `a = b × c`, `x = parent.y`) | solved: the parent's value is the sum, the product, the parent's | rollup, product and equality questions |
+| field constraints (`min`, `max`, `minLength`, `maxLength`, `pattern`, `unique`) | values within; distinct where `unique` | bounds, length, pattern and distinct-count questions |
+
+Nothing is added to the domain language: synthy reads the model as `specy-domain parse` emits it.
+The construct-by-construct account, including what is reported when a construct cannot be made to
+hold, is in [What synthy enforces](#what-synthy-enforces); every example domain shipped with specy-skill,
+eleven of them up to 53 entities, runs this loop ([table](#every-example-domain-passes)).
 
 The answer key exists before the data does. `SELECT SUM(amount) WHERE month = '2025-03'`
 has a known result the moment you write `2025-03: 210000`, and your dbt model,
@@ -83,7 +176,8 @@ the SHA-256 of every file its answers hold for, and the manifest those of the fi
 test with gold answers and a scorer. `report.md` shows how the data looks, column by column, apart from
 whether it conforms.
 
-M9 was the last numbered milestone; the backlog is in [ROADMAP.md](ROADMAP.md).
+Next: M10, generators from the model, which emits a property-based arbitrary per value type and
+entity for a project's own tests (see [ROADMAP.md](ROADMAP.md)).
 
 ## Try it
 

@@ -2,7 +2,7 @@
 
 Synthy turns a Specy `.domain` model plus a declared scenario into data that satisfies
 both, and proves it with a certificate an independent SQL engine re-verifies. This file
-is the plan: ten milestones, each with a goal, scope, what "done" means, and what it
+is the plan: eleven milestones, each with a goal, scope, what "done" means, and what it
 depends on. Effort figures are rough focused-work estimates, not commitments.
 
 Renumbered on 2026-10-27: M4 (JSON and YAML scenario formats) was inserted after M3; the
@@ -805,6 +805,55 @@ schema must carry.
 
 ---
 
+## M10 — Generators from the model · ~4 days
+
+**Goal.** Emit, from a `.domain` and optionally a `.synth`, source code that generates individuals
+of each value type and entity in a project's own test suite: a property-based *arbitrary* per
+element that carries the element's shape, its constraints, its typed kinds and the marginal
+distributions the scenario declares. Synthy stays the generator of populations; the emitted code
+is the generator of one valid individual, where a unit test or a property test needs one.
+
+**Why now.** Projects that take synthy's fixtures still hand-write factories and arbitraries for
+their unit tests, and those drift from the model: a `Money` factory that forgets `min(0)`, an
+email that no longer matches the pattern, an IBAN that is a string of the right length. Everything
+such a factory needs is already decided in the planner (`columnsFor`, `TypedFields`, the realism
+hints, the kinds and their validators); it is only not written out.
+
+**Scope.**
+- **A language-neutral spec** of each element (`src/codegen/spec.ts`): fields and their types,
+  nested value types, collections and their cardinality, references, enum members with weights (a
+  scenario's mix) and the machine's states likewise, constraints (`min`/`max`, lengths, `pattern`,
+  `unique`), the kind each text field is made with, the distribution hint of each numeric field
+  (`uniform`, `lognormal`, `zipf`), the derivations held inside the element (`total = price ×
+  quantity`, an aggregate's `total = sum(lines.total)`) and the row invariants over its own fields.
+  What cannot be carried (a precondition on another row, an exact population mix, a lifecycle
+  walked against a parent) is named in the emitted code, not silently dropped.
+- **Targets**, one emitter each from the spec:
+  - `fast-check` (TypeScript): `arbitraries.ts` with one `Arbitrary<T>` and one type per element, a
+    `kinds.ts` runtime holding the kinds the model uses (generator and validator, fast-check idiom,
+    no dependency on synthy), and a property test per element that re-checks 1 000 draws against
+    the constraints and validators;
+  - `jqwik` (Java) and `test.check` (Clojure), the other two stacks `domain-build-code` emits, from
+    the same spec.
+- **`synthy codegen <domain> [<scenario>] --to fast-check|jqwik|test.check --dest DIR`**, and an
+  MCP tool. With a scenario, the enum and state weights, the distribution hints and the bindings
+  come from it; without one, members are equally likely and kinds come from names.
+- **Agreement with synthy:** a test draws from every emitted arbitrary of every example domain and
+  runs synthy's own validators (the kinds' `problem`, the patterns, the bounds, the enum members)
+  over the draws; and the emitted validators accept what synthy generates.
+
+**Done when.** `synthy codegen examples/orders/orders.domain examples/orders/orders.synth --to
+fast-check` emits code that type-checks with only `fast-check` installed; 1 000 draws of each of its
+arbitraries pass synthy's validators; `arbOrder` yields orders whose `totalAmount` is the sum of
+their lines' totals and whose lines' totals are `price × quantity`; and the emitted property test
+passes under vitest in a project that has never installed synthy.
+
+**Depends on.** M8 for the kinds and the per-field typing; M7 for the distribution hints; M9 is
+independent (the emitted code carries no certificate, by design: it generates individuals, not
+populations with an answer key).
+
+---
+
 ## Later / backlog
 
 - Streaming generation for 10M+ rows with per-batch anchoring.
@@ -830,7 +879,7 @@ schema must carry.
 
 ## Suggested order
 
-M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9. M3 may start on JSON scenarios right after M1 if the
+M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10. M3 may start on JSON scenarios right after M1 if the
 app integration is the priority; M4 goes before M5 so the document is fixed before new
 constructs arrive in three encodings at once; M8 goes before M9 so the questions it adds
 (patterns, lengths, check digits) are in the certificate schema when M9 freezes it.
