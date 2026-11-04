@@ -209,9 +209,11 @@ describe('the emitted fast-check module (orders)', () => {
     });
 
     it('the emitted property test passes under vitest', () => {
-        const r = spawnSync(process.execPath, [resolve(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', dir, '--dir', dir, 'arbitraries.test.ts'], { encoding: 'utf8', cwd: dir });
-        expect(r.status, r.stdout + r.stderr).toBe(0);
-        expect(r.stdout + r.stderr).toMatch(/Tests\s+8 passed/);
+        // CI runners colour vitest's output; the summary is matched without the escapes.
+        const r = spawnSync(process.execPath, [resolve(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', dir, '--dir', dir, 'arbitraries.test.ts'], { encoding: 'utf8', cwd: dir, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
+        const out = (r.stdout + r.stderr).replace(/\x1b\[[0-9;]*m/g, '');
+        expect(r.status, out).toBe(0);
+        expect(out).toMatch(/Tests\s+8 passed/);
     }, 180_000);
 });
 
