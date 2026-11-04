@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.10.0 — 2026-11-03 · M10, generators from the model
+
+### Added
+- **`synthy codegen <domain> [<scenario>] --to fast-check --dest DIR`**, and an MCP `codegen` tool: one
+  fast-check arbitrary, one TypeScript type and one check per value type and entity of the model, for a
+  project's own tests. The emitted module depends on fast-check alone.
+  - `arbitraries.ts`: `arb<Name>()`, `check<Name>()`, the types, and `arbitraries`/`checks` maps;
+    `kinds.ts`: the runtime (personas, numbers, dates, helpers) and the kinds the model uses, each a
+    generator and a validator; `vocabulary.ts`: the pack cut to 40 items per list, the currency, as-of and
+    the horizon; `arbitraries.test.ts`: a vitest property test, 1 000 draws per arbitrary; `README.md`.
+  - A value type's arbitrary takes an optional persona, an entity's draws one: a customer's name, email
+    and address are one person's; `arbOrder({ persona, customerId })` makes individuals agree and takes
+    the ids a test holds.
+  - Carried: shape, nested values, owned collections (capped at five or the declared max), references
+    as ids, bounds, lengths, patterns (`fc.stringMatching`), kinds (the planner's inference and
+    bindings), the scenario's mixes, shares and distribution hints, the derivations an individual holds
+    (`total = price × quantity`, the rollup over its lines) as a `map`, its rejection-level invariants as a
+    `filter`; all of it in the check too.
+  - Not carried, and said in each arbitrary's doc comment: population mixes and curves, walked
+    lifecycles, rules through a reference or over another row, `unique`; alert-level invariants are
+    reported by the check (`alert: …`), never filtered.
+  - A value type that holds itself (directly or through a list) is left empty, with a note; a quantifier
+    whose body reads a field the collection's element has not is refused, like SYN-W001.
+- **The generator spec** (`src/codegen/spec.ts`, `buildSpec`, exported): a language-neutral account of
+  each element, read off the same plan `generate` runs from, so kinds, bindings, hints and mixes are the
+  engine's decisions. jqwik and test.check emitters can be written from it.
+- **Agreement tests** (`test/codegen.test.ts`, 24 tests): the emitted kinds' values pass synthy's
+  validators and synthy's values pass the emitted validators, over the eight packs; the orders module
+  type-checks with `strict` and `noUnusedLocals`; 1 000 draws per element pass both checks; derivations,
+  persona coherence, the mix and the ids hold; the emitted property test passes under vitest; every
+  example domain emits a module whose arbitraries draw.
+
+### Changed
+- `vitest.config.ts` excludes `test/.codegen/**`, where the codegen tests write the modules they draw from.
+
 ## 0.9.0 — 2026-11-03 · M9, the certificate as an asset
 
 ### Added

@@ -8,3 +8,4 @@ synthy-out/
 *.cpuprofile
 coverage/
 .claude/scheduled_tasks.lock
+test/.codegen/

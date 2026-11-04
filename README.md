@@ -104,7 +104,9 @@ Construct by construct:
 Nothing is added to the domain language: synthy reads the model as `specy-domain parse` emits it.
 The construct-by-construct account, including what is reported when a construct cannot be made to
 hold, is in [What synthy enforces](#what-synthy-enforces); every example domain shipped with specy-skill,
-eleven of them up to 53 entities, runs this loop ([table](#every-example-domain-passes)).
+eleven of them up to 53 entities, runs this loop ([table](#every-example-domain-passes)). The same individuals
+can be drawn one at a time in a project's unit tests: `synthy codegen` writes them as fast-check arbitraries
+([Generators from the model](#generators-from-the-model)).
 
 The answer key exists before the data does. `SELECT SUM(amount) WHERE month = '2025-03'`
 has a known result the moment you write `2025-03: 210000`, and your dbt model,
@@ -112,7 +114,7 @@ Spark job or dashboard tile either returns it or has a bug.
 
 ## Status
 
-v0.9.0. Every example domain shipped with specy-skill, from the five-entity orders
+v0.10.0. Every example domain shipped with specy-skill, from the five-entity orders
 model to the 53-entity retail-media one, runs the whole loop with a derived starter
 scenario and passes its certificate ([table below](#every-example-domain-passes)).
 Scenarios are written in **`.synth`**, a Specy-style language whose grammar, metamodel
@@ -176,8 +178,12 @@ the SHA-256 of every file its answers hold for, and the manifest those of the fi
 test with gold answers and a scorer. `report.md` shows how the data looks, column by column, apart from
 whether it conforms.
 
-Next: M10, generators from the model, which emits a property-based arbitrary per value type and
-entity for a project's own tests (see [ROADMAP.md](ROADMAP.md)).
+The individuals can also be drawn in a project's own tests, without synthy
+([Generators from the model](#generators-from-the-model)): `synthy codegen` emits one fast-check arbitrary,
+one type and one check per value type and entity, with the kinds, constraints, derivations and invariants an
+individual holds on its own, weighted by the scenario. The emitted code depends on fast-check alone.
+
+M10 was the last numbered milestone; the backlog is in [ROADMAP.md](ROADMAP.md).
 
 ## Try it
 
@@ -202,6 +208,7 @@ node dist/cli.js explain  SYN-E017                                              
 | `verify <out-dir>` | re-runs every question of `questions.json` against the table files (CSV, JSON or Parquet), rewrites the certificate with their digests and the report | `--json` |
 | `trace <out-dir>` | the requirement → fixture → question map | `--json` |
 | `export <out-dir>` | re-certifies, then writes the fixtures where a stack reads them | `--to files\|dbt\|edn\|postgres\|parquet\|evalpack` `--dest DIR` `--format csv\|json` `--prefix P` `--force` `--json` |
+| `codegen <domain> [<scenario>]` | emits generators of individuals (one arbitrary and one check per value type and entity) for a project's tests | `--to fast-check` `--dest DIR` `--json` |
 | `explain <code>…` | a code's rule, usual causes, what to change, a before/after | `--all` `--json` |
 | `mcp` | a Model Context Protocol server on stdio | `--parser PATH` |
 | `convert <scenario>` | the scenario in another encoding, canonical | `--to synth\|json\|yaml` `--out FILE` `--schema URI` `--no-schema` `--modeline PATH` |
@@ -311,6 +318,78 @@ SHA-256 of the exported files. The harnesses themselves live in the `domain-buil
 and the files, not synthy: run `load.sql` after `SET file_search_path = '<folder>'`, then each
 question, and compare with synthy's rule (numbers within 1e-9, the rest as text). `test/export.test.ts`
 checks on every example domain that each dbt test fails exactly when its certificate question fails.
+
+## Generators from the model
+
+`synthy generate` makes populations. A unit test or a property test often needs one valid individual,
+and projects write factories for that by hand, which drift from the model: a `Money` factory that forgets
+`min(0)`, an email that no longer matches its pattern. `synthy codegen` writes those generators from the
+model instead, with everything the planner already knows about each field:
+
+```sh
+synthy codegen examples/orders/orders.domain examples/orders/orders.synth --to fast-check --dest test/generators
+```
+
+```
+test/generators/
+  arbitraries.ts        one type, one arb<Name>() and one check<Name>() per value type and entity
+  kinds.ts              the runtime: personas, numbers, dates, and the kinds the model uses, each a generator and a validator
+  vocabulary.ts         the scenario's pack cut to what a generator needs; the currency, as-of and horizon
+  arbitraries.test.ts   a vitest property test: 1 000 draws of each arbitrary pass its check
+  README.md             what is carried, what is not, and how to use it
+```
+
+The emitted module depends on [fast-check](https://fast-check.dev) alone. The `OrderLine` of the orders
+example comes out as (abridged):
+
+```ts
+export function arbOrderLine(p?: k.Persona): fc.Arbitrary<OrderLine> {
+    return (p ? fc.constant(p) : k.arbPersona())
+        .chain(p =>
+            fc.record({
+                productId: k.uuid(),
+                quantity: k.uniformNumber(1, 1000, 0),          // quantity : int min(1) max(1000)
+                productPrice: arbMoney(p),
+                total: arbMoney(p),
+            }, { noNullPrototype: true }),
+        )
+        .map(o => { /* total.amount = productPrice.amount * quantity */ … })
+        .filter(o => k.cmp(">", o.quantity, 0));               // positiveQuantity
+}
+```
+
+and `arbOrder()` draws an order whose `status` follows the scenario's mix, whose `lines` are one to five
+`OrderLine`s and whose `totalAmount` is their sum (the scenario's rollup), with a `customerId` that is a
+fresh uuid or one of the ids the test passes: `arbOrder({ customerId: existingIds })`.
+
+What one individual carries, as the spec (`src/codegen/spec.ts`) reads it off the plan:
+- the shape: fields, nested value types, owned collections within their cardinality, references as ids;
+- the constraints: bounds, lengths, patterns (`fc.stringMatching`), `required`/`optional` at the scenario's null rate;
+- the kinds: an `Iban` value type gives IBANs that pass mod-97, an `EmailAddress` the persona's email, a
+  `Siret` one that agrees with the persona's SIREN; the same inference and bindings as `generate`;
+- one persona per individual, so a customer's name, email and address agree; a value type takes it as a
+  parameter (`arbEmailAddress(p)`), and `arbOrder({ persona })` makes several individuals agree;
+- the scenario's weights (a mix of states, a share of an enum) and distribution hints (`lognormal`, `zipf`);
+- the derivations the individual holds on its own (`total = price × quantity`, an aggregate's sum over its
+  lines) in a `map` after the draw, and its rejection-level invariants as a `filter`; both are also in the
+  `check`, so the two cannot drift apart.
+
+What it does not carry is said in each arbitrary's doc comment and the README, never dropped in silence:
+exact population mixes and curves; a lifecycle walked step by step with the instants it sets (the state is
+drawn in the mix, the dates are independent); preconditions and invariants that read another row
+(`Payment.amount = order.totalAmount`); `unique` across draws; alert-level invariants, which the check reports
+as `alert: …` and the filter leaves alone, since the model lets the data break them.
+
+The emitted kinds agree with synthy's: `test/codegen.test.ts` draws from every emitted kind and runs
+synthy's validators over the values, and feeds synthy's generators to the emitted validators, over the eight
+packs. On the orders example, the emitted module type-checks with `strict` and `noUnusedLocals` against
+fast-check alone, 1 000 draws of each of its eight arbitraries pass the emitted checks and synthy's own
+validators, and its property test passes under vitest in a project that has fast-check and vitest installed
+and nothing else. The eleven example domains all emit modules whose every arbitrary draws (a value type
+that holds itself, directly or through a list, is left empty, with a note).
+
+One target for now, `fast-check`; the spec is language-neutral, and jqwik (Java) and test.check (Clojure)
+are emitters still to write. The MCP server has the same `codegen` tool.
 
 ## Requirement traceability
 
@@ -755,6 +834,12 @@ await exportFixtures('synthy-out', { to: 'evalpack', dest: 'evalpack' });       
 ```
 
 ```ts
+import { codegen } from 'specy-synthy';
+
+const { spec, files } = codegen(domainJson, scenario, { to: 'fast-check' });   // files: vocabulary.ts, kinds.ts, arbitraries.ts, …
+```
+
+```ts
 import { describeData, reportMarkdown, sha256 } from 'specy-synthy';
 import certificateSchema from 'specy-synthy/schema/synthy-certificate.schema.json' with { type: 'json' };
 
@@ -770,7 +855,7 @@ const yaml = writeScenario(scenario, 'yaml');                       // canonical
 const synth = writeScenario(scenario, 'synth');                     // the language, through printScenario
 ```
 
-## Known limits (v0.9)
+## Known limits (v0.10)
 
 - **Couplings:** two walks are coupled only when one row is generated `per` the other.
   - A precondition on a row reached through a plain reference restricts which row is referenced.
@@ -847,6 +932,17 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   - the evalpack leaves out the free-form questions (preconditions, reactions, invariants as SQL); the
     report is written by the CLI and the MCP server, not by the browser's zip;
   - the manifest lists input files in node runs only: the browser and inline scenarios have none.
+- **Generators from the model:**
+  - one target, fast-check; jqwik and test.check have no emitter yet;
+  - a lifecycle is not walked: the state follows the mix, the instants are independent dates;
+  - rules through a reference or over another row are not carried (the arbitrary says so); two individuals
+    agree only when the test passes one persona or one set of ids to both;
+  - a rejection-level invariant on a derived value is a filter fast-check keeps drawing for; a model that
+    makes it rare makes the generator slow;
+  - `unique` cannot hold across independent draws;
+  - a pattern goes through fast-check's `stringMatching`, whose regular-expression subset is not RE2's; a
+    pattern it refuses fails when the arbitrary is built, and the emitted property test says which;
+  - the vocabulary carries 40 items per list of the pack, not the pack.
 - In the browser, the whole dataset lives in memory and DuckDB-wasm is fetched from
   jsDelivr (about 36 MB) the first time a certificate is verified; above 50 000 rows
   the page refuses and points to the CLI.
@@ -874,6 +970,8 @@ src/emit       dataset, CSV, JSON rows, zip (store-only), load.sql, the output f
                formats (output format 1), sha256, verify.py (verifypy.ts), postgres.sql, the evalpack and its run.py
 src/node       reading inputs and output folders, the generate and verify pipelines, export, .sysreq reader,
                Faker compiled into packs and word lists (specy-synthy/node)
+src/codegen    generators from the model: the spec read off the plan (spec.ts), expressions as TypeScript (tsexpr.ts),
+               the fast-check emitter (fastcheck.ts) and the runtime it ships (runtime-fc.ts: helpers, personas, kinds)
 src/mcp        the MCP server (stdio)
 src/cli.ts     the command line; src/browser.ts the browser entry (bundled into dist/bundle)
 browser/       demo.html harness page

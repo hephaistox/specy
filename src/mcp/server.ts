@@ -8,7 +8,7 @@
  * No SDK: the protocol surface used here (initialize, ping, tools, resources)
  * is small, and test/mcp.test.ts drives it with the official client.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
@@ -23,6 +23,7 @@ import { formatTrace } from '../verify/trace.js';
 import { InputError, loadDomain, loadInputs, loadScenario, loadScenarioText, readOutputFolder, type Inputs, type InputOptions } from '../node/inputs.js';
 import { refreshTrace, runGenerate, verifyDirectory } from '../node/run.js';
 import { exportFixtures, ExportRefused, EXPORT_TARGETS, type ExportTarget } from '../node/export.js';
+import { codegen, CODEGEN_TARGETS, type CodegenTarget } from '../codegen/index.js';
 import { VERSION } from '../version.js';
 
 /** Newest first; an unknown requested version is answered with the newest. */
@@ -296,6 +297,35 @@ const TOOLS: Tool[] = [
                 if (e instanceof ExportRefused) return { data: { ok: false, failed: e.failed }, text: e.message, isError: true };
                 throw e;
             }
+        },
+    },
+    {
+        name: 'codegen',
+        title: 'Generators from the model',
+        description: `Emit generators of individuals from the model, for a project's own tests: one fast-check arbitrary, one type and one check per value type and entity (arbitraries.ts), the kinds the model uses as a runtime (kinds.ts), the pack's vocabulary, a vitest property test and a README. The emitted code depends on fast-check alone. With a scenario, its mixes, shares, distribution hints and bindings weight the draws; derivations and invariants an individual holds on its own are carried, rules across rows and population outcomes are not (each arbitrary says what it leaves out).`,
+        inputSchema: {
+            type: 'object',
+            properties: {
+                domain: str('Path to the .domain (or its parsed JSON/YAML).'),
+                scenario: str('Path to a scenario, for weights, hints and bindings (optional).'),
+                to: { type: 'string', enum: [...CODEGEN_TARGETS], description: 'The target (default fast-check).' },
+                dest: str('The folder to write the generators into.'),
+            },
+            required: ['domain', 'dest'],
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+        async run(args, ctx) {
+            const to = (typeof args.to === 'string' ? args.to : 'fast-check') as CodegenTarget;
+            if (!(CODEGEN_TARGETS as readonly string[]).includes(to)) return { data: { ok: false }, text: `codegen: --to must be ${CODEGEN_TARGETS.join('|')}, got "${to}".`, isError: true };
+            const domainFile = String(args.domain);
+            const domain = loadDomain(domainFile, ctx.input);
+            const scenario = typeof args.scenario === 'string' ? loadScenario(args.scenario, ctx.input) : undefined;
+            const r = codegen(domain, scenario, { to, domainFile: path.basename(domainFile), ...(typeof args.scenario === 'string' ? { scenarioFile: path.basename(args.scenario) } : {}) });
+            const dest = path.resolve(String(args.dest));
+            mkdirSync(dest, { recursive: true });
+            for (const f of r.files) writeFileSync(path.join(dest, f.path), f.text);
+            const elements = r.spec.elements.map(el => ({ name: el.name, kind: el.kind, fields: el.fields.length, derivations: el.derivations.length, invariants: el.invariants.length, notes: el.notes }));
+            return { data: { ok: true, to, dest, files: r.files.map(f => f.path), elements, kinds: r.spec.kinds, notes: r.spec.notes }, text: `Wrote ${r.files.length} files to ${dest} (${to}): ${r.spec.elements.length} elements, kinds ${r.spec.kinds.join(', ') || 'none'}.` };
         },
     },
 ];

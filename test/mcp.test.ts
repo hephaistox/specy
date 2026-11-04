@@ -40,7 +40,7 @@ describe.skipIf(!existsSync(cli))('mcp server', () => {
         expect(client.getServerVersion()?.name).toBe('synthy');
         expect(client.getInstructions()).toContain('Never write rows yourself');
         const { tools } = await client.listTools();
-        expect(tools.map(t => t.name).sort()).toEqual(['certify', 'check', 'convert', 'explain_conflict', 'export', 'generate', 'starter', 'trace']);
+        expect(tools.map(t => t.name).sort()).toEqual(['certify', 'check', 'codegen', 'convert', 'explain_conflict', 'export', 'generate', 'starter', 'trace']);
         for (const t of tools) expect(t.inputSchema.type).toBe('object');
         expect(tools.find(t => t.name === 'check')?.annotations?.readOnlyHint).toBe(true);
     });

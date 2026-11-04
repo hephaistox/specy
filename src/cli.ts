@@ -5,6 +5,7 @@
  * synthy verify   <out-dir> [--json]
  * synthy trace    <out-dir> [--json]
  * synthy export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+ * synthy codegen  <domain> [<scenario>] --to fast-check --dest DIR [--json]
  * synthy explain  <code>... | --all [--json]
  * synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
  * synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
@@ -21,7 +22,7 @@
  * generation, failed certificate) · 2 usage or input problem · 3 unexpected error.
  * Human output goes to stderr. With --json, stdout carries one JSON document.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { DomainModel } from './domain/model.js';
 import { starterScenario } from './scenario/starter.js';
@@ -37,6 +38,7 @@ import { formatTrace } from './verify/trace.js';
 import { InputError, isSynth, loadDomain, loadInputs, loadScenario, readOutputFolder, type InputOptions } from './node/inputs.js';
 import { refreshTrace, runGenerate, verifyDirectory } from './node/run.js';
 import { exportFixtures, ExportRefused, EXPORT_TARGETS, type ExportTarget } from './node/export.js';
+import { codegen, CODEGEN_TARGETS, type CodegenTarget } from './codegen/index.js';
 import { serveMcp } from './mcp/server.js';
 import { VERSION } from './version.js';
 import { KINDS, KIND_NAMES } from './kinds/index.js';
@@ -95,6 +97,8 @@ const USAGE = `specy-synthy ${VERSION}
   synthy verify   <out-dir> [--json]
   synthy trace    <out-dir> [--json]
   synthy export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+  synthy codegen  <domain> [<scenario>] --to fast-check --dest DIR [--json]
+                  generators of individuals (one arbitrary and one check per value type and entity) for a project's own tests
   synthy explain  <code>... | --all [--json]
   synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
   synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
@@ -307,6 +311,27 @@ async function main(argv: string[]): Promise<number> {
                 }
                 throw e;
             }
+        }
+
+        case 'codegen': {
+            if (args.positional.length < 1) usage('codegen needs <domain> [<scenario>]');
+            const to = String(args.flags.to ?? 'fast-check');
+            if (!(CODEGEN_TARGETS as readonly string[]).includes(to)) usage(`codegen --to must be ${CODEGEN_TARGETS.join('|')}, got "${to}"`);
+            if (typeof args.flags.dest !== 'string') usage('codegen needs --dest DIR');
+            const [domainArg, scenarioArg] = args.positional;
+            const domainModel = loadDomain(domainArg, inputOptions(args.flags));
+            const scenarioDoc = scenarioArg ? loadScenario(scenarioArg, inputOptions(args.flags)) : undefined;
+            const r = codegen(domainModel, scenarioDoc, { to: to as CodegenTarget, domainFile: path.basename(domainArg), ...(scenarioArg ? { scenarioFile: path.basename(scenarioArg) } : {}) });
+            const dest = path.resolve(args.flags.dest);
+            mkdirSync(dest, { recursive: true });
+            for (const f of r.files) writeFileSync(path.join(dest, f.path), f.text);
+            const values = r.spec.elements.filter(el => el.kind === 'value').length;
+            const notes = r.spec.elements.reduce((n, el) => n + el.notes.length, 0) + r.spec.notes.length;
+            for (const n of r.spec.notes) log(`note: ${n}`);
+            log(`${r.spec.elements.length} elements (${values} value types, ${r.spec.elements.length - values} entities), kinds ${r.spec.kinds.join(', ') || 'none'}; ${notes} note(s) on what is not carried`);
+            log(`wrote ${r.files.map(f => f.path).join(', ')} to ${dest} (${to})`);
+            if (json) emit({ command: 'codegen', ok: true, to, dest, files: r.files.map(f => f.path), elements: r.spec.elements.map(el => ({ name: el.name, kind: el.kind, fields: el.fields.length, derivations: el.derivations.length, invariants: el.invariants.length, notes: el.notes })), kinds: r.spec.kinds, notes: r.spec.notes });
+            return EXIT.ok;
         }
 
         case 'explain': {

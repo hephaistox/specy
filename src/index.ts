@@ -62,3 +62,5 @@ export { describeData, reportMarkdown } from './verify/report.js';
 export type { DataReport, TableReport, ColumnReport } from './verify/report.js';
 export { certificateDocument } from './verify/certificate.js';
 export { FACT_KINDS } from './engine/facts.js';
+export { codegen, buildSpec, CODEGEN_TARGETS } from './codegen/index.js';
+export type { CodegenTarget, CodegenOptions, CodegenResult, GeneratorSpec, ElementSpec, FieldSpec, TypeSpec, Derivation, InvariantSpec } from './codegen/index.js';

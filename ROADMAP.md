@@ -805,7 +805,56 @@ schema must carry.
 
 ---
 
-## M10 — Generators from the model · ~4 days
+## M10 — Generators from the model · done (2026-11-03)
+
+**Delivered.**
+- **The spec** (`src/codegen/spec.ts`): each value type and entity as one individual's generator needs
+  it, read off the plan a scenario (or the starter one) gives: fields and nested values, owned collections
+  with their cardinality, references as ids, bounds, lengths, patterns, `unique`, the kind of each text
+  field (the planner's inference and bindings), the hint of each number, enum and state weights from the
+  mixes and shares, the derivations inside the element (invariants `x = expr`, and the scenario's rollups
+  over an owned collection) and the row invariants over its own fields. What reaches another row, reads a
+  field a collection's element has not, or calls what the target cannot compute is a note on the element.
+- **The fast-check emitter** (`src/codegen/fastcheck.ts`, `runtime-fc.ts`, `tsexpr.ts`): a type, an
+  `arb<Name>()` and a `check<Name>()` per element; one persona per individual, passed down to value types;
+  derivations as a `map`, rejection-level invariants as a `filter`, both in the check; alert-level ones
+  reported as `alert: …`; the runtime imported as a namespace, so an element named `Slug` or `Iban` never
+  shadows the kind it is made with; `fc.record` with ordinary prototypes; a kinds runtime holding only the
+  kinds the model uses, each a generator and a validator written in fast-check's idiom and aligned on
+  synthy's own validators (the seven VAT checks included).
+- **`synthy codegen`** and the MCP `codegen` tool; `codegen` and `buildSpec` in the library.
+- **Done when:**
+  - the orders module type-checks with `strict` and `noUnusedLocals` against fast-check alone;
+  - 1 000 draws of each of its eight arbitraries pass the emitted checks and synthy's validators;
+  - `arbOrder` yields totals that are the sum of the lines' totals, and lines whose total is price ×
+    quantity;
+  - its property test passes under vitest in a project with fast-check and vitest installed and nothing
+    else (8 tests, 1 000 draws each).
+- The emitted kinds agree with synthy's in both directions over the eight packs; the eleven example
+  domains emit modules whose every arbitrary draws. 352 tests (24 new) across 29 files.
+
+**Deviations.**
+- **One target.** fast-check is delivered; jqwik and test.check are not. The spec is language-neutral and
+  the emitter is some 500 lines, so each is a day's work when a Java or Clojure project asks; writing them
+  blind, with no project to run them in, would have produced code nobody had executed.
+- **Alert-level invariants are reported, not filtered.** The model lets the data break them, and a filter
+  on a derived sum (`totalAmount <= 10000` over lines of `price × quantity`) can starve the draw.
+- **Owned collections are capped** at five items, or the declared maximum when lower.
+- **`unique` is not carried**: it is a property of a population, not of one individual.
+- **Default ranges are small** when the model gives none (an amount up to 1 000, an integer up to 100):
+  an individual should look plausible, and `generate` is the place for wide populations.
+
+**Left open.**
+- jqwik and test.check emitters from the same spec.
+- Coherence across individuals is the test's: `{ persona }` and `{ <ref>Id }` make several agree; nothing
+  draws a customer and her orders together.
+- A lifecycle is not walked: the state follows the mix, the instants are independent dates.
+- Patterns go through fast-check's `stringMatching`, whose subset is not RE2's; a pattern it refuses
+  fails when the arbitrary is built, and the emitted property test names it.
+- The spec's per-field decisions come from the plan, so a scenario that cannot be planned (a conflict)
+  falls back to names only, with a note.
+
+**Scope (as planned).**
 
 **Goal.** Emit, from a `.domain` and optionally a `.synth`, source code that generates individuals
 of each value type and entity in a project's own test suite: a property-based *arbitrary* per
