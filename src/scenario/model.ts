@@ -222,12 +222,14 @@ export interface Binding {
     description?: string;
 }
 
-export type Shape = 'uniform' | 'lognormal' | 'zipf' | 'among';
+export type Shape = 'uniform' | 'lognormal' | 'zipf' | 'among' | 'from';
 
 /**
- * The rows a rule applies to: a field of the same entity, or of its `per` parent,
- * equal to a value (an enum member, a text, a whole number, a boolean). The field
- * is generated before the one the rule shapes; the planner orders them.
+ * The rows a rule applies to: a field of the same entity, of its `per` parent, or
+ * of the row one declared reference reaches (`Order.customer.status`), equal to a
+ * value (an enum member, a text, a whole number, a boolean). The field is generated
+ * before the one the rule shapes; the planner orders them, and draws a field that
+ * reads through a reference after the references are chosen.
  */
 export interface Condition {
     field: string;
@@ -242,7 +244,8 @@ export type AmongValues = (string | number | boolean)[] | Record<string, number>
  * column's sum keeps its sum, and the shape only decides how it is split. With
  * `when`, the shape holds on the rows the condition selects, and the rule without
  * `when` (if any) on the others: a field's rules are its conditional distribution,
- * one conditioning field per rule.
+ * one conditioning field per rule. The `from` shape copies the field from the row
+ * one declared reference reaches (`Order.shippingAddress from Order.customer.shippingAddress`).
  */
 export interface Distribution {
     /** A numeric, date or enum field, a word-listed text field, or a reference (`Order.customer`). */
@@ -254,6 +257,8 @@ export interface Distribution {
     sigma?: number;
     /** zipf: how fast popularity falls with rank; 1 is the classic law. */
     exponent?: number;
+    /** from: the path copied, through one declared reference of the field's entity, to a field of the same type. */
+    source?: string;
     /** among: the values the field draws from (enum members, texts, numbers, booleans). */
     values?: AmongValues;
     /** The rows the rule applies to; absent, the rule is the field's default. */

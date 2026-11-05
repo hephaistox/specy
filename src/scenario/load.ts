@@ -57,9 +57,9 @@ const VOCABULARY_KEYS = ['locale', 'pack', 'words', 'grammars', 'bindings'];
 const BINDING_KEYS = ['target', 'kind', 'description'];
 const WORD_LIST_KEYS = ['field', 'file', 'values', 'description'];
 const GRAMMAR_KEYS = ['field', 'file', 'rules', 'by', 'description'];
-const DISTRIBUTION_KEYS = ['field', 'when', 'shape', 'median', 'sigma', 'exponent', 'values', 'description'];
+const DISTRIBUTION_KEYS = ['field', 'when', 'shape', 'median', 'sigma', 'exponent', 'source', 'values', 'description'];
 const CONDITION_KEYS = ['field', 'value'];
-const SHAPES = ['uniform', 'lognormal', 'zipf', 'among'];
+const SHAPES = ['uniform', 'lognormal', 'zipf', 'among', 'from'];
 /** A path relative to an entity, as `.synth` writes it: `name`, `price.amount`. */
 const RELATIVE_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 /** A path from a row source: `Product.name`, `Customer.shippingAddress.city`. */
@@ -379,9 +379,10 @@ export function parseScenario(input: unknown): Scenario {
             if (typeof d.field !== 'string' || !FIELD_PATH.test(d.field)) fail(`${at}.field: a path from an entity, such as Product.price.amount`);
             if (typeof d.shape !== 'string' || !SHAPES.includes(d.shape)) fail(`${at}.shape: one of ${SHAPES.join(', ')}${typeof d.shape === 'string' ? suggestion(d.shape, SHAPES) : ''}`);
             for (const k of ['median', 'sigma', 'exponent']) finiteNumber(d[k], `${at}.${k}`);
-            // what .synth can write: median and sigma on lognormal, an exponent on zipf, values on among, nothing on uniform
-            const takes: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'], among: ['values'] };
-            if (typeof d.shape === 'string' && takes[d.shape]) for (const k of ['median', 'sigma', 'exponent', 'values']) if (d[k] !== undefined && !takes[d.shape].includes(k)) fail(`${at}.${k}: ${d.shape} takes ${takes[d.shape].length ? takes[d.shape].join(' and ') : 'no parameter'}`);
+            // what .synth can write: median and sigma on lognormal, an exponent on zipf, values on among, a source on from, nothing on uniform
+            const takes: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'], among: ['values'], from: ['source'] };
+            if (typeof d.shape === 'string' && takes[d.shape]) for (const k of ['median', 'sigma', 'exponent', 'source', 'values']) if (d[k] !== undefined && !takes[d.shape].includes(k)) fail(`${at}.${k}: ${d.shape} takes ${takes[d.shape].length ? takes[d.shape].join(' and ') : 'no parameter'}`);
+            if (d.shape === 'from' && (typeof d.source !== 'string' || !FIELD_PATH.test(d.source))) fail(`${at}.source: from needs the path it copies, through one reference of the entity, such as Order.customer.shippingAddress`);
             let values: AmongValues | undefined;
             if (d.shape === 'among') {
                 if (Array.isArray(d.values)) {

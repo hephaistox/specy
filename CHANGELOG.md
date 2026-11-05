@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.12.0 — unreleased · M13, realism through references
+
+### Added
+- **A copy through a reference** in the `distributions` block: `Order.shippingAddress from
+  Order.customer.shippingAddress` (JSON `{ "shape": "from", "source": "Order.customer.shippingAddress" }`,
+  YAML the same, printed as `<field> from <source>`). The source crosses exactly one declared reference or
+  entity-typed field of the row's entity, then fields of the target (nested value types allowed), and has
+  the field's own type: the same primitive, the same value type (copied whole, every column), the same
+  enum. Refused with the arithmetic of why (`SYN-E025`): a source that stays on the row, crosses two
+  references, an inferred key, a collection, or a reference the generator fills after both tables exist
+  (`SYN-W008`); a type that differs; the identity; a reference as the field. A copy on a column an outcome
+  sets or sums, a given supplies or an invariant computes is `SYN-W013`, never applies. Where the reference
+  or the referenced value is null, the field keeps the value it was drawn with. A copy may carry `when`.
+- **A condition through a reference**: `Order.totalAmount.currency when Order.customer.status = suspended
+  among [ EUR ]`, and a grammar's `by` likewise (`by Payment.order.status`); a `per` child may also read
+  through its parent's reference (`OrderLine.quantity when Order.customer.status = …`). One declared
+  reference, then the same limits as M11; two references, an inferred key or a collection are `SYN-E025`.
+- **Late fields**: a field that a copy or a reference-reading rule or grammar decides is drawn after the
+  references are chosen, in the entity's static field order, with the same logic as the field loop (pins,
+  `unique`, the persona, the model's overrides counted); a field whose rule reads a late field is late too.
+  `Plan.lateFields` lists them per entity; `fieldOrder` now also holds entities with late fields. Scenarios
+  without the new constructs generate byte-identical tables.
+- **Plausibility**: a copy asks that every row carries its target's value, through the join (`COUNT(*)
+  WHERE t.x IS DISTINCT FROM r.y`, every column of a value type, expected 0, the rows the model overrode as
+  tolerance); a condition through a reference scopes its rule's question through the same join.
+- `test/links.test.ts`: copies, conditions and grammars through references, late-field propagation, the
+  refusals, anchoring, determinism, the certificate's joins, the document.
+
+### Changed
+- `Shape` admits `from`; `Distribution` gains `source` (canonical key order: field, when, shape, median,
+  sigma, exponent, source, values, description). `When` and `GrammarPlan.by` gain `via`; `Rule` gains
+  `copy`; `FieldSite` gains `linked` and `parentLinked`. `RealismPlan` and `Plan` gain `lateFields`. The
+  planner resolves realism after the generation order, so a deferred reference is known to it.
+- `SYN-E025` and `SYN-W013` cover copies and conditions through a reference.
+
+### Requires
+- specy-skill with `specy-domain` 1.9.0 (`from` in `.synth`; the scenario schema with `source`). The
+  parsed JSON of 1.8.0 scenarios reads unchanged.
+
 ## 0.11.0 — 2026-11-05 · M11, conditional realism and grammars
 
 ### Added

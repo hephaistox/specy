@@ -193,6 +193,7 @@ function distribution(d: Distribution, width: number): string {
         if (d.median !== undefined) params.push(`median ${num(d.median)}`);
         if (d.sigma !== undefined) params.push(`sigma ${num(d.sigma)}`);
     } else if (d.shape === 'zipf' && d.exponent !== undefined) params.push(num(d.exponent));
+    else if (d.shape === 'from' && d.source !== undefined) params.push(d.source);
     else if (d.shape === 'among') {
         const vs = d.values ?? [];
         params.push(`[ ${Array.isArray(vs) ? vs.map(scalar).join(', ') : Object.entries(vs).map(([k, w]) => `${scalar(k)}: ${fraction(w)}`).join(', ')} ]`);

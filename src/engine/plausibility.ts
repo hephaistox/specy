@@ -10,12 +10,15 @@
  *     when a reaction's step is squeezed in before the snapshot;
  *   - each distribution rule, observed against what it declared: the median of
  *     a lognormal field, the share of a Zipf field's most popular value, the
- *     values an `among` draws from; a conditional rule over the rows its
- *     condition selects, the default rule over the others.
+ *     values an `among` draws from, the referenced row's value a `from` copies;
+ *     a conditional rule over the rows its condition selects (joined to the per
+ *     parent or to the referenced row when it reads one), the default rule over
+ *     the others.
  */
 import type { DomainIndex } from '../domain/index.js';
 import { quoteIdent as q, quoteLiteral as lit } from '../emit/dataset.js';
 import { zipfCdf } from '../vocab/index.js';
+import { columnsUnder } from './columns.js';
 import type { Fact } from './facts.js';
 import type { EntityPlan, Plan } from './plan.js';
 import { whenText, type Rule, type When } from './realism.js';
@@ -85,25 +88,29 @@ export function plausibilityFacts(plan: Plan, index: DomainIndex, tables: Map<st
         const ep = plan.byName.get(head);
         const measured = ep ? tables.get(ep.name) : undefined;
         if (!ep || !measured || measured.rows === 0) continue;
-        const scopes = fr.when.map(rule => ({ rule, scope: conditionScope(ep, plan, rule.when!) })).filter((s): s is { rule: Rule; scope: Scope } => !!s.scope);
+        // the referenced rows the field's rules read or copy: one alias per reference, `r` for the first
+        const vias = [...new Set([...fr.when, fr.default].flatMap(x => [x?.when?.via?.reference, x?.copy?.via.reference]).filter((x): x is string => !!x))];
+        const aliasOf = (reference: string) => (vias.indexOf(reference) <= 0 ? 'r' : `r${vias.indexOf(reference) + 1}`);
+        const scopes = fr.when.map(rule => ({ rule, scope: conditionScope(ep, plan, rule.when!, aliasOf) })).filter((s): s is { rule: Rule; scope: Scope } => !!s.scope);
         // rows where the model set the field (a walked precondition pinned it, an invariant's repair changed it): the model's, not the rule's
         const pinned = expected?.get(`${field}#model`) ?? 0;
         for (const { rule, scope } of scopes) {
-            const check = ruleCheck(ep, field, rule, index, plan, scope, expected?.get(field), pinned);
+            const check = ruleCheck(ep, field, rule, index, plan, scope, aliasOf, expected?.get(field), pinned);
             if (check) push(check.description, check.sql, check.expected, check.tolerance, `distributions: ${field}${whenText(rule.when)} ${rule.hint.shape}`);
         }
         if (fr.default) {
             const rest: Scope = scopes.length
-                ? { join: scopes.find(s => s.scope.join)?.scope.join ?? '', where: scopes.map(s => `NOT (${s.scope.where})`).join(' AND '), text: ` where no condition holds` }
+                ? { join: [...new Set(scopes.map(s => s.scope.join).filter(Boolean))].join(' '), where: scopes.map(s => `NOT (${s.scope.where})`).join(' AND '), text: ` where no condition holds` }
                 : { join: '', where: '', text: '' };
-            const check = ruleCheck(ep, field, fr.default, index, plan, rest, expected?.get(field), pinned);
+            const check = ruleCheck(ep, field, fr.default, index, plan, rest, aliasOf, expected?.get(field), pinned);
             if (check) push(check.description, check.sql, check.expected, check.tolerance, `distributions: ${field} ${fr.default.hint.shape}`);
         }
     }
 }
 
-/** The rows a check runs over: a join to the per parent when the condition reads it, and the condition as SQL. */
+/** The rows a check runs over: a join to the per parent or the referenced row when the condition reads one, and the condition as SQL. */
 interface Scope {
+    /** The JOIN clauses, space-separated (the table is `t`, the per parent `p`, a referenced row `r`, `r2`, …). */
     join: string;
     where: string;
     /** For the description: ` when country = GB`, ` where no condition holds`, or nothing. */
@@ -112,14 +119,50 @@ interface Scope {
 
 const sqlLit = (v: string | number | boolean): string => (typeof v === 'number' ? String(v) : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : lit(v));
 
-function conditionScope(ep: EntityPlan, plan: Plan, w: When): Scope | undefined {
-    if (!w.parent) return { join: '', where: `t.${q(w.column)} IS NOT DISTINCT FROM ${sqlLit(w.literal)}`, text: whenText(w) };
-    const parent = ep.per ? plan.byName.get(ep.per.parent) : undefined;
-    if (!parent || !ep.per) return undefined;
-    return { join: `JOIN ${q(parent.table)} p ON t.${q(ep.per.fkColumn)} = p.${q(parent.identity.name)}`, where: `p.${q(w.column)} IS NOT DISTINCT FROM ${sqlLit(w.literal)}`, text: whenText(w) };
+/** The join to the row a declared reference reaches, under its alias, from the table (`t`) or the per parent (`p`). */
+function referenceJoin(plan: Plan, via: { column: string; target: string; reference: string }, aliasOf: (reference: string) => string, from = 't'): { alias: string; join: string; target: EntityPlan } | undefined {
+    const target = plan.byName.get(via.target);
+    if (!target) return undefined;
+    const alias = aliasOf(via.reference);
+    return { alias, join: `JOIN ${q(target.table)} ${alias} ON ${from}.${q(via.column)} = ${alias}.${q(target.identity.name)}`, target };
 }
 
-function ruleCheck(ep: EntityPlan, field: string, rule: Rule, index: DomainIndex, plan: Plan, scope: Scope, measured?: number, pinned = 0): { description: string; sql: string; expected: number; tolerance: { relative?: number; absolute?: number } } | undefined {
+/** The join to the per parent (`p`). */
+function parentJoin(ep: EntityPlan, plan: Plan): string | undefined {
+    const parent = ep.per ? plan.byName.get(ep.per.parent) : undefined;
+    return parent && ep.per ? `JOIN ${q(parent.table)} p ON t.${q(ep.per.fkColumn)} = p.${q(parent.identity.name)}` : undefined;
+}
+
+function conditionScope(ep: EntityPlan, plan: Plan, w: When, aliasOf: (reference: string) => string): Scope | undefined {
+    const where = (on: string) => `${on}.${q(w.column)} IS NOT DISTINCT FROM ${sqlLit(w.literal)}`;
+    if (!w.parent && !w.via) return { join: '', where: where('t'), text: whenText(w) };
+    const parent = w.parent ? parentJoin(ep, plan) : undefined;
+    if (w.parent && !parent) return undefined;
+    if (!w.via) return { join: parent!, where: where('p'), text: whenText(w) };
+    const j = referenceJoin(plan, w.via, aliasOf, w.parent ? 'p' : 't');
+    return j ? { join: [parent, j.join].filter(Boolean).join(' '), where: where(j.alias), text: whenText(w) } : undefined;
+}
+
+/** A copy: no row, among those whose target carries a value, differs from it on any column of the field. */
+function copyCheck(ep: EntityPlan, field: string, rule: Rule, index: DomainIndex, plan: Plan, scope: Scope, aliasOf: (reference: string) => string, pinned: number): { description: string; sql: string; expected: number; tolerance: { absolute: number } } | undefined {
+    const copy = rule.copy!;
+    const r = index.resolve(field);
+    const j = referenceJoin(plan, copy.via, aliasOf);
+    if (!r || !j) return undefined;
+    const pairs = columnsUnder(ep, index, r.segments).map(c => ({ own: `t.${q(c.name)}`, source: `${j.alias}.${q([...copy.segments, ...c.path.slice(r.segments.length)].join('_'))}` }));
+    if (!pairs.length) return undefined;
+    const joins = [j.join, scope.join].filter((x, i) => x && (i === 0 || !scope.join.includes(j.join))).join(' ');
+    const parts = [scope.where, `(${pairs.map(p => `${p.source} IS NOT NULL`).join(' OR ')})`, `(${pairs.map(p => `${p.own} IS DISTINCT FROM ${p.source}`).join(' OR ')})`].filter(Boolean);
+    return {
+        description: `${field}${scope.text} from ${copy.source}: every row carries its ${copy.via.target}'s value${pinned ? ` (${pinned} ${pinned === 1 ? 'row keeps' : 'rows keep'} the value the model requires)` : ''}`,
+        sql: `SELECT COUNT(*) FROM ${q(ep.table)} t ${joins} WHERE ${parts.join(' AND ')}`,
+        expected: 0,
+        tolerance: { absolute: pinned },
+    };
+}
+
+function ruleCheck(ep: EntityPlan, field: string, rule: Rule, index: DomainIndex, plan: Plan, scope: Scope, aliasOf: (reference: string) => string, measured?: number, pinned = 0): { description: string; sql: string; expected: number; tolerance: { relative?: number; absolute?: number } } | undefined {
+    if (rule.copy) return copyCheck(ep, field, rule, index, plan, scope, aliasOf, pinned);
     const d = rule.hint;
     const r = index.resolve(field);
     if (!r) return undefined;
