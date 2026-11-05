@@ -57,13 +57,22 @@ export interface FieldSite {
     row?: () => Record<string, unknown>;
     /** The row's `per` parent, when it has one. */
     parent?: () => Record<string, unknown> | undefined;
+    /** The row a declared reference of this row reaches, by the reference's name, once the references are chosen (late fields read it). */
+    linked?: (reference: string) => Record<string, unknown> | undefined;
+    /** The row a declared reference of the `per` parent reaches, by the reference's name (chosen with the parent). */
+    parentLinked?: (reference: string) => Record<string, unknown> | undefined;
 }
 
 const sameValue = (a: unknown, b: unknown): boolean => a === b || (a !== null && a !== undefined && String(a) === String(b));
 
+/** The row a condition or a grammar's `by` reads: the row a reference (of the row or of its parent) reaches, the per parent, or the row itself. */
+const rowRead = (site: FieldSite | undefined, on: { parent: boolean; via?: { reference: string } }): Record<string, unknown> | undefined =>
+    on.via ? (on.parent ? site?.parentLinked?.(on.via.reference) : site?.linked?.(on.via.reference)) : on.parent ? site?.parent?.() : site?.row?.();
+
 /**
  * The rule that decides a field on this row: the first conditional rule whose
- * condition the row (or its parent) satisfies, else the field's default rule.
+ * condition the row (its parent, or the row it references) satisfies, else the
+ * field's default rule.
  */
 export function ruleAt(ctx: GenContext, site: FieldSite | undefined, field: string): Rule | undefined {
     if (!ctx.rules?.size) return undefined;
@@ -72,7 +81,7 @@ export function ruleAt(ctx: GenContext, site: FieldSite | undefined, field: stri
     if (!fr) return undefined;
     for (const rule of fr.when) {
         const w = rule.when!;
-        const row = w.parent ? site?.parent?.() : site?.row?.();
+        const row = rowRead(site, w);
         if (row && sameValue(getPath(row, w.segments), w.literal)) return rule;
     }
     return fr.default;
@@ -90,7 +99,7 @@ export function pickAmong(among: NonNullable<Rule['among']>, rng: Stream): strin
 /** The start symbol of a grammar on this row: what `by` names, else origin. */
 function startSymbol(g: GrammarPlan, site: FieldSite | undefined): string {
     if (!g.by) return 'origin';
-    const row = g.by.parent ? site?.parent?.() : site?.row?.();
+    const row = rowRead(site, g.by);
     const value = row ? getPath(row, g.by.segments) : undefined;
     if (value === null || value === undefined) return 'origin';
     const key = String(value);
@@ -359,12 +368,25 @@ export function genBoolean(c: FieldConstraints, rng: Stream): boolean {
 export function genField(field: FieldModel, owner: ConstructModel, rng: Stream, ctx: GenContext, site?: FieldSite): unknown {
     const c = ctx.index.constraintsOf(field);
     const t = ctx.index.typeOf(field.type);
-    if (site?.defaults && c.default !== undefined) {
-        const d = defaultOf(t, c, ctx);
-        if (d !== undefined) return d;
-    }
-    if (c.optional && c.default === undefined && rng.boolean(ctx.nullRate)) return null;
-    return genOfType(t, field, owner, c, rng, ctx, site);
+    let v: unknown;
+    if (site?.defaults && c.default !== undefined) v = defaultOf(t, c, ctx);
+    if (v === undefined) v = c.optional && c.default === undefined && rng.boolean(ctx.nullRate) ? null : genOfType(t, field, owner, c, rng, ctx, site);
+    return copied(ctx, site, field.name, v);
+}
+
+/**
+ * A `from` rule: the referenced row's value replaces the one drawn (drawn all the
+ * same, so the field's stream moves as without the rule); where the reference or
+ * its value is null, the drawn value stays.
+ */
+function copied(ctx: GenContext, site: FieldSite | undefined, field: string, drawn: unknown): unknown {
+    if (!ctx.rules?.size || !site?.linked) return drawn;
+    const copy = ruleAt(ctx, site, field)?.copy;
+    if (!copy) return drawn;
+    const linked = site!.linked!(copy.via.reference);
+    const v = linked ? getPath(linked, copy.segments) : undefined;
+    if (v === undefined || v === null) return drawn;
+    return typeof v === 'object' ? structuredClone(v) : v;
 }
 
 function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: FieldConstraints, rng: Stream, ctx: GenContext, site?: FieldSite): unknown {

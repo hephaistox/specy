@@ -174,7 +174,7 @@ const ORDER = {
     words: ['field', 'file', 'values', 'description'],
     grammars: ['field', 'file', 'rules', 'by', 'description'],
     bindings: ['target', 'kind', 'description'],
-    distribution: ['field', 'when', 'shape', 'median', 'sigma', 'exponent', 'values', 'description'],
+    distribution: ['field', 'when', 'shape', 'median', 'sigma', 'exponent', 'source', 'values', 'description'],
     when: ['field', 'value'],
     options: ['alpha', 'decimals', 'nullRate', 'defaultDwell', 'dwell', 'reactionLatency', 'rejections'],
 };

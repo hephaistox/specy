@@ -195,8 +195,10 @@ export interface Plan {
     rules: Map<string, FieldRules>;
     /** Grammars by field path. */
     grammars: Map<string, GrammarPlan>;
-    /** Per entity whose rules read its own fields: its top-level fields in generation order. */
+    /** Per entity whose rules read its own fields, or with late fields: its top-level fields in generation order. */
     fieldOrder: Map<string, string[]>;
+    /** Per entity: the top-level fields drawn after the references are chosen (src/engine/realism.ts). */
+    lateFields: Map<string, Set<string>>;
     /** Given instances of enums of a value type, by value type. */
     instances: Map<string, InstanceTable>;
     /** Which kind, pattern or heuristic makes each text field (src/engine/typed.ts). */
@@ -1085,8 +1087,6 @@ export function buildPlan(index: DomainIndex, scenario: Scenario, conflicts: Con
         if (supplied) own.given = `givens: ${ep.name} column ${supplied}`;
         return own;
     };
-    const realism = planRealism(index, scenario, byName, conflicts, ownerOf);
-
     if (!conflicts.ok) return undefined;
 
     // --- generation order --------------------------------------------------------
@@ -1159,6 +1159,10 @@ export function buildPlan(index: DomainIndex, scenario: Scenario, conflicts: Con
         result = topo();
     }
     for (const ep of byName.values()) ep.dependsOn = dependsOn(ep);
+
+    // after the order: a copy or a condition through a reference the cycle defers (SYN-W008) is refused
+    const realism = planRealism(index, scenario, byName, conflicts, ownerOf);
+    if (!conflicts.ok) return undefined;
 
     const coupling = planCoupling(index, byName, result.order, conflicts, latencySeconds);
     if (!conflicts.ok) return undefined;

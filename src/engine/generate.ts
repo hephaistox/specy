@@ -23,7 +23,7 @@ import { assignCategories, assignWithin, exactSplit, fitWithinBounds, fromUnits,
 import { periodKey, periodRange, clampDate, sqlPeriodExpr } from './periods.js';
 import { evalPredicate, renderPredicate, type Predicate } from '../scenario/predicate.js';
 import { evaluate, getPath, rowScope, setPath, type RowScopeOptions } from './eval.js';
-import { genField, genValue, applyValueInvariants, type FieldSite, type GenContext } from './values.js';
+import { genField, genValue, applyValueInvariants, ruleAt, type FieldSite, type GenContext } from './values.js';
 import { Vocabulary, type Persona } from '../vocab/index.js';
 import { applyPath, managedFields, stepEffect, walk, type WalkResult } from './walk.js';
 import type { EntityPlan, PeriodPlan, Plan } from './plan.js';
@@ -594,7 +594,22 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         const id = parentIds[i];
         return id === undefined ? undefined : parentRowById.get(id);
     };
-    const siteOf = (i: number, prefix: string[] = []): FieldSite => ({ entity: ep.name, prefix, persona: () => personaOf(i), defaults: !!given, row: () => rows[i], parent: () => parentRowOf(i) });
+    // a late field reads the rows the references chose: the target's row by the id in the reference's column
+    const refByName = new Map(ep.singleRefs.map(r => [r.reference?.name ?? r.fieldName ?? r.column, r]));
+    const linkedRowOf = (i: number, reference: string): Row | undefined => {
+        const ref = refByName.get(reference);
+        const id = ref ? rows[i][ref.column] : undefined;
+        return id === null || id === undefined ? undefined : store.get(ref!.target)?.byId.get(id as string | number);
+    };
+    // the parent's references were chosen with the parent: a condition may read through them from the start
+    const parentRefByName = ep.per ? new Map(store.get(ep.per.parent)!.plan.singleRefs.map(r => [r.reference?.name ?? r.fieldName ?? r.column, r])) : undefined;
+    const parentLinkedRowOf = (i: number, reference: string): Row | undefined => {
+        const ref = parentRefByName?.get(reference);
+        const prow = ref ? parentRowOf(i) : undefined;
+        const id = prow ? prow[ref!.column] : undefined;
+        return id === null || id === undefined ? undefined : store.get(ref!.target)?.byId.get(id as string | number);
+    };
+    const siteOf = (i: number, prefix: string[] = []): FieldSite => ({ entity: ep.name, prefix, persona: () => personaOf(i), defaults: !!given, row: () => rows[i], parent: () => parentRowOf(i), linked: name => linkedRowOf(i, name), parentLinked: name => parentLinkedRowOf(i, name) });
     // the model wins over the scenario's rules: a walked precondition that pins a field, an invariant the repair
     // pass makes hold. The certificate is told on how many rows each ruled field took the model's value instead.
     const ruleFields = [...(ctx.rules?.keys() ?? [])].filter(p => p.startsWith(`${ep.name}.`)).map(path => ({ path, key: path.slice(ep.name.length + 1), segments: path.slice(ep.name.length + 1).split('.') }));
@@ -603,23 +618,47 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
     // the fields in the order the scenario's rules need: a field after the ones its rules read (declaration order otherwise)
     const order = plan.fieldOrder.get(ep.name);
     const fields = order ? order.map(name => (construct.fields ?? []).find(f => f.name === name)!).filter(Boolean) : construct.fields ?? [];
-    for (const field of fields) {
-        if (refFieldNames.has(field.name)) continue;
+    // late fields read through a reference, or are copied through one: drawn after the references are chosen
+    const late = plan.lateFields.get(ep.name);
+    const drawnHere = (field: FieldModel): boolean => {
+        if (refFieldNames.has(field.name) || inferred.has(field.name)) return false;
         const t = index.typeOf(field.type);
-        if (t.kind === 'collection' && t.element && (t.element.kind === 'value' || t.element.kind === 'entity')) continue;
-        if (inferred.has(field.name)) continue;
+        return !(t.kind === 'collection' && t.element && (t.element.kind === 'value' || t.element.kind === 'entity'));
+    };
+    /** One column, every row: from the field's own stream, around what is pinned, distinct when unique; the unique fact. */
+    const drawColumn = (field: FieldModel) => {
+        const t = index.typeOf(field.type);
         const rng = fieldRng(field.name);
         const c = index.constraintsOf(field);
+        // the copies into this field (a late field only); the referenced value they would take on a row
+        const copyPaths = late?.has(field.name) ? ruleFields.filter(f => f.segments[0] === field.name && [...ctx.rules!.get(f.path)!.when, ctx.rules!.get(f.path)!.default].some(r => r?.copy)) : [];
+        const copiedValue = (i: number, f: (typeof copyPaths)[number]): unknown => {
+            const copy = ruleAt(ctx, siteOf(i, f.segments.slice(0, -1)), f.segments[f.segments.length - 1])?.copy;
+            const linked = copy ? linkedRowOf(i, copy.via.reference) : undefined;
+            const v = linked ? getPath(linked, copy!.segments) : undefined;
+            return v === null ? undefined : v;
+        };
+        // a row that keeps the model's value: the copies it would have taken are counted for the certificate
+        const keepsModel = (i: number) => {
+            for (const f of copyPaths) if (!walkPinned[i]?.has(f.key) && copiedValue(i, f) !== undefined) overridden.set(f.path, (overridden.get(f.path) ?? 0) + 1);
+        };
         for (let i = 0; i < n; i++) {
             const existing = rows[i][field.name];
             if (t.kind === 'value' && existing !== null && typeof existing === 'object') {
                 // An outcome pinned part of this value type (e.g. Money.amount); fill the rest around it.
                 const vt = index.values.get(t.name);
                 if (vt) rows[i][field.name] = genValue(vt, rng, ctx, existing as Record<string, unknown>, siteOf(i, [field.name]));
+                keepsModel(i);
                 continue;
             }
-            if (pinned[i].has(field.name) || existing !== undefined) continue;
-            if (walkManaged.has(field.name) && walks[i] && field.name !== ep.clock) continue;
+            if (pinned[i].has(field.name) || existing !== undefined) {
+                keepsModel(i);
+                continue;
+            }
+            if (walkManaged.has(field.name) && walks[i] && field.name !== ep.clock) {
+                keepsModel(i);
+                continue;
+            }
             if (c.immutable && t.kind === 'primitive' && (t.primitive === 'datetime' || t.primitive === 'date') && startAt[i]) {
                 rows[i][field.name] = t.primitive === 'date' ? new Date(Date.UTC(startAt[i]!.getUTCFullYear(), startAt[i]!.getUTCMonth(), startAt[i]!.getUTCDate())) : startAt[i];
                 continue;
@@ -629,13 +668,15 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 const seen = uniqueSeen.get(field.name) ?? new Set<string>();
                 uniqueSeen.set(field.name, seen);
                 let key = JSON.stringify(v);
-                for (let attempt = 0; seen.has(key) && attempt < 50; attempt++) {
-                    // a retry draws a fresh persona: the row's own would give the same text again
-                    v = genField(field, construct, rng, ctx, { ...siteOf(i), persona: undefined });
+                let attempt = 0;
+                for (; seen.has(key) && attempt < 50; attempt++) {
+                    // a retry draws a fresh persona (the row's own would give the same text again) and no copy (the same again)
+                    v = genField(field, construct, rng, ctx, { ...siteOf(i), persona: undefined, linked: undefined });
                     key = JSON.stringify(v);
                 }
                 if (seen.has(key)) throw new GenerationInfeasible(`Cannot draw ${n} distinct values for unique field ${ep.name}.${field.name}.`, { field: field.name });
                 seen.add(key);
+                if (attempt > 0) keepsModel(i);
             }
             if (v !== undefined) rows[i][field.name] = v;
         }
@@ -647,7 +688,8 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 facts.push({ kind: 'sql', description: `${ep.name}.${field.name} is unique`, sql: `SELECT COUNT(*) - COUNT(DISTINCT (${tuple})) FROM "${ep.table}" WHERE ${cols.map(cn => `"${cn}" IS NOT NULL`).join(' AND ')}`, expected: 0, tier: 'hard', source: `${ep.name}.${field.name} unique` });
             }
         }
-    }
+    };
+    for (const field of fields) if (drawnHere(field) && !late?.has(field.name)) drawColumn(field);
 
     // --- references --------------------------------------------------------------
     // a row that had to reference a later row moves after it, when its own clock is free
@@ -726,6 +768,9 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         facts.push({ kind: 'fk_integrity', table: ep.table, column: fk.column, parentTable: fk.parent, parentColumn: parent.plan.identity.name, tier: 'advisory', source: `inferred from field name ${ep.name}.${fk.column}` });
     }
     refColumns.forEach(() => undefined);
+
+    // --- late fields: through the references just chosen, in the same order ------------
+    if (late?.size) for (const field of fields) if (drawnHere(field) && late.has(field.name)) drawColumn(field);
 
     // --- roll-up as child ---------------------------------------------------------
     if (ep.rollupAsChild && ep.per) {

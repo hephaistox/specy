@@ -70,3 +70,8 @@ export function columnsFor(ep: EntityPlan, index: DomainIndex): Column[] {
     if (ep.clockSynthetic && ep.clock) cols.push({ name: ep.clock, type: 'datetime', path: [ep.clock], nullable: false, role: 'clock' });
     return cols;
 }
+
+/** The columns a field's path flattens to: one for a scalar, every member for a value type (`shippingAddress` → `shippingAddress_street`, …). */
+export function columnsUnder(ep: EntityPlan, index: DomainIndex, path: readonly string[]): Column[] {
+    return columnsFor(ep, index).filter(c => c.path.length >= path.length && path.every((s, i) => c.path[i] === s));
+}

@@ -8,19 +8,33 @@
  *
  * A field's rules are its conditional distribution: the rule without `when`
  * holds where no condition does, each `when` rule on the rows its condition
- * selects. A condition reads one field of the row itself or of its `per`
- * parent, so a row is drawn attribute by attribute in an order the planner
- * fixes once (fieldOrder): the conditioning field first, the conditioned field
- * after it, declaration order otherwise. That order depends on the scenario
- * alone, never on the data, so every column stays anchored.
+ * selects. A condition reads one field of the row itself, of its `per` parent
+ * or of the row one declared reference reaches, so a row is drawn attribute by
+ * attribute in an order the planner fixes once (fieldOrder): the conditioning
+ * field first, the conditioned field after it, declaration order otherwise.
+ * That order depends on the scenario alone, never on the data, so every column
+ * stays anchored. A field that reads through a reference, or is copied through
+ * one (`from`), is late: drawn after the references are chosen, and so is every
+ * field whose rule reads it.
  */
-import type { DomainIndex, ResolvedPath } from '../domain/index.js';
+import type { DomainIndex, ResolvedPath, TypeInfo } from '../domain/index.js';
 import { NUMERIC_PRIMITIVES, TEMPORAL_PRIMITIVES } from '../domain/index.js';
 import type { Conflicts } from '../check/conflicts.js';
 import type { Condition, Distribution, Scenario } from '../scenario/model.js';
 import { Vocabulary, VocabularyError, builtInLocales, canonicalLocale } from '../vocab/index.js';
 import { compileGrammar, type CompiledGrammar } from '../vocab/grammar.js';
+import { columnsUnder } from './columns.js';
 import type { EntityPlan } from './plan.js';
+
+/** The one declared reference a condition, a grammar's `by` or a copy reads through. */
+export interface Via {
+    /** The reference's name on the entity (`customer`), as the generator's site links it. */
+    reference: string;
+    /** The foreign-key column that holds the target's id (`customer_id`). */
+    column: string;
+    /** The entity reached. */
+    target: string;
+}
 
 /** A condition resolved against the row it reads. */
 export interface When {
@@ -28,8 +42,10 @@ export interface When {
     source: string;
     /** The field read, as declared (`Order.shippingAddress.country`). */
     field: string;
-    /** The field belongs to the `per` parent's row rather than the row itself. */
+    /** The field belongs to the `per` parent's row rather than the row itself (with `via`: the parent's reference is read). */
     parent: boolean;
+    /** The field belongs to the row one declared reference reaches (of the row, or of its per parent); `segments` are then on that row. */
+    via?: Via;
     /** Segments to read on the row object. */
     segments: string[];
     /** The flattened column, for the certificate's SQL. */
@@ -38,11 +54,24 @@ export interface When {
     literal: string | number | boolean;
 }
 
+/** A `from` rule resolved: the value is read on the referenced row and copied whole. */
+export interface Copy {
+    /** The path as declared (`Order.customer.shippingAddress`). */
+    source: string;
+    via: Via;
+    /** Segments to read on the referenced row (`['shippingAddress']`, `['price', 'amount']`). */
+    segments: string[];
+    /** The field is a value type: every member is copied (and asked about). */
+    value: boolean;
+}
+
 export interface Rule {
     hint: Distribution;
     when?: When;
     /** among: the stored values to draw from and, when weighted, their cumulative weights. */
     among?: { values: (string | number | boolean)[]; cdf?: number[] };
+    /** from: the referenced row's value, copied. */
+    copy?: Copy;
 }
 
 /** A field's rules: the default (no `when`) and the conditional ones, in declaration order. */
@@ -57,6 +86,8 @@ export interface GrammarPlan {
     by?: {
         field: string;
         parent: boolean;
+        /** The field belongs to the row one declared reference reaches; `segments` are then on that row. */
+        via?: Via;
         segments: string[];
         column: string;
         /** The start symbol by stored value (enums, booleans); absent for text, whose value names the symbol when one exists. */
@@ -74,12 +105,17 @@ export interface RealismPlan {
     rules: Map<string, FieldRules>;
     /** Grammars by field path. */
     grammars: Map<string, GrammarPlan>;
-    /** Per entity with rules that read its own fields: its top-level fields in generation order. */
+    /** Per entity with rules that read its own fields, or late fields: its top-level fields in generation order. */
     fieldOrder: Map<string, string[]>;
+    /** Per entity: the top-level fields drawn after the references are chosen (a copy, a rule or a grammar through a reference, and what reads them). */
+    lateFields: Map<string, Set<string>>;
 }
 
-const SHAPES = new Set(['uniform', 'lognormal', 'zipf', 'among']);
-const PARAMS: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'], among: ['values'] };
+const SHAPES = new Set(['uniform', 'lognormal', 'zipf', 'among', 'from']);
+const PARAMS: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'], among: ['values'], from: ['source'] };
+
+/** Two leaves a value moves between unchanged: the same primitive, the same value type, the same enum. */
+const sameType = (a: TypeInfo, b: TypeInfo): boolean => a.kind === b.kind && a.name === b.name && (a.kind === 'primitive' || a.kind === 'enum' || a.kind === 'value');
 
 /** What fixes a column of a generated entity, for SYN-W013. */
 export interface ColumnOwner {
@@ -196,47 +232,144 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         list.push({ from: read, to: set, decl });
         edges.set(ep.name, list);
     };
+    /** The top-level fields drawn after the references are chosen, per entity. */
+    const lateFields = new Map<string, Set<string>>();
+    const markLate = (ep: EntityPlan, field: string) => {
+        const set = lateFields.get(ep.name) ?? new Set<string>();
+        set.add(field);
+        lateFields.set(ep.name, set);
+    };
+    /** The declared single reference (or entity-typed field) of `ep` a path segment names, as the generator links it. */
+    const referenceHop = (ep: EntityPlan, name: string): { via: Via; deferred: boolean } | undefined => {
+        const ref = ep.singleRefs.find(s => (s.reference?.name ?? s.fieldName) === name);
+        return ref ? { via: { reference: name, column: ref.column, target: ref.target }, deferred: !!ref.deferred } : undefined;
+    };
+    /** The hops of a path that leave the row: a reference, an entity-typed field, a collection of rows. */
+    const crossings = (r: ResolvedPath) => r.hops.filter(h => !!h.reference || h.type.kind === 'entity' || (h.type.kind === 'collection' && !!h.type.element && (h.type.element.kind === 'value' || h.type.element.kind === 'entity')));
 
     /**
-     * A field of the row itself or of its per parent that a rule or a grammar reads:
-     * resolved, typed, and ordered before the field it decides.
+     * A field of the row itself, of its per parent or of the row one declared
+     * reference reaches, that a rule or a grammar reads: resolved, typed, and
+     * ordered before the field it decides (which is late when a reference is read).
      */
-    const readField = (ep: EntityPlan, path: string, decl: string, what: string, target: ResolvedPath): { owner: EntityPlan; r: ResolvedPath; parent: boolean } | undefined => {
-        const head = path.split('.')[0];
+    const readField = (ep: EntityPlan, path: string, decl: string, what: string, target: ResolvedPath): { owner: EntityPlan; r: ResolvedPath; parent: boolean; via?: Via } | undefined => {
+        const segs = path.split('.');
+        const head = segs[0];
         const parent = !!ep.per && head === ep.per.parent && head !== ep.name;
         if (head !== ep.name && !parent) {
-            conflicts.error('SYN-E025', `${what} reads ${path}, which is not a field of ${ep.name}${ep.per ? ` nor of its parent ${ep.per.parent}` : ''}.`, [decl], { remedy: `A condition reads a field of the row itself or of its per parent; write ${ep.name}.<field>${ep.per ? ` or ${ep.per.parent}.<field>` : ''}.` });
+            conflicts.error('SYN-E025', `${what} reads ${path}, which is not a field of ${ep.name}${ep.per ? ` nor of its parent ${ep.per.parent}` : ''}.`, [decl], { remedy: `A condition reads a field of the row itself, of its per parent or through one of its references; write ${ep.name}.<field>${ep.per ? `, ${ep.per.parent}.<field>` : ''} or ${ep.name}.<reference>.<field>.` });
             return undefined;
         }
         const owner = parent ? byName.get(ep.per!.parent) : ep;
         if (!owner) return undefined;
+        if (segs.length > 2 && owner.inferredFks.some(f => f.column === segs[1])) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, through an inferred key; a declared reference is read.`, [decl], { remedy: `Declare the relationship in the domain (references { ${segs[1].replace(/Id$/, '')} : … }) and read through it.` });
+            return undefined;
+        }
         const r = resolve(path, decl);
         if (!r) return undefined;
         if (isReferenceColumn(owner, r)) {
             conflicts.error('SYN-E025', `${what} reads ${path}, a reference.`, [decl], { remedy: 'Read an enum, boolean, whole-number or text field; a reference is chosen after the fields.' });
             return undefined;
         }
+        let via: Via | undefined;
+        let stored = r;
+        let storedOn: EntityPlan | undefined = owner;
         if (r.viaReference || !r.column) {
-            conflicts.error('SYN-E025', `${what} reads ${path}, which crosses a reference.`, [decl], { remedy: 'Read a field the row (or its per parent) stores itself.' });
-            return undefined;
+            const crossed = crossings(r);
+            if (crossed.length > 1) {
+                conflicts.error('SYN-E025', `${what} reads ${path}, which crosses two references.`, [decl], { remedy: 'Read a field of the row, of its per parent, or of the row one of their references reaches.' });
+                return undefined;
+            }
+            const hop = referenceHop(owner, r.segments[0]);
+            if (!hop || crossed[0] !== r.hops[0]) {
+                conflicts.error('SYN-E025', `${what} reads ${path}, through a collection.`, [decl], { remedy: 'Read a field of the row, of its per parent, or of the row one single reference reaches.' });
+                return undefined;
+            }
+            if (hop.deferred) {
+                conflicts.error('SYN-E025', `${what} reads ${path}, through ${owner.name}.${hop.via.reference}, which is filled after both tables exist (SYN-W008).`, [decl], { remedy: 'Read through the other side of the cycle, or a field the row stores itself.' });
+                return undefined;
+            }
+            const onTarget = index.resolve([hop.via.target, ...r.segments.slice(1)].join('.'));
+            if (!onTarget?.column) {
+                conflicts.error('SYN-E025', `${what} reads ${path}, which crosses a reference.`, [decl], { remedy: 'Read a field the referenced row stores itself.' });
+                return undefined;
+            }
+            via = hop.via;
+            stored = onTarget;
+            storedOn = byName.get(hop.via.target);
         }
-        const own = ownerOf(owner, r.column);
+        const own = storedOn ? ownerOf(storedOn, stored.column!) : {};
         if (own.derived) {
             conflicts.error('SYN-E025', `${what} reads ${path}, which ${own.derived}: it is computed after the fields are drawn.`, [decl], { remedy: 'Read a field the row stores, or the one the derivation reads.' });
             return undefined;
         }
-        const leaf = r.leaf;
+        const leaf = stored.leaf;
         const readable = leaf.kind === 'enum' || (leaf.kind === 'primitive' && (leaf.primitive === 'boolean' || leaf.primitive === 'string' || leaf.primitive === 'text' || leaf.primitive === 'int' || leaf.primitive === 'long'));
         if (!readable) {
             conflicts.error('SYN-E025', `${what} reads ${path}, a ${leaf.raw}: conditions read enums, booleans, whole numbers and text.`, [decl]);
             return undefined;
         }
-        if (!parent && r.segments[0] === target.segments[0]) {
+        if (!parent && !via && r.segments[0] === target.segments[0]) {
             conflicts.error('SYN-E025', `${what} reads ${path}, inside the value it decides.`, [decl], { remedy: `Read a sibling field of ${ep.name} instead; the fields of one value are drawn together.` });
             return undefined;
         }
-        if (!parent) dependsOn(ep, r.segments[0], target.segments[0], decl);
-        return { owner, r, parent };
+        if (!parent && !via) dependsOn(ep, r.segments[0], target.segments[0], decl);
+        // the row's own references are chosen after its fields; the parent's were chosen with the parent
+        if (via && !parent) markLate(ep, target.segments[0]);
+        return { owner: storedOn ?? owner, r: stored, parent, via };
+    };
+
+    /**
+     * The source of a copy: a path from the entity through exactly one declared
+     * reference, then a field of the target of the field's own type.
+     */
+    const resolveCopy = (ep: EntityPlan, d: Distribution, r: ResolvedPath, decl: string, refuse: (why: string, remedy?: string) => void, neverApplies: (why: string) => void): Copy | undefined => {
+        const source = d.source ?? '';
+        const segs = source.split('.');
+        if (segs[0] !== ep.name) {
+            refuse(`the source is a path from ${segs[0]}, not from ${ep.name}`, `A copy reads through a reference of the row: ${ep.name}.<reference>.<field>.`);
+            return undefined;
+        }
+        if (segs.length > 2 && ep.inferredFks.some(f => f.column === segs[1])) {
+            refuse('the source is an inferred key; a declared reference is read', `Declare the relationship in the domain (references { ${segs[1].replace(/Id$/, '')} : … }) and copy through it.`);
+            return undefined;
+        }
+        const sr = resolve(source, decl);
+        if (!sr) return undefined;
+        if (!sr.viaReference) {
+            refuse('the source stays on the row; a copy reads through a reference (Order.customer.shippingAddress)');
+            return undefined;
+        }
+        const crossed = crossings(sr);
+        if (crossed.length > 1) {
+            refuse('the source crosses two references; one is read');
+            return undefined;
+        }
+        const hop = referenceHop(ep, sr.segments[0]);
+        if (!hop || crossed[0] !== sr.hops[0]) {
+            refuse('a collection is not copied');
+            return undefined;
+        }
+        if (hop.deferred) {
+            refuse(`the source crosses ${ep.name}.${hop.via.reference}, which is filled after both tables exist (SYN-W008); the row is made before its target`, 'Copy through the other side of the cycle.');
+            return undefined;
+        }
+        // the rest of the path, on the target (the reference alone names the target's row: never the field's type)
+        const onTarget = sr.segments.length > 1 ? index.resolve([hop.via.target, ...sr.segments.slice(1)].join('.')) : undefined;
+        if (onTarget?.leaf.kind === 'collection') {
+            refuse('a collection is not copied');
+            return undefined;
+        }
+        if (!onTarget?.column || !sameType(r.leaf, onTarget.leaf)) {
+            refuse(`the source is a ${(onTarget ?? sr).leaf.raw} while the field is a ${r.leaf.raw}`);
+            return undefined;
+        }
+        if (!byName.get(hop.via.target)) {
+            neverApplies(`no ${hop.via.target} is generated, so ${ep.name}.${hop.via.reference} stays empty`);
+            return undefined;
+        }
+        return { source, via: hop.via, segments: onTarget.segments, value: r.leaf.kind === 'value' };
     };
 
     // --- word lists --------------------------------------------------------------
@@ -342,7 +475,7 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
                 conflicts.error('SYN-E024', `The grammar of ${g.field} has no symbol for ${g.by} = ${missing.join(', ')}, and no origin to fall back on.`, [decl], { remedy: `Add a symbol named after each value of ${g.by}, or an origin.` });
                 continue;
             }
-            plan.by = { field: g.by, parent: read.parent, segments: by.segments, column: by.column!, ...(startOf ? { startOf } : {}) };
+            plan.by = { field: g.by, parent: read.parent, ...(read.via ? { via: read.via } : {}), segments: by.segments, column: by.column!, ...(startOf ? { startOf } : {}) };
         } else if (!rules.has('origin')) {
             conflicts.error('SYN-E024', `The grammar of ${g.field} has no origin symbol.`, [decl], { remedy: 'Name the start symbol origin, or say which field names it with `by`.' });
             continue;
@@ -366,12 +499,16 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         }
         seen.add(key);
         if (!SHAPES.has(d.shape)) {
-            conflicts.error('SYN-E025', `Unknown shape "${String(d.shape)}".`, [decl], { remedy: 'Shapes: uniform, lognormal, zipf, among.' });
+            conflicts.error('SYN-E025', `Unknown shape "${String(d.shape)}".`, [decl], { remedy: 'Shapes: uniform, lognormal, zipf, among, from.' });
             continue;
         }
-        const extra = (['median', 'sigma', 'exponent', 'values'] as const).filter(k => d[k] !== undefined && !PARAMS[d.shape].includes(k));
+        const extra = (['median', 'sigma', 'exponent', 'source', 'values'] as const).filter(k => d[k] !== undefined && !PARAMS[d.shape].includes(k));
         if (extra.length) {
             conflicts.error('SYN-E025', `${d.shape} takes ${PARAMS[d.shape].length ? PARAMS[d.shape].join(' and ') : 'no parameter'}, not ${extra.join(' or ')}.`, [decl]);
+            continue;
+        }
+        if (d.shape === 'from' && !d.source) {
+            conflicts.error('SYN-E025', `from needs the path it copies.`, [decl], { remedy: `Write ${d.field} from ${d.field.split('.')[0]}.<reference>.<field>.` });
             continue;
         }
         if (d.sigma !== undefined && !(Number.isFinite(d.sigma) && d.sigma > 0 && d.sigma <= 5)) {
@@ -402,9 +539,10 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
             if (rule.when) fr.when.push(rule);
             else {
                 fr.default = rule;
-                if (d.shape !== 'among') hints.set(d.field, d);
+                if (d.shape !== 'among' && d.shape !== 'from') hints.set(d.field, d);
             }
             rules.set(d.field, fr);
+            if (rule.copy) markLate(ep, r.segments[0]);
         };
         // the condition, before the shape: it decides the order the fields are drawn in
         let when: When | undefined;
@@ -420,12 +558,17 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
                 conflicts.error('SYN-E025', `The rule on ${d.field} compares ${d.when.field} with ${String(d.when.value)}: ${lit.why}.`, [decl]);
                 continue;
             }
-            when = { source: `${d.when.field} = ${String(d.when.value)}`, field: d.when.field, parent: read.parent, segments: read.r.segments, column: read.r.column!, literal: lit.literal };
+            when = { source: `${d.when.field} = ${String(d.when.value)}`, field: d.when.field, parent: read.parent, ...(read.via ? { via: read.via } : {}), segments: read.r.segments, column: read.r.column!, literal: lit.literal };
         }
         if (reference) {
             if (r.segments.length !== 1) refuse('a reference shape is declared on the referencing entity', `Write ${ep.name}.${last.name}.`);
+            else if (d.shape === 'from') refuse('a reference takes uniform or zipf', 'Which row is referenced is chosen after the fields; copy a field of the referenced row instead.');
             else if (d.shape === 'lognormal' || d.shape === 'among') refuse('a reference takes uniform or zipf (some rows are referenced far more often)');
             else accept({ hint: d });
+            continue;
+        }
+        if (d.shape === 'from' && r.hops.length === 1 && last.identity) {
+            refuse('the identity is not copied');
             continue;
         }
         if (r.viaReference || !r.column) {
@@ -433,6 +576,23 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
             continue;
         }
         const leaf = r.leaf;
+        if (d.shape === 'from') {
+            if (leaf.kind === 'collection') {
+                refuse('a collection is not copied');
+                continue;
+            }
+            // a copy of a value type sets every member: what owns any of its columns owns the copy
+            const owned = (leaf.kind === 'value' ? columnsUnder(ep, index, r.segments).map(c => c.name) : [r.column]).map(c => ownerOf(ep, c)).find(o => o.given || o.derived || o.exact || o.sum);
+            if (owned?.given) neverApplies(`${owned.given} supplies the column`, owned.given);
+            else if (owned?.derived) neverApplies(owned.derived, undefined, 'Copy into the columns it is computed from instead.');
+            else if (owned?.exact) neverApplies(`${owned.exact} sets the column`, owned.exact);
+            else if (owned?.sum) neverApplies(`${owned.sum} fixes the column's sum, which a copy cannot meet`, owned.sum);
+            else {
+                const copy = resolveCopy(ep, d, r, decl, refuse, why => neverApplies(why));
+                if (copy) accept({ hint: d, when, copy });
+            }
+            continue;
+        }
         const own = ownerOf(ep, r.column);
         if (own.given) {
             neverApplies(`${own.given} supplies the column`, own.given);
@@ -501,9 +661,25 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         refuse(`it is ${leaf.kind === 'primitive' ? `a ${leaf.name}` : `a ${leaf.raw}`}`, 'Shapes apply to numbers, dates, enums, booleans, word-listed text and references.');
     }
 
+    // --- late fields: a field whose rule or grammar reads a late field is late too -----
+    for (const [entity, late] of lateFields) {
+        const list = edges.get(entity) ?? [];
+        for (let grew = true; grew; ) {
+            grew = false;
+            for (const e of list) {
+                if (late.has(e.from) && !late.has(e.to)) {
+                    late.add(e.to);
+                    grew = true;
+                }
+            }
+        }
+    }
+
     // --- the order fields are drawn in ------------------------------------------------
+    // one order per entity, early fields drawn in the field loop and late ones after the references, each in this order
     const fieldOrder = new Map<string, string[]>();
-    for (const [entity, list] of edges) {
+    for (const entity of new Set([...edges.keys(), ...lateFields.keys()])) {
+        const list = edges.get(entity) ?? [];
         const ep = byName.get(entity);
         if (!ep) continue;
         const names = (ep.construct.fields ?? []).map(f => f.name);
@@ -538,7 +714,7 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         fieldOrder.set(entity, order);
     }
 
-    return { vocabulary, words, hints, rules, grammars, fieldOrder };
+    return { vocabulary, words, hints, rules, grammars, fieldOrder, lateFields };
 
     /** The stored values an `among` draws from, or why the field cannot take them. */
     function resolveAmong(d: Distribution, r: ResolvedPath, ep: EntityPlan): Rule['among'] | undefined {
