@@ -152,7 +152,7 @@ describe('writeScenario', () => {
         expect(writeScenario(readScenario(ordersYaml), 'yaml')).toBe(fromParser);
     });
 
-    it('writes the same bytes as specy-synth parse for conditional rules, among and grammars, and prints .synth it parses back', () => {
+    it.skipIf(!existsSync(synthCli))('writes the same bytes as specy-synth parse for conditional rules, among and grammars, and prints .synth it parses back', () => {
         const rulesSynth = readFileSync(resolve(examples, 'rules.synth'), 'utf8');
         const dir = mkdtempSync(join(tmpdir(), 'synthy-format-'));
         try {

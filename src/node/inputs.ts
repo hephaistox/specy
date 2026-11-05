@@ -153,7 +153,7 @@ export function loadDomain(file: string, opts: InputOptions = {}): DomainModel {
 /** `specy-synth parse --strict`: the .synth is checked against its domain-source before synthy sees it. */
 function parseSynthFile(file: string, opts: InputOptions): unknown {
     const parser = findSynthParser(opts.parser);
-    if (!parser) throw new InputError(`Cannot parse ${file}: no specy-synth parser found. Build specy-skill/src/langium/specy-domain, or pass --parser <path to out/cli/index.js> (synth.js is looked up next to it), or give the scenario as JSON or YAML.`);
+    if (!parser) throw new InputError(`Cannot parse ${file}: no specy-synth parser found. Build specy-skill/src/langium/specy-domain, or pass --parser <path to out/cli/index.js> (synth.js is looked up next to it), or give the scenario as JSON or YAML (a parsed copy next to it, ${path.basename(file)}.json, is read on its own).`);
     if (!existsSync(file)) throw new InputError(`scenario file not found: ${file}`);
     const r = spawnSync(process.execPath, [parser, 'parse', path.resolve(file), '--strict'], { encoding: 'utf8', maxBuffer: 1 << 28 });
     if (r.status !== 0) {
@@ -169,8 +169,15 @@ function parseSynthFile(file: string, opts: InputOptions): unknown {
 export function loadScenario(file: string, opts: InputOptions & { keepFiles?: boolean } = {}): Scenario {
     let scenario: Scenario;
     try {
-        if (isSynth(file)) scenario = parseScenario(parseSynthFile(file, opts));
-        else {
+        if (isSynth(file)) {
+            // no parser here (a checkout without specy-skill): the parsed copy next to it stands in, as for a .domain
+            const parsedCopy = ['.json', '.yaml', '.yml'].map(ext => file + ext).find(f => existsSync(f));
+            if ((!findSynthParser(opts.parser) || !existsSync(file)) && parsedCopy) {
+                opts.note?.(`${!existsSync(file) ? `${file} not found` : 'no specy-synth parser here'}; reading ${parsedCopy}.`);
+                return loadScenario(parsedCopy, opts);
+            }
+            scenario = parseScenario(parseSynthFile(file, opts));
+        } else {
             if (!existsSync(file)) throw new InputError(`scenario file not found: ${file}`);
             scenario = readScenario(readFileSync(file, 'utf8'), { fileName: file, format: formatOfFile(file) ?? undefined });
         }

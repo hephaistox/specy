@@ -9,6 +9,8 @@
  *   examples/orders/orders.synth.yaml          the same document as YAML (specy-synth parse -f yaml)
  *   examples/orders/bad-quarter.synth          "give me a bad quarter", written by the synth-design skill
  *   examples/orders/catalogue.synth (+ .csv)    a real product catalogue as a given, a locale, distribution hints
+ *   examples/orders/rules.synth (+ .json, vocab/) conditional rules, among and grammars, with the grammar files it reads;
+ *                                              the JSON copy lets a checkout without the parser read it
  *   schema/synth-scenario.schema.json          the scenario document's JSON Schema, owned by specy-skill
  *
  * Uses the specy-domain parser CLI ($SPECY_DOMAIN_CLI, or the sibling specy-skill
@@ -82,6 +84,18 @@ for (const extra of ['bad-quarter.synth', 'catalogue.synth', 'catalogue.csv', 'r
         mkdirSync(path.dirname(path.join(root, 'examples/orders', extra)), { recursive: true });
         copyFileSync(from, path.join(root, 'examples/orders', extra));
         console.error(`${extra}  ←  ${path.relative(skill, from)}`);
+    }
+}
+// rules.synth also as JSON: the test of the example, and a checkout without the parser, read it
+const rulesFile = path.join(skill, 'examples/ecommerce/v2/rules.synth');
+if (existsSync(synthCli) && existsSync(rulesFile)) {
+    const r = spawnSync(process.execPath, [synthCli, 'parse', rulesFile, '--strict', '--pretty'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (r.status !== 0) {
+        console.error(`FAILED ${path.relative(skill, rulesFile)}\n${r.stderr.trim()}`);
+        failed++;
+    } else {
+        writeFileSync(path.join(root, 'examples/orders/rules.synth.json'), r.stdout);
+        console.error(`rules.synth.json  ←  ${path.relative(skill, rulesFile)}`);
     }
 }
 // The schema of the scenario document: specy-skill owns it, synthy ships a copy (specy-synthy/schema).

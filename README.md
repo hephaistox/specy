@@ -225,7 +225,8 @@ JSON and YAML), resolved next to the scenario, so `<domain>` may be omitted. Whe
 `.domain` is missing, or no parser is reachable, synthy reads the parsed model next to it
 (`orders.domain.json` or `.yaml`). A `.synth` is parsed by `specy-synth`, the Langium CLI
 that ships next to `specy-domain` in specy-skill; synthy finds it where it finds the domain
-parser. JSON and YAML need nothing but synthy.
+parser, and without one reads the parsed copy next to the scenario (`rules.synth.json` or
+`.yaml`) when there is one. JSON and YAML need nothing but synthy.
 
 `generate` writes one table per row source. The four log tables are:
 - `synthy_transitions`: every step of every walk.

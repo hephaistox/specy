@@ -22,8 +22,11 @@
   selects (joined to the parent when it reads one), the default over the rest; `among` by membership and by
   its heaviest weight. Rows where the model set the field instead (a walked precondition, an invariant's
   repair) are counted and allowed by the question's tolerance, which says so.
-- `examples/orders/rules.synth` with `vocab/product-names.json` and `vocab/blurbs.json`; `test/rules.test.ts`
-  (20 tests: anchoring, order, parent conditions, weights, grammars, files, the document, the example).
+- `examples/orders/rules.synth` with `vocab/product-names.json` and `vocab/blurbs.json`, and `rules.synth.json`,
+  its parsed copy; `test/rules.test.ts` (20 tests: anchoring, order, parent conditions, weights, grammars, files,
+  the document, the example).
+- A `.synth` scenario is read from the parsed copy next to it (`rules.synth.json`, `.yaml`) when no specy-synth
+  parser is reachable, as a `.domain` already was from its `.domain.json`; the CLI notes which file it read.
 
 ### Changed
 - `Scenario.distributions[].shape` admits `among`; `Distribution` gains `when` and `values`; `VocabularyDecl`
