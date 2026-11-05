@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specy.ai/schemas/synthy-manifest/1.json",
+  "title": "synthy output manifest, format 1",
+  "description": "manifest.json of a folder synthy wrote: which tables it holds, how each column maps to the domain model, the inputs the data was made from and the plan it followed. Its $schema versions the whole folder (manifest.json, questions.json, certificate.json). Format 1 is frozen: a reader ignores members it does not know; a later synthy may add members without changing the major version, never remove or change one.",
+  "type": "object",
+  "required": ["tool", "version", "seed", "scenarioDigest", "domainDigest", "asOf", "tables", "facts"],
+  "properties": {
+    "$schema": { "type": "string", "description": "This schema's $id. Absent from folders written before synthy 0.9 (format 0)." },
+    "tool": { "const": "specy-synthy" },
+    "version": { "type": "string", "description": "The specy-synthy version that wrote the folder." },
+    "seed": { "type": "string" },
+    "scenarioDigest": { "type": "string", "description": "A short content hash of the scenario as synthy read it: equal hashes, same declarations. Not a file digest (see inputs)." },
+    "domainDigest": { "type": "string", "description": "A short content hash of the model as synthy read it." },
+    "inputs": {
+      "type": "array",
+      "description": "The files read to make the data, with the SHA-256 of their bytes: sha256sum reproduces each. Paths are relative to the scenario's folder. Absent when the inputs were not files (the browser, inline scenarios).",
+      "items": { "$ref": "#/$defs/inputFile" }
+    },
+    "asOf": { "type": "string", "format": "date-time" },
+    "horizon": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": { "from": { "type": "string", "format": "date-time" }, "to": { "type": "string", "format": "date-time" } }
+    },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
+    "facts": { "type": "integer", "minimum": 0, "description": "How many facts the generator wrote, one question each." },
+    "format": { "enum": ["csv", "json", "parquet"], "description": "How the tables are stored: <Table>.csv (the default when absent), <Table>.json (one array of row objects) or <Table>.parquet." },
+    "plan": { "$ref": "#/$defs/plan" },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/conflict" } }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "inputFile": {
+      "type": "object",
+      "required": ["role", "file", "sha256"],
+      "properties": {
+        "role": { "enum": ["domain", "scenario", "given", "pack", "words", "grammar"] },
+        "file": { "type": "string" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "of": { "type": "string", "description": "given: the entity the rows are of; words, grammar: the field the list or the grammar is for." }
+      }
+    },
+    "columnType": { "enum": ["string", "int", "decimal", "boolean", "uuid", "date", "datetime", "json"] },
+    "column": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "$ref": "#/$defs/columnType", "description": "DuckDB loads them as VARCHAR (string, uuid, json), BIGINT, DOUBLE, BOOLEAN, DATE and TIMESTAMP." },
+        "nullable": { "type": "boolean" },
+        "role": { "enum": ["identity", "fk", "state", "clock", "field", "synthetic"] },
+        "path": { "type": "array", "items": { "type": "string" }, "description": "The field path in the entity when the column flattens a value type: totalAmount_amount is [\"totalAmount\", \"amount\"]." },
+        "target": { "type": "string", "description": "fk: the entity the column references." },
+        "values": { "type": "array", "items": { "type": "string" }, "description": "The values the model allows: an enum's members or a state machine's states, as stored." }
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": ["name", "rows", "columns"],
+      "properties": {
+        "name": { "type": "string" },
+        "entity": { "type": "string", "description": "The entity or value type the rows are of; absent from synthy's own logs (synthy_events, synthy_commands, synthy_transitions, synthy_rejections)." },
+        "rows": { "type": "integer", "minimum": 0 },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "description": "The order the entities were generated in, and how many of each.",
+      "required": ["order", "entities", "asOf", "seed"],
+      "properties": {
+        "order": { "type": "array", "items": { "type": "string" } },
+        "entities": { "type": "array", "items": { "type": "object", "required": ["name", "table", "mode"], "properties": { "name": { "type": "string" }, "table": { "type": "string" }, "mode": { "enum": ["count", "per", "given"] } } } },
+        "asOf": { "type": "string" },
+        "seed": { "type": "string" }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "type": "string", "pattern": "^SYN-[EW]\\d{3}$" },
+        "severity": { "enum": ["error", "warning"] },
+        "message": { "type": "string" },
+        "declarations": { "type": "array", "items": { "type": "string" } },
+        "arithmetic": { "type": "string" },
+        "remedy": { "type": "string" }
+      }
+    }
+  }
+}

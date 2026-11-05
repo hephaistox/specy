@@ -1,0 +1,5 @@
+# The JSON Schemas at their $id: readable from any editor or tool, cached a day.
+/schemas/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400
+  Content-Type: application/schema+json; charset=utf-8
