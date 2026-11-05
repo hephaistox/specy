@@ -1,7 +1,8 @@
 {
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.6.0"
+    "version": "1.8.0"
   },
   "modules": [
     {
@@ -3913,6 +3914,7 @@
                       {
                         "field": "currentStep",
                         "value": {
+                          "kind": "number",
                           "value": "1"
                         }
                       }
@@ -3985,6 +3987,7 @@
                           },
                           "op": "+",
                           "right": {
+                            "kind": "number",
                             "value": "1"
                           }
                         }
@@ -4206,6 +4209,7 @@
                       {
                         "field": "contractVersion",
                         "value": {
+                          "kind": "number",
                           "value": "1"
                         }
                       },
@@ -4604,6 +4608,7 @@
                           },
                           "op": "+",
                           "right": {
+                            "kind": "number",
                             "value": "1"
                           }
                         }
@@ -4653,6 +4658,7 @@
                           },
                           "op": "-",
                           "right": {
+                            "kind": "number",
                             "value": "1"
                           }
                         }
@@ -4723,6 +4729,7 @@
                             },
                             "op": ">",
                             "right": {
+                              "kind": "number",
                               "value": "0"
                             }
                           },
@@ -4877,6 +4884,7 @@
                       {
                         "field": "daysPastDue",
                         "value": {
+                          "kind": "number",
                           "value": "0"
                         }
                       }
@@ -5063,6 +5071,7 @@
                     },
                     "op": "<=",
                     "right": {
+                      "kind": "number",
                       "value": "90"
                     }
                   },
@@ -6060,6 +6069,7 @@
               },
               "op": "=",
               "right": {
+                "kind": "number",
                 "value": "0"
               }
             },
@@ -6951,6 +6961,7 @@
               },
               "op": ">",
               "right": {
+                "kind": "number",
                 "value": "1"
               }
             },

@@ -170,10 +170,12 @@ const ORDER = {
         rollup: ['kind', 'name', 'total', 'parts', 'description', 'satisfies'],
     } as Record<Outcome['kind'], string[]>,
     given: ['entity', 'rows', 'csv', 'json', 'columns', 'description'],
-    vocabulary: ['locale', 'pack', 'words', 'bindings'],
+    vocabulary: ['locale', 'pack', 'words', 'grammars', 'bindings'],
     words: ['field', 'file', 'values', 'description'],
+    grammars: ['field', 'file', 'rules', 'by', 'description'],
     bindings: ['target', 'kind', 'description'],
-    distribution: ['field', 'shape', 'median', 'sigma', 'exponent', 'description'],
+    distribution: ['field', 'when', 'shape', 'median', 'sigma', 'exponent', 'values', 'description'],
+    when: ['field', 'value'],
     options: ['alpha', 'decimals', 'nullRate', 'defaultDwell', 'dwell', 'reactionLatency', 'rejections'],
 };
 
@@ -195,7 +197,7 @@ export function canonicalScenario(s: Scenario, opts: Pick<WriteOptions, 'schema'
             outcomes: s.outcomes?.length ? s.outcomes.map(o => ordered(o as unknown as Record<string, unknown>, ORDER.outcome[o.kind] ?? Object.keys(o))) : undefined,
             givens: s.givens?.length ? s.givens.map((g: Given) => ordered(g as unknown as Record<string, unknown>, ORDER.given)) : undefined,
             vocabulary: vocabularyOf(s.vocabulary),
-            distributions: s.distributions?.length ? s.distributions.map(d => ordered(d as unknown as Record<string, unknown>, ORDER.distribution)) : undefined,
+            distributions: s.distributions?.length ? s.distributions.map(d => ordered({ ...d, when: d.when ? ordered(d.when as unknown as Record<string, unknown>, ORDER.when) : undefined } as unknown as Record<string, unknown>, ORDER.distribution)) : undefined,
             options,
         } as Record<string, unknown>,
         ORDER.top,
@@ -203,11 +205,12 @@ export function canonicalScenario(s: Scenario, opts: Pick<WriteOptions, 'schema'
 }
 
 function vocabularyOf(v: VocabularyDecl | undefined): Record<string, unknown> | undefined {
-    if (!v || (v.locale === undefined && v.pack === undefined && !v.words?.length && !v.bindings?.length)) return undefined;
+    if (!v || (v.locale === undefined && v.pack === undefined && !v.words?.length && !v.grammars?.length && !v.bindings?.length)) return undefined;
     return ordered(
         {
             ...v,
             words: v.words?.length ? v.words.map(w => ordered(w as unknown as Record<string, unknown>, ORDER.words)) : undefined,
+            grammars: v.grammars?.length ? v.grammars.map(g => ordered(g as unknown as Record<string, unknown>, ORDER.grammars)) : undefined,
             bindings: v.bindings?.length ? v.bindings.map(b => ordered(b as unknown as Record<string, unknown>, ORDER.bindings)) : undefined,
         } as Record<string, unknown>,
         ORDER.vocabulary,

@@ -1,7 +1,8 @@
 {
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.6.0"
+    "version": "1.8.0"
   },
   "organizations": [
     {
@@ -1603,6 +1604,7 @@
                             },
                             "op": "<=",
                             "right": {
+                              "kind": "number",
                               "value": "100"
                             }
                           }
@@ -2749,6 +2751,7 @@
                               },
                               "op": ">",
                               "right": {
+                                "kind": "number",
                                 "value": "300"
                               }
                             },
@@ -4894,6 +4897,7 @@
                           "path": "event.driverId"
                         },
                         {
+                          "kind": "number",
                           "value": "24"
                         }
                       ]
@@ -4901,6 +4905,7 @@
                   },
                   "op": ">",
                   "right": {
+                    "kind": "number",
                     "value": "3"
                   }
                 },
@@ -4928,6 +4933,7 @@
                           "path": "event.driverId"
                         },
                         {
+                          "kind": "number",
                           "value": "24"
                         }
                       ]
@@ -4935,6 +4941,7 @@
                   },
                   "op": ">",
                   "right": {
+                    "kind": "number",
                     "value": "2"
                   }
                 },
@@ -5056,30 +5063,33 @@
                     "CreateRide"
                   ],
                   "coordination": "orchestration",
-                  "escalation": [
-                    {
-                      "name": "operatorReviewQueue",
-                      "when": {
-                        "path": "true"
+                  "escalation": {
+                    "description": "Operator review first, then engineering on-call",
+                    "steps": [
+                      {
+                        "name": "operatorReviewQueue",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "compensate",
+                          "commands": [
+                            "CreateRide"
+                          ]
+                        }
                       },
-                      "action": {
-                        "kind": "compensate",
-                        "commands": [
-                          "CreateRide"
-                        ]
+                      {
+                        "name": "engineeringOnCall",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "manual",
+                          "message": "Engineering on-call reconciles the orphaned match by hand"
+                        }
                       }
-                    },
-                    {
-                      "name": "engineeringOnCall",
-                      "when": {
-                        "path": "true"
-                      },
-                      "action": {
-                        "kind": "manual",
-                        "message": "Engineering on-call reconciles the orphaned match by hand"
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
               }
             ]

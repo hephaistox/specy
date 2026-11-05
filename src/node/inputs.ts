@@ -221,7 +221,7 @@ function resolveGiven(g: Given, dir: string, scenario: Scenario): void {
     }
 }
 
-/** A pack file becomes the pack document; a word list file becomes its values (one per line, or a JSON array). */
+/** A pack file becomes the pack document; a word list file becomes its values (one per line, or a JSON array); a grammar file becomes its rules. */
 function resolveVocabulary(scenario: Scenario, dir: string): void {
     const v = scenario.vocabulary;
     if (!v) return;
@@ -244,6 +244,16 @@ function resolveVocabulary(scenario: Scenario, dir: string): void {
             w.values = readFileSync(file, 'utf8').split(/\r?\n/).map(l => l.trim()).filter(l => l !== '' && !l.startsWith('#'));
         }
         delete w.file;
+    }
+    for (const g of v.grammars ?? []) {
+        if (g.rules || g.file === undefined) continue;
+        const file = path.resolve(dir, g.file);
+        if (!existsSync(file)) throw new InputError(`vocabulary: grammar of ${g.field}: file not found: ${file}`);
+        recordRead(scenario, 'grammar', file, g.field);
+        const rules = readJson(file, `grammar of ${g.field}`);
+        if (!rules || typeof rules !== 'object' || Array.isArray(rules)) throw new InputError(`vocabulary: ${g.file} must hold a JSON object: each key a symbol, each value a list of texts`);
+        g.rules = rules as Record<string, string[]>;
+        delete g.file;
     }
 }
 

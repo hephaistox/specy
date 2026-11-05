@@ -35,10 +35,10 @@
       "type": "object",
       "required": ["role", "file", "sha256"],
       "properties": {
-        "role": { "enum": ["domain", "scenario", "given", "pack", "words"] },
+        "role": { "enum": ["domain", "scenario", "given", "pack", "words", "grammar"] },
         "file": { "type": "string" },
         "sha256": { "$ref": "#/$defs/sha256" },
-        "of": { "type": "string", "description": "given: the entity the rows are of; words: the field the list is for." }
+        "of": { "type": "string", "description": "given: the entity the rows are of; words, grammar: the field the list or the grammar is for." }
       }
     },
     "columnType": { "enum": ["string", "int", "decimal", "boolean", "uuid", "date", "datetime", "json"] },

@@ -18,10 +18,10 @@ export const CERTIFICATE_SCHEMA_ID = 'https://specy.ai/schemas/synthy-certificat
 
 /** A file synthy read to make the data: its path as the scenario names it, and the SHA-256 of its bytes. */
 export interface InputFile {
-    role: 'domain' | 'scenario' | 'given' | 'pack' | 'words';
+    role: 'domain' | 'scenario' | 'given' | 'pack' | 'words' | 'grammar';
     file: string;
     sha256: string;
-    /** given: the entity; words: the field. */
+    /** given: the entity; words, grammar: the field. */
     of?: string;
 }
 

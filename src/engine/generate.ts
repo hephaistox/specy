@@ -19,7 +19,7 @@ import { digest } from '../rng/hash.js';
 import type { Stream } from '../rng/stream.js';
 import { check, assertFeasible, summarize } from '../check/index.js';
 import type { Conflict } from '../check/conflicts.js';
-import { assignCategories, assignWithin, exactSplit, fitWithinBounds, fromUnits, largestRemainder, toUnits, GenerationInfeasible } from './apportion.js';
+import { assignCategories, assignWithin, exactSplit, fitWithinBounds, fromUnits, largestRemainder, toUnits, GenerationInfeasible, type SplitShape } from './apportion.js';
 import { periodKey, periodRange, clampDate, sqlPeriodExpr } from './periods.js';
 import { evalPredicate, renderPredicate, type Predicate } from '../scenario/predicate.js';
 import { evaluate, getPath, rowScope, setPath, type RowScopeOptions } from './eval.js';
@@ -82,7 +82,7 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
     const plan = assertFeasible(report);
     const seed = opts.seed ?? scenario.seed ?? 0;
     const anchor = new Anchor(seed);
-    const ctx: GenContext = { index, horizon: plan.horizon, asOf: plan.asOf, nullRate: plan.nullRate, decimals: plan.decimals, vocabulary: plan.vocabulary ?? Vocabulary.resolve(), words: plan.words, hints: plan.hints, typed: plan.typed };
+    const ctx: GenContext = { index, horizon: plan.horizon, asOf: plan.asOf, nullRate: plan.nullRate, decimals: plan.decimals, vocabulary: plan.vocabulary ?? Vocabulary.resolve(), words: plan.words, hints: plan.hints, rules: plan.rules, grammars: plan.grammars, typed: plan.typed };
     const facts: Fact[] = [];
     const warnings: Conflict[] = report.conflicts.filter(c => c.severity === 'warning');
     const store = new Map<string, EntityData>();
@@ -435,8 +435,9 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
 
     // --- pinned numeric outcomes -----------------------------------------------
     // a distribution hint on a pinned measure shapes how its exact sum is split
-    function shapeOf(owner: EntityPlan, path: string[]): Distribution | undefined {
-        return ctx.hints?.get(`${owner.name}.${path.join('.')}`);
+    function shapeOf(owner: EntityPlan, path: string[]): SplitShape | undefined {
+        const d = ctx.hints?.get(`${owner.name}.${path.join('.')}`);
+        return d && d.shape !== 'among' ? (d as SplitShape) : undefined;
     }
     for (const curve of ep.curves) {
         const rng = streamFor(ep, 'curve', curve.column);
@@ -582,8 +583,27 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         if (!p) personas.set(i, (p = vocabulary.persona(streamFor(ep, 'persona', i))));
         return p;
     };
-    const siteOf = (i: number, prefix: string[] = []): FieldSite => ({ entity: ep.name, prefix, persona: () => personaOf(i), defaults: !!given });
-    for (const field of construct.fields ?? []) {
+    // a conditional rule or a grammar's `by` reads the row as drawn so far, or its per parent's row
+    let parentRowById: Map<string | number, Row> | undefined;
+    const parentRowOf = (i: number): Row | undefined => {
+        if (!ep.per) return undefined;
+        if (!parentRowById) {
+            const parent = store.get(ep.per.parent)!;
+            parentRowById = new Map(parent.ids.map((id, k) => [id, parent.rows[k]]));
+        }
+        const id = parentIds[i];
+        return id === undefined ? undefined : parentRowById.get(id);
+    };
+    const siteOf = (i: number, prefix: string[] = []): FieldSite => ({ entity: ep.name, prefix, persona: () => personaOf(i), defaults: !!given, row: () => rows[i], parent: () => parentRowOf(i) });
+    // the model wins over the scenario's rules: a walked precondition that pins a field, an invariant the repair
+    // pass makes hold. The certificate is told on how many rows each ruled field took the model's value instead.
+    const ruleFields = [...(ctx.rules?.keys() ?? [])].filter(p => p.startsWith(`${ep.name}.`)).map(path => ({ path, key: path.slice(ep.name.length + 1), segments: path.slice(ep.name.length + 1).split('.') }));
+    const overridden = new Map<string, number>();
+    for (const f of ruleFields) overridden.set(f.path, walkPinned.filter(m => m?.has(f.key)).length);
+    // the fields in the order the scenario's rules need: a field after the ones its rules read (declaration order otherwise)
+    const order = plan.fieldOrder.get(ep.name);
+    const fields = order ? order.map(name => (construct.fields ?? []).find(f => f.name === name)!).filter(Boolean) : construct.fields ?? [];
+    for (const field of fields) {
         if (refFieldNames.has(field.name)) continue;
         const t = index.typeOf(field.type);
         if (t.kind === 'collection' && t.element && (t.element.kind === 'value' || t.element.kind === 'entity')) continue;
@@ -611,7 +631,7 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 let key = JSON.stringify(v);
                 for (let attempt = 0; seen.has(key) && attempt < 50; attempt++) {
                     // a retry draws a fresh persona: the row's own would give the same text again
-                    v = genField(field, construct, rng, ctx, { entity: ep.name, prefix: [] });
+                    v = genField(field, construct, rng, ctx, { ...siteOf(i), persona: undefined });
                     key = JSON.stringify(v);
                 }
                 if (seen.has(key)) throw new GenerationInfeasible(`Cannot draw ${n} distinct values for unique field ${ep.name}.${field.name}.`, { field: field.name });
@@ -747,6 +767,13 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         for (let i = 0; i < n; i++) {
             const final = stateOfRow(i);
             const free = (field: string) => !fixed.has(field) && !pinned[i].has(field) && !(managedHere.has(field) && walks[i]);
+            const before = ruleFields.map(f => JSON.stringify(getPath(rows[i], f.segments)));
+            repairRowPasses(i, final, free);
+            ruleFields.forEach((f, k) => {
+                if (JSON.stringify(getPath(rows[i], f.segments)) !== before[k]) overridden.set(f.path, (overridden.get(f.path) ?? 0) + 1);
+            });
+        }
+        function repairRowPasses(i: number, final: string | undefined, free: (field: string) => boolean): void {
             for (let pass = 0; pass < 3; pass++) {
                 let changed = false;
                 for (const inv of repairs) {
@@ -768,6 +795,7 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
             }
         }
     }
+    for (const [path, count] of overridden) if (count) (ctx.expected ??= new Map()).set(`${path}#model`, count);
     for (const inv of construct.invariants ?? []) {
         const eq = asEquality(parseExpr(inv.expression));
         if (eq && eq.rhs.k === 'bin' && eq.rhs.op === '*' && eq.rhs.left.k === 'path' && eq.rhs.right.k === 'path') {

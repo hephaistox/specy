@@ -50,7 +50,7 @@ export function printScenario(s: Scenario, opts: PrintOptions = {}): string {
     }
     if (s.distributions?.length) {
         out.push('', '    distributions {');
-        const w = Math.max(...s.distributions.map(d => d.field.length));
+        const w = Math.max(...s.distributions.map(d => distributionHead(d).length));
         for (const d of s.distributions) out.push(`        ${distribution(d, w)}`);
         out.push('    }');
     }
@@ -167,10 +167,24 @@ function vocabulary(v: VocabularyDecl | undefined): string[] {
         const desc = x.description ? ` :: ${str(x.description)}` : '';
         lines.push(`${x.field.padEnd(w)} words ${x.file !== undefined ? str(x.file) : `[${(x.values ?? []).map(str).join(', ')}]`}${desc}`);
     }
+    const grammars = v.grammars ?? [];
+    const g = Math.max(0, ...grammars.map(x => x.field.length));
+    for (const x of grammars) {
+        const desc = x.description ? ` :: ${str(x.description)}` : '';
+        // the rules themselves have no .synth form: a file is named, or the document is converted with the rules alongside
+        lines.push(`${x.field.padEnd(g)} grammar ${str(x.file ?? `${x.field.replace(/\./g, '-')}.grammar.json`)}${x.by ? ` by ${x.by}` : ''}${desc}`);
+    }
     const bindings = v.bindings ?? [];
     const t = Math.max(0, ...bindings.map(x => x.target.length));
     for (const x of bindings) lines.push(`${x.target.padEnd(t)} as ${x.kind}${x.description ? ` :: ${str(x.description)}` : ''}`);
     return lines;
+}
+
+/** A condition's or an among's value: a member or a text as an identifier when the grammar reads one, else quoted; numbers and booleans as written. */
+function scalar(v: string | number | boolean): string {
+    if (typeof v === 'number') return num(v);
+    if (typeof v === 'boolean') return String(v);
+    return /^[A-Za-z_][A-Za-z0-9_]*$/.test(v) && !RESERVED.has(v) && v !== 'true' && v !== 'false' ? v : str(v);
 }
 
 function distribution(d: Distribution, width: number): string {
@@ -179,8 +193,17 @@ function distribution(d: Distribution, width: number): string {
         if (d.median !== undefined) params.push(`median ${num(d.median)}`);
         if (d.sigma !== undefined) params.push(`sigma ${num(d.sigma)}`);
     } else if (d.shape === 'zipf' && d.exponent !== undefined) params.push(num(d.exponent));
+    else if (d.shape === 'among') {
+        const vs = d.values ?? [];
+        params.push(`[ ${Array.isArray(vs) ? vs.map(scalar).join(', ') : Object.entries(vs).map(([k, w]) => `${scalar(k)}: ${fraction(w)}`).join(', ')} ]`);
+    }
     const desc = d.description ? ` :: ${str(d.description)}` : '';
-    return `${d.field.padEnd(width)} ${d.shape}${params.length ? ` ${params.join(' ')}` : ''}${desc}`;
+    return `${distributionHead(d).padEnd(width)} ${d.shape}${params.length ? ` ${params.join(' ')}` : ''}${desc}`;
+}
+
+/** The field and its condition, what the shape is aligned after. */
+function distributionHead(d: Distribution): string {
+    return d.when ? `${d.field} when ${d.when.field} = ${scalar(d.when.value)}` : d.field;
 }
 
 function rowValue(v: unknown): string {

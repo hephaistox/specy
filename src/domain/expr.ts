@@ -116,8 +116,19 @@ function parseExprUncached(e: Expr | unknown): Node {
             return { k: 'conditional', condition: parseExpr(o.condition), whenTrue: parseExpr(o.whenTrue), whenFalse: parseExpr(o.whenFalse) };
         case 'matches':
             return { k: 'matches', left: parseExpr(o.left), pattern: String((o.pattern as Record<string, unknown> | undefined)?.value ?? o.pattern ?? '') };
-        case 'contains':
-            return { k: 'contains', left: parseExpr(o.left), target: pathString(o.target) };
+        case 'contains': {
+            const contains: Node = { k: 'contains', left: parseExpr(o.left), target: pathString(o.target) };
+            return o.negated === true ? { k: 'not', operand: contains } : contains;
+        }
+        // literals as specy-domain 1.7.0 tags them; untagged `{ value }` is read below
+        case 'number':
+            return { k: 'lit', value: typeof o.value === 'number' ? o.value : Number(o.value) };
+        case 'string':
+            return { k: 'lit', value: String(o.value ?? '') };
+        case 'boolean':
+            return { k: 'lit', value: o.value === true || o.value === 'true' };
+        case 'null':
+            return { k: 'lit', value: null };
         case 'duration':
             return { k: 'duration', amount: Number(o.amount), unit: String(o.unit) };
         case 'call':

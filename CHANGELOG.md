@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.11.0 — 2026-11-05 · M11, conditional realism and grammars
+
+### Added
+- **Conditional rules** in the `distributions` block: `Field when Other = value <shape>` (JSON `when: { field,
+  value }`). A rule holds on the rows its condition selects, the rule without `when` on the others: a field's
+  rules are its conditional distribution, and a row is drawn attribute by attribute. The condition reads one
+  enum, boolean, whole-number or text field of the row itself or of its `per` parent, stored on that table
+  (`SYN-E025` otherwise). The planner fixes each entity's field order once, from the scenario alone, so the
+  conditioning field is drawn first and every column stays anchored; rules that read each other in a cycle
+  are `SYN-E026` (new code).
+- **The `among` shape**: fixed values, uniform (`among [ GBP ]`) or weighted (`among [ CHF: 80%, EUR: 20% ]`;
+  JSON `values` as a list or a map), on enums, booleans, numbers and text, checked against the field.
+- **Grammars** in the vocabulary: `Book.title grammar "titles.json" by Book.genre`. Tracery-style rules
+  (`#symbol#`, modifiers `capitalize`, `capitalizeAll`, `lower`, `upper`, `a`, `s`; built-in `#first#`,
+  `#last#`, `#city#`, `#region#`, `#country#`, `#word#`, `#noun#`, `#line#`, `#company#`, `#number#`),
+  compiled at `check` (`SYN-E024` for an undefined symbol, an unknown modifier, no start symbol), expanded
+  from the value's forked stream; `origin`, or the symbol the row's `by` value names. Files are read next to
+  the scenario (CLI, MCP) and recorded in the manifest's `inputs` (role `grammar`); inline `rules` elsewhere.
+- **Plausibility** questions per rule where it applies: a conditional rule over the rows its condition
+  selects (joined to the parent when it reads one), the default over the rest; `among` by membership and by
+  its heaviest weight. Rows where the model set the field instead (a walked precondition, an invariant's
+  repair) are counted and allowed by the question's tolerance, which says so.
+- `examples/orders/rules.synth` with `vocab/product-names.json` and `vocab/blurbs.json`; `test/rules.test.ts`
+  (20 tests: anchoring, order, parent conditions, weights, grammars, files, the document, the example).
+
+### Changed
+- `Scenario.distributions[].shape` admits `among`; `Distribution` gains `when` and `values`; `VocabularyDecl`
+  gains `grammars`. `RealismPlan` and `Plan` gain `rules`, `grammars` and `fieldOrder`; `hints` keeps the
+  unconditional uniform, lognormal and zipf hints. `FieldSite` gains `row` and `parent`.
+- `SYN-E024`, `SYN-E025` and `SYN-W013` cover the new declarations; the metamodel's tables and the skill's
+  phrasebook with them.
+- The manifest's input roles gain `grammar` (a member added to format 1, never removed).
+
+### Fixed
+- synthy reads the literals specy-domain 1.7.0 tags (`kind: number | string | boolean | null`) and negated
+  `contains`; without it every rejection-level invariant with a literal was reported as unreadable. The
+  fixtures and the orders model JSON are re-synced from parser 1.8.0.
+
+### Requires
+- specy-skill with `specy-domain` 1.8.0 (`when`, `among`, `grammar` in `.synth`; the scenario schema with
+  `when`, `values` and `grammars`).
+
 ## 0.10.0 — 2026-11-03 · M10, generators from the model
 
 ### Added

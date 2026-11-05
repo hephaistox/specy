@@ -8,15 +8,17 @@
  *     it (customers created before their orders);
  *   - no machine crowds its transitions into the last moments before as-of, as
  *     when a reaction's step is squeezed in before the snapshot;
- *   - each distribution hint, observed against what it declared: the median of
- *     a lognormal field, the share of a Zipf field's most popular value.
+ *   - each distribution rule, observed against what it declared: the median of
+ *     a lognormal field, the share of a Zipf field's most popular value, the
+ *     values an `among` draws from; a conditional rule over the rows its
+ *     condition selects, the default rule over the others.
  */
 import type { DomainIndex } from '../domain/index.js';
 import { quoteIdent as q, quoteLiteral as lit } from '../emit/dataset.js';
-import type { Distribution } from '../scenario/model.js';
 import { zipfCdf } from '../vocab/index.js';
 import type { Fact } from './facts.js';
 import type { EntityPlan, Plan } from './plan.js';
+import { whenText, type Rule, type When } from './realism.js';
 
 interface Measured {
     plan: EntityPlan;
@@ -77,21 +79,50 @@ export function plausibilityFacts(plan: Plan, index: DomainIndex, tables: Map<st
         );
     }
 
-    // distribution hints, observed
-    for (const [field, d] of plan.hints) {
+    // distribution rules, observed: a conditional rule over the rows its condition selects, the default over the rest
+    for (const [field, fr] of plan.rules) {
         const head = field.split('.')[0];
         const ep = plan.byName.get(head);
         const measured = ep ? tables.get(ep.name) : undefined;
         if (!ep || !measured || measured.rows === 0) continue;
-        const check = hintCheck(ep, field, d, index, plan, measured.rows, expected?.get(field));
-        if (check) push(check.description, check.sql, check.expected, check.tolerance, `distributions: ${field} ${d.shape}`);
+        const scopes = fr.when.map(rule => ({ rule, scope: conditionScope(ep, plan, rule.when!) })).filter((s): s is { rule: Rule; scope: Scope } => !!s.scope);
+        // rows where the model set the field (a walked precondition pinned it, an invariant's repair changed it): the model's, not the rule's
+        const pinned = expected?.get(`${field}#model`) ?? 0;
+        for (const { rule, scope } of scopes) {
+            const check = ruleCheck(ep, field, rule, index, plan, scope, expected?.get(field), pinned);
+            if (check) push(check.description, check.sql, check.expected, check.tolerance, `distributions: ${field}${whenText(rule.when)} ${rule.hint.shape}`);
+        }
+        if (fr.default) {
+            const rest: Scope = scopes.length
+                ? { join: scopes.find(s => s.scope.join)?.scope.join ?? '', where: scopes.map(s => `NOT (${s.scope.where})`).join(' AND '), text: ` where no condition holds` }
+                : { join: '', where: '', text: '' };
+            const check = ruleCheck(ep, field, fr.default, index, plan, rest, expected?.get(field), pinned);
+            if (check) push(check.description, check.sql, check.expected, check.tolerance, `distributions: ${field} ${fr.default.hint.shape}`);
+        }
     }
 }
 
-function hintCheck(ep: EntityPlan, field: string, d: Distribution, index: DomainIndex, plan: Plan, rows: number, measured?: number): { description: string; sql: string; expected: number; tolerance: { relative?: number; absolute?: number } } | undefined {
+/** The rows a check runs over: a join to the per parent when the condition reads it, and the condition as SQL. */
+interface Scope {
+    join: string;
+    where: string;
+    /** For the description: ` when country = GB`, ` where no condition holds`, or nothing. */
+    text: string;
+}
+
+const sqlLit = (v: string | number | boolean): string => (typeof v === 'number' ? String(v) : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : lit(v));
+
+function conditionScope(ep: EntityPlan, plan: Plan, w: When): Scope | undefined {
+    if (!w.parent) return { join: '', where: `t.${q(w.column)} IS NOT DISTINCT FROM ${sqlLit(w.literal)}`, text: whenText(w) };
+    const parent = ep.per ? plan.byName.get(ep.per.parent) : undefined;
+    if (!parent || !ep.per) return undefined;
+    return { join: `JOIN ${q(parent.table)} p ON t.${q(ep.per.fkColumn)} = p.${q(parent.identity.name)}`, where: `p.${q(w.column)} IS NOT DISTINCT FROM ${sqlLit(w.literal)}`, text: whenText(w) };
+}
+
+function ruleCheck(ep: EntityPlan, field: string, rule: Rule, index: DomainIndex, plan: Plan, scope: Scope, measured?: number, pinned = 0): { description: string; sql: string; expected: number; tolerance: { relative?: number; absolute?: number } } | undefined {
+    const d = rule.hint;
     const r = index.resolve(field);
     if (!r) return undefined;
-    const last = r.hops[r.hops.length - 1];
     let column = r.column;
     let k: number | undefined;
     const ref = ep.singleRefs.find(x => (x.reference?.name ?? x.fieldName) === r.segments[0] && r.segments.length === 1);
@@ -103,19 +134,51 @@ function hintCheck(ep: EntityPlan, field: string, d: Distribution, index: Domain
     else if (r.leaf.kind === 'primitive' && (r.leaf.primitive === 'int' || r.leaf.primitive === 'long')) {
         const b = index.effectiveBounds(r.root, r.segments.join('.'), false);
         if (b.min !== undefined && b.max !== undefined) k = Math.floor(b.max) - Math.ceil(b.min) + 1;
-    } else if (r.leaf.kind === 'primitive' && (r.leaf.primitive === 'string' || r.leaf.primitive === 'text')) k = plan.words.get(field)?.length;
+    } else if (r.leaf.kind === 'primitive' && (r.leaf.primitive === 'string' || r.leaf.primitive === 'text')) k = rule.among ? rule.among.values.length : plan.words.get(field)?.length;
     if (!column) return undefined;
-    const col = q(column);
-    const table = q(ep.table);
+    const col = `t.${q(column)}`;
+    const from = `FROM ${q(ep.table)} t${scope.join ? ` ${scope.join}` : ''}`;
+    const where = (...more: string[]) => {
+        const parts = [scope.where, ...more].filter(Boolean);
+        return parts.length ? ` WHERE ${parts.join(' AND ')}` : '';
+    };
+    const at = `${field}${scope.text}`;
+    if (rule.among) {
+        const values = rule.among.values;
+        const listed = values.map(sqlLit).join(', ');
+        if (!rule.among.cdf) {
+            return {
+                description: `${at}: every value is one of ${values.map(v => (typeof v === 'string' ? `"${v}"` : String(v))).join(', ')}${pinned ? ` (${pinned} ${pinned === 1 ? 'row keeps' : 'rows keep'} the value the model requires)` : ''}`,
+                sql: `SELECT COUNT(*) ${from}${where(`${col} IS NOT NULL`, `${col} NOT IN (${listed})`)}`,
+                expected: 0,
+                tolerance: { absolute: pinned },
+            };
+        }
+        let top = 0;
+        let weight = 0;
+        rule.among.cdf.forEach((c, i) => {
+            const w = c - (i ? rule.among!.cdf![i - 1] : 0);
+            if (w > weight) {
+                weight = w;
+                top = i;
+            }
+        });
+        return {
+            description: `${at}: ${typeof values[top] === 'string' ? `"${values[top]}"` : String(values[top])} takes ${(weight * 100).toFixed(1)}% of the rows (and every value is one of ${values.length} listed)`,
+            sql: `SELECT ROUND(COUNT(*) FILTER (WHERE ${col} IS NOT DISTINCT FROM ${sqlLit(values[top])}) * 1.0 / NULLIF(COUNT(*) FILTER (WHERE ${col} IN (${listed})), 0), 3) ${from}${where(`${col} IS NOT NULL`)}`,
+            expected: Math.round(weight * 1000) / 1000,
+            tolerance: { relative: 0.5 },
+        };
+    }
     if (d.shape === 'zipf' && k && k > 1) {
         const s = d.exponent ?? 1;
         // a reference picks among the rows that exist at the time: the head Zipf gives over those
         const top = measured ?? zipfCdf(k, s)[0];
         return {
             description: measured !== undefined
-                ? `${field}: the most popular row takes ${(top * 100).toFixed(1)}% of rows under Zipf(${s}) over the rows that existed each time`
-                : `${field}: the most frequent value takes ${(top * 100).toFixed(1)}% of rows under Zipf(${s}) over ${k} values`,
-            sql: `SELECT ROUND(COALESCE(MAX(n), 0) * 1.0 / NULLIF(SUM(n), 0), 3) FROM (SELECT COUNT(*) AS n FROM ${table} WHERE ${col} IS NOT NULL GROUP BY ${col})`,
+                ? `${at}: the most popular row takes ${(top * 100).toFixed(1)}% of rows under Zipf(${s}) over the rows that existed each time`
+                : `${at}: the most frequent value takes ${(top * 100).toFixed(1)}% of rows under Zipf(${s}) over ${k} values`,
+            sql: `SELECT ROUND(COALESCE(MAX(n), 0) * 1.0 / NULLIF(SUM(n), 0), 3) FROM (SELECT COUNT(*) AS n ${from}${where(`${col} IS NOT NULL`)} GROUP BY ${col})`,
             expected: Math.round(top * 1000) / 1000,
             tolerance: { relative: 0.5 },
         };
@@ -128,20 +191,18 @@ function hintCheck(ep: EntityPlan, field: string, d: Distribution, index: Domain
             const sigma = d.sigma ?? 0.5;
             const spread = Math.exp(2 * 1.2815515655446004 * sigma);
             return {
-                description: `${field}: the 90th percentile is ${spread.toFixed(1)} times the 10th under lognormal(sigma ${sigma})`,
-                sql: `SELECT ROUND(quantile_cont(${col}, 0.9) / NULLIF(quantile_cont(${col}, 0.1), 0), 2) FROM ${table} WHERE ${col} > 0`,
+                description: `${at}: the 90th percentile is ${spread.toFixed(1)} times the 10th under lognormal(sigma ${sigma})`,
+                sql: `SELECT ROUND(quantile_cont(${col}, 0.9) / NULLIF(quantile_cont(${col}, 0.1), 0), 2) ${from}${where(`${col} > 0`)}`,
                 expected: Math.round(spread * 100) / 100,
                 tolerance: { relative: 0.5 },
             };
         }
         return {
-            description: `${field}: the median is ${d.median} under lognormal(median ${d.median}, sigma ${d.sigma ?? 0.5})`,
-            sql: `SELECT ROUND(quantile_cont(${col}, 0.5), 2) FROM ${table} WHERE ${col} IS NOT NULL`,
+            description: `${at}: the median is ${d.median} under lognormal(median ${d.median}, sigma ${d.sigma ?? 0.5})`,
+            sql: `SELECT ROUND(quantile_cont(${col}, 0.5), 2) ${from}${where(`${col} IS NOT NULL`)}`,
             expected: d.median,
             tolerance: { relative: 0.25 },
         };
     }
-    void last;
-    void rows;
     return undefined;
 }

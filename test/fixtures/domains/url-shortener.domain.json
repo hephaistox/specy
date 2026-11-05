@@ -1,7 +1,8 @@
 {
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.6.0"
+    "version": "1.8.0"
   },
   "organizations": [
     {
@@ -127,6 +128,7 @@
                           },
                           "op": "<=",
                           "right": {
+                            "kind": "number",
                             "value": "30"
                           }
                         },
@@ -2119,6 +2121,7 @@
                       "left": {
                         "path": "clickContext"
                       },
+                      "negated": true,
                       "target": "PII"
                     },
                     "enforcement": "rejection"
@@ -2576,6 +2579,7 @@
                       "left": {
                         "path": "channelBreakdown"
                       },
+                      "negated": true,
                       "target": "PII"
                     },
                     "enforcement": "rejection"
@@ -6044,30 +6048,32 @@
                     "DeactivateLink"
                   ],
                   "coordination": "orchestration",
-                  "escalation": [
-                    {
-                      "name": "deactivationFailed",
-                      "description": "The automatic deactivation of the unsafe link failed",
-                      "when": {
-                        "path": "true"
+                  "escalation": {
+                    "steps": [
+                      {
+                        "name": "deactivationFailed",
+                        "description": "The automatic deactivation of the unsafe link failed",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "retry",
+                          "count": "3"
+                        }
                       },
-                      "action": {
-                        "kind": "retry",
-                        "count": "3"
+                      {
+                        "name": "retriesExhausted",
+                        "description": "Retries exhausted — a human must take the link down",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "alert",
+                          "message": "An unsafe short link could not be deactivated automatically"
+                        }
                       }
-                    },
-                    {
-                      "name": "retriesExhausted",
-                      "description": "Retries exhausted — a human must take the link down",
-                      "when": {
-                        "path": "true"
-                      },
-                      "action": {
-                        "kind": "alert",
-                        "message": "An unsafe short link could not be deactivated automatically"
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
               },
               {
@@ -6124,30 +6130,32 @@
                     "CreateBookmark"
                   ],
                   "coordination": "choreography",
-                  "escalation": [
-                    {
-                      "name": "bookmarkCreationFailed",
-                      "description": "The automatic bookmark creation failed",
-                      "when": {
-                        "path": "true"
+                  "escalation": {
+                    "steps": [
+                      {
+                        "name": "bookmarkCreationFailed",
+                        "description": "The automatic bookmark creation failed",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "retry",
+                          "count": "3"
+                        }
                       },
-                      "action": {
-                        "kind": "retry",
-                        "count": "3"
+                      {
+                        "name": "retriesExhausted",
+                        "description": "Retries exhausted — the publisher's collection is incomplete",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "alert",
+                          "message": "A shortened link could not be bookmarked automatically"
+                        }
                       }
-                    },
-                    {
-                      "name": "retriesExhausted",
-                      "description": "Retries exhausted — the publisher's collection is incomplete",
-                      "when": {
-                        "path": "true"
-                      },
-                      "action": {
-                        "kind": "alert",
-                        "message": "A shortened link could not be bookmarked automatically"
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
               },
               {
@@ -6186,6 +6194,7 @@
                         },
                         "op": ">",
                         "right": {
+                          "kind": "number",
                           "value": "0"
                         }
                       }
@@ -6204,30 +6213,32 @@
                     "UpdateAnalytics"
                   ],
                   "coordination": "choreography",
-                  "escalation": [
-                    {
-                      "name": "analyticsUpdateFailed",
-                      "description": "The analytics update failed",
-                      "when": {
-                        "path": "true"
+                  "escalation": {
+                    "steps": [
+                      {
+                        "name": "analyticsUpdateFailed",
+                        "description": "The analytics update failed",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "retry",
+                          "count": "5"
+                        }
                       },
-                      "action": {
-                        "kind": "retry",
-                        "count": "5"
+                      {
+                        "name": "retriesExhausted",
+                        "description": "Retries exhausted — the click is missing from the analytics",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "alert",
+                          "message": "A recorded click could not be folded into the link analytics"
+                        }
                       }
-                    },
-                    {
-                      "name": "retriesExhausted",
-                      "description": "Retries exhausted — the click is missing from the analytics",
-                      "when": {
-                        "path": "true"
-                      },
-                      "action": {
-                        "kind": "alert",
-                        "message": "A recorded click could not be folded into the link analytics"
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
               },
               {
@@ -6280,30 +6291,32 @@
                     "DeletePublisherLinks"
                   ],
                   "coordination": "orchestration",
-                  "escalation": [
-                    {
-                      "name": "deletionIncompleteAfterSevenDays",
-                      "description": "Deletion still incomplete after 7 days",
-                      "when": {
-                        "path": "true"
+                  "escalation": {
+                    "steps": [
+                      {
+                        "name": "deletionIncompleteAfterSevenDays",
+                        "description": "Deletion still incomplete after 7 days",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "retry",
+                          "count": "3"
+                        }
                       },
-                      "action": {
-                        "kind": "retry",
-                        "count": "3"
+                      {
+                        "name": "deletionIncompleteAfterTwentyFiveDays",
+                        "description": "Deletion still incomplete after 25 days — the 30-day legal deadline is at risk",
+                        "when": {
+                          "path": "true"
+                        },
+                        "action": {
+                          "kind": "manual",
+                          "message": "A data protection officer must complete the erasure by hand before the 30-day deadline"
+                        }
                       }
-                    },
-                    {
-                      "name": "deletionIncompleteAfterTwentyFiveDays",
-                      "description": "Deletion still incomplete after 25 days — the 30-day legal deadline is at risk",
-                      "when": {
-                        "path": "true"
-                      },
-                      "action": {
-                        "kind": "manual",
-                        "message": "A data protection officer must complete the erasure by hand before the 30-day deadline"
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
               }
             ]

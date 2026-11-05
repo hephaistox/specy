@@ -74,10 +74,12 @@ if (existsSync(synthCli) && existsSync(synthFile)) {
     console.error(`skipped orders.synth: ${existsSync(synthCli) ? 'scenario' : 'specy-synth parser'} not found`);
 }
 // Other scenarios of the orders model, as .synth only ("give me a bad quarter", written by the
-// synth-design skill; a real catalogue as a given, with the CSV it reads).
-for (const extra of ['bad-quarter.synth', 'catalogue.synth', 'catalogue.csv']) {
+// synth-design skill; a real catalogue as a given, with the CSV it reads; conditional rules and
+// grammars, with the grammar files they read).
+for (const extra of ['bad-quarter.synth', 'catalogue.synth', 'catalogue.csv', 'rules.synth', 'vocab/product-names.json', 'vocab/blurbs.json']) {
     const from = path.join(skill, 'examples/ecommerce/v2', extra);
     if (existsSync(from)) {
+        mkdirSync(path.dirname(path.join(root, 'examples/orders', extra)), { recursive: true });
         copyFileSync(from, path.join(root, 'examples/orders', extra));
         console.error(`${extra}  ←  ${path.relative(skill, from)}`);
     }

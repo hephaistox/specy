@@ -1,28 +1,85 @@
 /**
  * The scenario's realism declarations, checked against the domain and resolved
- * for the generator: the vocabulary (a locale pack, a pack file, word lists for
- * single text fields) and distribution hints. Neither is a fact. The certificate
- * does not verify them beyond the plausibility section, an outcome always wins
- * over a shape, and a declaration that cannot apply is a warning rather than
- * silence (SYN-W013).
+ * for the generator: the vocabulary (a locale pack, a pack file, word lists and
+ * grammars for single text fields) and distribution rules, conditional or not.
+ * None of it is a fact. The certificate does not verify them beyond the
+ * plausibility section, an outcome always wins over a shape, and a declaration
+ * that cannot apply is a warning rather than silence (SYN-W013).
+ *
+ * A field's rules are its conditional distribution: the rule without `when`
+ * holds where no condition does, each `when` rule on the rows its condition
+ * selects. A condition reads one field of the row itself or of its `per`
+ * parent, so a row is drawn attribute by attribute in an order the planner
+ * fixes once (fieldOrder): the conditioning field first, the conditioned field
+ * after it, declaration order otherwise. That order depends on the scenario
+ * alone, never on the data, so every column stays anchored.
  */
 import type { DomainIndex, ResolvedPath } from '../domain/index.js';
 import { NUMERIC_PRIMITIVES, TEMPORAL_PRIMITIVES } from '../domain/index.js';
 import type { Conflicts } from '../check/conflicts.js';
-import type { Distribution, Scenario } from '../scenario/model.js';
+import type { Condition, Distribution, Scenario } from '../scenario/model.js';
 import { Vocabulary, VocabularyError, builtInLocales, canonicalLocale } from '../vocab/index.js';
+import { compileGrammar, type CompiledGrammar } from '../vocab/grammar.js';
 import type { EntityPlan } from './plan.js';
+
+/** A condition resolved against the row it reads. */
+export interface When {
+    /** `Product.category = electronics`, as declared. */
+    source: string;
+    /** The field read, as declared (`Order.shippingAddress.country`). */
+    field: string;
+    /** The field belongs to the `per` parent's row rather than the row itself. */
+    parent: boolean;
+    /** Segments to read on the row object. */
+    segments: string[];
+    /** The flattened column, for the certificate's SQL. */
+    column: string;
+    /** The stored value the row must carry: an enum literal, a text, a whole number, a boolean. */
+    literal: string | number | boolean;
+}
+
+export interface Rule {
+    hint: Distribution;
+    when?: When;
+    /** among: the stored values to draw from and, when weighted, their cumulative weights. */
+    among?: { values: (string | number | boolean)[]; cdf?: number[] };
+}
+
+/** A field's rules: the default (no `when`) and the conditional ones, in declaration order. */
+export interface FieldRules {
+    default?: Rule;
+    when: Rule[];
+}
+
+/** A grammar bound to a field, and how the start symbol is chosen. */
+export interface GrammarPlan {
+    grammar: CompiledGrammar;
+    by?: {
+        field: string;
+        parent: boolean;
+        segments: string[];
+        column: string;
+        /** The start symbol by stored value (enums, booleans); absent for text, whose value names the symbol when one exists. */
+        startOf?: Map<string, string>;
+    };
+}
 
 export interface RealismPlan {
     vocabulary: Vocabulary;
     /** Word lists by field path. */
     words: Map<string, string[]>;
-    /** Distribution hints by field path. */
+    /** Unconditional uniform, lognormal and zipf hints by field path (what references, curves and the generator spec read). */
     hints: Map<string, Distribution>;
+    /** Every accepted rule by field path, conditional or not. */
+    rules: Map<string, FieldRules>;
+    /** Grammars by field path. */
+    grammars: Map<string, GrammarPlan>;
+    /** Per entity with rules that read its own fields: its top-level fields in generation order. */
+    fieldOrder: Map<string, string[]>;
 }
 
-const SHAPES = new Set(['uniform', 'lognormal', 'zipf']);
-const PARAMS: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'] };
+const SHAPES = new Set(['uniform', 'lognormal', 'zipf', 'among']);
+const PARAMS: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'], among: ['values'] };
 
 /** What fixes a column of a generated entity, for SYN-W013. */
 export interface ColumnOwner {
@@ -32,7 +89,7 @@ export interface ColumnOwner {
     sum?: string;
     /** A given supplies the column. */
     given?: string;
-    /** An invariant computes the column from others. */
+    /** An invariant computes the column. */
     derived?: string;
 }
 
@@ -45,6 +102,36 @@ export function vocabularyOf(scenario: Scenario): Vocabulary {
         return Vocabulary.resolve();
     }
 }
+
+/** The declared value as the row stores it, or a reason it cannot be one of the field's. */
+function literalOf(index: DomainIndex, r: ResolvedPath, value: string | number | boolean): { literal?: string | number | boolean; why?: string } {
+    const leaf = r.leaf;
+    if (leaf.kind === 'enum') {
+        const members = index.enumMembers(leaf.name);
+        const text = String(value);
+        if (members.includes(text)) return { literal: index.enumLiteral(leaf.name, text) };
+        const byLiteral = members.find(m => index.enumLiteral(leaf.name, m) === text);
+        if (byLiteral) return { literal: text };
+        return { why: `${text} is not a member of ${leaf.name} (${members.join(', ')})` };
+    }
+    if (leaf.kind === 'primitive') {
+        if (leaf.primitive === 'boolean') {
+            if (typeof value === 'boolean') return { literal: value };
+            if (value === 'true' || value === 'false') return { literal: value === 'true' };
+            return { why: `${JSON.stringify(value)} is not a boolean` };
+        }
+        if (NUMERIC_PRIMITIVES.has(leaf.name)) {
+            const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+            if (!Number.isFinite(n)) return { why: `${JSON.stringify(value)} is not a number` };
+            if ((leaf.primitive === 'int' || leaf.primitive === 'long') && !Number.isInteger(n)) return { why: `${n} is not a whole number` };
+            return { literal: n };
+        }
+        if (leaf.primitive === 'string' || leaf.primitive === 'text') return { literal: String(value) };
+    }
+    return { why: `${r.leaf.raw} is neither an enum, a boolean, a number nor text` };
+}
+
+const WORD_PRIMITIVE = (leaf: ResolvedPath['leaf']) => (leaf.kind === 'collection' && leaf.element ? leaf.element : leaf);
 
 export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<string, EntityPlan>, conflicts: Conflicts, ownerOf: (ep: EntityPlan, column: string) => ColumnOwner): RealismPlan {
     const v = scenario.vocabulary;
@@ -77,6 +164,80 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         if (!r || r.segments.length === 0) conflicts.error('SYN-E005', `Path "${path}" does not resolve in the domain.`, [decl]);
         return r && r.segments.length ? r : undefined;
     };
+    const constraintsOf = (r: ResolvedPath) => {
+        const field = r.hops[r.hops.length - 1].field;
+        return field ? index.constraintsOf(field) : { raw: [] as string[] };
+    };
+    /** Values of a text field that break its length or pattern. */
+    const offendersOf = (values: string[], c: ReturnType<typeof constraintsOf>): string[] => {
+        const offenders: string[] = [];
+        let re: RegExp | undefined;
+        try {
+            re = 'pattern' in c && c.pattern ? new RegExp(c.pattern) : undefined;
+        } catch {
+            re = undefined;
+        }
+        for (const x of values) {
+            if ('maxLength' in c && c.maxLength !== undefined && x.length > c.maxLength) offenders.push(`"${x}" is longer than maxLength(${c.maxLength})`);
+            else if ('minLength' in c && c.minLength !== undefined && x.length < c.minLength) offenders.push(`"${x}" is shorter than minLength(${c.minLength})`);
+            else if (re && !re.test(x)) offenders.push(`"${x}" does not match pattern(${'pattern' in c ? c.pattern : ''})`);
+            if (offenders.length > 3) break;
+        }
+        return offenders;
+    };
+    const isReferenceColumn = (ep: EntityPlan, r: ResolvedPath): boolean => {
+        const last = r.hops[r.hops.length - 1];
+        return (!!last.reference && r.leaf.kind !== 'collection') || (!!last.field && r.leaf.kind === 'entity' && r.segments.length === 1) || (r.segments.length === 1 && ep.inferredFks.some(f => f.column === r.segments[0])) || (!!r.column && ep.singleRefs.some(s => s.column === r.column));
+    };
+    /** Edges a rule or a grammar adds to an entity's field order: the top-level field read, then the one set. */
+    const edges = new Map<string, { from: string; to: string; decl: string }[]>();
+    const dependsOn = (ep: EntityPlan, read: string, set: string, decl: string) => {
+        const list = edges.get(ep.name) ?? [];
+        list.push({ from: read, to: set, decl });
+        edges.set(ep.name, list);
+    };
+
+    /**
+     * A field of the row itself or of its per parent that a rule or a grammar reads:
+     * resolved, typed, and ordered before the field it decides.
+     */
+    const readField = (ep: EntityPlan, path: string, decl: string, what: string, target: ResolvedPath): { owner: EntityPlan; r: ResolvedPath; parent: boolean } | undefined => {
+        const head = path.split('.')[0];
+        const parent = !!ep.per && head === ep.per.parent && head !== ep.name;
+        if (head !== ep.name && !parent) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, which is not a field of ${ep.name}${ep.per ? ` nor of its parent ${ep.per.parent}` : ''}.`, [decl], { remedy: `A condition reads a field of the row itself or of its per parent; write ${ep.name}.<field>${ep.per ? ` or ${ep.per.parent}.<field>` : ''}.` });
+            return undefined;
+        }
+        const owner = parent ? byName.get(ep.per!.parent) : ep;
+        if (!owner) return undefined;
+        const r = resolve(path, decl);
+        if (!r) return undefined;
+        if (isReferenceColumn(owner, r)) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, a reference.`, [decl], { remedy: 'Read an enum, boolean, whole-number or text field; a reference is chosen after the fields.' });
+            return undefined;
+        }
+        if (r.viaReference || !r.column) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, which crosses a reference.`, [decl], { remedy: 'Read a field the row (or its per parent) stores itself.' });
+            return undefined;
+        }
+        const own = ownerOf(owner, r.column);
+        if (own.derived) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, which ${own.derived}: it is computed after the fields are drawn.`, [decl], { remedy: 'Read a field the row stores, or the one the derivation reads.' });
+            return undefined;
+        }
+        const leaf = r.leaf;
+        const readable = leaf.kind === 'enum' || (leaf.kind === 'primitive' && (leaf.primitive === 'boolean' || leaf.primitive === 'string' || leaf.primitive === 'text' || leaf.primitive === 'int' || leaf.primitive === 'long'));
+        if (!readable) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, a ${leaf.raw}: conditions read enums, booleans, whole numbers and text.`, [decl]);
+            return undefined;
+        }
+        if (!parent && r.segments[0] === target.segments[0]) {
+            conflicts.error('SYN-E025', `${what} reads ${path}, inside the value it decides.`, [decl], { remedy: `Read a sibling field of ${ep.name} instead; the fields of one value are drawn together.` });
+            return undefined;
+        }
+        if (!parent) dependsOn(ep, r.segments[0], target.segments[0], decl);
+        return { owner, r, parent };
+    };
 
     // --- word lists --------------------------------------------------------------
     const words = new Map<string, string[]>();
@@ -89,7 +250,7 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         const ep = entityOf(w.field, decl);
         const r = resolve(w.field, decl);
         if (!ep || !r) continue;
-        const leaf = r.leaf.kind === 'collection' && r.leaf.element ? r.leaf.element : r.leaf;
+        const leaf = WORD_PRIMITIVE(r.leaf);
         if (r.viaReference || !(leaf.kind === 'primitive' && (leaf.primitive === 'string' || leaf.primitive === 'text'))) {
             conflicts.error('SYN-E024', `Words apply to text fields; ${w.field} is ${r.viaReference ? 'reached through a reference' : `a ${r.leaf.raw}`}.`, [decl], {
                 remedy: r.viaReference ? 'Declare the list on the entity that owns the field.' : 'Use a distribution for numbers, dates and enums; enum members come from the domain.',
@@ -106,20 +267,8 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
             continue;
         }
         const field = r.hops[r.hops.length - 1].field;
-        const c = field ? index.constraintsOf(field) : { raw: [] as string[] };
-        const offenders: string[] = [];
-        let re: RegExp | undefined;
-        try {
-            re = 'pattern' in c && c.pattern ? new RegExp(c.pattern) : undefined;
-        } catch {
-            re = undefined;
-        }
-        for (const x of values as string[]) {
-            if ('maxLength' in c && c.maxLength !== undefined && x.length > c.maxLength) offenders.push(`"${x}" is longer than maxLength(${c.maxLength})`);
-            else if ('minLength' in c && c.minLength !== undefined && x.length < c.minLength) offenders.push(`"${x}" is shorter than minLength(${c.minLength})`);
-            else if (re && !re.test(x)) offenders.push(`"${x}" does not match pattern(${'pattern' in c ? c.pattern : ''})`);
-            if (offenders.length > 3) break;
-        }
+        const c = constraintsOf(r);
+        const offenders = offendersOf(values as string[], c);
         if (offenders.length) {
             conflicts.error('SYN-E024', `The word list of ${w.field} breaks the field's constraints: ${offenders.slice(0, 3).join('; ')}${offenders.length > 3 ? '; …' : ''}.`, [decl, `${r.root.name}.${r.segments.join('.')} : ${field?.type ?? ''} ${(field?.constraints ?? []).join(' ')}`.trim()]);
             continue;
@@ -135,19 +284,92 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         words.set(w.field, values as string[]);
     }
 
-    // --- distribution hints -------------------------------------------------------
+    // --- grammars ------------------------------------------------------------------
+    const grammars = new Map<string, GrammarPlan>();
+    for (const g of v?.grammars ?? []) {
+        const decl = `vocabulary: ${g.field} grammar${g.file ? ` "${g.file}"` : ''}${g.by ? ` by ${g.by}` : ''}`;
+        if (grammars.has(g.field)) {
+            conflicts.error('SYN-E024', `${g.field} has two grammars.`, [decl]);
+            continue;
+        }
+        if (words.has(g.field)) {
+            conflicts.error('SYN-E024', `${g.field} has both a word list and a grammar.`, [decl, `vocabulary: ${g.field} words`], { remedy: 'Keep one: a list of values, or a grammar that composes them.' });
+            continue;
+        }
+        const ep = entityOf(g.field, decl);
+        const r = resolve(g.field, decl);
+        if (!ep || !r) continue;
+        const leaf = WORD_PRIMITIVE(r.leaf);
+        if (r.viaReference || !(leaf.kind === 'primitive' && (leaf.primitive === 'string' || leaf.primitive === 'text'))) {
+            conflicts.error('SYN-E024', `A grammar applies to a text field; ${g.field} is ${r.viaReference ? 'reached through a reference' : `a ${r.leaf.raw}`}.`, [decl], {
+                remedy: r.viaReference ? 'Declare the grammar on the entity that owns the field.' : 'Grammars compose text; shape numbers and enums with a distribution.',
+            });
+            continue;
+        }
+        if (g.rules === undefined) {
+            conflicts.error('SYN-E024', `The grammar file "${g.file ?? '?'}" was not read.`, [decl], { remedy: 'The CLI and the MCP server read grammar files next to the scenario; elsewhere, give the rules inline.' });
+            continue;
+        }
+        const compiled = compileGrammar(g.rules);
+        if (!compiled.grammar) {
+            conflicts.error('SYN-E024', `The grammar of ${g.field} is not one: ${compiled.problems.slice(0, 3).join('; ')}${compiled.problems.length > 3 ? '; …' : ''}.`, [decl], { remedy: 'A grammar is a JSON object: each key a symbol, each value a list of texts in which #symbol# names another symbol.' });
+            continue;
+        }
+        const rules = compiled.grammar.rules;
+        const plan: GrammarPlan = { grammar: compiled.grammar };
+        if (g.by !== undefined) {
+            const read = readField(ep, g.by, decl, `The grammar of ${g.field}`, r);
+            if (!read) continue;
+            const by = read.r;
+            let startOf: Map<string, string> | undefined;
+            const missing: string[] = [];
+            if (by.leaf.kind === 'enum') {
+                startOf = new Map();
+                for (const m of index.enumMembers(by.leaf.name)) {
+                    const symbol = rules.has(m) ? m : rules.has('origin') ? 'origin' : undefined;
+                    if (symbol) startOf.set(String(index.enumLiteral(by.leaf.name, m)), symbol);
+                    else missing.push(m);
+                }
+            } else if (by.leaf.kind === 'primitive' && by.leaf.primitive === 'boolean') {
+                startOf = new Map();
+                for (const b of ['true', 'false']) {
+                    const symbol = rules.has(b) ? b : rules.has('origin') ? 'origin' : undefined;
+                    if (symbol) startOf.set(b, symbol);
+                    else missing.push(b);
+                }
+            } else if (!rules.has('origin')) missing.push('origin');
+            if (missing.length) {
+                conflicts.error('SYN-E024', `The grammar of ${g.field} has no symbol for ${g.by} = ${missing.join(', ')}, and no origin to fall back on.`, [decl], { remedy: `Add a symbol named after each value of ${g.by}, or an origin.` });
+                continue;
+            }
+            plan.by = { field: g.by, parent: read.parent, segments: by.segments, column: by.column!, ...(startOf ? { startOf } : {}) };
+        } else if (!rules.has('origin')) {
+            conflicts.error('SYN-E024', `The grammar of ${g.field} has no origin symbol.`, [decl], { remedy: 'Name the start symbol origin, or say which field names it with `by`.' });
+            continue;
+        }
+        const own = ownerOf(ep, r.column ?? '');
+        if (own.given) conflicts.warning('SYN-W013', `The grammar of ${g.field} never applies: ${own.given} supplies the column.`, [decl, own.given]);
+        grammars.set(g.field, plan);
+    }
+
+    // --- distribution rules -------------------------------------------------------
     const hints = new Map<string, Distribution>();
+    const rules = new Map<string, FieldRules>();
+    const seen = new Set<string>();
     for (const d of scenario.distributions ?? []) {
-        const decl = `distributions: ${d.field} ${d.shape}`;
-        if (hints.has(d.field)) {
-            conflicts.error('SYN-E025', `${d.field} has two distributions.`, [decl]);
+        const whenText = d.when ? ` when ${d.when.field} = ${typeof d.when.value === 'string' ? d.when.value : String(d.when.value)}` : '';
+        const decl = `distributions: ${d.field}${whenText} ${d.shape}`;
+        const key = `${d.field}${d.when ? ` when ${d.when.field} = ${JSON.stringify(d.when.value)}` : ''}`;
+        if (seen.has(key)) {
+            conflicts.error('SYN-E025', `${d.field} has two distributions${d.when ? ` for ${d.when.field} = ${String(d.when.value)}` : ''}.`, [decl]);
             continue;
         }
+        seen.add(key);
         if (!SHAPES.has(d.shape)) {
-            conflicts.error('SYN-E025', `Unknown shape "${String(d.shape)}".`, [decl], { remedy: 'Shapes: uniform, lognormal, zipf.' });
+            conflicts.error('SYN-E025', `Unknown shape "${String(d.shape)}".`, [decl], { remedy: 'Shapes: uniform, lognormal, zipf, among.' });
             continue;
         }
-        const extra = (['median', 'sigma', 'exponent'] as const).filter(k => d[k] !== undefined && !PARAMS[d.shape].includes(k));
+        const extra = (['median', 'sigma', 'exponent', 'values'] as const).filter(k => d[k] !== undefined && !PARAMS[d.shape].includes(k));
         if (extra.length) {
             conflicts.error('SYN-E025', `${d.shape} takes ${PARAMS[d.shape].length ? PARAMS[d.shape].join(' and ') : 'no parameter'}, not ${extra.join(' or ')}.`, [decl]);
             continue;
@@ -164,16 +386,46 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
             conflicts.error('SYN-E025', `A Zipf exponent is a number in (0, 5], got ${d.exponent}.`, [decl]);
             continue;
         }
+        if (d.shape === 'among' && (d.values === undefined || (Array.isArray(d.values) ? d.values.length === 0 : Object.keys(d.values).length === 0))) {
+            conflicts.error('SYN-E025', `among needs the values to draw from.`, [decl], { remedy: 'Write among [ a, b ] or among [ a: 70%, b: 30% ].' });
+            continue;
+        }
         const ep = entityOf(d.field, decl);
         const r = resolve(d.field, decl);
         if (!ep || !r) continue;
         const last = r.hops[r.hops.length - 1];
         const reference = (last.reference && r.leaf.kind !== 'collection') || (last.field && r.leaf.kind === 'entity' && r.segments.length === 1) || (r.segments.length === 1 && ep.inferredFks.some(f => f.column === r.segments[0]));
-        const refuse = (why: string, remedy?: string) => conflicts.error('SYN-E025', `${d.shape} does not fit ${d.field}: ${why}.`, [decl], remedy ? { remedy } : {});
+        const refuse = (why: string, remedy?: string) => conflicts.error('SYN-E025', `${d.shape} does not fit ${d.field}${whenText}: ${why}.`, [decl], remedy ? { remedy } : {});
+        const neverApplies = (why: string, source?: string, remedy?: string) => conflicts.warning('SYN-W013', `The ${d.shape} shape of ${d.field}${whenText} never applies: ${why}.`, source ? [decl, source] : [decl], remedy ? { remedy } : {});
+        const accept = (rule: Rule) => {
+            const fr = rules.get(d.field) ?? { when: [] };
+            if (rule.when) fr.when.push(rule);
+            else {
+                fr.default = rule;
+                if (d.shape !== 'among') hints.set(d.field, d);
+            }
+            rules.set(d.field, fr);
+        };
+        // the condition, before the shape: it decides the order the fields are drawn in
+        let when: When | undefined;
+        if (d.when) {
+            if (reference) {
+                refuse('a reference takes a shape without a condition', 'Drop the `when`: which row is referenced is chosen after the fields.');
+                continue;
+            }
+            const read = readField(ep, d.when.field, decl, `The rule on ${d.field}`, r);
+            if (!read) continue;
+            const lit = literalOf(index, read.r, d.when.value);
+            if (lit.literal === undefined) {
+                conflicts.error('SYN-E025', `The rule on ${d.field} compares ${d.when.field} with ${String(d.when.value)}: ${lit.why}.`, [decl]);
+                continue;
+            }
+            when = { source: `${d.when.field} = ${String(d.when.value)}`, field: d.when.field, parent: read.parent, segments: read.r.segments, column: read.r.column!, literal: lit.literal };
+        }
         if (reference) {
             if (r.segments.length !== 1) refuse('a reference shape is declared on the referencing entity', `Write ${ep.name}.${last.name}.`);
-            else if (d.shape === 'lognormal') refuse('a reference takes uniform or zipf (some rows are referenced far more often)');
-            else hints.set(d.field, d);
+            else if (d.shape === 'lognormal' || d.shape === 'among') refuse('a reference takes uniform or zipf (some rows are referenced far more often)');
+            else accept({ hint: d });
             continue;
         }
         if (r.viaReference || !r.column) {
@@ -183,11 +435,25 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
         const leaf = r.leaf;
         const own = ownerOf(ep, r.column);
         if (own.given) {
-            conflicts.warning('SYN-W013', `The ${d.shape} shape of ${d.field} never applies: ${own.given} supplies the column.`, [decl, own.given]);
+            neverApplies(`${own.given} supplies the column`, own.given);
             continue;
         }
         if (own.derived) {
-            conflicts.warning('SYN-W013', `The ${d.shape} shape of ${d.field} never applies: ${own.derived}.`, [decl], { remedy: 'Shape the columns it is computed from instead (for a line price, the order total it is split from).' });
+            neverApplies(own.derived, undefined, 'Shape the columns it is computed from instead (for a line price, the order total it is split from).');
+            continue;
+        }
+        if (d.shape === 'among') {
+            if (own.exact) {
+                neverApplies(`${own.exact} sets the column`, own.exact);
+                continue;
+            }
+            if (own.sum) {
+                neverApplies(`${own.sum} fixes the column's sum, which fixed values cannot meet`, own.sum);
+                continue;
+            }
+            const among = resolveAmong(d, r, ep);
+            if (!among) continue;
+            accept({ hint: d, when, among });
             continue;
         }
         if (leaf.kind === 'primitive' && NUMERIC_PRIMITIVES.has(leaf.name)) {
@@ -202,37 +468,142 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
                 continue;
             }
             if (d.median !== undefined && ((b.min !== undefined && d.median < b.min) || (b.max !== undefined && d.median > b.max))) {
-                conflicts.error('SYN-E025', `The median ${d.median} of ${d.field} lies outside its bounds [${b.min ?? '-∞'}, ${b.max ?? '∞'}].`, [decl, ...b.sources]);
+                conflicts.error('SYN-E025', `The median ${d.median} of ${d.field}${whenText} lies outside its bounds [${b.min ?? '-∞'}, ${b.max ?? '∞'}].`, [decl, ...b.sources]);
                 continue;
             }
             if (own.exact) {
-                conflicts.warning('SYN-W013', `The ${d.shape} shape of ${d.field} never applies: ${own.exact} sets the column.`, [decl, own.exact]);
+                neverApplies(`${own.exact} sets the column`, own.exact);
                 continue;
             }
             if (own.sum && d.median !== undefined) {
-                conflicts.warning('SYN-W013', `The median of ${d.field} is ignored: ${own.sum} fixes the column's sum, so only the shape of the split (sigma) applies.`, [decl, own.sum]);
+                conflicts.warning('SYN-W013', `The median of ${d.field}${whenText} is ignored: ${own.sum} fixes the column's sum, so only the shape of the split (sigma) applies.`, [decl, own.sum]);
             }
-            hints.set(d.field, d);
+            accept({ hint: d, when });
             continue;
         }
         if (leaf.kind === 'primitive' && TEMPORAL_PRIMITIVES.has(leaf.name)) {
             if (d.shape !== 'uniform') refuse('dates spread uniformly over the horizon; their periods are set with curves and rates');
-            else hints.set(d.field, d);
+            else accept({ hint: d, when });
             continue;
         }
         if (leaf.kind === 'enum') {
-            if (d.shape === 'lognormal') refuse('an enum takes zipf (over its members in declared order) or uniform');
-            else if (own.exact) conflicts.warning('SYN-W013', `The ${d.shape} shape of ${d.field} never applies: ${own.exact} sets the split exactly.`, [decl, own.exact]);
-            else hints.set(d.field, d);
+            if (d.shape === 'lognormal') refuse('an enum takes zipf (over its members in declared order), uniform, or among');
+            else if (own.exact) neverApplies(`${own.exact} sets the split exactly`, own.exact);
+            else accept({ hint: d, when });
             continue;
         }
         if (leaf.kind === 'primitive' && (leaf.primitive === 'string' || leaf.primitive === 'text')) {
-            if (d.shape === 'lognormal') refuse('text takes zipf (over its word list, first word most frequent) or uniform');
-            else if (!(v?.words ?? []).some(w => w.field === d.field)) refuse('a text field has a shape only over its word list', `Add \`${d.field} words …\` to the vocabulary.`);
-            else hints.set(d.field, d);
+            if (d.shape === 'lognormal') refuse('text takes zipf (over its word list, first word most frequent), uniform, or among');
+            else if (!(v?.words ?? []).some(w => w.field === d.field)) refuse('a text field has a shape only over its word list', `Add \`${d.field} words …\` to the vocabulary, or draw among fixed values with \`among\`.`);
+            else accept({ hint: d, when });
             continue;
         }
-        refuse(`it is ${leaf.kind === 'primitive' ? `a ${leaf.name}` : `a ${leaf.raw}`}`, 'Shapes apply to numbers, dates, enums, word-listed text and references.');
+        refuse(`it is ${leaf.kind === 'primitive' ? `a ${leaf.name}` : `a ${leaf.raw}`}`, 'Shapes apply to numbers, dates, enums, booleans, word-listed text and references.');
     }
-    return { vocabulary, words, hints };
+
+    // --- the order fields are drawn in ------------------------------------------------
+    const fieldOrder = new Map<string, string[]>();
+    for (const [entity, list] of edges) {
+        const ep = byName.get(entity);
+        if (!ep) continue;
+        const names = (ep.construct.fields ?? []).map(f => f.name);
+        const after = new Map<string, Set<string>>();
+        for (const e of list) {
+            if (e.from === e.to) continue;
+            const s = after.get(e.to) ?? new Set();
+            s.add(e.from);
+            after.set(e.to, s);
+        }
+        // Kahn's algorithm, declaration order as the tie-breaker: a field waits for what it reads
+        const order: string[] = [];
+        const placed = new Set<string>();
+        let progress = true;
+        while (order.length < names.length && progress) {
+            progress = false;
+            for (const n of names) {
+                if (placed.has(n)) continue;
+                const deps = after.get(n);
+                if (deps && [...deps].some(dn => !placed.has(dn) && names.includes(dn))) continue;
+                order.push(n);
+                placed.add(n);
+                progress = true;
+            }
+        }
+        if (order.length < names.length) {
+            const stuck = names.filter(n => !placed.has(n));
+            const cycle = list.filter(e => stuck.includes(e.from) && stuck.includes(e.to));
+            conflicts.error('SYN-E026', `The rules on ${entity} read each other in a cycle: ${cycle.map(e => `${e.to} reads ${e.from}`).join(', ')}.`, [...new Set(cycle.map(e => e.decl))], { remedy: 'Drop one condition so that each field is decided after the fields it reads.' });
+            continue;
+        }
+        fieldOrder.set(entity, order);
+    }
+
+    return { vocabulary, words, hints, rules, grammars, fieldOrder };
+
+    /** The stored values an `among` draws from, or why the field cannot take them. */
+    function resolveAmong(d: Distribution, r: ResolvedPath, ep: EntityPlan): Rule['among'] | undefined {
+        const decl = `distributions: ${d.field}${d.when ? ` when ${d.when.field} = ${String(d.when.value)}` : ''} among`;
+        const leaf = r.leaf;
+        const listed = Array.isArray(d.values) ? d.values : Object.keys(d.values ?? {});
+        const weights = Array.isArray(d.values) ? undefined : Object.values(d.values ?? {});
+        const okType = leaf.kind === 'enum' || (leaf.kind === 'primitive' && (leaf.primitive === 'boolean' || NUMERIC_PRIMITIVES.has(leaf.name) || leaf.primitive === 'string' || leaf.primitive === 'text'));
+        if (!okType) {
+            conflicts.error('SYN-E025', `among does not fit ${d.field}: it is a ${leaf.raw}; among draws enum members, booleans, numbers or texts.`, [decl]);
+            return undefined;
+        }
+        const values: (string | number | boolean)[] = [];
+        for (const x of listed) {
+            const lit = literalOf(index, r, x);
+            if (lit.literal === undefined) {
+                conflicts.error('SYN-E025', `among on ${d.field}: ${lit.why}.`, [decl]);
+                return undefined;
+            }
+            values.push(lit.literal);
+        }
+        if (new Set(values.map(x => JSON.stringify(x))).size !== values.length) {
+            conflicts.error('SYN-E025', `among on ${d.field} lists a value twice.`, [decl]);
+            return undefined;
+        }
+        if (leaf.kind === 'primitive' && NUMERIC_PRIMITIVES.has(leaf.name)) {
+            const b = index.effectiveBounds(r.root, r.segments.join('.'), false);
+            const out = (values as number[]).filter(n => (b.min !== undefined && n < b.min) || (b.max !== undefined && n > b.max));
+            if (out.length) {
+                conflicts.error('SYN-E025', `among on ${d.field}: ${out.join(', ')} ${out.length > 1 ? 'lie' : 'lies'} outside its bounds [${b.min ?? '-∞'}, ${b.max ?? '∞'}].`, [decl, ...b.sources]);
+                return undefined;
+            }
+        }
+        if (leaf.kind === 'primitive' && (leaf.primitive === 'string' || leaf.primitive === 'text')) {
+            const offenders = offendersOf(values as string[], constraintsOf(r));
+            if (offenders.length) {
+                conflicts.error('SYN-E025', `among on ${d.field} breaks the field's constraints: ${offenders.slice(0, 3).join('; ')}${offenders.length > 3 ? '; …' : ''}.`, [decl]);
+                return undefined;
+            }
+            const c = constraintsOf(r);
+            if (!d.when && 'unique' in c && c.unique && ep.mode === 'count' && ep.count !== undefined && values.length < ep.count) {
+                conflicts.error('SYN-E025', `${d.field} is unique but among lists ${values.length} values for ${ep.count} rows.`, [decl, `populations: ${ep.name} count ${ep.count}`], { arithmetic: `${values.length} < ${ep.count}` });
+                return undefined;
+            }
+        }
+        if (!weights) return { values };
+        if (weights.some(w => !(Number.isFinite(w) && w > 0 && w <= 1))) {
+            conflicts.error('SYN-E025', `among on ${d.field}: each weight is a fraction in (0, 1].`, [decl]);
+            return undefined;
+        }
+        const sum = weights.reduce((s, w) => s + w, 0);
+        if (Math.abs(sum - 1) > 1e-6) {
+            conflicts.error('SYN-E025', `among on ${d.field}: the weights sum to ${Math.round(sum * 1e6) / 1e6}, not 1.`, [decl], { arithmetic: `${weights.join(' + ')} = ${Math.round(sum * 1e6) / 1e6}` });
+            return undefined;
+        }
+        let acc = 0;
+        const cdf = weights.map(w => (acc += w));
+        cdf[cdf.length - 1] = 1;
+        return { values, cdf };
+    }
 }
+
+/** The condition's text for a declaration or a question. */
+export function whenText(w: When | undefined): string {
+    return w ? ` when ${w.source}` : '';
+}
+
+export type { Condition };

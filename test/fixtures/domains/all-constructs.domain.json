@@ -1,7 +1,8 @@
 {
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.6.0"
+    "version": "1.8.0"
   },
   "organizations": [
     {
@@ -123,6 +124,7 @@
                                 },
                                 "op": ">",
                                 "right": {
+                                  "kind": "number",
                                   "value": "0"
                                 }
                               }
@@ -309,6 +311,7 @@
                           },
                           "op": ">=",
                           "right": {
+                            "kind": "number",
                             "value": "0"
                           }
                         },
@@ -369,6 +372,7 @@
                               },
                               "op": ">",
                               "right": {
+                                "kind": "number",
                                 "value": "0"
                               }
                             }
@@ -753,6 +757,7 @@
                             },
                             "op": ">",
                             "right": {
+                              "kind": "number",
                               "value": "0"
                             }
                           }
@@ -786,6 +791,7 @@
                             },
                             "op": ">",
                             "right": {
+                              "kind": "number",
                               "value": "0"
                             }
                           }
@@ -936,6 +942,7 @@
                       },
                       "op": ">",
                       "right": {
+                        "kind": "number",
                         "value": "0"
                       }
                     },
@@ -1058,6 +1065,7 @@
                                     },
                                     "op": "=",
                                     "right": {
+                                      "kind": "number",
                                       "value": "0"
                                     }
                                   },
@@ -1175,6 +1183,7 @@
                       },
                       "op": ">",
                       "right": {
+                        "kind": "number",
                         "value": "0"
                       }
                     },
@@ -1225,40 +1234,43 @@
                         "PlaceOrder"
                       ],
                       "coordination": "orchestration",
-                      "escalation": [
-                        {
-                          "name": "retryOnce",
-                          "when": {
-                            "path": "true"
+                      "escalation": {
+                        "description": "Must terminate",
+                        "steps": [
+                          {
+                            "name": "retryOnce",
+                            "when": {
+                              "path": "true"
+                            },
+                            "action": {
+                              "kind": "retry",
+                              "count": "3"
+                            }
                           },
-                          "action": {
-                            "kind": "retry",
-                            "count": "3"
-                          }
-                        },
-                        {
-                          "name": "compensateNext",
-                          "when": {
-                            "path": "true"
+                          {
+                            "name": "compensateNext",
+                            "when": {
+                              "path": "true"
+                            },
+                            "action": {
+                              "kind": "compensate",
+                              "commands": [
+                                "PlaceOrder"
+                              ]
+                            }
                           },
-                          "action": {
-                            "kind": "compensate",
-                            "commands": [
-                              "PlaceOrder"
-                            ]
+                          {
+                            "name": "giveUp",
+                            "when": {
+                              "path": "true"
+                            },
+                            "action": {
+                              "kind": "manual",
+                              "message": "Ops must reconcile stock by hand"
+                            }
                           }
-                        },
-                        {
-                          "name": "giveUp",
-                          "when": {
-                            "path": "true"
-                          },
-                          "action": {
-                            "kind": "manual",
-                            "message": "Ops must reconcile stock by hand"
-                          }
-                        }
-                      ]
+                        ]
+                      }
                     }
                   }
                 ]

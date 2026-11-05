@@ -2,7 +2,7 @@
 
 Synthy turns a Specy `.domain` model plus a declared scenario into data that satisfies
 both, and proves it with a certificate an independent SQL engine re-verifies. This file
-is the plan: eleven milestones, each with a goal, scope, what "done" means, and what it
+is the plan: twelve milestones, each with a goal, scope, what "done" means, and what it
 depends on. Effort figures are rough focused-work estimates, not commitments.
 
 Renumbered on 2026-10-27: M4 (JSON and YAML scenario formats) was inserted after M3; the
@@ -903,6 +903,61 @@ populations with an answer key).
 
 ---
 
+## M11 — Conditional realism and grammars · done (2026-11-05)
+
+**Goal.** Draw a row attribute by attribute: the value of one field decides how the next is drawn,
+as the adjacency rules of a tile-based procedural generator (Wave Function Collapse, MarkovJunior)
+decide a cell from its neighbours, but over the attributes of a row, in a static order, soft, and
+certified. Compose text from a grammar written once as data (Tracery), so a language model supplies
+vocabulary and shape at design time and never a row.
+
+**Delivered.**
+- **Conditional rules** (specy-synth 1.8.0, synthy 0.11.0): `Field when Other = value <shape>` in
+  the `distributions` block, in `.synth`, JSON (`when: { field, value }`) and YAML. A rule holds on
+  the rows its condition selects, the rule without `when` on the others: a field's rules are its
+  conditional distribution. The condition reads one enum, boolean, whole-number or text field of
+  the row itself or of its `per` parent (`Payment.method when Order.status = cancelled`), stored on
+  that table: not a reference, not through one, not a derived column, not a field inside the value
+  the rule decides (SYN-E025, the editor and the planner alike).
+- **The `among` shape**: fixed values, uniform (`among [ GBP ]`) or weighted (`among [ CHF: 80%,
+  EUR: 20% ]`), on enums, booleans, numbers and text; checked against members, bounds, lengths,
+  patterns and the sum of the weights (SYN-E025); never on a reference or a summed column.
+- **A static field order**: the planner sorts each entity's top-level fields once, from the scenario
+  alone (Kahn, declaration order as the tie-break), so the conditioning field is drawn before the
+  conditioned one and every column stays anchored; a cycle is SYN-E026. `test/rules.test.ts` shows a
+  rule changing the column it names and nothing else.
+- **The model wins**: a walked precondition that pins the field, or a rejection-level invariant the
+  repair pass makes hold (`bankTransferMinimum` turns a few small bank transfers into cards), keeps
+  its value; the generator counts those rows and the certificate's question allows them, saying so.
+- **Grammars** (`vocabulary { Book.title grammar "titles.json" by Book.genre }`): Tracery-style
+  rules (`#symbol#`, modifiers `capitalize`, `capitalizeAll`, `lower`, `upper`, `a`, `s`), the row's
+  persona and the pack's words as built-in symbols, `origin` or the symbol the `by` value names;
+  compiled at check (undefined symbols, unknown modifiers, no start: SYN-E024), expanded from the
+  value's forked stream; read next to the scenario by the CLI and the MCP server, recorded in the
+  manifest's inputs (role `grammar`), given inline (`rules`) in the browser.
+- **Plausibility**: each rule observed where it applies (a conditional rule over the rows its
+  condition selects, through the parent when it reads one; the default over the rest), `among` by
+  membership and by the heaviest weight.
+- **Language and tooling**: Langium grammar, validator (the same codes, including the cycle check),
+  normalizer, printer, Markdown writer and reader, EBNF, JSON Schema (`when`, `values`, `grammars`),
+  tree-sitter, metamodel (Vocabulary, Distributions, Conflicts, Plausibility, storage table), the
+  synth-design skill (guidance and phrasebook), `examples/ecommerce/v2/rules.synth` with two grammar
+  files, synced into synthy as `examples/orders/rules.synth`. 189 specy-domain tests, 370 synthy tests.
+- **Also fixed**: synthy now reads the literals specy-domain 1.7.0 tags (`kind: number | string |
+  boolean | null`) and negated `contains`; the fixtures were re-synced from parser 1.8.0.
+
+**Left open.** A letter-level Markov chain for names (infinite plausible names without a list) would
+be a small `text` kind. Conditions compare with `=` only, one per rule; a condition through a plain
+reference (a line's price from its product's category) is refused rather than resolved after the
+reference pass. The fast-check arbitraries draw fields independently and do not carry rules or
+grammars. A learned adjacency table (WFC's overlapping model, MarkovJunior's learned rules) is mimic
+mode, deliberately last.
+
+**Depends on.** M7 (packs, personas, forked streams), M8 (typed fields), M9 (the certificate schema:
+the new questions are plausibility SQL, no schema change).
+
+---
+
 ## Later / backlog
 
 - Streaming generation for 10M+ rows with per-batch anchoring.
@@ -928,7 +983,7 @@ populations with an answer key).
 
 ## Suggested order
 
-M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10. M3 may start on JSON scenarios right after M1 if the
+M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10 → M11. M3 may start on JSON scenarios right after M1 if the
 app integration is the priority; M4 goes before M5 so the document is fixed before new
 constructs arrive in three encodings at once; M8 goes before M9 so the questions it adds
 (patterns, lengths, check digits) are in the certificate schema when M9 freezes it.

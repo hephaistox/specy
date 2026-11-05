@@ -10,7 +10,7 @@
  * encodings is lossless. A key the schema does not know is refused by name, as
  * the schema refuses it in an editor. test/schema.test.ts pins the two together.
  */
-import type { Binding, Distribution, Given, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
+import type { AmongValues, Binding, Condition, Distribution, Given, Grammar, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
 
 /** The format version of the scenario document synthy reads (schema/synth-scenario.schema.json). */
 export const SCENARIO_SCHEMA_MAJOR = 1;
@@ -53,11 +53,13 @@ const OUTCOME_KEYS: Record<(typeof KINDS)[number], string[]> = {
     rollup: ['kind', 'name', 'total', 'parts', 'description', 'satisfies'],
 };
 const GIVEN_KEYS = ['entity', 'rows', 'csv', 'json', 'columns', 'description'];
-const VOCABULARY_KEYS = ['locale', 'pack', 'words', 'bindings'];
+const VOCABULARY_KEYS = ['locale', 'pack', 'words', 'grammars', 'bindings'];
 const BINDING_KEYS = ['target', 'kind', 'description'];
 const WORD_LIST_KEYS = ['field', 'file', 'values', 'description'];
-const DISTRIBUTION_KEYS = ['field', 'shape', 'median', 'sigma', 'exponent', 'description'];
-const SHAPES = ['uniform', 'lognormal', 'zipf'];
+const GRAMMAR_KEYS = ['field', 'file', 'rules', 'by', 'description'];
+const DISTRIBUTION_KEYS = ['field', 'when', 'shape', 'median', 'sigma', 'exponent', 'values', 'description'];
+const CONDITION_KEYS = ['field', 'value'];
+const SHAPES = ['uniform', 'lognormal', 'zipf', 'among'];
 /** A path relative to an entity, as `.synth` writes it: `name`, `price.amount`. */
 const RELATIVE_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 /** A path from a row source: `Product.name`, `Customer.shippingAddress.city`. */
@@ -322,6 +324,25 @@ export function parseScenario(input: unknown): Scenario {
                     return pick(w, WORD_LIST_KEYS) as unknown as WordList;
                 });
             }
+            let grammars: Grammar[] | undefined;
+            if (v.grammars !== undefined) {
+                if (!Array.isArray(v.grammars)) fail('vocabulary.grammars: an array of { field, file | rules, by }');
+                else grammars = v.grammars.map((g, i) => {
+                    const at = `vocabulary.grammars[${i}]`;
+                    if (!isObject(g)) {
+                        fail(`${at}: an object { field, file | rules, by }`);
+                        return g as unknown as Grammar;
+                    }
+                    unknownKeys(g, GRAMMAR_KEYS, at, fail);
+                    if (typeof g.field !== 'string' || !FIELD_PATH.test(g.field)) fail(`${at}.field: a path from an entity, such as Book.title`);
+                    if ((g.file === undefined) === (g.rules === undefined)) fail(`${at}: exactly one of file, rules`);
+                    optString(g.file, `${at}.file`, true);
+                    if (g.rules !== undefined && (!isObject(g.rules) || Object.keys(g.rules).length === 0 || Object.values(g.rules).some(x => !Array.isArray(x) || x.length === 0 || x.some(t => typeof t !== 'string')))) fail(`${at}.rules: an object of symbol → non-empty array of texts`);
+                    if (g.by !== undefined && (typeof g.by !== 'string' || !FIELD_PATH.test(g.by))) fail(`${at}.by: a path from an entity, such as Book.genre`);
+                    optString(g.description, `${at}.description`);
+                    return pick(g, GRAMMAR_KEYS) as unknown as Grammar;
+                });
+            }
             let bindings: Binding[] | undefined;
             if (v.bindings !== undefined) {
                 if (!Array.isArray(v.bindings)) fail('vocabulary.bindings: an array of { target, kind }');
@@ -338,9 +359,9 @@ export function parseScenario(input: unknown): Scenario {
                     return pick(b, BINDING_KEYS) as unknown as Binding;
                 });
             }
-            vocabulary = { ...(pick(v, ['locale', 'pack']) as VocabularyDecl), ...(words?.length ? { words } : {}), ...(bindings?.length ? { bindings } : {}) };
+            vocabulary = { ...(pick(v, ['locale', 'pack']) as VocabularyDecl), ...(words?.length ? { words } : {}), ...(grammars?.length ? { grammars } : {}), ...(bindings?.length ? { bindings } : {}) };
             // an empty block says nothing: the writers leave it out, so the reader does too
-            if (vocabulary.locale === undefined && vocabulary.pack === undefined && !vocabulary.words && !vocabulary.bindings) vocabulary = undefined;
+            if (vocabulary.locale === undefined && vocabulary.pack === undefined && !vocabulary.words && !vocabulary.grammars && !vocabulary.bindings) vocabulary = undefined;
         }
     }
 
@@ -358,11 +379,32 @@ export function parseScenario(input: unknown): Scenario {
             if (typeof d.field !== 'string' || !FIELD_PATH.test(d.field)) fail(`${at}.field: a path from an entity, such as Product.price.amount`);
             if (typeof d.shape !== 'string' || !SHAPES.includes(d.shape)) fail(`${at}.shape: one of ${SHAPES.join(', ')}${typeof d.shape === 'string' ? suggestion(d.shape, SHAPES) : ''}`);
             for (const k of ['median', 'sigma', 'exponent']) finiteNumber(d[k], `${at}.${k}`);
-            // what .synth can write: median and sigma on lognormal, an exponent on zipf, nothing on uniform
-            const takes: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'] };
-            if (typeof d.shape === 'string' && takes[d.shape]) for (const k of ['median', 'sigma', 'exponent']) if (d[k] !== undefined && !takes[d.shape].includes(k)) fail(`${at}.${k}: ${d.shape} takes ${takes[d.shape].length ? takes[d.shape].join(' and ') : 'no parameter'}`);
+            // what .synth can write: median and sigma on lognormal, an exponent on zipf, values on among, nothing on uniform
+            const takes: Record<string, string[]> = { uniform: [], lognormal: ['median', 'sigma'], zipf: ['exponent'], among: ['values'] };
+            if (typeof d.shape === 'string' && takes[d.shape]) for (const k of ['median', 'sigma', 'exponent', 'values']) if (d[k] !== undefined && !takes[d.shape].includes(k)) fail(`${at}.${k}: ${d.shape} takes ${takes[d.shape].length ? takes[d.shape].join(' and ') : 'no parameter'}`);
+            let values: AmongValues | undefined;
+            if (d.shape === 'among') {
+                if (Array.isArray(d.values)) {
+                    if (d.values.length === 0 || d.values.some(x => !isScalar(x))) fail(`${at}.values: a non-empty array of texts, numbers or booleans, or a map of value → fraction`);
+                    else values = d.values as AmongValues;
+                } else if (isObject(d.values)) {
+                    const entries = Object.entries(d.values);
+                    if (entries.length === 0) fail(`${at}.values: a non-empty array of texts, numbers or booleans, or a map of value → fraction`);
+                    else values = Object.fromEntries(entries.map(([k, v]) => [k, fraction(v, `${at}.values["${k}"]`, fail)]));
+                } else fail(`${at}.values: among needs values, a non-empty array of texts, numbers or booleans, or a map of value → fraction`);
+            }
+            let when: Condition | undefined;
+            if (d.when !== undefined) {
+                if (!isObject(d.when)) fail(`${at}.when: an object { field, value }`);
+                else {
+                    unknownKeys(d.when, CONDITION_KEYS, `${at}.when`, fail);
+                    if (typeof d.when.field !== 'string' || !FIELD_PATH.test(d.when.field)) fail(`${at}.when.field: a path from an entity, such as Product.category`);
+                    if (!isScalar(d.when.value)) fail(`${at}.when.value: a text, a number or a boolean`);
+                    when = pick(d.when, CONDITION_KEYS) as unknown as Condition;
+                }
+            }
             optString(d.description, `${at}.description`);
-            return pick(d, DISTRIBUTION_KEYS) as unknown as Distribution;
+            return { ...(pick(d, DISTRIBUTION_KEYS) as unknown as Distribution), ...(when ? { when } : {}), ...(values ? { values } : {}) };
         });
     }
 
@@ -420,6 +462,10 @@ function fraction(v: unknown, where: string, fail: (p: string) => void): number 
     }
     fail(`${where}: a fraction such as 0.72 or a percentage such as "72%"; got ${JSON.stringify(v)}`);
     return NaN;
+}
+
+function isScalar(v: unknown): v is string | number | boolean {
+    return typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean';
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {

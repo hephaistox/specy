@@ -1,7 +1,8 @@
 {
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.6.0"
+    "version": "1.8.0"
   },
   "organizations": [
     {
@@ -200,6 +201,7 @@
                       },
                       "op": "<=",
                       "right": {
+                        "kind": "number",
                         "value": "5.0"
                       }
                     },
@@ -333,6 +335,7 @@
                             },
                             "op": "<=",
                             "right": {
+                              "kind": "number",
                               "value": "100"
                             }
                           }
@@ -998,6 +1001,7 @@
                         },
                         "op": "<=",
                         "right": {
+                          "kind": "number",
                           "value": "5.0"
                         }
                       }
@@ -1140,6 +1144,7 @@
                           },
                           "op": ">",
                           "right": {
+                            "kind": "number",
                             "value": "300"
                           }
                         }

@@ -173,8 +173,31 @@ export interface VocabularyDecl {
     pack?: string | VocabularyPack;
     /** Words for one text field each. */
     words?: WordList[];
+    /** Generative grammars for one text field each: `Book.title grammar "titles.json" by Book.genre`. */
+    grammars?: Grammar[];
     /** The kind of value a value type or a field holds: `Iban as iban`. */
     bindings?: Binding[];
+}
+
+/**
+ * A generative grammar for one text field, in the Tracery style: symbols that
+ * expand to one of their rules, each rule a text where `#symbol#` names another
+ * symbol (`#noun.capitalize#` applies a modifier). The engine expands `origin`
+ * from the value's own forked stream; with `by`, the row's value of that field
+ * names the start symbol instead (`fantasy`, `scifi`), `origin` when the grammar
+ * has no symbol of that name. A language model may write the grammar once; it
+ * never writes a row.
+ */
+export interface Grammar {
+    /** `Entity.field`, or a text field inside a value type. */
+    field: string;
+    /** A JSON file next to the scenario: an object of symbol → list of rules. */
+    file?: string;
+    /** The rules themselves (the CLI reads `file` into them). */
+    rules?: Record<string, string[]>;
+    /** An enum, boolean or text field of the same entity (or its `per` parent) whose value names the start symbol. */
+    by?: string;
+    description?: string;
 }
 
 /** The values one text field draws from: a file (one per line, or a JSON list) or the list itself. */
@@ -199,11 +222,27 @@ export interface Binding {
     description?: string;
 }
 
-export type Shape = 'uniform' | 'lognormal' | 'zipf';
+export type Shape = 'uniform' | 'lognormal' | 'zipf' | 'among';
+
+/**
+ * The rows a rule applies to: a field of the same entity, or of its `per` parent,
+ * equal to a value (an enum member, a text, a whole number, a boolean). The field
+ * is generated before the one the rule shapes; the planner orders them.
+ */
+export interface Condition {
+    field: string;
+    value: string | number | boolean;
+}
+
+/** The values an `among` shape draws from: equally likely (a list), or weighted (value → fraction, summing to 1). */
+export type AmongValues = (string | number | boolean)[] | Record<string, number>;
 
 /**
  * How one field's values spread: advisory, never a fact. An outcome that fixes the
- * column's sum keeps its sum, and the shape only decides how it is split.
+ * column's sum keeps its sum, and the shape only decides how it is split. With
+ * `when`, the shape holds on the rows the condition selects, and the rule without
+ * `when` (if any) on the others: a field's rules are its conditional distribution,
+ * one conditioning field per rule.
  */
 export interface Distribution {
     /** A numeric, date or enum field, a word-listed text field, or a reference (`Order.customer`). */
@@ -215,6 +254,10 @@ export interface Distribution {
     sigma?: number;
     /** zipf: how fast popularity falls with rank; 1 is the classic law. */
     exponent?: number;
+    /** among: the values the field draws from (enum members, texts, numbers, booleans). */
+    values?: AmongValues;
+    /** The rows the rule applies to; absent, the rule is the field's default. */
+    when?: Condition;
     description?: string;
 }
 

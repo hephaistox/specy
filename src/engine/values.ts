@@ -17,7 +17,9 @@ import { lowerFirst } from '../domain/index.js';
 import type { Node } from '../domain/expr.js';
 import type { Distribution } from '../scenario/model.js';
 import { Vocabulary, fillShape, pickAt, slug, zipfIndex, type Lexicon, type Persona } from '../vocab/index.js';
+import { expandGrammar } from '../vocab/grammar.js';
 import { satisfies, type TypedFields, type Typing } from './typed.js';
+import type { FieldRules, GrammarPlan, Rule } from './realism.js';
 
 export interface GenContext {
     index: DomainIndex;
@@ -29,8 +31,12 @@ export interface GenContext {
     vocabulary?: Vocabulary;
     /** Word lists by field path (`Product.name`, `Customer.shippingAddress.city`). */
     words?: Map<string, string[]>;
-    /** Distribution hints by field path. */
+    /** Unconditional distribution hints by field path (references and curve splits read these). */
     hints?: Map<string, Distribution>;
+    /** Every distribution rule by field path, conditional or not: fields read these. */
+    rules?: Map<string, FieldRules>;
+    /** Grammars by field path. */
+    grammars?: Map<string, GrammarPlan>;
     /** The instances of `enum X of ValueType`, by value type: a field of that type takes one of them. */
     instances?: Map<string, Record<string, unknown>[]>;
     /** What a distribution hint should show, by field path, measured while generating (the plausibility section reads it). */
@@ -47,6 +53,49 @@ export interface FieldSite {
     persona?: () => Persona;
     /** Given rows: a field the file does not supply takes its declared `default`, always. */
     defaults?: boolean;
+    /** The row as drawn so far: what a conditional rule or a grammar's `by` reads. */
+    row?: () => Record<string, unknown>;
+    /** The row's `per` parent, when it has one. */
+    parent?: () => Record<string, unknown> | undefined;
+}
+
+const sameValue = (a: unknown, b: unknown): boolean => a === b || (a !== null && a !== undefined && String(a) === String(b));
+
+/**
+ * The rule that decides a field on this row: the first conditional rule whose
+ * condition the row (or its parent) satisfies, else the field's default rule.
+ */
+export function ruleAt(ctx: GenContext, site: FieldSite | undefined, field: string): Rule | undefined {
+    if (!ctx.rules?.size) return undefined;
+    const path = sitePath(site, field);
+    const fr = path ? ctx.rules.get(path) : undefined;
+    if (!fr) return undefined;
+    for (const rule of fr.when) {
+        const w = rule.when!;
+        const row = w.parent ? site?.parent?.() : site?.row?.();
+        if (row && sameValue(getPath(row, w.segments), w.literal)) return rule;
+    }
+    return fr.default;
+}
+
+/** One of an `among` rule's values, by weight when it has them. */
+export function pickAmong(among: NonNullable<Rule['among']>, rng: Stream): string | number | boolean {
+    const u = rng.uniform();
+    if (!among.cdf) return among.values[Math.min(among.values.length - 1, Math.floor(u * among.values.length))];
+    let i = 0;
+    while (i < among.cdf.length - 1 && u >= among.cdf[i]) i++;
+    return among.values[i];
+}
+
+/** The start symbol of a grammar on this row: what `by` names, else origin. */
+function startSymbol(g: GrammarPlan, site: FieldSite | undefined): string {
+    if (!g.by) return 'origin';
+    const row = g.by.parent ? site?.parent?.() : site?.row?.();
+    const value = row ? getPath(row, g.by.segments) : undefined;
+    if (value === null || value === undefined) return 'origin';
+    const key = String(value);
+    if (g.by.startOf) return g.by.startOf.get(key) ?? 'origin';
+    return g.grammar.rules.has(key) ? key : 'origin';
 }
 
 /** A field's declared default as a value of its type, when it has one synthy can read. */
@@ -138,9 +187,11 @@ function typedText(t: Typing, c: FieldConstraints, r: Stream, p: Persona, vocab:
 export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, owner: string | undefined, ctx: GenContext, site?: FieldSite): string {
     const r = rng.fork();
     const vocab = vocabularyOf(ctx);
-    const path = ctx.words?.size || ctx.hints?.size ? sitePath(site, field.name) : undefined;
+    const path = ctx.words?.size || ctx.rules?.size || ctx.grammars?.size ? sitePath(site, field.name) : undefined;
     const list = path ? ctx.words?.get(path) : undefined;
-    const hint = path ? ctx.hints?.get(path) : undefined;
+    const rule = ruleAt(ctx, site, field.name);
+    const hint = rule?.hint;
+    if (rule?.among) return String(pickAmong(rule.among, r));
     if (list?.length) {
         const pick = hint?.shape === 'zipf' ? list[zipfIndex(list.length, hint.exponent ?? 1, r.uniform())] : pickAt(list, r.uniform());
         return fitLength(pick, c, r, vocab.text);
@@ -148,6 +199,20 @@ export function genString(field: FieldModel, c: FieldConstraints, rng: Stream, o
     const p = site?.persona?.() ?? vocab.persona(r);
     const lx = p.lexicon;
     const tx = p.text;
+    const grammar = path ? ctx.grammars?.get(path) : undefined;
+    if (grammar) {
+        // a grammar's text is composed, not listed: drawn again when it misses the pattern, then kept (the certificate asks)
+        let re: RegExp | undefined;
+        try {
+            re = c.pattern ? new RegExp(c.pattern) : undefined;
+        } catch {
+            re = undefined;
+        }
+        const start = startSymbol(grammar, site);
+        let s = fitLength(expandGrammar(grammar.grammar, start, r, p), c, r, tx);
+        for (let attempt = 0; re && !re.test(s) && attempt < 8; attempt++) s = fitLength(expandGrammar(grammar.grammar, start, r, p), c, r, tx);
+        return s;
+    }
     if (c.default !== undefined) return fitLength(c.default, c, r, tx);
     const typing = ctx.typed?.at(owner ?? '', field, site);
     if (typing) {
@@ -303,7 +368,10 @@ export function genField(field: FieldModel, owner: ConstructModel, rng: Stream, 
 }
 
 function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: FieldConstraints, rng: Stream, ctx: GenContext, site?: FieldSite): unknown {
-    const hint = ctx.hints?.size ? ctx.hints.get(sitePath(site, field.name) ?? '') : undefined;
+    const rule = ruleAt(ctx, site, field.name);
+    const hint = rule?.hint;
+    // among: one of the declared values, as stored (text fields take theirs in genString, after their own rule lookup)
+    if (rule?.among && !(t.kind === 'primitive' && (t.primitive === 'string' || t.primitive === 'text'))) return pickAmong(rule.among, rng);
     switch (t.kind) {
         case 'primitive':
             switch (t.primitive) {

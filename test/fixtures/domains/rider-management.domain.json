@@ -1,7 +1,8 @@
 {
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.6.0"
+    "version": "1.8.0"
   },
   "organizations": [
     {
@@ -182,6 +183,7 @@
                         },
                         "op": ">=",
                         "right": {
+                          "kind": "number",
                           "value": "3"
                         }
                       },
@@ -546,6 +548,7 @@
                                     },
                                     "op": "=",
                                     "right": {
+                                      "kind": "number",
                                       "value": "0"
                                     }
                                   }
@@ -722,6 +725,7 @@
                                     },
                                     "op": "=",
                                     "right": {
+                                      "kind": "number",
                                       "value": "0"
                                     }
                                   }
@@ -792,6 +796,7 @@
                                       },
                                       "op": "+",
                                       "right": {
+                                        "kind": "number",
                                         "value": "1"
                                       }
                                     }
@@ -812,11 +817,13 @@
                                             },
                                             "op": "+",
                                             "right": {
+                                              "kind": "number",
                                               "value": "1"
                                             }
                                           },
                                           "op": ">=",
                                           "right": {
+                                            "kind": "number",
                                             "value": "3"
                                           }
                                         }
@@ -1124,6 +1131,7 @@
                               },
                               "op": ">=",
                               "right": {
+                                "kind": "number",
                                 "value": "1"
                               }
                             },
@@ -1134,6 +1142,7 @@
                               },
                               "op": "<=",
                               "right": {
+                                "kind": "number",
                                 "value": "5"
                               }
                             }
@@ -1172,6 +1181,7 @@
                               },
                               "op": "+",
                               "right": {
+                                "kind": "number",
                                 "value": "1"
                               }
                             }
@@ -1255,6 +1265,7 @@
                             },
                             "op": ">",
                             "right": {
+                              "kind": "number",
                               "value": "10"
                             }
                           }
@@ -1271,6 +1282,7 @@
                             },
                             "op": "<",
                             "right": {
+                              "kind": "number",
                               "value": "4.0"
                             }
                           }
@@ -1330,6 +1342,7 @@
                             },
                             "op": ">",
                             "right": {
+                              "kind": "number",
                               "value": "10"
                             }
                           }
@@ -1346,6 +1359,7 @@
                             },
                             "op": "<",
                             "right": {
+                              "kind": "number",
                               "value": "3.5"
                             }
                           }
@@ -2784,6 +2798,7 @@
                       },
                       "op": ">",
                       "right": {
+                        "kind": "number",
                         "value": "10"
                       }
                     },
@@ -2794,6 +2809,7 @@
                       },
                       "op": "<",
                       "right": {
+                        "kind": "number",
                         "value": "4.0"
                       }
                     }
@@ -2805,6 +2821,7 @@
                     },
                     "op": ">=",
                     "right": {
+                      "kind": "number",
                       "value": "3.5"
                     }
                   }
@@ -2828,6 +2845,7 @@
                     },
                     "op": ">",
                     "right": {
+                      "kind": "number",
                       "value": "10"
                     }
                   },
@@ -2838,6 +2856,7 @@
                     },
                     "op": "<",
                     "right": {
+                      "kind": "number",
                       "value": "3.5"
                     }
                   }

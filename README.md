@@ -114,7 +114,7 @@ Spark job or dashboard tile either returns it or has a bug.
 
 ## Status
 
-v0.10.0. Every example domain shipped with specy-skill, from the five-entity orders
+v0.11.0. Every example domain shipped with specy-skill, from the five-entity orders
 model to the 53-entity retail-media one, runs the whole loop with a derived starter
 scenario and passes its certificate ([table below](#every-example-domain-passes)).
 Scenarios are written in **`.synth`**, a Specy-style language whose grammar, metamodel
@@ -160,6 +160,11 @@ The data now reads like a business without costing conformance ([Realism within 
   changes text columns only;
 - **distributions**: lognormal and Zipf hints (skewed prices, best sellers, regulars) that shape
   values without ever moving an outcome;
+- **conditional rules and grammars** (M11): a rule with `when` holds where one field of the row, or
+  of its `per` parent, equals a value, so a row is drawn attribute by attribute (the currency follows
+  the country, five-star products cost more, cancelled orders paid by bank transfer); `among` draws
+  fixed values, equally likely or by weight; a Tracery-style grammar composes a text field, written
+  once as data and expanded per row by the engine ([Realism within bounds](#realism-within-bounds));
 - **plausibility**: a third section of the certificate, never gating. Referenced rows are created
   first (customers before their orders), and steps are no longer crowded before the snapshot.
 
@@ -614,6 +619,33 @@ given, the file's first rows are the most popular). On a
 column an outcome sums, the shape decides how each sum is split; on a column an outcome sets, it is
 refused with a warning (`SYN-W013`). A shape the field cannot take is `SYN-E025`.
 
+**Conditional rules.** A rule with `when` holds on the rows where one field equals a value, the rule
+without `when` on the others, so a field's rules are its conditional distribution and a row is drawn
+attribute by attribute, the way a tile-based procedural generator draws a cell from the cells next to
+it. `Product.price.amount when Product.rating = 5 lognormal median 120` gives five-star products
+another median; `Order.totalAmount.currency when Order.shippingAddress.country = GB among [ GBP ]`
+makes the currency follow the country; `Payment.method when Order.status = cancelled among
+[ bankTransfer: 80%, paypal: 20% ]` reads the `per` parent's state. A condition reads one enum,
+boolean, whole-number or text field the row (or its parent) stores itself; the planner orders each
+entity's fields once, from the scenario alone, so the conditioning field is drawn first and every
+column stays anchored (`test/rules.test.ts`: a rule changes the column it names and nothing else).
+Rules that read each other in a cycle are `SYN-E026`. The model still wins: a walked precondition
+that pins the field, or a rejection-level invariant the repair pass makes hold (`bankTransferMinimum`
+on a small order), takes precedence on its rows, and the certificate says on how many. `among` also
+works without a condition (`Product.rating among [ 3, 4, 5 ]`). `examples/orders/rules.synth` runs
+all of it.
+
+**Grammars.** A text field that is composed rather than listed (titles, product names, blurbs) takes
+a grammar in the Tracery style, a JSON file next to the scenario: each key a symbol, each value a list
+of texts in which `#symbol#` names another symbol and `#noun.capitalize#` applies a modifier
+(`capitalize`, `capitalizeAll`, `lower`, `upper`, `a`, `s`). `Product.name grammar
+"vocab/product-names.json"` expands `origin`; `Product.description grammar "vocab/blurbs.json" by
+Product.available` starts from the symbol the row's value names (`true`, `false`, an enum member),
+`origin` otherwise. A grammar may name the row's own person and place (`#first#`, `#last#`, `#city#`,
+`#region#`, `#country#`) and the pack's words (`#word#`, `#noun#`, `#line#`, `#company#`,
+`#number#`), so a title and an email agree. Each expansion draws from the value's forked stream: a
+grammar changes its column only. The `synth-design` skill writes grammars, never rows.
+
 **Rows that predate the period.** `Customer count 300 since 2023-01-01` spreads the customers'
 creation from that date, so a quarter does not start with an empty customer base.
 
@@ -623,7 +655,9 @@ plain reference is created before the row that names it (synthy picks among rows
 moves a free clock back, or the referencing row's free clock forward), and the check counts what
 two lifecycles left out of order. No machine crowds its steps before as-of: an ending that needs an
 effect still in flight at the snapshot is used only when the mix requires it. Each distribution
-hint is compared with the data. dbt exports them as `warn` tests that honour the tolerance.
+rule is compared with the data where it applies: a conditional rule over the rows its condition
+selects (through the parent when it reads one), the default over the rest, and an `among` over the
+values it lists. dbt exports them as `warn` tests that honour the tolerance.
 
 ## Typed values
 
@@ -855,7 +889,7 @@ const yaml = writeScenario(scenario, 'yaml');                       // canonical
 const synth = writeScenario(scenario, 'synth');                     // the language, through printScenario
 ```
 
-## Known limits (v0.10)
+## Known limits (v0.11)
 
 - **Couplings:** two walks are coupled only when one row is generated `per` the other.
   - A precondition on a row reached through a plain reference restricts which row is referenced.
@@ -903,7 +937,9 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
     written as a table of their own;
   - in the browser, givens, pack files and word list files must be inline (`rows`, `values`).
 - **Vocabulary:** one pack per scenario; a word list gives a field its values but not how they pair
-  with another field's (a city with its postcode comes only from packs).
+  with another field's (a city with its postcode comes only from packs); a grammar's symbols are
+  checked by `check`, not in the editor, and its output is checked against the field's pattern only
+  after the fact (eight redraws, then the certificate reports).
 - **Typed values:**
   - a kind generates a text field, or a percentage or an amount; a kind does not reach the elements
     of a list of text;
@@ -914,6 +950,12 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   - a pattern outside the generated subset is not asked in SQL (`SYN-W016`).
 - **Distributions:** dates take `uniform` only (their periods are set with curves and rates); a hint
   on a column an outcome sums shapes the split, not the column's marginal.
+- **Conditional rules:** one conditioning field per rule, compared with `=`; it belongs to the row
+  itself or to its `per` parent, never to a row reached through a plain reference (a line's price
+  cannot read its product's category) and never to a column an invariant computes; a rule reads no
+  field inside the value it decides; `among` holds no weights that vary with a second field (use a
+  rule per value). The generated fast-check arbitraries draw fields independently: conditional rules
+  and grammars are not carried into them.
 - The dbt tests are DuckDB SQL: on another warehouse, keep the seeds and run the `synthy` tests
   against a DuckDB target (the skill's dbt heuristic shows how).
 - The MCP server reads a `.synth` from a file only; JSON and YAML may also come inline. It serves
@@ -955,10 +997,12 @@ src/scenario   scenario model, loader, the three encodings (format.ts), .synth p
 schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test), and the output
                folder's three (synthy-manifest, synthy-questions, synthy-certificate, format 1)
 src/check      conflicts, soundness and feasibility, the code catalogue (codes.ts)
-src/vocab      locale vocabulary packs (packs/*.json, data files) and the Vocabulary that draws from them
+src/vocab      locale vocabulary packs (packs/*.json, data files), the Vocabulary that draws from them, and
+               grammar.ts (Tracery-style grammars: compile, expand, modifiers, built-in symbols)
 src/kinds      typed values: the kinds (index.ts), their check digits (checks.ts), the reverse-regex generator (regex.ts)
 src/engine     plan, apportionment (exact splits and a max-flow split), walks, values, generate, facts, row estimate;
-               givens (reading a given against its table), realism (vocabulary and distributions planned),
+               givens (reading a given against its table), realism (vocabulary, grammars, distribution rules and
+               the field order they need, planned),
                typed (which kind, pattern or heuristic makes each text field),
                precedence (references in creation order), plausibility (the certificate's third section), columns;
                conditions (preconditions read once), coupling and joint (walks against a parent, interleavings),

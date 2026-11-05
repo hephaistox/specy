@@ -20,7 +20,7 @@ import { planCoupling, type Coupling } from './coupling.js';
 import { DEFAULT_LATENCY_SECONDS } from './causality.js';
 import { DEFAULT_REJECTIONS } from './rejections.js';
 import { planInvariants } from './invariants.js';
-import { planRealism, vocabularyOf, type ColumnOwner } from './realism.js';
+import { planRealism, vocabularyOf, type ColumnOwner, type FieldRules, type GrammarPlan } from './realism.js';
 import { planTyped, type TypedFields } from './typed.js';
 import { planGiven, planInstances, type InstanceTable } from './givens.js';
 import type { Vocabulary } from '../vocab/index.js';
@@ -189,8 +189,14 @@ export interface Plan {
     vocabulary: Vocabulary;
     /** Word lists by field path. */
     words: Map<string, string[]>;
-    /** Distribution hints by field path. */
+    /** Unconditional distribution hints by field path (uniform, lognormal, zipf). */
     hints: Map<string, Distribution>;
+    /** Every distribution rule by field path, conditional or not (src/engine/realism.ts). */
+    rules: Map<string, FieldRules>;
+    /** Grammars by field path. */
+    grammars: Map<string, GrammarPlan>;
+    /** Per entity whose rules read its own fields: its top-level fields in generation order. */
+    fieldOrder: Map<string, string[]>;
     /** Given instances of enums of a value type, by value type. */
     instances: Map<string, InstanceTable>;
     /** Which kind, pattern or heuristic makes each text field (src/engine/typed.ts). */

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { detectFormat, readScenario, writeScenario, canonicalScenario, formatOfFile } from '../src/scenario/format.js';
 import { parseScenario, ScenarioFormatError, SCENARIO_SCHEMA_ID } from '../src/scenario/load.js';
+import { printScenario } from '../src/scenario/print.js';
 import { check } from '../src/check/index.js';
 import { ordersDomain } from './helpers.js';
 import { scenarioDocument } from './arbitraries.js';
@@ -149,6 +150,32 @@ describe('writeScenario', () => {
             .join('\n')
             .replace(/^parser:\n( {2}.*\n)+/m, '');
         expect(writeScenario(readScenario(ordersYaml), 'yaml')).toBe(fromParser);
+    });
+
+    it('writes the same bytes as specy-synth parse for conditional rules, among and grammars, and prints .synth it parses back', () => {
+        const rulesSynth = readFileSync(resolve(examples, 'rules.synth'), 'utf8');
+        const dir = mkdtempSync(join(tmpdir(), 'synthy-format-'));
+        try {
+            copyFileSync(resolve(examples, 'orders.domain'), join(dir, 'orders.domain'));
+            writeFileSync(join(dir, 'rules.synth'), rulesSynth);
+            const run = (...args: string[]) => {
+                const r = spawnSync(process.execPath, [synthCli, 'parse', join(dir, 'rules.synth'), '--strict', ...args], { encoding: 'utf8' });
+                if (r.status !== 0) throw new Error(r.stderr);
+                return r.stdout;
+            };
+            const json = run('--pretty');
+            const yaml = run('-f', 'yaml');
+            const doc = JSON.parse(json);
+            delete doc.parser;
+            expect(doc.distributions.some((d: { when?: unknown }) => d.when)).toBe(true);
+            expect(doc.vocabulary.grammars).toHaveLength(2);
+            expect(writeScenario(readScenario(json), 'json')).toBe(JSON.stringify(doc, null, 2) + '\n');
+            expect(writeScenario(readScenario(yaml), 'yaml')).toBe(yaml.replace(/^parser:\n( {2}.*\n)+/m, ''));
+            const printed = parseSynthText(printScenario(readScenario(json)));
+            expect(canonicalScenario(printed, { schema: false })).toEqual(canonicalScenario(readScenario(json), { schema: false }));
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     it('is canonical: $schema first, one key order, no parser, no empty blocks', () => {
