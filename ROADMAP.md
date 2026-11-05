@@ -980,7 +980,43 @@ with the headers above; VS Code reports a typo in a key of `orders.synth.yaml` w
 
 ---
 
-## M13 — Realism through references · in progress (2026-11-05)
+## M13 — Realism through references · done (2026-11-05)
+
+**Delivered** (specy-synth 1.9.0, synthy 0.12.0), built by two teammates from the plan below and
+integrated on main:
+- **Copies through a reference**: `Order.shippingAddress from Order.customer.shippingAddress`
+  (JSON `shape: from`, `source`), a value type copied whole; the source crosses exactly one declared
+  reference or entity-typed field, its type equals the field's; refused with the arithmetic of why
+  (two references, an inferred key, a collection, a type mismatch, the identity, a reference the
+  generator fills after both tables exist); W013 when an outcome, a given, a derivation or the walk
+  owns any column of the field. Where the referenced value is null the field keeps its own draw.
+- **Conditions and `by` through a reference**: `Order.totalAmount.currency when
+  Order.customer.shippingAddress.country = GB among [ GBP ]`, `Payment.failureReason grammar … by
+  Payment.order.status`; also through a `per` child's parent's reference (`OrderLine.x when
+  Order.customer.status = …`), which the editor allows too.
+- **Late fields**: the planner marks the fields a copy or a reference-reading rule decides (and the
+  fields whose rules read those) as drawn after the reference pass, in the entity's one static order;
+  the late pass runs the same per-field body as the loop (pins, `unique`, persona, model overrides).
+  A copy is applied after the field's own draw, so its stream advances as without the rule: the three
+  orders examples are byte-identical, the benchmark unchanged (17.2 s against 18.8 s for the previous
+  tree on the same slower day).
+- **Certificate**: a copy asks, through the join, that every row carries its target's value (an OR
+  over the flattened columns, the model-override tolerance of M11); a reference condition scopes its
+  question through the same join (`r`, `r2`, … per distinct reference; the parent's reference joins
+  twice); the "where no condition holds" scope unions the joins.
+- **Language**: grammar (`shape='from' source=SynthPath`), normalizer, printer, Markdown (a `source`
+  column), validator (the same refusals, one hop allowed for `when` and `by`; the editor now resolves
+  a path through an inferred key so it can refuse it by name), EBNF (16c, 16e), JSON Schema,
+  metamodel, tree-sitter, the synth-design phrasebook; `examples/ecommerce/v2/links.synth` with
+  `vocab/failure-reasons.json`, synced as `examples/orders/links.synth` (+ `.json`). specy-domain 196
+  tests; synthy `test/links.test.ts` (13) and `test/links-example.test.ts`.
+
+**Left open.** An inferred key (`productId : uuid`) is not a reference a rule may read through:
+declare the reference. One hop only. The SYN-W008 refusal (a reference filled after both tables
+exist) is the planner's alone; the editor cannot see the generation order. The fast-check
+arbitraries draw fields independently and carry neither copies nor reference conditions. The orders
+model lets only active customers order, so a rule on orders of suspended customers selects no row:
+the model wins, and the example conditions on the customer's address instead.
 
 **Goal.** Let a row's realism reach the rows it references, the one gap M7 and M11 left: today a
 line's price is independent of its product's, an order's shipping address of its customer's, and a

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.0 — unreleased · M13, realism through references
+## 0.12.0 — 2026-11-05 · M13, realism through references
 
 ### Added
 - **A copy through a reference** in the `distributions` block: `Order.shippingAddress from
@@ -25,8 +25,13 @@
 - **Plausibility**: a copy asks that every row carries its target's value, through the join (`COUNT(*)
   WHERE t.x IS DISTINCT FROM r.y`, every column of a value type, expected 0, the rows the model overrode as
   tolerance); a condition through a reference scopes its rule's question through the same join.
-- `test/links.test.ts`: copies, conditions and grammars through references, late-field propagation, the
-  refusals, anchoring, determinism, the certificate's joins, the document.
+- `examples/orders/links.synth` (+ `links.synth.json`, its parsed copy, and `vocab/failure-reasons.json`): the
+  order ships to its customer's address, British customers' orders are billed in pounds, a payment's failure
+  text follows its order's state. `test/links.test.ts` (13 tests: copies, conditions and grammars through
+  references, late-field propagation, the refusals, anchoring, determinism, the certificate's joins, the
+  document) and `test/links-example.test.ts` (the example end to end, through the parsed copy on CI).
+- A `.synth` scenario is read from the parsed copy next to it when no parser is reachable (0.11.0's fallback)
+  applies to the example on CI.
 
 ### Changed
 - `Shape` admits `from`; `Distribution` gains `source` (canonical key order: field, when, shape, median,
@@ -36,8 +41,9 @@
 - `SYN-E025` and `SYN-W013` cover copies and conditions through a reference.
 
 ### Requires
-- specy-skill with `specy-domain` 1.9.0 (`from` in `.synth`; the scenario schema with `source`). The
-  parsed JSON of 1.8.0 scenarios reads unchanged.
+- specy-skill with `specy-domain` 1.9.0 (`from` in `.synth`, `when` and `by` through one reference, the
+  scenario schema with `source`; the editor raises the same refusals as the planner). The parsed JSON of
+  1.8.0 scenarios reads unchanged.
 
 ## 0.11.0 — 2026-11-05 · M11, conditional realism and grammars
 

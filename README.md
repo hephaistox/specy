@@ -114,7 +114,7 @@ Spark job or dashboard tile either returns it or has a bug.
 
 ## Status
 
-v0.11.0. Every example domain shipped with specy-skill, from the five-entity orders
+v0.12.0. Every example domain shipped with specy-skill, from the five-entity orders
 model to the 53-entity retail-media one, runs the whole loop with a derived starter
 scenario and passes its certificate ([table below](#every-example-domain-passes)).
 Scenarios are written in **`.synth`**, a Specy-style language whose grammar, metamodel
@@ -165,6 +165,9 @@ The data now reads like a business without costing conformance ([Realism within 
   the country, five-star products cost more, cancelled orders paid by bank transfer); `among` draws
   fixed values, equally likely or by weight; a Tracery-style grammar composes a text field, written
   once as data and expanded per row by the engine ([Realism within bounds](#realism-within-bounds));
+- **realism through references** (M13): a copy through a declared reference (`Order.shippingAddress
+  from Order.customer.shippingAddress`), and conditions and grammars that read a referenced row's
+  field, drawn after the reference is chosen and certified through the join;
 - **plausibility**: a third section of the certificate, never gating. Referenced rows are created
   first (customers before their orders), and steps are no longer crowded before the snapshot.
 
@@ -669,6 +672,20 @@ Product.available` starts from the symbol the row's value names (`true`, `false`
 `#number#`), so a title and an email agree. Each expansion draws from the value's forked stream: a
 grammar changes its column only. The `synth-design` skill writes grammars, never rows.
 
+**Through a reference.** A row's realism reaches the rows it references. `Order.shippingAddress
+from Order.customer.shippingAddress` copies the customer's address, a value type copied whole; the
+source crosses exactly one declared reference or entity-typed field, and its type equals the
+field's. A condition or a grammar's `by` may read through a reference the same way:
+`Order.totalAmount.currency when Order.customer.shippingAddress.country = GB among [ GBP ]`,
+`Payment.failureReason grammar "reasons.json" by Payment.order.status`, or a `per` child reading
+through its parent's reference. References are chosen after the fields, so the planner marks such
+fields, and the fields whose rules read them, as drawn after the reference pass, in the entity's one
+static order; a copy is applied after the field's own draw, so every other column keeps its bytes.
+Not an inferred key (`productId : uuid`), not two references, not a collection (`SYN-E025`). The
+certificate asks a copy through the join (every row carries its target's value, with the
+model-override tolerance), and scopes a reference condition's question through it.
+`examples/orders/links.synth` runs all of it.
+
 **Rows that predate the period.** `Customer count 300 since 2023-01-01` spreads the customers'
 creation from that date, so a quarter does not start with an empty customer base.
 
@@ -938,7 +955,7 @@ const yaml = writeScenario(scenario, 'yaml');                       // canonical
 const synth = writeScenario(scenario, 'synth');                     // the language, through printScenario
 ```
 
-## Known limits (v0.11)
+## Known limits (v0.12)
 
 - **Couplings:** two walks are coupled only when one row is generated `per` the other.
   - A precondition on a row reached through a plain reference restricts which row is referenced.
@@ -1000,11 +1017,13 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
 - **Distributions:** dates take `uniform` only (their periods are set with curves and rates); a hint
   on a column an outcome sums shapes the split, not the column's marginal.
 - **Conditional rules:** one conditioning field per rule, compared with `=`; it belongs to the row
-  itself or to its `per` parent, never to a row reached through a plain reference (a line's price
-  cannot read its product's category) and never to a column an invariant computes; a rule reads no
-  field inside the value it decides; `among` holds no weights that vary with a second field (use a
-  rule per value). The generated fast-check arbitraries draw fields independently: conditional rules
-  and grammars are not carried into them.
+  itself, to its `per` parent, or to a row reached through one declared reference (a line's price
+  cannot read its product's category through `productId : uuid`, an inferred key: declare the
+  reference), never to a column an invariant computes; a rule reads no field inside the value it
+  decides; `among` holds no weights that vary with a second field (use a rule per value). A copy
+  reads through one reference, never two, and where the referenced value is null the field keeps its
+  own draw. The generated fast-check arbitraries draw fields independently: conditional rules,
+  copies and grammars are not carried into them.
 - The dbt tests are DuckDB SQL: on another warehouse, keep the seeds and run the `synthy` tests
   against a DuckDB target (the skill's dbt heuristic shows how).
 - The MCP server reads a `.synth` from a file only; JSON and YAML may also come inline. It serves

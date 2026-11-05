@@ -152,31 +152,35 @@ describe('writeScenario', () => {
         expect(writeScenario(readScenario(ordersYaml), 'yaml')).toBe(fromParser);
     });
 
-    it.skipIf(!existsSync(synthCli))('writes the same bytes as specy-synth parse for conditional rules, among and grammars, and prints .synth it parses back', () => {
-        const rulesSynth = readFileSync(resolve(examples, 'rules.synth'), 'utf8');
-        const dir = mkdtempSync(join(tmpdir(), 'synthy-format-'));
-        try {
-            copyFileSync(resolve(examples, 'orders.domain'), join(dir, 'orders.domain'));
-            writeFileSync(join(dir, 'rules.synth'), rulesSynth);
-            const run = (...args: string[]) => {
-                const r = spawnSync(process.execPath, [synthCli, 'parse', join(dir, 'rules.synth'), '--strict', ...args], { encoding: 'utf8' });
-                if (r.status !== 0) throw new Error(r.stderr);
-                return r.stdout;
-            };
-            const json = run('--pretty');
-            const yaml = run('-f', 'yaml');
-            const doc = JSON.parse(json);
-            delete doc.parser;
-            expect(doc.distributions.some((d: { when?: unknown }) => d.when)).toBe(true);
-            expect(doc.vocabulary.grammars).toHaveLength(2);
-            expect(writeScenario(readScenario(json), 'json')).toBe(JSON.stringify(doc, null, 2) + '\n');
-            expect(writeScenario(readScenario(yaml), 'yaml')).toBe(yaml.replace(/^parser:\n( {2}.*\n)+/m, ''));
-            const printed = parseSynthText(printScenario(readScenario(json)));
-            expect(canonicalScenario(printed, { schema: false })).toEqual(canonicalScenario(readScenario(json), { schema: false }));
-        } finally {
-            rmSync(dir, { recursive: true, force: true });
-        }
-    });
+    for (const [name, check] of [
+        ['rules', (doc: Record<string, any>) => expect(doc.distributions.some((d: { when?: unknown }) => d.when) && doc.vocabulary.grammars.length === 2).toBe(true)],
+        ['links', (doc: Record<string, any>) => expect(doc.distributions.map((d: { shape: string; source?: string }) => [d.shape, d.source])).toEqual([['from', 'Order.customer.shippingAddress'], ['among', undefined]])],
+    ] as const) {
+        it.skipIf(!existsSync(synthCli))(`writes the same bytes as specy-synth parse for ${name}.synth, and prints .synth it parses back`, () => {
+            const text = readFileSync(resolve(examples, `${name}.synth`), 'utf8');
+            const dir = mkdtempSync(join(tmpdir(), 'synthy-format-'));
+            try {
+                copyFileSync(resolve(examples, 'orders.domain'), join(dir, 'orders.domain'));
+                writeFileSync(join(dir, `${name}.synth`), text);
+                const run = (...args: string[]) => {
+                    const r = spawnSync(process.execPath, [synthCli, 'parse', join(dir, `${name}.synth`), '--strict', ...args], { encoding: 'utf8' });
+                    if (r.status !== 0) throw new Error(r.stderr);
+                    return r.stdout;
+                };
+                const json = run('--pretty');
+                const yaml = run('-f', 'yaml');
+                const doc = JSON.parse(json);
+                delete doc.parser;
+                check(doc);
+                expect(writeScenario(readScenario(json), 'json')).toBe(JSON.stringify(doc, null, 2) + '\n');
+                expect(writeScenario(readScenario(yaml), 'yaml')).toBe(yaml.replace(/^parser:\n( {2}.*\n)+/m, ''));
+                const printed = parseSynthText(printScenario(readScenario(json)));
+                expect(canonicalScenario(printed, { schema: false })).toEqual(canonicalScenario(readScenario(json), { schema: false }));
+            } finally {
+                rmSync(dir, { recursive: true, force: true });
+            }
+        });
+    }
 
     it('is canonical: $schema first, one key order, no parser, no empty blocks', () => {
         const s = parseScenario({ populations: [{ count: 3, entity: 'Order' }], outcomes: [], options: {}, name: 'n', parser: { name: 'specy-synth', version: '1.3.0' } });
