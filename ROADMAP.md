@@ -958,6 +958,97 @@ the new questions are plausibility SQL, no schema change).
 
 ---
 
+## M12 — Publish · in progress (2026-11-05)
+
+**Goal.** Make what exists reachable: the package on npm, the schemas at their `$id`, the MCP
+server in the specy plugin, the scenario schema wired into editors. Nothing new in the engine.
+
+**Scope.**
+- `npm publish specy-synthy@0.11.0` (needs an npm login on this machine); then `npx -y specy-synthy mcp`
+  works from anywhere.
+- Serve `https://specy.ai/schemas/synth-scenario/1.json`, `synthy-manifest/1.json`,
+  `synthy-questions/1.json`, `synthy-certificate/1.json` and `domain-model/1.json` publicly (not behind
+  the app's Cloudflare Access), with CORS and a long cache, from the files specy-skill owns.
+- Register `synthy mcp` in the specy plugin manifest, so an agent with the plugin has `check`,
+  `generate`, `certify`, `explain_conflict`, `codegen` without configuration.
+- Associate `*.synth.json` and `*.synth.yaml` with the scenario schema in the Specy VS Code extension
+  (`jsonValidation`, `yamlValidation`), and drop the modeline from the shipped YAML example.
+
+**Done when.** `npx -y specy-synthy@0.11.0 check examples/orders/orders.synth.json` runs on a machine
+with nothing else installed; `curl https://specy.ai/schemas/synth-scenario/1.json` returns the schema
+with the headers above; VS Code reports a typo in a key of `orders.synth.yaml` without a modeline.
+
+---
+
+## M13 — Realism through references · in progress (2026-11-05)
+
+**Goal.** Let a row's realism reach the rows it references, the one gap M7 and M11 left: today a
+line's price is independent of its product's, an order's shipping address of its customer's, and a
+rule reads the row itself or its `per` parent only. After M13 the graph of attributes recurses
+through references, still in a static order, still soft, still certified.
+
+**Two constructs, both in the `distributions` block.**
+
+1. **A copy through a reference**: `Order.shippingAddress from Order.customer.shippingAddress`.
+   - `.synth`: `<field> from <path>`; JSON `{ "field": "Order.shippingAddress", "shape": "from",
+     "source": "Order.customer.shippingAddress" }`; YAML the same. `from` is already a keyword.
+   - The source is a path from the same entity through exactly one declared reference or
+     entity-typed field (`references { customer : Customer }`, `supplier : Supplier`), then fields
+     of the target, nested value types allowed. Not an inferred key (`productId : uuid`) in this
+     milestone, not a collection, not two references. Its type equals the target field's: the same
+     primitive, the same value type (copied whole, every column), the same enum. (SYN-E025)
+   - A copy through a reference the generator fills after both tables exist (`SYN-W008`, a cycle
+     broken through an optional reference) is refused (SYN-E025): the source is not there when the
+     row is made.
+   - On a column an outcome sets or sums, a given supplies, an invariant computes or a walk manages:
+     SYN-W013, never applies. On the identity, the per key or a reference column: SYN-E025.
+   - Where the reference is null (an optional reference with no target), the field keeps the value
+     it was generated with.
+   - May carry `when` like any rule: `Order.shippingAddress when Order.channel = web from
+     Order.customer.shippingAddress`.
+2. **A condition through a reference**: `Order.totalAmount.currency when Order.customer.status =
+   suspended among [ EUR ]`, and a grammar's `by` likewise (`Product.description grammar "b.json" by
+   Product.supplier.tier`).
+   - The condition's path crosses exactly one declared reference (as above) to an enum, boolean,
+     whole-number or text field of the target. The same limits as M11 otherwise. No grammar change:
+     the editor already resolves `Order.customer.status`; the validator and the planner stop refusing
+     the one-hop case.
+
+**How the engine does it.** References are chosen after the fields today, so a field that a copy or
+a reference-reading rule decides cannot be drawn in the field loop. The planner marks such fields
+**late**: drawn after the reference pass, in the same static order (Kahn over the entity's fields,
+late fields after early ones; a field whose rule reads a late field is late too). The late pass
+reuses the field loop's logic (pins, `unique`, the persona, the site) with a site that also gives
+the referenced rows (`site.linked(name)` → the target's row by the id the reference pass chose).
+A copy is a late field whose draw is the referenced value. Walk pins and invariant repairs still
+win and are counted, as in M11. Anchoring holds: a late field draws from its own forked stream.
+
+**Certificate.** Plausibility questions as in M11, with a join to the target: a copy asks that the
+column equals the target's (`COUNT(*) WHERE o.x IS DISTINCT FROM c.y` expected 0, the tolerance the
+rows the model overrode); a condition through a reference scopes its rule's question through the
+same join. A copy of a value type asks every column.
+
+**Language.** Langium grammar (`shape='from' source=SynthPath`), normalizer (`source`), printer,
+Markdown writer and reader (a `source` column), validator (type agreement of a `from`; `when` and
+`by` through one declared reference), EBNF, JSON Schema (`from` in the shape enum, `source`, the
+`allOf` rules), metamodel (Distributions: a `from` row in the table, the reference paragraph;
+Conflicts; storage table), tree-sitter, tests. specy-synth 1.9.0.
+
+**Split.** One teammate on the language (specy-skill, branch `m13-references`), one on the engine
+(synthy, branch `m13-references`, JSON scenarios in the tests, the parser-dependent tests skipping);
+integration (the example `examples/ecommerce/v2/links.synth`, the format byte test, `sync:fixtures`,
+README, CHANGELOG 0.12.0) on `main` afterwards.
+
+**Done when.** On the orders model, `Order.shippingAddress from Order.customer.shippingAddress` makes
+every order's address its customer's (the certificate asks it, through the join); `Order.totalAmount
+.currency when Order.customer.status = suspended among [ EUR ]` holds on the rows it selects; a copy
+through an inferred key, two references or a mismatched type is refused with the arithmetic of why;
+the three orders examples stay byte-identical; the benchmark stays under 18 s.
+
+**Depends on.** M11 (rules, field order, the site, the plausibility scopes). M12 is independent.
+
+---
+
 ## Later / backlog
 
 - Streaming generation for 10M+ rows with per-batch anchoring.
@@ -966,6 +1057,12 @@ the new questions are plausibility SQL, no schema change).
 - Differential-privacy claims: out of scope unless mimic mode exists.
 - Scenario composition: import a base scenario and override outcomes ("same business, bad quarter").
 - Diff two certificates / two datasets across schema versions.
+- Individuals beyond the library: `individual(dataset, entity, id)` and `toObjects(table)` read the flat
+  tables back as nested instances (unreleased, with `examples/orders/teaching.synth`, the three-order
+  example the Specy app's `domain-instance` diagrams are drawn from); left for later are a
+  `synthy show <out-dir> <Entity> <id>` command printing one individual from a written folder, and
+  naming owned collections as the model does without a `DomainIndex` (the manifest would carry the
+  reference name next to the `per` key).
 
 ---
 

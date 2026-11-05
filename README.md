@@ -271,6 +271,28 @@ discriminators the expression reader needs. Older or unknown output is refused
 file directly when the parser is reachable (`--parser`, `$SPECY_DOMAIN_CLI`, or
 `../specy-skill` next to the working directory).
 
+### A three-order teaching example
+
+`examples/orders/teaching.synth` is the orders model at a size you can read instance by
+instance: two customers, three products, three orders in three different final states
+(delivered, confirmed, cancelled), one to three lines and exactly one payment each, a fixed
+seed, one month of horizon. It is the example the object diagrams in the Specy app are drawn
+from, and `teaching.synth.json` next to it is its parsed copy (`npm run sync:fixtures` re-makes it).
+
+```bash
+node dist/cli.js check    examples/orders/teaching.synth                               # sound and feasible at these counts
+node dist/cli.js generate examples/orders/teaching.synth --out teaching                # 3 orders, 5 lines, 3 payments, 15 transitions
+node dist/cli.js verify   teaching                                                     # hard 108/108, advisory 4/4
+```
+
+The mix `delivered: 34%, confirmed: 33%, cancelled: 33%` over three rows is one order in each
+state, exactly; the share of payment methods gives one of each; the rollup makes each order's
+total the sum of its lines. A `rate Customer.status = active : 100%` keeps both customers able
+to place an order, which "Place a new order" requires: with two customers and no such rate, a
+seed could draw neither active and leave the orders nowhere to go. `individual(dataset, 'Order', id)`
+([Library use](#library-use)) returns each order with its lines, its customer, its payment and
+its walk as one nested object.
+
 ## For agents: skills and the MCP server
 
 The engine is a deterministic program; an agent writes scenarios and never rows. Two skills of the
@@ -861,6 +883,32 @@ anything; the Specy app shows it while the user edits the scenario. `explain(cod
 returns a code's catalogue entry.
 
 ```ts
+import { toObjects, individual, DomainIndex } from 'specy-synthy';
+
+const orders = toObjects(dataset.tables.find(t => t.name === 'Order'));   // totalAmount: { amount, currency }, …
+const one = individual(dataset, 'Order', orders[0].id, { index: new DomainIndex(domainJson) });
+one.lines[0].total.amount;            // the owned OrderLine rows, in position order
+one.customer.name;                    // the Customer it points at, embedded (depth 1; a { $ref, id } stub at depth 0)
+one.$referencedBy.Payment[0].method;  // the rows pointing at it
+one.$history.at(-1).to;               // its walk, from synthy_transitions; equals one.status
+```
+
+The tables are flat; these read them back as individuals. `toObject(table, row)` and
+`toObjects(table)` un-flatten a row along the columns' `path`, so a value type is a nested
+object again and an absent optional value is `null` rather than an object of nulls; cells are
+typed as the JSON files are (`jsonCell`). `individual(dataset, entity, id, { depth, index })`
+assembles one instance across the tables: its slots, its owned collections (value types `per`
+it, each element keeping `position` and dropping the key to its owner), the rows it references
+embedded up to `depth` hops (default 1) and `{ $ref, id }` beyond, the rows that reference it
+under `$referencedBy`, and its machine walk under `$history`; `$entity` and `$id` name it. A
+reference back to an individual already on the path is a stub at any depth. Everything is read
+from the dataset's own columns (`role`, `target`, `path`); the `DomainIndex` is optional and
+only names owned collections as the model does (`lines` rather than `OrderLine`). Dependency-free
+and browser-safe (it is in the bundle): the Specy app's converter from a dataset to a
+`domain-instance` diagram may read individuals this way, and so may a test that wants one
+order as the aggregate it models rather than five rows across three tables.
+
+```ts
 import { verifyDirectory, exportFixtures, runGenerate } from 'specy-synthy/node';   // the CLI's file-level pipeline
 
 const { certificate, trace, report } = await verifyDirectory('test/fixtures/synthy');   // writes nothing unless { write: true }
@@ -919,9 +967,9 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   when nothing does; it does not reason about cardinality beyond 0..1.
 - `.synth` input needs the `specy-synth` parser built in specy-skill; without it synthy reads
   JSON and YAML only. One `.domain` per scenario.
-- The schema's address, `https://specy.ai/schemas/synth-scenario/1.json`, is its name; until
-  the file is served there, point editors at the local copy (a YAML modeline, or
-  `convert --schema <path>` for JSON).
+- The schema is served at its address, `https://specy.ai/schemas/synth-scenario/1.json`, so a
+  JSON file's `$schema` works in VS Code as is; offline, point editors at the local copy (a YAML
+  modeline, or `convert --schema <path>` for JSON).
 - **Plausibility:**
   - when both rows walk a lifecycle (or an outcome dates them), a reference may still point at a row
     created later; the plausibility section counts these;
@@ -964,8 +1012,7 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
 - The skills find synthy on the PATH, through `$SYNTHY_CLI`, or as a checkout; `npx specy-synthy`
   waits for the npm release.
 - **The certificate as an asset:**
-  - the output schemas' addresses (`https://specy.ai/schemas/synthy-*/1.json`) are their names until
-    the files are served there;
+  - the output schemas are served at their addresses (`https://specy.ai/schemas/synthy-*/1.json`);
   - the certificate is not signed: its digests tie the answers to the files, not the certificate to its
     author;
   - synthy writes no `.duckdb` database: DuckDB-wasm in Node does not persist one (its checkpoints never
