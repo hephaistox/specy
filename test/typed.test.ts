@@ -258,7 +258,7 @@ describe('bindings in the scenario document', () => {
 });
 
 describe('one list of kinds', () => {
-    const langium = resolve(import.meta.dirname, '../../specy-skill/src/langium/specy-domain/src/language/synth-kinds.ts');
+    const langium = resolve(import.meta.dirname, '../../metamodels/src/langium/specy-domain/src/language/synth-kinds.ts');
 
     it('in the vendored JSON Schema', () => {
         const schema = JSON.parse(readFileSync(resolve(import.meta.dirname, '../schema/synth-scenario.schema.json'), 'utf8'));

@@ -133,7 +133,7 @@ describe.skipIf(!existsSync(cli))('cli', () => {
 });
 
 const synthScenario = resolve(root, 'examples/orders/orders.synth');
-const synthParser = process.env.SPECY_SYNTH_CLI ?? resolve(root, '../specy-skill/src/langium/specy-domain/out/cli/synth.js');
+const synthParser = process.env.SPECY_SYNTH_CLI ?? resolve(root, '../metamodels/src/langium/specy-domain/out/cli/synth.js');
 
 describe.skipIf(!existsSync(cli) || !existsSync(synthParser) || !existsSync(synthScenario))('cli with .synth scenarios', () => {
     it('check <scenario.synth> finds the domain through domain-source', () => {

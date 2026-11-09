@@ -1,7 +1,7 @@
 /**
  * printScenario writes the .synth language, and specy-synth parses it back to
  * the same scenario: the starter the app shows as text is the scenario the
- * engine runs. The round trip needs the parser (skipped when specy-skill is not
+ * engine runs. The round trip needs the parser (skipped when the metamodels repo is not
  * built next to this checkout); the shape tests run everywhere.
  */
 import { describe, it, expect } from 'vitest';
@@ -15,7 +15,7 @@ import { starterScenario } from '../src/scenario/starter.js';
 import { ordersDomain, ordersScenario } from './helpers.js';
 
 const root = resolve(import.meta.dirname, '..');
-const synthCli = process.env.SPECY_SYNTH_CLI ?? resolve(root, '../specy-skill/src/langium/specy-domain/out/cli/synth.js');
+const synthCli = process.env.SPECY_SYNTH_CLI ?? resolve(root, '../metamodels/src/langium/specy-domain/out/cli/synth.js');
 const domainFile = resolve(root, 'examples/orders/orders.domain');
 
 /** Round trip through the real parser: print, parse with specy-synth, normalise with synthy's loader. */

@@ -22,9 +22,9 @@ const examples = resolve(root, 'examples/orders');
 const ordersJson = readFileSync(resolve(examples, 'orders.synth.json'), 'utf8');
 const ordersYaml = readFileSync(resolve(examples, 'orders.synth.yaml'), 'utf8');
 const ordersSynth = readFileSync(resolve(examples, 'orders.synth'), 'utf8');
-const synthCli = process.env.SPECY_SYNTH_CLI ?? resolve(root, '../specy-skill/src/langium/specy-domain/out/cli/synth.js');
+const synthCli = process.env.SPECY_SYNTH_CLI ?? resolve(root, '../metamodels/src/langium/specy-domain/out/cli/synth.js');
 
-/** The scenario as specy-synth parses .synth text (needs specy-skill built next to this checkout). */
+/** The scenario as specy-synth parses .synth text (needs the metamodels repo built next to this checkout). */
 function parseSynthText(text: string) {
     const dir = mkdtempSync(join(tmpdir(), 'synthy-format-'));
     try {

@@ -8,7 +8,7 @@
  * JSON is read, converted to .synth and downloaded in the three encodings — whose worker and wasm are answered from
  * node_modules instead of jsDelivr, so the test needs no network.
  *
- * Skipped when the sibling specy-skill checkout is not there.
+ * Skipped when the sibling metamodels and app checkouts is not there.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { chromium, type Browser, type BrowserContext } from 'playwright';
@@ -17,8 +17,8 @@ import { resolve, basename } from 'node:path';
 import { startStatic, type StaticServer } from './static-server.js';
 
 const root = resolve(import.meta.dirname, '..');
-const ui = resolve(root, '../specy-skill/ui');
-const domainFile = resolve(root, '../specy-skill/examples/ecommerce/v2/orders.domain');
+const ui = resolve(root, '../app');
+const domainFile = resolve(root, '../metamodels/examples/ecommerce/v2/orders.domain');
 const duckdbDist = resolve(root, 'node_modules/@duckdb/duckdb-wasm/dist');
 const shots = process.env.SYNTHY_SHOTS ? resolve(process.env.SYNTHY_SHOTS) : undefined;
 const available = existsSync(resolve(ui, 'index.html')) && existsSync(domainFile) && existsSync(resolve(ui, 'vendor/synthy.js'));

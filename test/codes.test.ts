@@ -15,7 +15,7 @@ import { check } from '../src/check/index.js';
 import { findSynthParser, InputError, loadInputs } from '../src/node/inputs.js';
 
 const root = resolve(import.meta.dirname, '..');
-const metamodel = resolve(root, '../specy-skill/src/metamodels/SYNTH-METAMODEL.md');
+const metamodel = resolve(root, '../metamodels/src/metamodels/SYNTH-METAMODEL.md');
 
 function sources(dir: string): string[] {
     return readdirSync(dir).flatMap(f => {

@@ -1,6 +1,6 @@
 /**
  * The JSON Schema of the scenario document (schema/synth-scenario.schema.json,
- * a copy of specy-skill's src/schemas/) and synthy must agree, or an editor would
+ * a copy of the metamodels repo's src/schemas/) and synthy must agree, or an editor would
  * underline what synthy runs, or bless what synthy refuses.
  *
  *   1. synthy accepts ⇒ the schema accepts (no false alarm in an editor);
@@ -23,7 +23,7 @@ import { scenarioDocument } from './arbitraries.js';
 
 const root = resolve(import.meta.dirname, '..');
 const schemaFile = resolve(root, 'schema/synth-scenario.schema.json');
-const sourceFile = resolve(root, '../specy-skill/src/schemas/synth-scenario.schema.json');
+const sourceFile = resolve(root, '../metamodels/src/schemas/synth-scenario.schema.json');
 const schema = JSON.parse(readFileSync(schemaFile, 'utf8'));
 // strictRequired only lints `required` inside oneOf/not branches; every other strict rule applies
 const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false }).compile(schema);
@@ -45,7 +45,7 @@ function synthy(doc: unknown): { loader: boolean; check: boolean; codes: string[
 }
 
 describe('the vendored schema', () => {
-    it('is the schema specy-skill owns', () => {
+    it('is the schema the metamodels repo owns', () => {
         expect(schema.$id).toBe(SCENARIO_SCHEMA_ID);
         if (existsSync(sourceFile)) expect(readFileSync(schemaFile, 'utf8')).toBe(readFileSync(sourceFile, 'utf8'));
     });

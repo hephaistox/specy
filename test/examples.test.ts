@@ -1,5 +1,5 @@
 /**
- * Every example domain of specy-skill, parsed to JSON by specy-domain and kept
+ * Every example domain of the metamodels repo, parsed to JSON by specy-domain and kept
  * under test/fixtures/domains (npm run sync:fixtures), runs the whole loop with
  * its starter scenario: check, generate, certify in DuckDB. Each must pass, and
  * the warnings it raises must be exactly the ones listed here with their reason,
@@ -37,7 +37,7 @@ const EXAMPLES: Record<string, { warnings: string[]; why: string }> = {
 
 const names = readdirSync(dir).filter(f => f.endsWith('.domain.json')).map(f => f.replace(/\.domain\.json$/, '')).sort();
 
-describe('every specy-skill example domain', () => {
+describe('every metamodels example domain', () => {
     let engine: SqlEngine;
     beforeAll(async () => {
         engine = await createNodeEngine();
