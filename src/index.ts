@@ -45,6 +45,8 @@ export type { Dataset, Table, Column, ColumnType, Manifest, ManifestColumn, Plan
 export { tableFile, tableFiles } from './emit/dataset.js';
 export { toCsv, parseCsv, formatCell, coerceCell } from './emit/csv.js';
 export { toJson, toJsonRows, fromJsonRows, jsonCell } from './emit/json.js';
+export { toObject, toObjects, individual } from './emit/objects.js';
+export type { Individual, IndividualOptions, Stub, HistoryEntry } from './emit/objects.js';
 export { questionsFromFacts } from './verify/questions.js';
 export type { Question, Ask } from './verify/questions.js';
 export { certify } from './verify/certificate.js';

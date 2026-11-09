@@ -1,0 +1,38 @@
+// The example the object diagrams use: three orders, three states.
+// Small enough to read instance by instance: two customers, three products, three orders
+// (one delivered, one confirmed, one cancelled), one to three lines and one payment each.
+// Every name below is resolved against orders.domain; teaching.synth.json is its parsed copy.
+scenario OrdersTeaching :: "The example the object diagrams use: three orders, three states (delivered, confirmed, cancelled), two customers, three products, one payment each." {
+    domain-source "orders.domain"
+    seed 12
+    horizon 2025-06-01 .. 2025-07-01
+    as-of 2025-07-01T00:00:00Z
+
+    populations {
+        Customer  count 2
+        Product   count 3
+        Order     count 3
+        OrderLine per Order 1..3
+        Payment   per Order exactly 1
+    }
+
+    outcomes {
+        // Where each order's lifecycle walk ends: with three rows, 34/33/33 % is one order in each state.
+        mix Order.OrderLifecycle {
+            delivered: 34%
+            confirmed: 33%
+            cancelled: 33%
+        }
+
+        share Payment.method {
+            creditCard:   34%
+            paypal:       33%
+            bankTransfer: 33%
+        }
+
+        rollup Order.totalAmount.amount from OrderLine.total.amount
+
+        // "Place a new order" requires an active customer: with two customers, leave none suspended or closed.
+        rate Customer.status = active : 100%
+    }
+}

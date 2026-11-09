@@ -101,6 +101,19 @@ for (const name of ['rules', 'links']) {
         console.error(`${name}.synth.json  ←  ${path.relative(skill, file)}`);
     }
 }
+// teaching.synth lives here, not in specy-skill (the example the object diagrams use: three orders,
+// three states); its parsed copy is re-made from it so the two never drift.
+const teachingFile = path.join(root, 'examples/orders/teaching.synth');
+if (existsSync(synthCli)) {
+    const r = spawnSync(process.execPath, [synthCli, 'parse', teachingFile, '--strict', '--pretty'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (r.status !== 0) {
+        console.error(`FAILED examples/orders/teaching.synth\n${r.stderr.trim()}`);
+        failed++;
+    } else {
+        writeFileSync(`${teachingFile}.json`, r.stdout);
+        console.error('teaching.synth.json  ←  examples/orders/teaching.synth');
+    }
+}
 // The schema of the scenario document: specy-skill owns it, synthy ships a copy (specy-synthy/schema).
 const schemaFile = path.join(skill, 'src/schemas/synth-scenario.schema.json');
 if (existsSync(schemaFile)) {

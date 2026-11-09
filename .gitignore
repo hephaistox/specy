@@ -9,3 +9,4 @@ synthy-out/
 coverage/
 .claude/scheduled_tasks.lock
 test/.codegen/
+.vitest/

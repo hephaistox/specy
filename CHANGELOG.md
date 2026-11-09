@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Rows read back as individuals** (`src/emit/objects.ts`, exported, in the browser bundle): `toObject(table, row)`
+  and `toObjects(table)` un-flatten a row along the columns' `path`, so a value type is a nested object again
+  (`totalAmount: { amount, currency }`) and an absent optional value is `null`, cells typed as the JSON files are;
+  `individual(dataset, entity, id, { depth, index })` assembles one instance across the tables: its slots, its
+  owned collections in `position` order (the key to the owner dropped), the rows it references embedded up to
+  `depth` hops (default 1) and `{ $ref, id }` stubs beyond, the rows that reference it under `$referencedBy`, its
+  walk from `synthy_transitions` under `$history`, `$entity` and `$id`; a reference back to an ancestor is a stub
+  at any depth. Read from the dataset's own columns (`role`, `target`, `path`); a `DomainIndex` only names owned
+  collections as the model does (`lines`). The Specy app's converter from a dataset to a `domain-instance`
+  (object) diagram reads individuals this way. `test/objects.test.ts` (13 tests).
+- **A teaching scenario**, `examples/orders/teaching.synth` (+ `teaching.synth.json`, its parsed copy, re-made by
+  `npm run sync:fixtures`): two customers, three products, three orders in three different final states
+  (`mix` 34/33/33 % over three rows is one each), one to three lines and one payment each, a three-way payment
+  share, the rollup, a rate keeping both customers active (with two customers and no such rate, a seed could
+  draw neither active and "Place a new order" would have no customer to resolve), seed 12, one month of horizon.
+  Certifies (hard 108/108, advisory 4/4, plausibility 3/3). The example the object diagrams use.
+  `test/teaching.test.ts` (5 tests); README: "A three-order teaching example", `toObjects` / `individual` under
+  "Library use".
+
 ## 0.12.0 — 2026-11-05 · M13, realism through references
 
 ### Added
