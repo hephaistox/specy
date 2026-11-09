@@ -229,7 +229,7 @@ function ordered(o: Record<string, unknown>, keys: string[]): Record<string, unk
  * Plain scalars a YAML 1.1 reader (PyYAML, older tools) would read as a boolean,
  * null, number, date or merge key. The 1.2 core schema the writer follows
  * already quotes 1.2's own (true, 12, 0x1F); these are quoted on top.
- * Kept identical to toYaml in specy-skill's specy-synth CLI.
+ * Kept identical to toYaml in the metamodels repo's specy-synth CLI.
  */
 const YAML11_RETYPED = /^(y|n|yes|no|on|off|true|false|null|~|<<|[-+]?(0b[01_]+|0x[0-9a-fA-F_]+|0[0-7_]+|[0-9][0-9_]*(:[0-5]?[0-9])+(\.[0-9_]*)?|[0-9][0-9_]*(\.[0-9_]*)?([eE][-+]?[0-9]+)?|\.[0-9_]+([eE][-+]?[0-9]+)?|\.inf)|\.nan|\d{4}-\d{1,2}-\d{1,2}([Tt ].*)?)$/i;
 

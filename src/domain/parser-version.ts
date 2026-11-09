@@ -32,7 +32,7 @@ export function compareVersions(a: string, b: string): number {
 
 export function parserCompatibility(model: DomainModel): ParserCompatibility {
     const p = model.parser;
-    const remedy = `Re-parse the .domain with ${PARSER_NAME} ${MIN_PARSER_VERSION} or newer: specy-skill/src/langium/specy-domain → npm run build, then specy-domain parse <file>.`;
+    const remedy = `Re-parse the .domain with ${PARSER_NAME} ${MIN_PARSER_VERSION} or newer: metamodels/src/langium/specy-domain → npm run build, then specy-domain parse <file>.`;
     if (!p || typeof p.version !== 'string') {
         return { ok: false, message: `The domain JSON names no parser; synthy needs the output of ${PARSER_NAME} ${MIN_PARSER_VERSION} or newer, which carries the "kind" discriminators the expression reader relies on.`, remedy };
     }

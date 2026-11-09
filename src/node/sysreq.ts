@@ -1,7 +1,7 @@
 /**
  * The requirements a `.sysreq` declares, read just far enough for a
  * traceability map: id, title, EARS pattern, priority, statement. Tolerant by
- * design: specy-skill owns the grammar, and a line this reader does not know
+ * design: metamodels owns the grammar, and a line this reader does not know
  * is skipped, never an error.
  */
 import { readFileSync, existsSync } from 'node:fs';

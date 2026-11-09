@@ -1,6 +1,6 @@
 /**
  * Types for the clean JSON that `specy-domain parse` emits
- * (specy-skill/src/langium/specy-domain/src/cli/domain-model.ts).
+ * (metamodels/src/langium/specy-domain/src/cli/domain-model.ts).
  *
  * Synthy consumes that JSON rather than re-parsing `.domain` text: the Specy app
  * already holds a parsed model in the browser, and the CLI can shell out to the

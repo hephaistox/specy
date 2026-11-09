@@ -272,7 +272,7 @@ newer**: it stamps `parser: { name, version }` on its output and carries the `ki
 discriminators the expression reader needs. Older or unknown output is refused
 (`SYN-E021`) rather than certified against misread invariants. Pass a `.domain`
 file directly when the parser is reachable (`--parser`, `$SPECY_DOMAIN_CLI`, or
-`../specy-skill` next to the working directory).
+`../metamodels` next to the working directory).
 
 ### A three-order teaching example
 
@@ -567,7 +567,7 @@ scenario OrdersH1_2025 :: "Six months of e-commerce orders" {
 ```
 
 The language is defined in specy-skill: the metamodel
-([`SYNTH-METAMODEL.md`](../specy-skill/src/metamodels/SYNTH-METAMODEL.md)), the grammar
+([`SYNTH-METAMODEL.md`](../metamodels/src/metamodels/SYNTH-METAMODEL.md)), the grammar
 (`synth.ebnf`), the Langium language `specy-synth` whose editor validation resolves every
 dot-path against the `.domain` and raises the planner's codes, and a tree-sitter grammar.
 `specy-synth parse` turns the text into the document this engine reads
@@ -575,7 +575,7 @@ dot-path against the `.domain` and raises the planner's codes, and a tree-sitter
 JSON and YAML are first-class encodings of that document, for programs and language models:
 the JSON Schema `schema/synth-scenario.schema.json` (owned by specy-skill, shipped as
 `specy-synthy/schema`) gives editors completion and errors on unknown keys, and the metamodel's
-[Storage formats](../specy-skill/src/metamodels/SYNTH-METAMODEL.md#storage-formats) section maps
+[Storage formats](../metamodels/src/metamodels/SYNTH-METAMODEL.md#storage-formats) section maps
 each clause to its key. Fractions may be written `0.72` or `"72%"`. YAML is read with the 1.2
 core schema and refuses duplicate keys, non-core tags and merge keys; writers are canonical,
 so synthy and `specy-synth parse` write the same bytes. `printScenario` writes the language
@@ -880,7 +880,7 @@ The Specy app (`specy-skill/ui`) vendors `dist/bundle/synthy.js` next to the
 Langium parser built for the browser (`specy-domain` `npm run build:browser`), so
 a `.domain` is parsed in the page by the CLI's own parser. `test/browser.test.ts`
 runs the bundle in Chromium and checks the CSV bytes equal Node's for the same
-seed; `test/app.test.ts` drives the app's tab end to end when `../specy-skill`
+seed; `test/app.test.ts` drives the app's tab end to end when `../metamodels`
 is checked out next to this folder.
 
 ## Library use

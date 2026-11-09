@@ -5,7 +5,7 @@
  * can all hold, is `check`.
  *
  * The document is the one the JSON Schema describes
- * (schema/synth-scenario.schema.json, owned by specy-skill): every key known,
+ * (schema/synth-scenario.schema.json, owned by metamodels): every key known,
  * every form one that `.synth` can write back, so conversion between the three
  * encodings is lossless. A key the schema does not know is refused by name, as
  * the schema refuses it in an editor. test/schema.test.ts pins the two together.

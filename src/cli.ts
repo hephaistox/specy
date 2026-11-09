@@ -13,7 +13,7 @@
  *
  * <domain> is the model as `specy-domain parse` writes it (JSON or YAML, 1.1.0 or
  * newer), or a .domain file when the parser is reachable (--parser,
- * $SPECY_DOMAIN_CLI, ../specy-skill). <scenario> is one document in any of three
+ * $SPECY_DOMAIN_CLI, ../metamodels). <scenario> is one document in any of three
  * encodings: .synth (parsed by `specy-synth`, found next to the domain parser),
  * JSON or YAML. A scenario names its model (`domain-source`, the `domain` key),
  * so <domain> may be omitted.
@@ -110,7 +110,7 @@ const USAGE = `specy-synthy ${VERSION}
 
 <domain> is the model as "specy-domain parse" writes it (JSON or YAML, 1.1.0 or newer), or
 a .domain file when a parser is reachable (--parser <out/cli/index.js>, $SPECY_DOMAIN_CLI,
-or ../specy-skill). <scenario> is one document in three encodings: .synth, JSON
+or ../metamodels). <scenario> is one document in three encodings: .synth, JSON
 (.synth.json) or YAML (.synth.yaml). A scenario names its model (domain-source, the
 "domain" key), so <domain> may be omitted: synthy check orders.synth.yaml.
 

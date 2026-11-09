@@ -85,8 +85,8 @@ export function findParser(explicit?: string): string | undefined {
     const candidates = [
         explicit,
         process.env.SPECY_DOMAIN_CLI,
-        path.resolve(process.cwd(), '../specy-skill/src/langium/specy-domain/out/cli/index.js'),
-        path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../specy-skill/src/langium/specy-domain/out/cli/index.js'),
+        path.resolve(process.cwd(), '../metamodels/src/langium/specy-domain/out/cli/index.js'),
+        path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../metamodels/src/langium/specy-domain/out/cli/index.js'),
     ].filter((p): p is string => !!p);
     return candidates.find(p => existsSync(p));
 }
@@ -125,7 +125,7 @@ function readModel(file: string): unknown {
  * A .domain parsed by specy-domain, or the model it already parsed (JSON or YAML).
  * A missing .domain, or one no parser can read here, falls back to a parsed copy
  * next to it (orders.domain.json, orders.domain.yaml), which is how a scenario
- * travels without specy-skill.
+ * travels without metamodels.
  */
 export function loadDomain(file: string, opts: InputOptions = {}): DomainModel {
     let model: DomainModel;
@@ -153,7 +153,7 @@ export function loadDomain(file: string, opts: InputOptions = {}): DomainModel {
 /** `specy-synth parse --strict`: the .synth is checked against its domain-source before synthy sees it. */
 function parseSynthFile(file: string, opts: InputOptions): unknown {
     const parser = findSynthParser(opts.parser);
-    if (!parser) throw new InputError(`Cannot parse ${file}: no specy-synth parser found. Build specy-skill/src/langium/specy-domain, or pass --parser <path to out/cli/index.js> (synth.js is looked up next to it), or give the scenario as JSON or YAML (a parsed copy next to it, ${path.basename(file)}.json, is read on its own).`);
+    if (!parser) throw new InputError(`Cannot parse ${file}: no specy-synth parser found. Build metamodels/src/langium/specy-domain, or pass --parser <path to out/cli/index.js> (synth.js is looked up next to it), or give the scenario as JSON or YAML (a parsed copy next to it, ${path.basename(file)}.json, is read on its own).`);
     if (!existsSync(file)) throw new InputError(`scenario file not found: ${file}`);
     const r = spawnSync(process.execPath, [parser, 'parse', path.resolve(file), '--strict'], { encoding: 'utf8', maxBuffer: 1 << 28 });
     if (r.status !== 0) {
@@ -170,7 +170,7 @@ export function loadScenario(file: string, opts: InputOptions & { keepFiles?: bo
     let scenario: Scenario;
     try {
         if (isSynth(file)) {
-            // no parser here (a checkout without specy-skill): the parsed copy next to it stands in, as for a .domain
+            // no parser here (a checkout without metamodels): the parsed copy next to it stands in, as for a .domain
             const parsedCopy = ['.json', '.yaml', '.yml'].map(ext => file + ext).find(f => existsSync(f));
             if ((!findSynthParser(opts.parser) || !existsSync(file)) && parsedCopy) {
                 opts.note?.(`${!existsSync(file) ? `${file} not found` : 'no specy-synth parser here'}; reading ${parsedCopy}.`);

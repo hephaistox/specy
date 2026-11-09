@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Regenerate the parsed example domains the tests run on:
- *   test/fixtures/domains/<name>.domain.json   every .domain under ../specy-skill/examples
+ *   test/fixtures/domains/<name>.domain.json   every .domain under ../metamodels/examples
  *   examples/orders/orders.domain.json         the orders example, also the README's input
  *   examples/orders/orders.domain              the orders model, so orders.synth resolves next to it
- *   examples/orders/orders.synth               the orders scenario, copied from specy-skill
+ *   examples/orders/orders.synth               the orders scenario, copied from metamodels
  *   examples/orders/orders.synth.json          the same scenario parsed by specy-synth
  *   examples/orders/orders.synth.yaml          the same document as YAML (specy-synth parse -f yaml)
  *   examples/orders/bad-quarter.synth          "give me a bad quarter", written by the synth-design skill
@@ -13,10 +13,10 @@
  *                                              the JSON copy lets a checkout without the parser read it
  *   examples/orders/links.synth (+ .json, vocab/) realism through references: a copy, a condition and a grammar's `by`
  *                                              through the customer and order references
- *   schema/synth-scenario.schema.json          the scenario document's JSON Schema, owned by specy-skill
+ *   schema/synth-scenario.schema.json          the scenario document's JSON Schema, owned by metamodels
  *
- * Uses the specy-domain parser CLI ($SPECY_DOMAIN_CLI, or the sibling specy-skill
- * checkout, $SPECY_SKILL). Re-run after changing the parser or an example.
+ * Uses the specy-domain parser CLI ($SPECY_DOMAIN_CLI, or the sibling metamodels
+ * checkout, $SPECY_METAMODELS). Re-run after changing the parser or an example.
  */
 import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -24,11 +24,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const skill = process.env.SPECY_SKILL ?? path.resolve(root, '../specy-skill');
+const skill = process.env.SPECY_METAMODELS ?? process.env.SPECY_SKILL ?? path.resolve(root, '../metamodels');
 const cli = process.env.SPECY_DOMAIN_CLI ?? path.join(skill, 'src/langium/specy-domain/out/cli/index.js');
 const out = path.join(root, 'test/fixtures/domains');
 if (!existsSync(cli)) {
-    console.error(`parser not found at ${cli}; build specy-skill/src/langium/specy-domain or set SPECY_DOMAIN_CLI`);
+    console.error(`parser not found at ${cli}; build metamodels/src/langium/specy-domain or set SPECY_DOMAIN_CLI`);
     process.exit(2);
 }
 const walk = dir => readdirSync(dir).flatMap(f => {
@@ -101,7 +101,7 @@ for (const name of ['rules', 'links']) {
         console.error(`${name}.synth.json  ←  ${path.relative(skill, file)}`);
     }
 }
-// teaching.synth lives here, not in specy-skill (the example the object diagrams use: three orders,
+// teaching.synth lives here, not in metamodels (the example the object diagrams use: three orders,
 // three states); its parsed copy is re-made from it so the two never drift.
 const teachingFile = path.join(root, 'examples/orders/teaching.synth');
 if (existsSync(synthCli)) {
@@ -114,7 +114,7 @@ if (existsSync(synthCli)) {
         console.error('teaching.synth.json  ←  examples/orders/teaching.synth');
     }
 }
-// The schema of the scenario document: specy-skill owns it, synthy ships a copy (specy-synthy/schema).
+// The schema of the scenario document: metamodels owns it, synthy ships a copy (specy-synthy/schema).
 const schemaFile = path.join(skill, 'src/schemas/synth-scenario.schema.json');
 if (existsSync(schemaFile)) {
     mkdirSync(path.join(root, 'schema'), { recursive: true });
