@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync, copyFileSync, readFileS
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { handle, PROTOCOL_VERSIONS } from '../src/mcp/server.js';
 import { findSynthParser } from '../src/node/inputs.js';
 
@@ -18,6 +18,9 @@ const root = resolve(import.meta.dirname, '..');
 const cli = resolve(root, 'dist/cli.js');
 const ordersJson = resolve(root, 'examples/orders/orders.synth.json');
 const ordersSynth = resolve(root, 'examples/orders/orders.synth');
+// The transport gives the server HOME, PATH and a few others, not this process's environment: pass on
+// the parser overrides, so the server finds the parser findSynthParser() found here to decide the skips.
+const parserEnv = Object.fromEntries(['SPECY_DOMAIN_CLI', 'SPECY_SYNTH_CLI'].flatMap(k => (process.env[k] ? [[k, process.env[k]]] : [])));
 
 type Result = { structuredContent?: Record<string, any>; content: { type: string; text: string }[]; isError?: boolean };
 
@@ -29,7 +32,7 @@ describe.skipIf(!existsSync(cli))('mcp server', () => {
     beforeAll(async () => {
         tmp = mkdtempSync(join(tmpdir(), 'synthy-mcp-'));
         client = new Client({ name: 'synthy-test', version: '1.0.0' });
-        await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp'], cwd: root, stderr: 'pipe' }));
+        await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, 'mcp'], cwd: root, stderr: 'pipe', env: { ...getDefaultEnvironment(), ...parserEnv } }));
     });
     afterAll(async () => {
         await client?.close();
