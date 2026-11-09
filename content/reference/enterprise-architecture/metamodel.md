@@ -7,7 +7,7 @@ markdownUrl: "/reference/enterprise-architecture/metamodel.md"
 metamodel:
   layer: "enterprise-architecture"
   file: "ENTERPRISE-ARCHITECTURE-METAMODEL.md"
-  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/ENTERPRISE-ARCHITECTURE-METAMODEL.md"
+  source: "https://github.com/specy-ai/metamodels/blob/main/src/metamodels/ENTERPRISE-ARCHITECTURE-METAMODEL.md"
   diagram: "diagrams/enterprise-architecture-metamodel.svg"
   download: "specy-enterprise-architecture-metamodel.svg"
 ---

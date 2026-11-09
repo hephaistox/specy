@@ -13,7 +13,9 @@ npm run dev          # Concurrent: Tailwind CLI watch + Hugo server (localhost:1
 npm run dev:css      # Tailwind CLI watch only (writes static/css/styles.css)
 npm run build:css    # Tailwind CLI minified one-shot
 npm run build        # Production: build:css then `hugo` → /public
-./sync-mindmap.sh    # Sync mindmap JS from sibling open-domains/react-flow/dist/
+./sync-diagram-engine.sh      # Sync the diagram engine bundle from the sibling ../diagram-engine/dist/
+./scripts/sync-metamodels.sh  # Sync the metamodel pages + diagrams from the sibling ../metamodels
+./scripts/sync-schemas.sh     # Sync the JSON Schemas served at /schemas/<name>/1.json from ../metamodels and ../synthy
 ```
 
 Requires Go 1.21+ and Hugo (extended; uses Hugo modules for the PaperMod theme — declared in `go.mod` but the site overrides essentially every PaperMod template, so it acts as a stub theme rather than a visual base).
@@ -46,7 +48,7 @@ The Tailwind CLI (`npm run build:css`) writes `static/css/styles.css` for the de
   - `partials/` — `head.html`, `header.html`, `footer.html`, `blog-tag.html`, `examples-nav.html`, `reference-nav.html`
   - `shortcodes/diagram.html` — invoked from reference/example pages to embed mermaid-style diagrams
 - `assets/css/main.css` — master stylesheet (design system + Tailwind directives)
-- `static/js/specy-mindmap.js` — minified React Flow visualization, **synced via `./sync-mindmap.sh`** from `../open-domains/react-flow/dist/`; do not edit directly
+- `static/js/specy-diagram-engine.js` — the Specy Diagram Engine bundle, **synced via `./sync-diagram-engine.sh`** from the sibling `../diagram-engine/dist/` (github.com/specy-ai/diagram-engine); do not edit directly. `static/js/specy-mindmap.js` is its older predecessor.
 - `static/img/` — SVG logos and feature icons
 
 ### Design System (in `assets/css/main.css`)
@@ -65,7 +67,7 @@ Single large file. Sections in order: Hero → `#specs` (abstraction-stack diagr
 - Hugo markdown rendering has `unsafe = true` (raw HTML allowed in content).
 - Hugo ignores `*.draft.md` (`ignoreFiles` in `hugo.toml`).
 - Tailwind config (`tailwind.config.js`) is intentionally minimal — colors/typography live in `main.css`, not in the Tailwind theme.
-- The mindmap visualization is owned by the sibling `open-domains/react-flow` project — always update there and re-run `./sync-mindmap.sh`.
+- The diagrams are owned by the sibling `diagram-engine` repo — always update there and re-run `./sync-diagram-engine.sh`. The metamodel pages and the JSON Schemas are owned by the sibling `metamodels` repo (and `synthy` for its output schemas) — edit there and re-run `./scripts/sync-metamodels.sh` / `./scripts/sync-schemas.sh`.
 - No test framework or linter is configured.
 - Review process for content/design decisions is documented in `TEAM.md`.
 

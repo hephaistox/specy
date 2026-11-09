@@ -7,7 +7,7 @@ markdownUrl: "/reference/data-operation/metamodel.md"
 metamodel:
   layer: "data-operation"
   file: "DATA-OPERATION-METAMODEL.md"
-  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/DATA-OPERATION-METAMODEL.md"
+  source: "https://github.com/specy-ai/metamodels/blob/main/src/metamodels/DATA-OPERATION-METAMODEL.md"
   diagram: "diagrams/data-operation-metamodel.svg"
   download: "specy-data-operation-metamodel.svg"
 ---

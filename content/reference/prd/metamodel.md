@@ -7,7 +7,7 @@ markdownUrl: "/reference/prd/metamodel.md"
 metamodel:
   layer: "prd"
   file: "PRODUCT-REQ-METAMODEL.md"
-  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/PRODUCT-REQ-METAMODEL.md"
+  source: "https://github.com/specy-ai/metamodels/blob/main/src/metamodels/PRODUCT-REQ-METAMODEL.md"
   diagram: "diagrams/prd-metamodel.svg"
   download: "specy-prd-metamodel.svg"
 ---

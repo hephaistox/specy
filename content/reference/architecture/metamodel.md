@@ -7,7 +7,7 @@ markdownUrl: "/reference/architecture/metamodel.md"
 metamodel:
   layer: "architecture"
   file: "SOFTWARE-ARCHITECTURE-METAMODEL.md"
-  source: "https://github.com/specy-ai/skills/blob/main/src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md"
+  source: "https://github.com/specy-ai/metamodels/blob/main/src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md"
   diagram: "diagrams/architecture-metamodel.svg"
   download: "specy-architecture-metamodel.svg"
 ---

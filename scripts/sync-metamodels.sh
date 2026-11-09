@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # Sync the metamodel specification pages of the reference section from the canonical sources in the
-# sibling `skill` repo. For each layer (prd, sysreq, domain, architecture, data-operation, enterprise-architecture):
+# sibling `metamodels` repo (https://github.com/specy-ai/metamodels). For each layer (prd, sysreq, domain, architecture, data-operation, enterprise-architecture):
 #   - src/metamodels/<NAME>-METAMODEL.md → content/reference/<layer>/metamodel.md    (verbatim, behind front matter)
 #                                        → content/reference/<layer>/metamodel-md.md (companion page serving the verbatim
 #                                          markdown at /reference/<layer>/metamodel.md through the `markdown` output format)
 #   - <X>-metamodel.svg (repo root)      → assets/diagrams/<layer>-metamodel.svg (web build, node anchors; embedded by the
 #                                          page and by the layer's overview through the metamodel-diagram shortcode)
-# Usage: ./scripts/sync-metamodels.sh [path-to-skill-repo] [layer ...]   (every layer when none is named)
+# Usage: ./scripts/sync-metamodels.sh [path-to-metamodels-repo] [layer ...]   (every layer when none is named)
 set -euo pipefail
 
 SITE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-SKILL_DIR="${1:-$SITE_DIR/../skill}"
+METAMODELS_DIR="${1:-${SPECY_METAMODELS:-$SITE_DIR/../metamodels}}"
 ONLY=" ${*:2} "
-GITHUB="https://github.com/specy-ai/skills/blob/main/src/metamodels"
+GITHUB="https://github.com/specy-ai/metamodels/blob/main/src/metamodels"
 mkdir -p "$SITE_DIR/assets/diagrams"
 
 # sync LAYER ALIAS_SLUGS SRC_MD SRC_SVG DIAGRAM_BUILDER TITLE DESCRIPTION   (ALIAS_SLUGS: comma-separated root slugs)
 sync() {
-  local layer="$1" src_md="$SKILL_DIR/src/metamodels/$3" src_svg="$SKILL_DIR/$4" builder="$5" title="$6" description="$7"
+  local layer="$1" src_md="$METAMODELS_DIR/src/metamodels/$3" src_svg="$METAMODELS_DIR/$4" builder="$5" title="$6" description="$7"
   local dir="$SITE_DIR/content/reference/$layer"
   local out_md="$dir/metamodel.md" out_raw="$dir/metamodel-md.md" out_svg="$SITE_DIR/assets/diagrams/$layer-metamodel.svg"
   local aliases="" slug

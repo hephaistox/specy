@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Copies the JSON Schemas the Specy tools publish to their $id on specy.ai:
 #   https://specy.ai/schemas/<name>/1.json
-# The files are owned by the sibling checkouts (specy-skill for the model and scenario
+# The files are owned by the sibling checkouts (metamodels for the model and scenario
 # schemas, synthy for its output formats); this site only serves them. Re-run after a
 # schema changes, then deploy. The trailing number is the format's major version: a new
 # major gets a new folder and the old one stays.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SKILL="${SPECY_SKILL:-../skill}"
-SYNTHY="${SYNTHY:-../../synthy}"
+METAMODELS="${SPECY_METAMODELS:-../metamodels}"
+SYNTHY="${SYNTHY:-../synthy}"
 out=static/schemas
 mkdir -p "$out"
 copy() {
@@ -21,5 +21,5 @@ copy() {
   cp "$from" "$out/$name/1.json"
   echo "  $out/$name/1.json  <-  $from"
 }
-for n in domain-model prd sysreq architecture synth-scenario; do copy "$SKILL/src/schemas/$n.schema.json" "$n"; done
+for n in domain-model prd sysreq architecture synth-scenario; do copy "$METAMODELS/src/schemas/$n.schema.json" "$n"; done
 for n in synthy-manifest synthy-questions synthy-certificate; do copy "$SYNTHY/schema/$n.schema.json" "$n"; done
