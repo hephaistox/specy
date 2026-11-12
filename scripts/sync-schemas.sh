@@ -21,5 +21,5 @@ copy() {
   cp "$from" "$out/$name/1.json"
   echo "  $out/$name/1.json  <-  $from"
 }
-for n in domain-model prd sysreq architecture synth-scenario; do copy "$METAMODELS/src/schemas/$n.schema.json" "$n"; done
+for n in domain-model prd sysreq architecture synth-scenario generation; do copy "$METAMODELS/src/schemas/$n.schema.json" "$n"; done
 for n in synthy-manifest synthy-questions synthy-certificate; do copy "$SYNTHY/schema/$n.schema.json" "$n"; done
