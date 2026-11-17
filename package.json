@@ -12,7 +12,7 @@
     "test:browser": "vitest run test/browser.test.ts",
     "bench": "node scripts/bench.mjs",
     "sync:fixtures": "node scripts/sync-fixtures.mjs",
-    "synthy": "node dist/cli.js",
+    "synthesis": "node dist/cli.js",
     "prepublishOnly": "npm run build && npx vitest run"
   },
   "keywords": [
@@ -53,7 +53,7 @@
   },
   "types": "dist/index.d.ts",
   "bin": {
-    "synthy": "dist/cli.js"
+    "synthesis": "dist/cli.js"
   },
   "exports": {
     ".": "./dist/index.js",

@@ -1,5 +1,5 @@
 /**
- * `synthy mcp`: the engine as Model Context Protocol tools, over stdio
+ * `synthesis mcp`: the engine as Model Context Protocol tools, over stdio
  * (newline-delimited JSON-RPC 2.0). An agent writes scenarios and calls
  * `check` until they are sound; it never writes a row. `generate` certifies
  * with DuckDB, `explain_conflict` turns a code into what to change, `export`
@@ -97,7 +97,7 @@ const TOOLS: Tool[] = [
     {
         name: 'check',
         title: 'Check a scenario',
-        description: 'Check a scenario against its .domain without generating anything: is it sound (every name resolves) and feasible (the figures can all hold)? Returns ok, the conflicts (errors block generation; each names the declarations, the arithmetic and a remedy; warnings say what the certificate will not cover) and the plan summary, the same document as `synthy check --json`. Call it after every edit until ok is true.',
+        description: 'Check a scenario against its .domain without generating anything: is it sound (every name resolves) and feasible (the figures can all hold)? Returns ok, the conflicts (errors block generation; each names the declarations, the arithmetic and a remedy; warnings say what the certificate will not cover) and the plan summary, the same document as `synthesis check --json`. Call it after every edit until ok is true.',
         inputSchema: { type: 'object', properties: SCENARIO_ARGS },
         annotations: { readOnlyHint: true, openWorldHint: false },
         async run(args, ctx) {

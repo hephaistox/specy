@@ -1,7 +1,7 @@
 /**
  * The files a generation leaves behind, as one list the CLI writes to a folder
  * and the browser packs into a zip. Same names, same contents, wherever it ran:
- * `synthy verify <dir>` re-certifies either.
+ * `synthesis verify <dir>` re-certifies either.
  */
 import type { Dataset } from './dataset.js';
 import { toCsv } from './csv.js';
@@ -28,7 +28,7 @@ export interface BundleOptions {
     certificate?: Certificate;
     /** Included as scenario.json (canonical, with $schema) when given, so the archive carries its own declaration. */
     scenario?: Scenario;
-    /** Table files as CSV (default) or JSON rows. `synthy verify` reads either. */
+    /** Table files as CSV (default) or JSON rows. `synthesis verify` reads either. */
     format?: TableFormat;
     /** The files read to make the data (node runs), recorded in the manifest with their SHA-256. */
     inputs?: InputFile[];
@@ -63,7 +63,7 @@ export function datasetBundle(dataset: Dataset, opts: BundleOptions = {}): Bundl
     const questions = opts.questions ?? questionsFromFacts(dataset.facts);
     const format: TableFormat = opts.format ?? 'csv';
     const files: OutputFile[] = dataset.tables.map(t => (format === 'json' ? { path: `${t.name}.json`, text: toJson(t) } : { path: `${t.name}.csv`, text: toCsv(t) }));
-    // manifest.json also carries the format, the plan and the warnings: `synthy verify <dir>` reads them back
+    // manifest.json also carries the format, the plan and the warnings: `synthesis verify <dir>` reads them back
     const manifest = manifestDocument(dataset.manifest, { format, inputs: opts.inputs, plan: dataset.plan, warnings: dataset.warnings });
     files.push({ path: 'manifest.json', text: JSON.stringify(manifest, null, 2) + '\n' });
     files.push({ path: 'questions.json', text: JSON.stringify(questions, null, 2) + '\n' });

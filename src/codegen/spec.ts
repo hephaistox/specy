@@ -194,7 +194,7 @@ export function buildSpec(domain: DomainModel, scenario?: Scenario, opts: SpecOp
     } catch {
         plan = undefined;
     }
-    if (!plan) notes.push(`The scenario cannot be planned (${[...new Set(conflicts.errors.map(c => c.code))].join(', ') || 'see synthy check'}); kinds come from names only, and no mix, share, binding or distribution is applied.`);
+    if (!plan) notes.push(`The scenario cannot be planned (${[...new Set(conflicts.errors.map(c => c.code))].join(', ') || 'see synthesis check'}); kinds come from names only, and no mix, share, binding or distribution is applied.`);
     const vocabulary = plan?.vocabulary ?? vocabularyOf(sc);
     const typed = plan?.typed ?? new TypedFields(index, vocabulary);
     const decimals = plan?.decimals ?? sc.options?.decimals ?? 2;

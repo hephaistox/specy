@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed
+- **The command is `synthesis`** (was `synthy`): the `bin` entry, `npm run synthesis`, the usage text, the messages
+  and remedies that name a command, the generated dbt headers and fast-check banner, the MCP `check` tool's
+  description, README and the unshipped ROADMAP items. Not renamed: the package (`specy-synthy`), the MCP server's
+  name (`synthy`), the browser bundle (`dist/bundle/synthy.js`, `window.Synthy`), the files and tables it writes
+  (`synthy-out/`, `synthy_transitions`, `synthy-manifest`), the `SYNTHY_*` variables, the dbt tags, and the released
+  entries below. The package was never published, so there is no `synthy` alias.
+
 ### Added
 - **Rows read back as individuals** (`src/emit/objects.ts`, exported, in the browser bundle): `toObject(table, row)`
   and `toObjects(table)` un-flatten a row along the columns' `path`, so a value type is a nested object again

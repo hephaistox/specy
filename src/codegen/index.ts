@@ -1,5 +1,5 @@
 /**
- * `synthy codegen`: generators of individuals emitted from the model, in a
+ * `synthesis codegen`: generators of individuals emitted from the model, in a
  * project's own language. The spec is read off the plan (src/codegen/spec.ts);
  * each target renders it.
  */

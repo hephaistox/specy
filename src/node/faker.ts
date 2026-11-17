@@ -1,6 +1,6 @@
 /**
- * Vocabulary from Faker, offline: `synthy vocab pack --faker` and
- * `synthy vocab words --faker` compile @faker-js/faker's locale data into the
+ * Vocabulary from Faker, offline: `synthesis vocab pack --faker` and
+ * `synthesis vocab words --faker` compile @faker-js/faker's locale data into the
  * pack files and word lists a scenario names, once, into files that live next
  * to the scenario.
  *
@@ -81,7 +81,7 @@ function distinct(make: () => unknown, n: number): string[] {
     return [...out];
 }
 
-/** `synthy vocab words --faker <method>`: one text field's values. */
+/** `synthesis vocab words --faker <method>`: one text field's values. */
 export async function fakerWords(name: string, locale: string, n: number, seed = 1): Promise<string[]> {
     const f = await loadFaker();
     const { faker } = fakerFor(f, locale, seed);
@@ -99,7 +99,7 @@ function ownLorem(f: FakerModule, defs: Record<string, unknown>): boolean {
 const shape = (s: string) => s.replace(/!/g, '#').replace(/\{\{[^}]+\}\}/g, '');
 
 /**
- * `synthy vocab pack --faker <locale>`: a pack file for a locale, its lists as
+ * `synthesis vocab pack --faker <locale>`: a pack file for a locale, its lists as
  * long as Faker's (up to `size` each). It extends the built-in pack of its
  * language when there is one, for the lists Faker has no data for.
  *

@@ -1,6 +1,6 @@
 /**
  * Every SYN code, explained once: what it means, what usually causes it, what
- * to change, and a before/after in `.synth`. `synthy explain`, the MCP
+ * to change, and a before/after in `.synth`. `synthesis explain`, the MCP
  * server's `explain_conflict` and the skills read this table; a test keeps it
  * equal to the codes the planner raises and to the metamodel's Conflicts table.
  */
@@ -155,7 +155,7 @@ const ENTRIES: CodeInfo[] = [
         title: 'too big for the browser',
         means: 'The in-browser build stops at 50 000 rows; the scenario would produce more.',
         causes: ['large counts or wide per ranges in the Specy app'],
-        remedies: ['Lower the counts, or run the same scenario with the CLI: synthy generate <scenario> --out <dir>.'],
+        remedies: ['Lower the counts, or run the same scenario with the CLI: synthesis generate <scenario> --out <dir>.'],
         section: 'Conflicts',
     }),
     e('SYN-E021', {
@@ -184,7 +184,7 @@ const ENTRIES: CodeInfo[] = [
         title: 'vocabulary does not fit',
         means: 'The vocabulary names an unknown locale or an unreadable pack; gives a word list to a field that is not text, with a value that breaks the field\'s length or pattern, or with fewer distinct words than a unique field has rows; gives a grammar to a field that is not text or already has a word list, a grammar that is not one (a symbol without rules, a `#symbol#` the grammar does not define, an unknown modifier), without an origin or a symbol for each value of its `by` field; or binds a kind that does not exist, to a target it cannot apply to (an entity alone, a field of another sort, a value type with several candidate fields, a path through a reference), or whose values cannot satisfy the field\'s lengths or pattern.',
         causes: ['a locale written as a country ("France") or with a region synthy has no pack for', 'a list on a number or an enum (enums take their members from the domain)', 'words longer than the field\'s maxLength', 'a grammar whose rule names `#adjective#` while the symbol is `adj`', 'a grammar `by Book.genre` with no symbol for one genre and no origin', 'a misspelled kind (`postal-code` for postcode)', '`Address as postcode` on a value type with several text fields', 'a kind that cannot fit the field: iban on a field of maxLength(10), phone on a field patterned like an IBAN'],
-        remedies: ['Use a built-in locale (intl, en, fr, de, es, it, nl, "en-GB", …) or write a pack file and name it with `pack`.', 'Give lists and grammars only to string fields; shape numbers and enums with a distribution.', 'Shorten or filter the words the message lists.', 'Define every symbol a grammar names (built-ins: first, last, city, region, country, word, noun, line, company, number), an origin, or a symbol per value of `by`.', 'Name the field a kind applies to (`Address.zipCode as postcode`), and pick the kind whose values the field can hold; `synthy explain` lists the kinds in the metamodel\'s Typed values section.'],
+        remedies: ['Use a built-in locale (intl, en, fr, de, es, it, nl, "en-GB", …) or write a pack file and name it with `pack`.', 'Give lists and grammars only to string fields; shape numbers and enums with a distribution.', 'Shorten or filter the words the message lists.', 'Define every symbol a grammar names (built-ins: first, last, city, region, country, word, noun, line, company, number), an origin, or a symbol per value of `by`.', 'Name the field a kind applies to (`Address.zipCode as postcode`), and pick the kind whose values the field can hold; `synthesis explain` lists the kinds in the metamodel\'s Typed values section.'],
         example: { wrong: 'vocabulary {\n    locale klingon\n}', right: 'vocabulary {\n    locale fr\n}' },
         section: 'Vocabulary',
     }),

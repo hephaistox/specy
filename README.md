@@ -59,7 +59,7 @@ entity Order :: "A customer order" {
 }
 ```
 
-`synthy generate examples/orders/orders.synth` makes 1 200 orders of it. One of them, across the
+`synthesis generate examples/orders/orders.synth` makes 1 200 orders of it. One of them, across the
 tables it touches:
 
 ```
@@ -105,7 +105,7 @@ Nothing is added to the domain language: synthy reads the model as `specy-domain
 The construct-by-construct account, including what is reported when a construct cannot be made to
 hold, is in [What synthy enforces](#what-synthy-enforces); every example domain shipped with specy-skill,
 eleven of them up to 53 entities, runs this loop ([table](#every-example-domain-passes)). The same individuals
-can be drawn one at a time in a project's unit tests: `synthy codegen` writes them as fast-check arbitraries
+can be drawn one at a time in a project's unit tests: `synthesis codegen` writes them as fast-check arbitraries
 ([Generators from the model](#generators-from-the-model)).
 
 The answer key exists before the data does. `SELECT SUM(amount) WHERE month = '2025-03'`
@@ -142,10 +142,10 @@ false, which the implementation under test must refuse.
 An agent can now drive the whole loop ([For agents](#for-agents-skills-and-the-mcp-server)):
 - two Specy skills: `specy:synth-design` turns "give me a bad quarter" into a scenario that checks,
   and `specy:domain-build-fixtures` puts the certified data into a project's tests;
-- `synthy mcp`, a Model Context Protocol server with `check`, `generate`, `certify` and
+- `synthesis mcp`, a Model Context Protocol server with `check`, `generate`, `certify` and
   `explain_conflict` among its tools.
 
-The certificate travels with the data: `synthy export` writes dbt seeds with one singular test per
+The certificate travels with the data: `synthesis export` writes dbt seeds with one singular test per
 question, or test resources for Java, TypeScript and Clojure next to a `load.sql` any DuckDB client
 runs ([Fixtures in a project](#fixtures-in-a-project)). Requirement ids flow from the scenario and
 from the domain onto the questions, and `traceability.json` maps each requirement to its fixtures
@@ -182,12 +182,12 @@ The certificate is now an asset of its own ([The certificate as an asset](#the-c
 The output folder has a frozen format, described by three published JSON Schemas. The certificate records
 the SHA-256 of every file its answers hold for, and the manifest those of the files the data was made from.
 `verify.py`, written into every folder, re-verifies the certificate with Python and DuckDB alone, no synthy.
-`synthy export` also writes Parquet, a PostgreSQL script, and an **evalpack**: the questions as a text-to-SQL
+`synthesis export` also writes Parquet, a PostgreSQL script, and an **evalpack**: the questions as a text-to-SQL
 test with gold answers and a scorer. `report.md` shows how the data looks, column by column, apart from
 whether it conforms.
 
 The individuals can also be drawn in a project's own tests, without synthy
-([Generators from the model](#generators-from-the-model)): `synthy codegen` emits one fast-check arbitrary,
+([Generators from the model](#generators-from-the-model)): `synthesis codegen` emits one fast-check arbitrary,
 one type and one check per value type and entity, with the kinds, constraints, derivations and invariants an
 individual holds on its own, weighted by the scenario. The emitted code depends on fast-check alone.
 
@@ -314,7 +314,7 @@ claude mcp add synthy -- node /path/to/specy-synthy/dist/cli.js mcp     # or: np
 
 | Tool | Does |
 |---|---|
-| `check` | soundness and feasibility: `{ ok, conflicts, summary }` as `synthy check --json` gives it, or `{ ok: false, diagnostics }` for a `.synth` that does not parse |
+| `check` | soundness and feasibility: `{ ok, conflicts, summary }` as `synthesis check --json` gives it, or `{ ok: false, diagnostics }` for a `.synth` that does not parse |
 | `generate` | rows, questions, certificate, `load.sql` and the traceability map into a folder; answers with the failed questions only |
 | `certify` | re-runs a folder's questions, as a stranger would |
 | `explain_conflict` | a code or a conflict as `check` returned it: the rule, the causes, what to change, a before/after |
@@ -332,7 +332,7 @@ parser and the planner. The language server raises the same codes, unresolved na
 
 ## Fixtures in a project
 
-`synthy export <out-dir>` re-certifies a folder, refuses it when the certificate fails (`--force`
+`synthesis export <out-dir>` re-certifies a folder, refuses it when the certificate fails (`--force`
 overrides), and writes it where a stack reads test data:
 
 | `--to` | Writes | Verified with |
@@ -341,7 +341,7 @@ overrides), and writes it where a stack reads test data:
 | `files` | the tables (`--format csv\|json`), `load.sql`, questions, certificate, map | JUnit 5 + DuckDB JDBC, vitest + `@duckdb/node-api`: one test per hard question, all passing |
 | `edn` | the same, plus `edn/<Entity>.edn` (maps with `#uuid`, `#inst`, `12.50M`) and `edn/questions.edn` | clojure.test + DuckDB JDBC |
 | `postgres` | the CSV folder, plus `postgres.sql`: `CREATE TABLE` (identities as primary keys) and batched `INSERT`s in one transaction, for `psql -f` or a Testcontainers init script | loaded into PostgreSQL 17: row counts, sums and types as certified; the questions stay DuckDB SQL, `verify.py` runs them on the CSVs |
-| `parquet` | `<Table>.parquet` written by DuckDB, `load.sql` reading them | `synthy verify` and `verify.py` re-verify the Parquet folder |
+| `parquet` | `<Table>.parquet` written by DuckDB, `load.sql` reading them | `synthesis verify` and `verify.py` re-verify the Parquet folder |
 | `evalpack` | a text-to-SQL test of the certified questions ([below](#evalpack)) | `run.py --gold` scores every gold answer |
 
 Every folder `export` writes (but the dbt project) carries `verify.py`, and its certificate records the
@@ -352,13 +352,13 @@ checks on every example domain that each dbt test fails exactly when its certifi
 
 ## Generators from the model
 
-`synthy generate` makes populations. A unit test or a property test often needs one valid individual,
+`synthesis generate` makes populations. A unit test or a property test often needs one valid individual,
 and projects write factories for that by hand, which drift from the model: a `Money` factory that forgets
-`min(0)`, an email that no longer matches its pattern. `synthy codegen` writes those generators from the
+`min(0)`, an email that no longer matches its pattern. `synthesis codegen` writes those generators from the
 model instead, with everything the planner already knows about each field:
 
 ```sh
-synthy codegen examples/orders/orders.domain examples/orders/orders.synth --to fast-check --dest test/generators
+synthesis codegen examples/orders/orders.domain examples/orders/orders.synth --to fast-check --dest test/generators
 ```
 
 ```
@@ -438,7 +438,7 @@ them around. For each requirement it lists:
 Each requirement gets a status: `verified`, `failed`, `advisory` (only advisory questions) or
 `unverified` (no certificate yet). When the scenario declares `requirements-source`, synthy reads the
 `.sysreq` for titles. Requirements no question covers are then listed as `uncovered`, and ids the
-file does not declare as unknown. `synthy trace <out-dir>` prints the map as a table.
+file does not declare as unknown. `synthesis trace <out-dir>` prints the map as a table.
 
 ## The certificate as an asset
 
@@ -465,7 +465,7 @@ members, never removes or changes one, and a reader ignores members it does not 
 folders of format 0 (before v0.9) and refuses a later major.
 
 **Digests.** The certificate records the SHA-256 of every table file and of `questions.json`: the bytes its
-answers hold for. `synthy verify` and `synthy export` record the bytes on disk. The manifest lists the files
+answers hold for. `synthesis verify` and `synthesis export` record the bytes on disk. The manifest lists the files
 the data was made from, with the SHA-256 of their bytes: the model, the scenario, given rows, a pack, word
 lists. Paths are given from the scenario's folder, so `sha256sum` reproduces each digest and no machine's
 own directories leak into the folder.
@@ -488,7 +488,7 @@ On the orders example, DuckDB 2.0 for Python agrees with DuckDB-wasm 1.5 on all 
 order's status in `Order.csv` fails the digest and three hard questions: the status counts, and the
 transition log, which no longer ends where the row says.
 
-<a id="evalpack"></a>**Evalpack.** `synthy export <out-dir> --to evalpack --dest DIR` turns the questions
+<a id="evalpack"></a>**Evalpack.** `synthesis export <out-dir> --to evalpack --dest DIR` turns the questions
 into a text-to-SQL test. Each hard question with a plain form, whose plain answer DuckDB confirms on the
 data, becomes an item:
 - `questions.jsonl` for the agent, and `gold.jsonl` (SQL, answer, tolerance) for the scorer, kept apart;
@@ -703,7 +703,7 @@ values it lists. dbt exports them as `warn` tests that honour the tolerance.
 
 A value type of the model names a concept, `EmailAddress`, `Iban`, `Siret`, `Percentage`, and
 synthy generates valid instances of it, not strings that look like one. A **kind** is such a
-concept with a generator and a validity test (`synthy vocab kinds` lists them): `email`, `phone`,
+concept with a generator and a validity test (`synthesis vocab kinds` lists them): `email`, `phone`,
 `url`, `slug`, `postcode`, `iban`, `bic`, `siren`, `siret`, `vat`, `isbn`, `ean`, `card`, `color`,
 `ip`, `plate`, `percentage`, `money`, and `text` for none.
 
@@ -741,8 +741,8 @@ fits the field. It warns on a pattern it cannot generate from (lookaround, backr
 field's constraints rule out (`SYN-W017`).
 
 **Vocabulary from Faker, once.** With `@faker-js/faker` installed (an optional peer dependency),
-`synthy vocab pack --faker pt-BR --out vocab/pt-BR.json` compiles a pack file for any of Faker's
-locales, extending the built-in pack of its language, and `synthy vocab words --faker
+`synthesis vocab pack --faker pt-BR --out vocab/pt-BR.json` compiles a pack file for any of Faker's
+locales, extending the built-in pack of its language, and `synthesis vocab words --faker
 commerce.productName --locale fr -n 200 --out vocab/products.txt` writes a word list. Faker never
 runs while synthy generates: the files are what the scenario names, so fixtures do not drift with
 Faker's releases. A compiled pack pairs cities with postcode shapes at random and takes Faker's
@@ -824,7 +824,7 @@ The two plausibility notes are pairs of rows that both walk a lifecycle, so neit
 receipts dated before their payment.
 
 Warnings are the honest edge of the certificate, each one a construct synthy
-handles by a documented fallback rather than silently (`synthy explain <code>` tells more):
+handles by a documented fallback rather than silently (`synthesis explain <code>` tells more):
 
 | Code | Meaning |
 |---|---|

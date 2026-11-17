@@ -41,6 +41,6 @@ export function capsConflict(summary: PlanSummary, caps: Caps = BROWSER_CAPS): C
         severity: 'error',
         message: `This scenario would produce up to ${est.total.toLocaleString('en-US')} rows; the in-browser build stops at ${caps.maxRows.toLocaleString('en-US')}.`,
         declarations: biggest,
-        remedy: 'Lower the counts here, or run the same scenario from the command line: synthy generate <domain> <scenario> --out <dir>',
+        remedy: 'Lower the counts here, or run the same scenario from the command line: synthesis generate <domain> <scenario> --out <dir>',
     };
 }

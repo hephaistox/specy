@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * synthy check    [<domain>] <scenario> [--json]
- * synthy generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
- * synthy verify   <out-dir> [--json]
- * synthy trace    <out-dir> [--json]
- * synthy export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
- * synthy codegen  <domain> [<scenario>] --to fast-check --dest DIR [--json]
- * synthy explain  <code>... | --all [--json]
- * synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
- * synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
- * synthy mcp      (a Model Context Protocol server on stdio)
+ * synthesis check    [<domain>] <scenario> [--json]
+ * synthesis generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
+ * synthesis verify   <out-dir> [--json]
+ * synthesis trace    <out-dir> [--json]
+ * synthesis export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+ * synthesis codegen  <domain> [<scenario>] --to fast-check --dest DIR [--json]
+ * synthesis explain  <code>... | --all [--json]
+ * synthesis convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
+ * synthesis starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
+ * synthesis mcp      (a Model Context Protocol server on stdio)
  *
  * <domain> is the model as `specy-domain parse` writes it (JSON or YAML, 1.1.0 or
  * newer), or a .domain file when the parser is reachable (--parser,
@@ -68,7 +68,7 @@ function parseArgs(argv: string[]): Args {
     const flags: Record<string, string | boolean> = {};
     for (let i = 0; i < rest.length; i++) {
         const a = rest[i];
-        // -n N: how many words (synthy vocab words)
+        // -n N: how many words (synthesis vocab words)
         if (a === '-n' && i + 1 < rest.length) {
             flags.count = rest[++i];
             continue;
@@ -92,27 +92,27 @@ function parseArgs(argv: string[]): Args {
 
 const USAGE = `specy-synthy ${VERSION}
 
-  synthy check    [<domain>] <scenario> [--json]
-  synthy generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
-  synthy verify   <out-dir> [--json]
-  synthy trace    <out-dir> [--json]
-  synthy export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
-  synthy codegen  <domain> [<scenario>] --to fast-check --dest DIR [--json]
+  synthesis check    [<domain>] <scenario> [--json]
+  synthesis generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--json]
+  synthesis verify   <out-dir> [--json]
+  synthesis trace    <out-dir> [--json]
+  synthesis export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
+  synthesis codegen  <domain> [<scenario>] --to fast-check --dest DIR [--json]
                   generators of individuals (one arbitrary and one check per value type and entity) for a project's own tests
-  synthy explain  <code>... | --all [--json]
-  synthy convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
-  synthy starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
-  synthy vocab    kinds [--json]                     the kinds of typed values a vocabulary binds (Iban as iban)
-  synthy vocab    words --faker <module.method> [--locale L] [-n N] [--seed S] [--out FILE]
-  synthy vocab    pack --faker <locale> [--size N] [--seed S] [--out FILE]
+  synthesis explain  <code>... | --all [--json]
+  synthesis convert  <scenario> [--to synth|json|yaml] [--out FILE] [--schema URI | --no-schema] [--modeline PATH]
+  synthesis starter  <domain> [--format synth|json|yaml] [--schema URI | --no-schema] [--modeline PATH] [--seed S] [--count N] [--reference-count N] [--months N]
+  synthesis vocab    kinds [--json]                     the kinds of typed values a vocabulary binds (Iban as iban)
+  synthesis vocab    words --faker <module.method> [--locale L] [-n N] [--seed S] [--out FILE]
+  synthesis vocab    pack --faker <locale> [--size N] [--seed S] [--out FILE]
                   compile word lists and pack files from @faker-js/faker (installed separately), once
-  synthy mcp      serve check, generate, certify, explain_conflict… to an agent (Model Context Protocol, stdio)
+  synthesis mcp      serve check, generate, certify, explain_conflict… to an agent (Model Context Protocol, stdio)
 
 <domain> is the model as "specy-domain parse" writes it (JSON or YAML, 1.1.0 or newer), or
 a .domain file when a parser is reachable (--parser <out/cli/index.js>, $SPECY_DOMAIN_CLI,
 or ../metamodels). <scenario> is one document in three encodings: .synth, JSON
 (.synth.json) or YAML (.synth.yaml). A scenario names its model (domain-source, the
-"domain" key), so <domain> may be omitted: synthy check orders.synth.yaml.
+"domain" key), so <domain> may be omitted: synthesis check orders.synth.yaml.
 
 Exit codes: 0 done · 1 the declarations cannot all hold · 2 usage or input · 3 unexpected error.
 Human output goes to stderr; with --json, stdout carries one JSON document.`;
@@ -278,7 +278,7 @@ async function main(argv: string[]): Promise<number> {
             const trace = refreshTrace(folder, folder.certificate);
             if (json) emit({ command: 'trace', ok: true, dir: folder.dir, traceability: trace });
             else process.stdout.write(trace.requirements.length ? formatTrace(trace) : 'No outcome or domain element of this run names a requirement (satisfies [REQ-…]).\n');
-            if (!folder.certificate) log('note: no certificate.json here; statuses are "unverified" until synthy verify runs.');
+            if (!folder.certificate) log('note: no certificate.json here; statuses are "unverified" until synthesis verify runs.');
             return EXIT.ok;
         }
 
@@ -339,7 +339,7 @@ async function main(argv: string[]): Promise<number> {
             if (!codes.length) usage('explain needs a code (SYN-E017, E017) or --all');
             const found = codes.map(c => ({ asked: c, x: explain(c) }));
             const unknown = found.filter(f => !f.x).map(f => f.asked);
-            if (unknown.length) usage(`unknown code${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}; synthy explain --all lists them`);
+            if (unknown.length) usage(`unknown code${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}; synthesis explain --all lists them`);
             if (json) emit({ command: 'explain', ok: true, codes: found.map(f => f.x) });
             else if (args.flags.all === true) process.stdout.write(found.map(f => `${f.x!.code}  ${f.x!.severity.padEnd(7)}  ${f.x!.title}`).join('\n') + '\n');
             else process.stdout.write(found.map(f => formatExplanation(f.x!)).join('\n\n---\n\n') + '\n');
@@ -354,7 +354,7 @@ async function main(argv: string[]): Promise<number> {
             const scenario = starterScenario(domain, { seed, count: numberFlag(args.flags, 'count'), referenceCount: numberFlag(args.flags, 'reference-count'), months: numberFlag(args.flags, 'months') });
             const starterFormat = String(args.flags.format ?? 'json') as ScenarioFormat;
             if (!SCENARIO_FORMATS.includes(starterFormat)) usage(`--format must be synth, json or yaml, got "${starterFormat}"`);
-            // the scenario names its model, so `synthy check starter.synth.yaml` needs nothing else
+            // the scenario names its model, so `synthesis check starter.synth.yaml` needs nothing else
             const domainFile = path.basename(args.positional[0]).replace(/\.(json|ya?ml)$/i, '');
             scenario.domain = domainFile.endsWith('.domain') ? domainFile : `${domainFile}.domain`;
             process.stdout.write(writeScenario(scenario, starterFormat, writeFlags(args.flags))); // the scenario is the output, whatever --json says
@@ -445,7 +445,7 @@ async function main(argv: string[]): Promise<number> {
 }
 
 function traceLine(s: { requirements: number; verified: number; failed: number; advisory: number; unverified: number; uncovered: number }): string {
-    return `${s.requirements} requirement(s): ${s.verified} verified, ${s.failed} failed, ${s.advisory} advisory only, ${s.unverified} not certified, ${s.uncovered} not covered (synthy trace <out>)`;
+    return `${s.requirements} requirement(s): ${s.verified} verified, ${s.failed} failed, ${s.advisory} advisory only, ${s.unverified} not certified, ${s.uncovered} not covered (synthesis trace <out>)`;
 }
 
 /**

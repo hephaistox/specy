@@ -1,7 +1,7 @@
 /**
  * Print a scenario as `.synth` text — the inverse of `specy-synth parse`.
  *
- * The starter scenario is built as an object; the Specy app and `synthy starter`
+ * The starter scenario is built as an object; the Specy app and `synthesis starter`
  * show it as text the user edits, so the text must be the language, not JSON.
  * Round trip: parse(print(s)) deep-equals s for every scenario the loader
  * accepts (fractions print as percentages only when that is exact).

@@ -969,7 +969,7 @@ server in the specy plugin, the scenario schema wired into editors. Nothing new 
 - Serve `https://specy.ai/schemas/synth-scenario/1.json`, `synthy-manifest/1.json`,
   `synthy-questions/1.json`, `synthy-certificate/1.json` and `domain-model/1.json` publicly (not behind
   the app's Cloudflare Access), with CORS and a long cache, from the files specy-skill owns.
-- Register `synthy mcp` in the specy plugin manifest, so an agent with the plugin has `check`,
+- Register `synthesis mcp` in the specy plugin manifest, so an agent with the plugin has `check`,
   `generate`, `certify`, `explain_conflict`, `codegen` without configuration.
 - Associate `*.synth.json` and `*.synth.yaml` with the scenario schema in the Specy VS Code extension
   (`jsonValidation`, `yamlValidation`), and drop the modeline from the shipped YAML example.
@@ -1096,7 +1096,7 @@ the three orders examples stay byte-identical; the benchmark stays under 18 s.
 - Individuals beyond the library: `individual(dataset, entity, id)` and `toObjects(table)` read the flat
   tables back as nested instances (unreleased, with `examples/orders/teaching.synth`, the three-order
   example the Specy app's `domain-instance` diagrams are drawn from); left for later are a
-  `synthy show <out-dir> <Entity> <id>` command printing one individual from a written folder, and
+  `synthesis show <out-dir> <Entity> <id>` command printing one individual from a written folder, and
   naming owned collections as the model does without a `DomainIndex` (the manifest would carry the
   reference name next to the `per` key).
 

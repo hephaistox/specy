@@ -315,10 +315,10 @@ export interface OutputFolder {
     dataset?: Dataset;
 }
 
-/** What `synthy generate` wrote: manifest, questions, certificate, and the tables when `tables` is set. */
+/** What `synthesis generate` wrote: manifest, questions, certificate, and the tables when `tables` is set. */
 export function readOutputFolder(dir: string, opts: { tables?: boolean } = {}): OutputFolder {
     const abs = path.resolve(dir);
-    if (!existsSync(path.join(abs, 'manifest.json'))) throw new InputError(`${dir} holds no manifest.json: not a folder synthy generate wrote`);
+    if (!existsSync(path.join(abs, 'manifest.json'))) throw new InputError(`${dir} holds no manifest.json: not a folder synthesis generate wrote`);
     const manifest = readJson(path.join(abs, 'manifest.json'), 'manifest') as OutputFolder['manifest'];
     const doc = readJson(path.join(abs, 'questions.json'), 'questions') as Question[] | { questions?: Question[] };
     const questions = Array.isArray(doc) ? doc : (doc.questions ?? []);
@@ -329,7 +329,7 @@ export function readOutputFolder(dir: string, opts: { tables?: boolean } = {}): 
     const certificate = existsSync(certFile) ? (readJson(certFile, 'certificate') as Certificate) : undefined;
     const folder: OutputFolder = { dir: abs, manifest, questions, format, certificate };
     if (opts.tables) {
-        if (format !== 'csv' && format !== 'json') throw new InputError(`${dir} holds its tables as ${format}; synthy reads rows from CSV or JSON folders. Export again from the folder synthy generate wrote.`);
+        if (format !== 'csv' && format !== 'json') throw new InputError(`${dir} holds its tables as ${format}; synthy reads rows from CSV or JSON folders. Export again from the folder synthesis generate wrote.`);
         const tables = manifest.tables.map(t => readTable(abs, t, format));
         folder.dataset = { tables, facts: [], manifest, warnings: [], plan: manifest.plan };
     }

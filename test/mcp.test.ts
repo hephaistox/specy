@@ -1,5 +1,5 @@
 /**
- * `synthy mcp` driven by the official Model Context Protocol client over
+ * `synthesis mcp` driven by the official Model Context Protocol client over
  * stdio: the handshake, the tool list, and the loop an agent runs (check a
  * scenario, read a conflict, explain it, generate, re-certify, trace, export),
  * plus the protocol's edges (version negotiation, unknown method, ping).

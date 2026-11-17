@@ -40,7 +40,7 @@ describe('starter scenario', () => {
         const big = check(domain, { ...sc, populations: sc.populations.map(p => (p.entity === 'Order' ? { entity: 'Order', count: 20_000 } : p)) });
         const conflict = capsConflict(big.summary!);
         expect(conflict?.code).toBe('SYN-E020');
-        expect(conflict?.remedy).toContain('synthy generate');
+        expect(conflict?.remedy).toContain('synthesis generate');
     });
 });
 
