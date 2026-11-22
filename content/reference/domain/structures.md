@@ -113,7 +113,7 @@ The read-only declaration also disciplines context-map decisions: a read-only en
 An **Aggregate** is a group of entities with a designated root that enforces the integrity of the whole. All state changes pass through the root; every operation on any member of the cluster evaluates the aggregate's invariants before committing. An aggregate *is* an entity — all entity rules apply, plus:
 
 - **Root.** Exactly one entity in the cluster is the root. External code interacts only with the root.
-- **Contained entities.** The cluster is 1..n entities, including the root. Non-root members have no repository — they are reached only through the root.
+- **Contained entities.** The cluster is the root and 0..n non-root entities, listed in `entities { … }`; an aggregate without any is the cluster of its root alone and has no such block. Non-root members have no repository — they are reached only through the root.
 - **Aggregate-level invariants.** Invariants may span the whole cluster (e.g., "the sum of line-item quantities equals the declared total"). These are checked on every state mutation that reaches the root.
 
 **Example:**
