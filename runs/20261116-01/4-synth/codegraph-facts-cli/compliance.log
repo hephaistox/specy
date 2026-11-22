@@ -1,0 +1,4 @@
+[error] GENERATION: ConventionDeFormation CDF-000001: invariant stateFollowsSignatures (state = fullySigned = orgSignedAt is defined and clientSignedAt is defined) is false and no field it may change can make it true.
+specy instances: synthy generation exited with 1 (the declarations cannot all hold); nothing written
+Command exited with non-zero status 1
+  (1.02s, 138120KB)

@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present-b",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "fe722fe395bcc9e33cd7d2659f45019b41db8fe8cc976ca28994c21d04946727",
+  "exit": 0,
+  "wallSeconds": 64,
+  "isError": false,
+  "subtype": "success",
+  "turns": 6,
+  "costUsd": 0.4056345,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 79833,
+    "cache_read_input_tokens": 350625,
+    "output_tokens": 5122,
+    "output_tokens_details": {
+      "thinking_tokens": 518
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 79833,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2462,
+        "cache_read_input_tokens": 91604,
+        "cache_creation_input_tokens": 1631,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1631
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 5122,
+      "cacheReadInputTokens": 350625,
+      "cacheCreationInputTokens": 79833,
+      "webSearchRequests": 0,
+      "costUSD": 0.4056345,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 518,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 79833,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language and framework:** TypeScript on Cloudflare Workers (`wrangler.jsonc`, D1 migrations, Miniflare test env), tested with Vitest. The app is a training-management and Qualiopi compliance tool, with French documents such as convention, convocation, émargement and certificat. The `src/` layout is `domain/`, `application/` (handlers, services, api, web, mcp, policies), `infra/` (d1, pennylane, resend, typst, crypto) and `test/`. I did not load `heuristics/typescript-nestjs.md`: there is no NestJS here, so I rely on the generic and codegraph heuristics.\n- **Codegraph tools:** `codegraph` is at `/home/jeremie/codegraph/bin/codegraph`, and the extractor `codegraph-typescript` is at `/home/jeremie/codegraph/bin/codegraph-typescript`.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, so nothing was explained and nothing was spent.\n  - The result is a `codegraph.insights/1` file for `ts`, with `specy.domain/3` as its metamodel. Both models are `openai/gpt-5.6-luna` via OpenRouter, and the depth is 1.\n  - It holds 1,853 records: 1,817 explained, 36 templated, 0 failed. By level that is 608 operations, 610 types and 599 modules, and 43 records have confidence below 0.5.\n  - The facts dossier `specy/codegraph/domain-facts.json` covers 610 types.\n  - **Currency check:** not checked against the code. I re-extracted a fresh model into `/tmp`, including the metrics pass, and the estimate planned 1,812 calls out of 1,848 units. That means the fresh model does not match how the old one was made, so its fingerprints say nothing about the code. I will not propose paying for everything again. I will use the insights as they are and read the spans by hand where confidence is low. Since the insights can't be checked, confirm the code hasn't changed since the 2026-11-16 side-car.\n  - **Type concepts across the whole `src/`:**\n\n    | Concept | Types |\n    |---|---|\n    | notDomain | 313 |\n    | command | 57 |\n    | event | 63 |\n    | repository | 44 |\n    | enum | 35 |\n    | valueType | 25 |\n    | interface | 21 |\n    | unknown | 19 |\n    | entity | 14 |\n    | infrastructureService | 14 |\n    | aggregate | 4 |\n    | applicationService | 1 |\n- **Domain(s) identified:** the module hints come from 528 module records with no hint, plus People (30 modules), Scheduling (21), Scheduling compliance (19) and Attendance Signing (1). I propose these contexts, to confirm:\n  - **People** covers learners, trainers, managers and clients (`domain/people`).\n  - **Scheduling** covers sessions and the Qualiopi compliance documents (`domain/scheduling` and `domain/scheduling/compliance`). The compliance sub-package is large, with 58 types. I would likely split it into its own `Compliance` context. No package cycles (`scc`) were flagged on the module records I sampled.\n  - **Catalog** covers programs and the needs questionnaire (`domain/catalog`).\n  - **Accounting** covers payments and the Pennylane link (`domain/accounting`).\n  - **Attendance (émargement) signing** is a small kiosk and token flow.\n  - `domain/shared-kernel` holds the questionnaire types and is a shared-kernel candidate.\n- **Candidate subdomains (to confirm):**\n\n  | Subdomain | Proposed classification | Evidence | Modeled by |\n  |---|---|---|---|\n  | Training Sessions and Scheduling | core | package cluster `domain/scheduling` | Scheduling |\n  | Qualiopi Compliance | core or supporting | package cluster `domain/scheduling/compliance`, 58 types | Scheduling, or a Compliance context |\n  | Program Catalog | supporting | package cluster `domain/catalog` | Catalog |\n  | People and Clients | supporting | package cluster `domain/people` | People |\n  | Accounting | supporting | package cluster `domain/accounting` | Accounting |\n  | Accounting package (Pennylane) | generic | wraps Pennylane (`infra/pennylane`) | none, reached through an SPI |\n  | Document rendering (Typst) | generic | wraps Typst (`infra/typst`) | none, reached through an SPI |\n  | E-mail"
+}

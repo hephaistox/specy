@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "04304a519e4ef62de68fa00e1795012920a18bb4c6262c93e9b7fe7db07e2aaf",
+  "exit": 0,
+  "wallSeconds": 31,
+  "isError": false,
+  "subtype": "success",
+  "turns": 5,
+  "costUsd": 0.3699135,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 78311,
+    "cache_read_input_tokens": 254035,
+    "output_tokens": 3125,
+    "output_tokens_details": {
+      "thinking_tokens": 74
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 78311,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1664,
+        "cache_read_input_tokens": 87746,
+        "cache_creation_input_tokens": 2247,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2247
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 3125,
+      "cacheReadInputTokens": 254035,
+      "cacheCreationInputTokens": 78311,
+      "webSearchRequests": 0,
+      "costUSD": 0.3699135,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 74,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 78311,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript on Cloudflare Workers (`wrangler.jsonc`, D1 migrations), with Hono and zod. The layers are `src/domain`, `src/application` and `src/infra`. Tests run on vitest.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, so nothing was spent.\n  - The insights were written by `openai/gpt-5.6-luna` through openrouter, with prompt version 2. They hold 1853 records: 1817 explained by the model (`llm`), 36 templated, and 43 with confidence below 0.5. The run reused 1815 records from earlier runs.\n  - **Currency:** not checked against the code, because the `codegraph` CLI is not installed here. I can't recompute fingerprints, so I'd read the spans of any record I rely on.\n  - `domain-facts.json` is present: 610 types and 599 modules.\n  - Since the insights exist, no new explanation run is needed. There was no one to ask, and nothing would be spent.\n- **Domain(s) identified** (one `.domain` file each; the code has one `src/domain` folder per context, plus a shared kernel):\n  - **People** (`src/domain/people`, 17 files): Client, Learner, Trainer, Manager, Admin. The insights hint covers 30 modules.\n  - **Scheduling** (`src/domain/scheduling`, 36 files): Session, Enrollment, AttendanceRecord, ProgressRecord, half-day schedule. It carries the hints Scheduling (21 modules), Scheduling compliance (19) and Attendance Signing (1). The `compliance/` subfolder, with the Qualiopi register and attestations, may be its own context or stay part of Scheduling. Both options are open.\n  - **Catalog** (`src/domain/catalog`, 8 files): Program and ContentLink.\n  - **Accounting** (`src/domain/accounting`, 6 files): PaymentRecord, synced with Pennylane.\n  - **Shared kernel** (`src/domain/shared-kernel`, 11 files): Money, EmailAddress, Questionnaire, SignatureImage, Slug, Clock, ids. It is copied into each context, not a context of its own.\n  - In the import graph, `scheduling` imports people, catalog and shared-kernel heavily. The other contexts mostly import only the shared kernel. I found no package cycles in the module records, but I only skimmed the `scc` field.\n- **Candidate subdomains (to confirm).** Each is a proposal from package clusters or a wrapped product, never settled from code:\n\n| Subdomain | Proposed | Evidence | Modeled by |\n|---|---|---|---|\n| Training delivery (scheduling, enrollment, attendance, progress) | core | package cluster `scheduling`, the densest rules | Scheduling |\n| Qualiopi compliance (register, attestations, convocations, certificates) | supporting | `scheduling/compliance` cluster and the `qualiopi-toolkit` | Scheduling, or its own compliance context |\n| Training catalog (programs, content) | supporting | package cluster `catalog` | Catalog |\n| People and client relations | supporting | package cluster `people` | People |\n| Accounting and invoicing | generic | wraps Pennylane (`src/infra/pennylane`) | Accounting |\n| Transactional email | generic | wraps Resend (`src/infra/resend`), behind an SPI only | no context |\n| PDF document rendering | generic | wraps Typst (`src/infra/typst`), behind an SPI only | no context |\n\n- **Models found:**\n  - By concept, the insights hold 4 aggregates (PaymentRecord, Trainer, RegistreDocumentsQualiopi, Session), 14 entities, 25 value types, 35 enums and 21 interfaces. They also list 44 repositories.\n  - Per Decision Test 4, aggregates that own no child entity must be written as entities, so the real aggregate count will be lower. I need to check this in the code.\n  - 313 types are `notDomain`.\n- **Handlers and services:** 57 commands, 14 infrastructure services, 1 application service. There are also 44 repositories, which are derived and not written by hand.\n- **Events:** 63 event types in the insights.\n- **Test suites:** 186 `*.test.ts` files, 49 of them `*.acceptance.test.ts`. These are the evidence source for the test-aware enrichment step.\n- **Mode:** creation. There is no `specy/*.domain` and no `.meta.j"
+}

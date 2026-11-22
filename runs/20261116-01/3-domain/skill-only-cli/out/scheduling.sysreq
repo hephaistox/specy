@@ -1,0 +1,491 @@
+requirements "scheduling" scoped-to Scheduling {
+
+  module "Use cases" {
+
+    REQ-SCH-001 "Scheduling use cases are exposed" : ubiquitous
+      :: "Single public surface of the scheduling module."
+      "The system shall expose to its consumers the use cases to plan and change sessions, assign trainers and managers, enrol learners, record attendance and progress, complete and remove sessions, and open and invite to half-day signing."
+      priority must
+
+    REQ-SCH-002 "Guided session lifecycle" : ubiquitous
+      :: "Operators follow a session step by step toward its Qualiopi evidence."
+      "The system shall derive for each session a guided checklist whose phase is setup, pre-training, delivery, closing or done, and whose first outstanding step is the next action."
+      priority should
+
+    REQ-SCH-003 "Session consistency boundary" : ubiquitous
+      :: "The session is the unit of consistency of delivery."
+      "The system shall change a session, its cohort, its attendance and its progress as one consistent unit."
+      priority must
+
+    REQ-SCH-004 "Schedule a session" : event-driven
+      :: "A session is the delivery of a programme to a client."
+      "When a session is scheduled for a programme and a client with trainers, dates, modality, price and seats, the system shall create it as planned, date the assignment of its initial trainers, and record that it was planned."
+      priority must
+
+    REQ-SCH-005 "Update session dates" : event-driven
+      :: "Dates drive trainer availability and attendance."
+      "When the dates of a session are changed, the system shall keep the new schedule and record that the dates were updated."
+      priority must
+
+    REQ-SCH-006 "Update session location" : event-driven
+      :: "In-person sessions need a location, remote sessions a meeting url."
+      "When the location of a session is changed, the system shall keep the modality, location and meeting url and record the update."
+      priority must
+
+    REQ-SCH-007 "Assign a trainer" : event-driven
+      :: "A session may have several trainers."
+      "When a trainer is assigned to a session, the system shall add the trainer with the assignment date and record the assignment."
+      priority must
+
+    REQ-SCH-008 "Unassign a trainer" : event-driven
+      :: "Staffing changes before delivery."
+      "When a trainer is removed from a session, the system shall remove the trainer from the session and record the removal."
+      priority must
+
+    REQ-SCH-009 "Name the session manager" : event-driven
+      :: "A session may override the programme manager."
+      "When a manager is named for a session, the system shall keep the manager as signatory of the session convention instead of the programme manager and record the assignment."
+      priority must
+
+    REQ-SCH-010 "Fall back to the programme manager" : event-driven
+      :: "The programme manager signs again."
+      "When the manager of a session is unassigned, the system shall leave the session without own manager and record the change."
+      priority must
+
+    REQ-SCH-011 "Enrol a learner" : event-driven
+      :: "The cohort is the set of learners trained."
+      "When a learner is enrolled in a planned session, the system shall add the learner to the cohort with the enrolment date and record the enrolment."
+      priority must
+
+    REQ-SCH-012 "Unenrol a learner" : event-driven
+      :: "Cohorts change before delivery."
+      "When a learner is unenrolled from a planned session, the system shall remove the learner from the cohort and record the removal."
+      priority must
+
+    REQ-SCH-013 "Record a presence" : event-driven
+      :: "Attendance sheets (émargement) are Qualiopi evidence; an absence has no record."
+      "When the presence of an enrolled learner at a half-day is recorded by the trainer or confirmed by the learner link, the system shall keep a signed presence with its method and date and record it."
+      priority must
+
+    REQ-SCH-014 "Sign a presence by hand" : event-driven
+      :: "A hand-signed presence carries its drawn signature."
+      "When a learner signs a half-day by hand, the system shall keep the presence with the drawn signature and record that it was signed."
+      priority must
+
+    REQ-SCH-015 "Record learner progress" : event-driven
+      :: "Asynchronous progress is tracked per content link."
+      "When the progress of an enrolled learner on a content link is recorded, the system shall keep the completion date and record the progress."
+      priority must
+
+    REQ-SCH-016 "Complete a session" : event-driven
+      :: "Completion triggers the attestations and surveys."
+      "When a session is completed, the system shall mark it done with the completion date and record that it was completed."
+      priority must
+
+    REQ-SCH-017 "Remove a planned session" : event-driven
+      :: "A completed session is a Qualiopi record and stays."
+      "When the removal of a planned session is requested, the system shall delete the session with its cohort, attendance, progress, tokens and links, keep the people it references, and record the removal."
+      priority must
+
+    REQ-SCH-018 "Open the signing of a half-day" : event-driven
+      :: "The trainer displays the link in the room so learners can sign."
+      "When the signing of a half-day is opened, the system shall provide a signing link for that half-day valid until 12 hours after the end of the day, replacing any link opened before for it."
+      priority must
+
+    REQ-SCH-019 "Invite learners to sign" : event-driven
+      :: "Reminds learners who did not sign."
+      "When invitations to sign a half-day are requested, the system shall email a personal signing link to each enrolled learner who has not signed that half-day and record that invitations were sent."
+      priority must
+
+    REQ-SCH-020 "Consult sessions" : ubiquitous
+      :: "Read side of the sessions."
+      "The system shall let consumers retrieve a session and list sessions overall, upcoming, and by trainer, client, learner and programme."
+      priority must
+
+  }
+
+  module "Structure" {
+
+    REQ-SCH-021 "Persistence of aggregates" : ubiquitous
+      :: "The domain is independent of the storage technology."
+      "The system shall persist and retrieve the aggregates of this context through the persistence ports the domain requires."
+      priority must
+
+    REQ-SCH-022 "External integrations" : ubiquitous
+      :: "Vendor products are interchangeable behind ports."
+      "The system shall reach external products (email, document rendering, accounting) only through the ports the domain requires."
+      priority must
+
+    REQ-SCH-023 "Domain vocabulary and invariants" : ubiquitous
+      :: "Enumerations, value objects and read-only copies of data owned elsewhere define the language of the context."
+      "The system shall use the shared vocabulary, value types and reference data of this context consistently and shall enforce their validity rules."
+      priority must
+
+  }
+
+  module "Business rules" {
+
+    REQ-SCH-024 "SessionSchedule: A session ends on or after its start date" : ubiquitous
+      :: "Invariant endDateNotBeforeStartDate of SessionSchedule, enforced by rejection."
+      source "src/domain/scheduling/session-schedule.ts"
+      "The system shall ensure that a session ends on or after its start date."
+      priority must
+
+    REQ-SCH-025 "SessionSchedule: The daily window ends strictly after it starts" : ubiquitous
+      :: "Invariant endTimeAfterStartTime of SessionSchedule, enforced by rejection."
+      source "src/domain/scheduling/session-schedule.ts"
+      "The system shall ensure that the daily window ends strictly after it starts."
+      priority must
+
+    REQ-SCH-026 "SessionSchedule: The total taught duration is positive" : ubiquitous
+      :: "Invariant durationPositive of SessionSchedule, enforced by rejection."
+      source "src/domain/scheduling/session-schedule.ts"
+      "The system shall ensure that the total taught duration is positive."
+      priority must
+
+    REQ-SCH-027 "Session: A session id is used once" : unwanted
+      :: "Guard sessionIdUnused of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A session id is used once' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'A session with this id already exists'."
+      priority must
+
+    REQ-SCH-028 "Session: The programme must exist" : unwanted
+      :: "Guard programMustExist of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The programme must exist' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'Programme not found'."
+      priority must
+
+    REQ-SCH-029 "Session: The client must exist" : unwanted
+      :: "Guard clientMustExist of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The client must exist' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'Client not found'."
+      priority must
+
+    REQ-SCH-030 "Session: A session has at least one seat" : unwanted
+      :: "Guard seatsPositive of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A session has at least one seat' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'maxSeats must be positive'."
+      priority must
+
+    REQ-SCH-031 "Session: A session has at least one trainer" : unwanted
+      :: "Guard trainerRequired of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A session has at least one trainer' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'Session must have at least one trainer'."
+      priority must
+
+    REQ-SCH-032 "Session: An in-person session has a location" : unwanted
+      :: "Guard locationForInPerson of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'An in-person session has a location' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'in_person sessions require a location'."
+      priority must
+
+    REQ-SCH-033 "Session: A remote session has a meeting url" : unwanted
+      :: "Guard meetingUrlForRemote of 'Schedule a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A remote session has a meeting url' is not met when 'Schedule a session' is requested, then the system shall reject the request with the message 'remote sessions require a meetingUrl'."
+      priority must
+
+    REQ-SCH-034 "Session: An in-person session has a location" : unwanted
+      :: "Guard locationForInPerson of 'Update the session location'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'An in-person session has a location' is not met when 'Update the session location' is requested, then the system shall reject the request with the message 'in_person sessions require a location'."
+      priority must
+
+    REQ-SCH-035 "Session: A remote session has a meeting url" : unwanted
+      :: "Guard meetingUrlForRemote of 'Update the session location'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A remote session has a meeting url' is not met when 'Update the session location' is requested, then the system shall reject the request with the message 'remote sessions require a meetingUrl'."
+      priority must
+
+    REQ-SCH-036 "Session: The trainer must exist" : unwanted
+      :: "Guard trainerMustExist of 'Assign a trainer'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The trainer must exist' is not met when 'Assign a trainer' is requested, then the system shall reject the request with the message 'Trainer not found'."
+      priority must
+
+    REQ-SCH-037 "Session: A trainer is assigned once to a session" : unwanted
+      :: "Guard trainerNotYetAssigned of 'Assign a trainer'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A trainer is assigned once to a session' is not met when 'Assign a trainer' is requested, then the system shall reject the request with the message 'This trainer is already assigned to this session'."
+      priority must
+
+    REQ-SCH-038 "Session: A completed session is never left without a trainer" : unwanted
+      :: "Guard completedSessionKeepsATrainer of 'Unassign a trainer'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A completed session is never left without a trainer' is not met when 'Unassign a trainer' is requested, then the system shall reject the request with the message 'Cannot leave a completed session with no trainer'."
+      priority must
+
+    REQ-SCH-039 "Session: The learner must exist" : unwanted
+      :: "Guard learnerMustExist of 'Enrol a learner'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The learner must exist' is not met when 'Enrol a learner' is requested, then the system shall reject the request with the message 'Learner not found'."
+      priority must
+
+    REQ-SCH-040 "Session: Learners are enrolled only while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Enrol a learner'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Learners are enrolled only while the session is planned' is not met when 'Enrol a learner' is requested, then the system shall reject the request with the message 'Learner can only be enrolled when the session is planned'."
+      priority must
+
+    REQ-SCH-041 "Session: The cohort cannot exceed the number of seats" : unwanted
+      :: "Guard seatAvailable of 'Enrol a learner'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The cohort cannot exceed the number of seats' is not met when 'Enrol a learner' is requested, then the system shall reject the request with the message 'The session is at capacity'."
+      priority must
+
+    REQ-SCH-042 "Session: A learner is enrolled once per session" : unwanted
+      :: "Guard notYetEnrolled of 'Enrol a learner'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A learner is enrolled once per session' is not met when 'Enrol a learner' is requested, then the system shall reject the request with the message 'This learner is already enrolled in this session'."
+      priority must
+
+    REQ-SCH-043 "Session: Learners are unenrolled only while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Unenrol a learner'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Learners are unenrolled only while the session is planned' is not met when 'Unenrol a learner' is requested, then the system shall reject the request with the message 'Learner can only be unenrolled when the session is planned'."
+      priority must
+
+    REQ-SCH-044 "Session: Only an enrolled learner can be unenrolled" : unwanted
+      :: "Guard learnerMustBeEnrolled of 'Unenrol a learner'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Only an enrolled learner can be unenrolled' is not met when 'Unenrol a learner' is requested, then the system shall reject the request with the message 'This learner is not enrolled in this session'."
+      priority must
+
+    REQ-SCH-045 "Session: The learner must exist" : unwanted
+      :: "Guard learnerMustExist of 'Record a presence'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The learner must exist' is not met when 'Record a presence' is requested, then the system shall reject the request with the message 'Learner not found'."
+      priority must
+
+    REQ-SCH-046 "Session: Presence is recorded only while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Record a presence'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Presence is recorded only while the session is planned' is not met when 'Record a presence' is requested, then the system shall reject the request with the message 'Attendance can only be recorded when the session is planned'."
+      priority must
+
+    REQ-SCH-047 "Session: Only an enrolled learner can be present" : unwanted
+      :: "Guard learnerMustBeEnrolled of 'Record a presence'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Only an enrolled learner can be present' is not met when 'Record a presence' is requested, then the system shall reject the request with the message 'This learner is not enrolled in this session'."
+      priority must
+
+    REQ-SCH-048 "Session: The day belongs to the session's dates" : unwanted
+      :: "Guard dayWithinSession of 'Record a presence'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The day belongs to the session's dates' is not met when 'Record a presence' is requested, then the system shall reject the request with the message 'This date is not within the session's dates'."
+      priority must
+
+    REQ-SCH-049 "Session: A half-day is recorded once per learner" : unwanted
+      :: "Guard notYetRecorded of 'Record a presence'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A half-day is recorded once per learner' is not met when 'Record a presence' is requested, then the system shall reject the request with the message 'Attendance for this learner on this half-day is already recorded'."
+      priority must
+
+    REQ-SCH-050 "Session: A presence noted by the trainer or confirmed by link carries no drawn signature" : unwanted
+      :: "Guard methodIsNotHandSignature of 'Record a presence'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A presence noted by the trainer or confirmed by link carries no drawn signature' is not met when 'Record a presence' is requested, then the system shall reject the request with the message 'A presence recorded this way cannot carry a drawn signature'."
+      priority must
+
+    REQ-SCH-051 "Session: The learner must exist" : unwanted
+      :: "Guard learnerMustExist of 'Sign a presence by hand'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The learner must exist' is not met when 'Sign a presence by hand' is requested, then the system shall reject the request with the message 'Learner not found'."
+      priority must
+
+    REQ-SCH-052 "Session: Presence is signed only while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Sign a presence by hand'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Presence is signed only while the session is planned' is not met when 'Sign a presence by hand' is requested, then the system shall reject the request with the message 'Attendance can only be recorded when the session is planned'."
+      priority must
+
+    REQ-SCH-053 "Session: Only an enrolled learner can sign" : unwanted
+      :: "Guard learnerMustBeEnrolled of 'Sign a presence by hand'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Only an enrolled learner can sign' is not met when 'Sign a presence by hand' is requested, then the system shall reject the request with the message 'This learner is not enrolled in this session'."
+      priority must
+
+    REQ-SCH-054 "Session: The day belongs to the session's dates" : unwanted
+      :: "Guard dayWithinSession of 'Sign a presence by hand'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The day belongs to the session's dates' is not met when 'Sign a presence by hand' is requested, then the system shall reject the request with the message 'This date is not within the session's dates'."
+      priority must
+
+    REQ-SCH-055 "Session: A half-day is signed once per learner" : unwanted
+      :: "Guard notYetSigned of 'Sign a presence by hand'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A half-day is signed once per learner' is not met when 'Sign a presence by hand' is requested, then the system shall reject the request with the message 'Attendance for this learner on this half-day is already recorded'."
+      priority must
+
+    REQ-SCH-056 "Session: Only an enrolled learner has progress" : unwanted
+      :: "Guard learnerMustBeEnrolled of 'Record learner progress'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Only an enrolled learner has progress' is not met when 'Record learner progress' is requested, then the system shall reject the request with the message 'This learner is not enrolled in this session'."
+      priority must
+
+    REQ-SCH-057 "Session: A session is completed once" : unwanted
+      :: "Guard notYetCompleted of 'Complete a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A session is completed once' is not met when 'Complete a session' is requested, then the system shall reject the request with the message 'Session is already completed'."
+      priority must
+
+    REQ-SCH-058 "Session: A session cannot be completed without a trainer" : unwanted
+      :: "Guard hasATrainer of 'Complete a session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A session cannot be completed without a trainer' is not met when 'Complete a session' is requested, then the system shall reject the request with the message 'Cannot complete a session with no trainer'."
+      priority must
+
+    REQ-SCH-059 "Session: A completed session is a Qualiopi record and stays" : unwanted
+      :: "Guard notCompleted of 'Remove a planned session'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'A completed session is a Qualiopi record and stays' is not met when 'Remove a planned session' is requested, then the system shall reject the request with the message 'A completed session cannot be removed'."
+      priority must
+
+    REQ-SCH-060 "Session: Signing is opened only while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Open the signing of a half-day'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Signing is opened only while the session is planned' is not met when 'Open the signing of a half-day' is requested, then the system shall reject the request with the message 'Signing can only be opened while the session is planned'."
+      priority must
+
+    REQ-SCH-061 "Session: The day belongs to the session's dates" : unwanted
+      :: "Guard dayWithinSession of 'Open the signing of a half-day'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The day belongs to the session's dates' is not met when 'Open the signing of a half-day' is requested, then the system shall reject the request with the message 'This day is not within the session's dates'."
+      priority must
+
+    REQ-SCH-062 "Session: Invitations are sent only while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Invite learners to sign a half-day'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'Invitations are sent only while the session is planned' is not met when 'Invite learners to sign a half-day' is requested, then the system shall reject the request with the message 'Invitations can only be sent while the session is planned'."
+      priority must
+
+    REQ-SCH-063 "Session: The day belongs to the session's dates" : unwanted
+      :: "Guard dayWithinSession of 'Invite learners to sign a half-day'."
+      source "src/domain/scheduling/session.ts"
+      "If the rule 'The day belongs to the session's dates' is not met when 'Invite learners to sign a half-day' is requested, then the system shall reject the request with the message 'This day is not within the session's dates'."
+      priority must
+
+    REQ-SCH-064 "Session: initial state planned" : event-driven
+      :: "Initial transition of the Session lifecycle."
+      source "src/domain/scheduling/session.ts"
+      "When 'Schedule a session' is performed, the system shall put the Session in the state planned."
+      priority must
+
+    REQ-SCH-065 "Session: planned to done" : state-driven
+      :: "Lifecycle transition of the Session."
+      source "src/domain/scheduling/session.ts"
+      "While the Session is in the state planned, when 'Complete a session' is performed, the system shall move it to the state done."
+      priority must
+
+    REQ-SCH-066 "Session: A session has at least one seat" : ubiquitous
+      :: "Invariant seatsPositive of Session, enforced by rejection."
+      source "src/domain/scheduling/session.ts"
+      "The system shall ensure that a session has at least one seat."
+      priority must
+
+    REQ-SCH-067 "Session: The cohort never exceeds the number of seats" : ubiquitous
+      :: "Invariant cohortWithinCapacity of Session, enforced by rejection."
+      source "src/domain/scheduling/session.ts"
+      "The system shall ensure that the cohort never exceeds the number of seats."
+      priority must
+
+    REQ-SCH-068 "Session: An in-person session has a location" : ubiquitous
+      :: "Invariant inPersonHasLocation of Session, enforced by rejection."
+      source "src/domain/scheduling/session.ts"
+      "The system shall ensure that an in-person session has a location."
+      priority must
+
+    REQ-SCH-069 "Session: A remote session has a meeting url" : ubiquitous
+      :: "Invariant remoteHasMeetingUrl of Session, enforced by rejection."
+      source "src/domain/scheduling/session.ts"
+      "The system shall ensure that a remote session has a meeting url."
+      priority must
+
+    REQ-SCH-070 "Session: Only a completed session carries a completion date" : ubiquitous
+      :: "Invariant plannedSessionHasNoCompletionDate of Session, enforced by rejection."
+      source "src/domain/scheduling/session.ts"
+      "The system shall ensure that only a completed session carries a completion date."
+      priority must
+
+    REQ-SCH-071 "AttendanceRecord: A presence signed by hand carries its drawn signature, and only such a presence does" : ubiquitous
+      :: "Invariant handSignatureCarriesImage of AttendanceRecord, enforced by rejection."
+      source "src/domain/scheduling/attendance-record.ts"
+      "The system shall ensure that a presence signed by hand carries its drawn signature, and only such a presence does."
+      priority must
+
+  }
+
+  module "Non-functional requirements" {
+
+    REQ-SCH-072 "Technical constraint (security) — " : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      "The system shall satisfy this technical constraint: learners reach their session pages through personal magic links whose tokens are stored only as hashes and expire (access mechanism — infrastructure)."
+      priority must
+
+    REQ-SCH-073 "Technical constraint (security) — Money" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      source "src/domain/shared-kernel/signature-image.ts"
+      "The system shall satisfy this technical constraint: a signature image must be a PNG of at most 262144 bytes (binary payload check — technical image validation)."
+      priority must
+
+    REQ-SCH-078 "Technical constraint (operability) — Session" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/scheduling/session.ts"
+      "The system shall satisfy this technical constraint: the session's own manager becomes absent (no null literal in the grammar); the convention signatory falls back to the programme's manager, then to the organisation's choice."
+      priority could
+
+    REQ-SCH-081 "Technical constraint (security) — Session" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      source "src/domain/scheduling/session.ts"
+      "The system shall satisfy this technical constraint: the signing link is an access mechanism, not domain state — a hashed token, valid until 12 hours after the end of the day, revoking any link previously opened for the same half-day (infrastructure)."
+      priority must
+
+  }
+
+  module "Rules the domain grammar cannot express" {
+
+    REQ-SCH-074 "Business rule to clarify (SessionLifecycleAdvisor)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/application/services/session-lifecycle.ts"
+      "The system shall apply this business rule: the guided checklist is derived from three aggregates (Session, the convention and the Qualiopi register, both in Compliance) — steps trainer, cohort, convention, convention signatures, besoins, convocations, attendance, complete, surveys, certificats each get a state done/current/todo/blocked/na, the first todo becomes the current action, and the phase is setup (no trainer or no cohort), pre-training, delivery (attendance recorded), closing (completed but surveys or certificates outstanding) or done."
+      priority should
+
+    REQ-SCH-075 "Business rule to clarify (Session)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/session.ts"
+      "The system shall apply this business rule: every named trainer must exist, and no trainer may already hold another session whose dates intersect and whose daily time windows overlap (cross-session lookup per trainer)."
+      priority should
+
+    REQ-SCH-076 "Business rule to clarify (Session)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/session.ts"
+      "The system shall apply this business rule: the new dates must not overlap another session of any assigned trainer (cross-session lookup per trainer)."
+      priority should
+
+    REQ-SCH-077 "Business rule to clarify (Session)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/session.ts"
+      "The system shall apply this business rule: the trainer must not already hold another session overlapping this session's dates and daily time window (cross-session lookup)."
+      priority should
+
+    REQ-SCH-079 "Business rule to clarify (Session)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/session.ts"
+      "The system shall apply this business rule: when the learner already has a progress record for this content link that is not yet completed, that record is marked completed instead of a new one being created (upsert on learner + content link)."
+      priority should
+
+    REQ-SCH-080 "Business rule to clarify (Session)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/session.ts"
+      "The system shall apply this business rule: a session cannot be removed once a convention de formation has been issued for it (Compliance) or a payment has been recorded for it (Accounting); removal takes enrolments, attendance, progress, tokens and links with it but never the client, learners or trainers (cross-context rule)."
+      priority should
+
+    REQ-SCH-082 "Business rule to clarify (Session)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/session.ts"
+      "The system shall apply this business rule: invitations go only to enrolled learners who have not yet signed the half-day, and the invitation is refused when everybody has already signed; each invitation carries a signing link valid for 2 days (per-learner selection over cohort and attendance)."
+      priority should
+
+  }
+
+}

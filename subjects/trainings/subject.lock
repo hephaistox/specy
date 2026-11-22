@@ -1,0 +1,51 @@
+{
+  "subject": "trainings",
+  "repo": "/home/jeremie/trainings",
+  "commit": "e46db244f23bff7cea72d38abf6353856a213c14",
+  "tree": "2bbfd8fbdacd3f524b8b9ec9457fd35edb70b841",
+  "snapshotAt": "2026-11-16T14:29:36.371Z",
+  "source": {
+    "files": 690,
+    "sha256": "56ecc5cc56e5b18535a57afba9acfe6cb1d8d677344b8e1a7c0faf443ae6e071"
+  },
+  "withheld": [
+    "trainings.domain",
+    "CLAUDE.md",
+    "README.md",
+    "docs",
+    ".mcp.json",
+    "form-content.pdf"
+  ],
+  "defused": [
+    "env removed",
+    "d1 DB id blanked",
+    "kv SESSIONS id blanked"
+  ],
+  "tools": {
+    "codegraph": {
+      "path": "/home/jeremie/codegraph",
+      "sha": "4e3aa82f8561fd0cab32ed003e14dde1da57cd46",
+      "dirty": true,
+      "version": "0.2.0"
+    },
+    "metamodels": {
+      "path": "/home/jeremie/specy/metamodels",
+      "sha": "f98791de93904040f57147ebc603a95a5115176a",
+      "dirty": true
+    },
+    "skills": {
+      "path": "/home/jeremie/specy/skills",
+      "sha": "9b050f657e282351880bb9be8dfa269e6fd07f38",
+      "dirty": true
+    },
+    "synthesis": {
+      "path": "/home/jeremie/specy/synthesis",
+      "sha": "c74643878d3ea40ceec3dbfef8ac41c75941d210",
+      "dirty": true,
+      "cli": "/home/jeremie/specy/synthesis/dist/cli.js",
+      "tablePrefix": "synthy_"
+    },
+    "node": "v22.22.2",
+    "claude": "2.1.325 (Claude Code)"
+  }
+}

@@ -1,0 +1,2771 @@
+organization Trainings :: "Training management and Qualiopi compliance for a training organisation" {
+
+    // NOTE: classification to confirm — package cluster src/domain/scheduling: sessions, cohorts, attendance, trainer assignment; the activity the organisation sells
+    subdomain SessionDelivery core :: "Scheduling and running training sessions: trainers, cohorts, attendance sheets"
+
+    // NOTE: classification to confirm — package cluster src/domain/scheduling/compliance: the five Qualiopi documents, conventions, attestations and their register
+    subdomain QualiopiCompliance supporting :: "Producing and tracking the documents the Qualiopi certification requires"
+
+    // NOTE: classification to confirm — wraps the Resend e-mail product (src/infra/resend) behind the EmailSending SPI; no context models it
+    subdomain EmailDelivery generic :: "Sending e-mails with attachments to learners and clients"
+
+    // NOTE: classification to confirm — wraps the Typst rendering backend (src/infra/typst) behind the DocumentRendering SPI; no context models it
+    subdomain DocumentRendering generic :: "Turning document payloads into PDF files"
+
+    context Scheduling (sch) :: "Sessions, attendance and the Qualiopi compliance documents of each session" {
+
+        requirements-source "scheduling.sysreq"
+        models SessionDelivery, QualiopiCompliance
+
+        map {
+            downstream Catalog : CS
+            downstream People : CS
+            symmetric Accounting : Partnership
+        }
+
+        // #############################################################################
+        // Shared kernel — value types used by both modules
+        // #############################################################################
+
+        module SharedTypes :: "Value types shared by session delivery and compliance" {
+
+            // =============================================================================
+            // Enums
+            // =============================================================================
+
+            // source: src/domain/shared-kernel/money.ts
+            enum Currency :: "Currencies an amount may be expressed in" {
+                satisfies [REQ-SCH-070]
+                eur
+                usd
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            enum QuestionKind :: "How a question is answered" {
+                satisfies [REQ-SCH-071]
+                text = "text"
+                longText = "long_text"
+                singleChoice = "single_choice"
+                multipleChoice = "multiple_choice"
+                scale = "scale"
+            }
+
+            // =============================================================================
+            // Value Objects
+            // =============================================================================
+
+            // source: src/domain/shared-kernel/ulid.ts
+            value Ulid :: "Time-sortable identifier: 26 Crockford base32 characters" {
+                satisfies [REQ-SCH-073]
+                fields {
+                    value : string pattern("^[0-9A-HJKMNP-TV-Z]{26}$")
+                }
+            }
+
+            // source: src/domain/shared-kernel/slug.ts
+            value Slug :: "A url-safe identifier: lowercase letters, digits and single hyphens" {
+                satisfies [REQ-SCH-072]
+                fields {
+                    value : string minLength(1) maxLength(80) pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
+                }
+            }
+
+            // source: src/domain/shared-kernel/money.ts
+            value Money :: "A non-negative monetary amount in one currency" {
+                satisfies [REQ-SCH-070, REQ-SCH-075]
+                fields {
+                    amount : decimal min(0)
+                    currency : Currency
+                }
+                // UNCLEAR: an amount has at most 2 decimal places (no operator to test that a value is a whole number of cents)
+            }
+
+            // source: src/domain/shared-kernel/signature-image.ts
+            // NOTE: binary content is modelled as a string, the grammar has no byte type
+            value SignatureImage :: "A hand-drawn signature exported as a white-background PNG" {
+                satisfies [REQ-SCH-074, REQ-SCH-081]
+                fields {
+                    png : string
+                }
+                // UNCLEAR: a signature image is a PNG (starts with the eight PNG signature bytes) of at most 262144 bytes (byte-level content of a binary value cannot be tested)
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            value Question :: "One question of a questionnaire" {
+                satisfies [REQ-SCH-071, REQ-SCH-076]
+                fields {
+                    id : string maxLength(60) pattern("^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
+                    label : string minLength(1) maxLength(300)
+                    kind : QuestionKind
+                    isRequired : boolean default("true")
+                    options : list<string> optional
+                    items : list<string> optional
+                    levels : list<string> optional
+                }
+                invariants {
+                    choiceQuestionsOfferOptions :: "A single or multiple choice question offers at least two options, and takes no items or levels" {
+                        if kind in {singleChoice, multipleChoice} {
+                            size(options) >= 2 and isEmpty(items) and isEmpty(levels)
+                        }
+                        enforcement rejection
+                    }
+                    scaleQuestionsRateItems :: "A scale question has at least one item rated on at least two levels, and takes no options" {
+                        if kind = scale {
+                            size(items) >= 1 and size(levels) >= 2 and isEmpty(options)
+                        }
+                        enforcement rejection
+                    }
+                    freeTextTakesNoChoices :: "A free-text question takes no options, items or levels" {
+                        if kind in {text, longText} {
+                            isEmpty(options) and isEmpty(items) and isEmpty(levels)
+                        }
+                        enforcement rejection
+                    }
+                }
+                // UNCLEAR: a learner's answer is accepted only when it fits the question kind (a required question is answered; a chosen option is among the offered options; a scale gives one offered level per item) (answer validation is a computation, not a predicate)
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            value Section :: "A titled, ordered group of questions" {
+                satisfies [REQ-SCH-071]
+                fields {
+                    title : string minLength(1) maxLength(200)
+                    questions : list<Question>
+                }
+                invariants {
+                    sectionHasQuestions :: "A section needs at least one question" {
+                        isNotEmpty(questions)
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            value Questionnaire :: "An ordered set of sections of questions, and the rules for accepting answers to it" {
+                satisfies [REQ-SCH-071, REQ-SCH-077]
+                fields {
+                    sections : list<Section>
+                }
+                invariants {
+                    questionnaireHasSections :: "A questionnaire needs at least one section" {
+                        isNotEmpty(sections)
+                        enforcement rejection
+                    }
+                }
+                // UNCLEAR: a question id is used only once across the whole questionnaire (uniqueness across nested lists cannot be expressed)
+            }
+
+        } // module SharedTypes
+
+        // #############################################################################
+        // Integrations — what the domain needs from outside
+        // #############################################################################
+
+        module Integrations :: "Driven ports to e-mail delivery and PDF rendering, with their adapters" {
+
+            // NOTE: API keys for integrations (issue, revoke, read or write scope, hashed storage), learner session magic-link tokens, the Typst backend health probe and password/token hashing are authorization and monitoring mechanisms, not domain behaviour (infrastructure)
+
+            requires {
+                EmailSending
+                DocumentRendering
+            }
+
+            // source: src/application/interfaces/email-sender.ts
+            spi interface EmailSending :: "What the domain needs in order to send an e-mail" {
+                describes ResendEmailAdapter
+                send(to: string, subject: string, html: string) : string :: "Send an e-mail and return the provider's message id"
+                sendWithAttachment(to: string, subject: string, html: string, documentKey: string) : string :: "Send an e-mail with a rendered PDF attached and return the provider's message id"
+            }
+
+            // source: src/application/interfaces/document-renderer.ts
+            spi interface DocumentRendering :: "What the domain needs in order to produce a PDF document" {
+                describes TypstRenderingAdapter
+                render(document: string, payload: string) : RenderedDocument :: "Render a document payload into a PDF and return its capability token"
+            }
+
+            // source: src/application/interfaces/document-renderer.ts
+            value RenderedDocument :: "A rendered PDF document" {
+                satisfies [REQ-SCH-065]
+                fields {
+                    filename : string
+                    contentBase64 : string
+                    contentType : string
+                    pdfKey : string
+                }
+            }
+
+            // source: src/infra/resend/
+            infrastructure service ResendEmailAdapter :: "Adapter to the Resend e-mail service" {
+                satisfies [REQ-SCH-064]
+                described-by EmailSending
+                operations {
+                    send(to: string, subject: string, html: string) : string
+                    sendWithAttachment(to: string, subject: string, html: string, documentKey: string) : string
+                }
+            }
+
+            // source: src/infra/typst/
+            infrastructure service TypstRenderingAdapter :: "Adapter to the Typst PDF rendering backend" {
+                satisfies [REQ-SCH-065]
+                described-by DocumentRendering
+                operations {
+                    render(document: string, payload: string) : RenderedDocument
+                }
+            }
+
+        } // module Integrations
+
+        // #############################################################################
+        // Sessions — delivery and compliance
+        // #############################################################################
+
+        module Sessions :: "Sessions, their cohort and attendance, and the Qualiopi documents that surround them" {
+
+            exposes {
+                SessionApi
+            }
+
+            requires {
+                SessionPersistence
+                ConventionPersistence
+                AttestationPersistence
+                SurveyPersistence
+                LearnerEvaluationPersistence
+                NeedsEvaluationPersistence
+                RegistryPersistence
+            }
+
+            depends on { SharedTypes Integrations }
+
+            // =============================================================================
+            // Interfaces
+            // =============================================================================
+
+            // source: src/application/api/sessions.ts
+            api interface SessionApi :: "What administrators, trainers and learners may do with sessions" {
+                satisfies [REQ-SCH-001]
+                exposes Session.scheduleSession
+                exposes Session.updateSessionDates
+                exposes Session.updateSessionLocation
+                exposes Session.assignTrainer
+                exposes Session.unassignTrainer
+                exposes Session.assignSessionManager
+                exposes Session.unassignSessionManager
+                exposes Session.enrollLearner
+                exposes Session.unenrollLearner
+                exposes Session.recordAttendance
+                exposes Session.signAttendance
+                exposes Session.recordProgress
+                exposes Session.completeSession
+                exposes Session.removeSession
+                exposes ConventionDeFormation.issueConvention
+                exposes ConventionDeFormation.signConventionAsOrg
+                exposes ConventionDeFormation.signConventionAsClient
+                exposes EvaluationDesBesoins.submitEvaluationBesoins
+                exposes SatisfactionSurvey.submitSurvey
+                exposes LearnerEvaluation.evaluateLearner
+            }
+
+            // source: src/domain/scheduling/repository.ts
+            spi interface SessionPersistence :: "What the domain needs from session persistence" {
+                describes SessionRepository
+                load(id: Ulid) : Session
+                save(session: Session)
+                findAll() : list<SessionListItem>
+                findUpcoming(limit: int) : list<SessionSummary>
+                findByTrainer(trainerSlug: Slug) : list<Session>
+                findByClient(clientId: Ulid) : list<Session>
+                findByLearner(learnerSlug: Slug) : list<Session>
+                findByProgram(programSlug: Slug) : list<Session>
+                remove(id: Ulid)
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            spi interface ConventionPersistence :: "What the domain needs from convention persistence" {
+                describes ConventionRepository
+                load(id: Ulid) : ConventionDeFormation
+                save(convention: ConventionDeFormation)
+                findBySession(sessionId: Ulid) : ConventionDeFormation
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            spi interface AttestationPersistence :: "What the domain needs from attestation persistence" {
+                describes AttestationRepository
+                load(id: Ulid) : AttestationDeFormation
+                save(attestation: AttestationDeFormation)
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : AttestationDeFormation
+                findBySession(sessionId: Ulid) : list<AttestationDeFormation>
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            spi interface SurveyPersistence :: "What the domain needs from survey persistence" {
+                describes SurveyRepository
+                load(id: Ulid) : SatisfactionSurvey
+                save(survey: SatisfactionSurvey)
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : SatisfactionSurvey
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            spi interface LearnerEvaluationPersistence :: "What the domain needs from learner evaluation persistence" {
+                describes LearnerEvaluationRepository
+                load(id: Ulid) : LearnerEvaluation
+                save(evaluation: LearnerEvaluation)
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : LearnerEvaluation
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            spi interface NeedsEvaluationPersistence :: "What the domain needs from needs evaluation persistence" {
+                describes EvaluationDesBesoinsRepository
+                load(id: Ulid) : EvaluationDesBesoins
+                save(evaluation: EvaluationDesBesoins)
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : EvaluationDesBesoins
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            spi interface RegistryPersistence :: "What the domain needs from register persistence" {
+                describes RegistreDocumentsQualiopiRepository
+                loadBySession(sessionId: Ulid) : RegistreDocumentsQualiopi
+                save(registre: RegistreDocumentsQualiopi)
+            }
+
+            // =============================================================================
+            // Enums
+            // =============================================================================
+
+            // source: src/domain/scheduling/modality.ts
+            enum Modality :: "Where a session takes place" {
+                satisfies [REQ-SCH-005]
+                inPerson = "in_person"
+                remote = "remote"
+                hybrid = "hybrid"
+            }
+
+            // source: src/domain/scheduling/half-day.ts
+            enum HalfDay :: "Half of a session day, the unit of attendance" {
+                satisfies [REQ-SCH-017]
+                morning
+                afternoon
+            }
+
+            // source: src/domain/scheduling/signature-method.ts
+            enum SignatureMethod :: "How a presence was established" {
+                satisfies [REQ-SCH-017]
+                tokenClick = "token_click"
+                trainerMarked = "trainer_marked"
+                signatureImage = "signature_image"
+            }
+
+            // source: src/domain/scheduling/session.ts
+            enum SessionState :: "Lifecycle state of a session" {
+                satisfies [REQ-SCH-021]
+                planned
+                done
+            }
+
+            // source: src/domain/scheduling/compliance/convention-de-formation.ts
+            enum ConventionState :: "Signature state of a convention de formation" {
+                satisfies [REQ-SCH-029]
+                draft
+                orgSigned
+                clientSigned
+                fullySigned
+            }
+
+            // source: src/domain/scheduling/compliance/document-qualiopi.ts
+            enum DocumentQualiopi :: "The five Qualiopi documents tracked per session and learner, in dossier order" {
+                satisfies [REQ-SCH-045]
+                evaluationBesoins = "evaluation-besoins" :: "1 - Individual needs assessment, a web form completed before the session"
+                convocationParticipants = "convocation-participants" :: "2 - Convocation to the training, a PDF sent before"
+                evaluationFormation = "evaluation-formation" :: "3 - The participant's evaluation of the training, a web form after"
+                evaluationAcquis = "evaluation-acquis" :: "4 - The trainer's evaluation of the participant, filled by the trainer"
+                certificatFinFormation = "certificat-fin-formation" :: "5 - Certificate of completion, a PDF sent after"
+            }
+
+            // source: src/domain/scheduling/compliance/registre-documents-qualiopi.ts
+            enum DocumentState :: "Progress of one tracked document for one learner" {
+                satisfies [REQ-SCH-046]
+                pending
+                sent
+                complete
+            }
+
+            // source: src/domain/scheduling/compliance/satisfaction-survey.ts
+            enum FormState :: "Progress of a learner-filled form" {
+                satisfies [REQ-SCH-040]
+                pending
+                submitted
+            }
+
+            // source: src/application/services/session-lifecycle.ts
+            enum LifecyclePhase :: "Where a session stands in its operational lifecycle" {
+                satisfies [REQ-SCH-060]
+                setup
+                preTraining = "pre-training"
+                delivery
+                closing
+                done
+            }
+
+            // source: src/application/services/session-lifecycle.ts
+            enum StepState :: "State of one step of the session checklist" {
+                satisfies [REQ-SCH-060]
+                done
+                current
+                todo
+                blocked
+                na
+            }
+
+            // source: src/application/services/session-lifecycle.ts
+            enum StepKey :: "The steps of a session's operational checklist, in operational order" {
+                satisfies [REQ-SCH-060]
+                trainer
+                cohort
+                convention
+                conventionSignOrg = "convention-sign-org"
+                conventionSignClient = "convention-sign-client"
+                besoins
+                convocations
+                attendance
+                complete
+                surveys
+                certificats
+            }
+
+            // =============================================================================
+            // Value Objects
+            // =============================================================================
+
+            // source: src/domain/scheduling/session-schedule.ts
+            value SessionSchedule :: "When a session runs: a span of dates, one daily time window and a total duration" {
+                satisfies [REQ-SCH-004]
+                fields {
+                    startDate : date
+                    endDate : date
+                    startTime : string pattern("^\\d{2}:\\d{2}$")
+                    endTime : string pattern("^\\d{2}:\\d{2}$")
+                    durationHours : decimal
+                }
+                operations {
+                    containsDate(day: date) : boolean :: "Whether a date falls within the session's span" {
+                        satisfies [REQ-SCH-004]
+                        safe
+                        idempotent
+                        returns day >= startDate and day <= endDate
+                    }
+                    overlapsWith(other: SessionSchedule) : boolean :: "Whether two schedules share a day and their daily time windows overlap on it" {
+                        satisfies [REQ-SCH-009]
+                        safe
+                        idempotent
+                        returns startDate <= other.endDate and other.startDate <= endDate and startTime < other.endTime and other.startTime < endTime
+                    }
+                }
+                invariants {
+                    datesInOrder :: "A session ends on or after the day it starts" {
+                        endDate >= startDate
+                        enforcement rejection
+                    }
+                    timesInOrder :: "The daily window ends strictly after it starts" {
+                        endTime > startTime
+                        enforcement rejection
+                    }
+                    durationPositive :: "The total taught duration is a positive number of hours" {
+                        durationHours > 0
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/session.ts
+            value TrainerAssignment :: "A trainer on a session, and when they were assigned" {
+                satisfies [REQ-SCH-010]
+                fields {
+                    trainerSlug : Slug
+                    assignedAt : datetime optional
+                }
+            }
+
+            // source: src/domain/scheduling/repository.ts
+            value SessionSummary :: "A slim upcoming-session row" {
+                satisfies [REQ-SCH-062]
+                fields {
+                    id : Ulid
+                    programSlug : Slug
+                    firstDay : date
+                    state : SessionState
+                }
+            }
+
+            // source: src/domain/scheduling/repository.ts
+            value SessionListItem :: "A row of the admin session list" {
+                satisfies [REQ-SCH-062]
+                fields {
+                    id : Ulid
+                    programTitle : string
+                    programSlug : Slug
+                    clientName : string
+                    startDate : date
+                    endDate : date
+                    state : SessionState
+                    enrollmentCount : int
+                }
+            }
+
+            // source: src/application/services/session-lifecycle.ts
+            value LifecycleStep :: "One step of a session's checklist" {
+                satisfies [REQ-SCH-060]
+                fields {
+                    key : StepKey
+                    state : StepState
+                    occurredAt : datetime optional
+                }
+            }
+
+            // source: src/application/services/session-lifecycle.ts
+            value SessionLifecycle :: "Guided operational view of a session: phase, ordered steps, progress" {
+                satisfies [REQ-SCH-060, REQ-SCH-061]
+                fields {
+                    phase : LifecyclePhase
+                    steps : list<LifecycleStep>
+                    doneSteps : int
+                    totalSteps : int
+                }
+                // UNCLEAR: how each step's state and the single next action are derived from the session, its convention and the register (a prioritised checklist: done / current / todo / blocked / not applicable, with the reason a step is blocked)
+            }
+
+            // source: src/domain/scheduling/compliance/program-snapshot.ts
+            value ProgramSnapshot :: "The program as it was when a document was issued" {
+                satisfies [REQ-SCH-026]
+                fields {
+                    slug : Slug
+                    title : string
+                    durationHours : decimal
+                    learningObjectives : list<string>
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/rating.ts
+            value Rating :: "A 1 to 5 rating on a named criterion" {
+                satisfies [REQ-SCH-041]
+                fields {
+                    criterion : string minLength(1)
+                    score : int range(1, 5)
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/skill-score.ts
+            value SkillScore :: "The trainer's 0 to 5 assessment of one learning objective" {
+                satisfies [REQ-SCH-043]
+                fields {
+                    objective : string minLength(1)
+                    score : int range(0, 5)
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/general-feedback.ts
+            value GeneralFeedback :: "The general-evaluation and comments sections of the satisfaction questionnaire" {
+                satisfies [REQ-SCH-041]
+                fields {
+                    mostAppreciatedTopic : string optional
+                    leastAppreciatedTopic : string optional
+                    metExpectations : boolean
+                    suitedToLevel : boolean
+                    wouldRecommendDefsquare : boolean
+                    interestedInOtherTopics : boolean
+                    otherTopicsDetail : string optional
+                    additionalComments : string optional
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/evaluation-des-besoins.ts
+            // NOTE: an answer is a text, a list of chosen options or one level per item; it is held as a map of strings because the grammar has no union type
+            value ReponsesBesoins :: "A learner's answers to the needs questionnaire, kept with the questions as they were asked" {
+                satisfies [REQ-SCH-037, REQ-SCH-082]
+                fields {
+                    questionnaire : Questionnaire
+                    answers : map<string, string>
+                }
+            }
+
+            // =============================================================================
+            // Domain services
+            // =============================================================================
+
+            // source: src/domain/scheduling/session.ts (TrainerOverlapChecker)
+            domain service TrainerAvailability :: "Tells whether a trainer is free for a schedule" {
+                satisfies [REQ-SCH-009, REQ-SCH-078]
+                operations {
+                    hasConflict(trainerSlug: Slug, schedule: SessionSchedule, ignoredSessionId: Ulid) : boolean :: "Whether another session of the trainer overlaps the schedule" {
+                        satisfies [REQ-SCH-009]
+                        safe
+                        idempotent
+                        // UNCLEAR: a trainer has a conflict when any of their other sessions (the ignored one excluded) shares a day with the schedule and has an overlapping daily time window (needs a lookup over the trainer's other sessions)
+                    }
+                }
+            }
+
+            // source: src/application/handlers/scheduling/open-emargement.ts, invite-learners-to-sign.ts
+            // NOTE: signing links are issued as hashed tokens: a room link lives until the end of its day plus 12 hours, a personal link two days, and a new room link revokes the previous one for the same half-day (infrastructure)
+            domain service FeuilleEmargement :: "Opens the half-day signing surfaces of the attendance sheet" {
+                satisfies [REQ-SCH-018, REQ-SCH-063]
+                operations {
+                    "Open the half-day signing link" on OpenEmargement {
+                        satisfies [REQ-SCH-018, REQ-SCH-019]
+                        unsafe
+                        resolves Session from openEmargement.sessionId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition sessionPlanned :: "Signing can only be opened while the session is planned" {
+                            Session.state = planned
+                        } rejects "Signing can only be opened while the session is planned"
+
+                        precondition dayInSession :: "The day must fall within the session's dates" {
+                            openEmargement.dayDate >= Session.schedule.startDate and openEmargement.dayDate <= Session.schedule.endDate
+                        } rejects "This day is not within the session's dates"
+                    }
+
+                    "Invite learners to sign" on InviteLearnersToSign {
+                        satisfies [REQ-SCH-018, REQ-SCH-019, REQ-SCH-020]
+                        unsafe
+                        resolves Session from inviteLearnersToSign.sessionId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition sessionPlanned :: "Invitations can only be sent while the session is planned" {
+                            Session.state = planned
+                        } rejects "Invitations can only be sent while the session is planned"
+
+                        precondition dayInSession :: "The day must fall within the session's dates" {
+                            inviteLearnersToSign.dayDate >= Session.schedule.startDate and inviteLearnersToSign.dayDate <= Session.schedule.endDate
+                        } rejects "This day is not within the session's dates"
+                        // UNCLEAR: the invitation goes to every enrolled learner who has not yet signed that half-day, and is refused when everybody has already signed (needs a per-learner lookup of attendance)
+
+                        emits SigningInvitationsSent {
+                            sessionId = Session.id
+                            dayDate = inviteLearnersToSign.dayDate
+                            halfDay = inviteLearnersToSign.halfDay
+                        }
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Reactions — the only edge from an event to a command
+            // =============================================================================
+
+            // source: src/application/policies/auto-issue-attestations.ts
+            reaction IssueAttestationsOnSessionCompleted :: "Once a session is completed, every enrolled learner receives an attestation of training" {
+                satisfies [REQ-SCH-027, REQ-SCH-079]
+                triggered-by SessionCompleted
+                // UNCLEAR: the reaction issues one attestation per enrolled learner who has none yet for the session, with the hours attended computed as half the daily time window for every half-day the learner signed (per-learner fan-out and time arithmetic cannot be expressed in a guard)
+                effects IssueAttestation
+            }
+
+            // =============================================================================
+            // Read-only entities — owned by other contexts
+            // =============================================================================
+
+            // source: src/application/handlers/scheduling/schedule-session.ts (programs.load)
+            read-only entity Program :: "A catalogue program, owned by the Catalog context" {
+                satisfies [REQ-SCH-002]
+                sourced-from Catalog
+                synced-via synchronous-query
+                identity slug : Slug
+                fields {
+                    title : string
+                    learningObjectives : list<string>
+                    needsQuestionnaire : Questionnaire optional
+                    managerSlug : Slug optional
+                }
+            }
+
+            // source: src/application/handlers/scheduling/schedule-session.ts (clients.load)
+            read-only entity Client :: "A client company, owned by the People context" {
+                satisfies [REQ-SCH-002]
+                sourced-from People
+                synced-via synchronous-query
+                identity id : Ulid
+                fields {
+                    legalName : string
+                    contactEmail : string
+                }
+            }
+
+            // source: src/application/handlers/scheduling/schedule-session.ts (trainers.load)
+            read-only entity Trainer :: "A trainer, owned by the People context" {
+                satisfies [REQ-SCH-002]
+                sourced-from People
+                synced-via synchronous-query
+                identity slug : Slug
+                fields {
+                    firstName : string
+                    lastName : string
+                    email : string
+                }
+            }
+
+            // source: src/application/handlers/scheduling/enroll-learner.ts (learners.load)
+            read-only entity Learner :: "A learner, owned by the People context" {
+                satisfies [REQ-SCH-012]
+                sourced-from People
+                synced-via synchronous-query
+                identity slug : Slug
+                fields {
+                    firstName : string
+                    lastName : string
+                    email : string
+                    clientId : Ulid
+                }
+            }
+
+            // source: src/application/handlers/scheduling/assign-session-manager.ts (managers.load)
+            read-only entity Manager :: "A founder entitled to sign conventions, owned by the People context" {
+                satisfies [REQ-SCH-011]
+                sourced-from People
+                synced-via synchronous-query
+                identity slug : Slug
+                fields {
+                    title : string
+                }
+            }
+
+            // source: src/application/handlers/scheduling/remove-session.ts (payments.findBySession)
+            read-only entity PaymentRecord :: "A payment recorded for a session, owned by the Accounting context" {
+                satisfies [REQ-SCH-024]
+                sourced-from Accounting
+                synced-via synchronous-query
+                identity id : Ulid
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // =============================================================================
+            // Entities — non-root children of Session
+            // =============================================================================
+
+            // source: src/domain/scheduling/enrollment.ts
+            entity Enrollment :: "A learner's place in a session's cohort" {
+                satisfies [REQ-SCH-013]
+                identity learnerSlug : Slug
+                fields {
+                    enrolledAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/attendance-record.ts
+            // NOTE: absence is the lack of a record; only presences are recorded
+            entity AttendanceRecord :: "A signed presence of a learner at one half-day" {
+                satisfies [REQ-SCH-017, REQ-SCH-067]
+                identity id : Ulid
+                fields {
+                    learnerSlug : Slug
+                    dayDate : date
+                    halfDay : HalfDay
+                    signatureAt : datetime
+                    signatureMethod : SignatureMethod
+                    signature : SignatureImage optional
+                }
+                invariants {
+                    handSignatureCarriesImage :: "A presence signed by hand carries its drawn signature, and only such a presence does" {
+                        (signatureMethod = signatureImage and signature is defined) or (signatureMethod != signatureImage and signature is not defined)
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/progress-record.ts
+            entity ProgressRecord :: "A learner's completion of one content link of the program" {
+                satisfies [REQ-SCH-069]
+                identity id : Ulid
+                fields {
+                    learnerSlug : Slug
+                    contentLinkUrl : string
+                    completedAt : datetime optional
+                }
+            }
+
+            // =============================================================================
+            // Aggregates
+            // =============================================================================
+
+            // source: src/domain/scheduling/session.ts
+            aggregate Session :: "A run of a program for one client: its dates, trainers, cohort, attendance and progress" {
+                satisfies [REQ-SCH-001]
+                identity id : Ulid
+                fields {
+                    programSlug : Slug immutable
+                    clientId : Ulid immutable
+                    trainerAssignments : list<TrainerAssignment>
+                    schedule : SessionSchedule
+                    modality : Modality
+                    location : string optional
+                    meetingUrl : string optional
+                    managerSlug : Slug optional
+                    price : Money immutable
+                    maxSeats : int min(1)
+                    state : SessionState default("planned")
+                    completedAt : datetime optional
+                }
+                entities { Enrollment AttendanceRecord ProgressRecord }
+                references {
+                    cohort : Enrollment 0..N
+                    attendances : AttendanceRecord 0..N
+                    progress : ProgressRecord 0..N
+                }
+
+                operations {
+                    "Schedule a session" on ScheduleSession {
+                        satisfies [REQ-SCH-001, REQ-SCH-002, REQ-SCH-003, REQ-SCH-005, REQ-SCH-006, REQ-SCH-009]
+                        unsafe
+                        resolves Session from scheduleSession.id
+                        resolves Program from scheduleSession.programSlug
+                        resolves Client from scheduleSession.clientId
+
+                        precondition sessionIdUnused :: "A session id is never reused" {
+                            Session is not defined
+                        } rejects "A session with this id already exists"
+
+                        precondition programMustExist :: "The program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        precondition clientMustExist :: "The client must exist" {
+                            Client is defined
+                        } rejects "Client not found"
+
+                        precondition seatsPositive :: "A session offers at least one seat" {
+                            scheduleSession.maxSeats >= 1
+                        } rejects "A session needs at least one seat"
+
+                        precondition trainerRequired :: "A session has at least one trainer" {
+                            isNotEmpty(scheduleSession.trainerSlugs)
+                        } rejects "A session must have at least one trainer"
+
+                        precondition locationForInPerson :: "An in-person session needs a location" {
+                            if scheduleSession.modality = inPerson {
+                                scheduleSession.location is defined
+                            }
+                        } rejects "An in-person session requires a location"
+
+                        precondition meetingUrlForRemote :: "A remote session needs a meeting url" {
+                            if scheduleSession.modality = remote {
+                                scheduleSession.meetingUrl is defined
+                            }
+                        } rejects "A remote session requires a meeting url"
+
+                        foreach scheduleSession.trainerSlugs as trainerSlug {
+                            resolves Trainer from trainerSlug
+
+                            precondition trainerMustExist :: "Every trainer must exist" {
+                                Trainer is defined
+                            } rejects "Trainer not found"
+
+                            precondition trainerFree :: "No trainer already teaches another session at the same time" {
+                                TrainerAvailability.hasConflict(trainerSlug, scheduleSession.schedule, scheduleSession.id) = false
+                            } rejects "A trainer already has a session that overlaps with the requested dates"
+                        }
+
+                        creates Session {
+                            programSlug = scheduleSession.programSlug
+                            clientId = scheduleSession.clientId
+                            trainerAssignments = scheduleSession.trainerSlugs
+                            schedule = scheduleSession.schedule
+                            modality = scheduleSession.modality
+                            location = scheduleSession.location
+                            meetingUrl = scheduleSession.meetingUrl
+                            price = scheduleSession.price
+                            maxSeats = scheduleSession.maxSeats
+                            state = planned
+                        }
+
+                        emits SessionPlanned {
+                            id = Session.id
+                            programSlug = Session.programSlug
+                            clientId = Session.clientId
+                            trainerSlugs = scheduleSession.trainerSlugs
+                            schedule = Session.schedule
+                            modality = Session.modality
+                            location = Session.location
+                            meetingUrl = Session.meetingUrl
+                        }
+                    }
+
+                    "Update the session dates" on UpdateSessionDates {
+                        satisfies [REQ-SCH-008, REQ-SCH-004, REQ-SCH-009, REQ-SCH-007]
+                        unsafe
+                        resolves Session from updateSessionDates.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        foreach Session.trainerAssignments as assignment {
+                            precondition trainerFree :: "No assigned trainer has another session at the new time" {
+                                TrainerAvailability.hasConflict(assignment.trainerSlug, updateSessionDates.schedule, Session.id) = false
+                            } rejects "A trainer already has a session that overlaps with the new dates"
+                        }
+
+                        sets Session {
+                            schedule = updateSessionDates.schedule
+                        }
+
+                        emits SessionDatesUpdated {
+                            id = Session.id
+                            schedule = Session.schedule
+                        }
+                    }
+
+                    "Update the session location" on UpdateSessionLocation {
+                        satisfies [REQ-SCH-005, REQ-SCH-007]
+                        unsafe
+                        resolves Session from updateSessionLocation.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition locationForInPerson :: "An in-person session needs a location" {
+                            if updateSessionLocation.modality = inPerson {
+                                updateSessionLocation.location is defined
+                            }
+                        } rejects "An in-person session requires a location"
+
+                        precondition meetingUrlForRemote :: "A remote session needs a meeting url" {
+                            if updateSessionLocation.modality = remote {
+                                updateSessionLocation.meetingUrl is defined
+                            }
+                        } rejects "A remote session requires a meeting url"
+
+                        sets Session {
+                            modality = updateSessionLocation.modality
+                            location = updateSessionLocation.location
+                            meetingUrl = updateSessionLocation.meetingUrl
+                        }
+
+                        emits SessionLocationUpdated {
+                            id = Session.id
+                            modality = Session.modality
+                            location = Session.location
+                            meetingUrl = Session.meetingUrl
+                        }
+                    }
+
+                    "Assign a trainer" on AssignTrainer {
+                        satisfies [REQ-SCH-010, REQ-SCH-009, REQ-SCH-007]
+                        unsafe
+                        resolves Session from assignTrainer.id
+                        resolves Trainer from assignTrainer.trainerSlug
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition trainerMustExist :: "The trainer must exist" {
+                            Trainer is defined
+                        } rejects "Trainer not found"
+
+                        precondition trainerNotAlreadyAssigned :: "A trainer is assigned to a session only once" {
+                            every assignment in Session.trainerAssignments {
+                                assignment.trainerSlug != assignTrainer.trainerSlug
+                            }
+                        } rejects "This trainer is already assigned to the session"
+
+                        precondition trainerFree :: "The trainer has no other session at the same time" {
+                            TrainerAvailability.hasConflict(assignTrainer.trainerSlug, Session.schedule, Session.id) = false
+                        } rejects "The trainer already has a session that overlaps with this session's dates"
+
+                        sets Session {
+                            trainerAssignments = trainerAssignments + assignTrainer.trainerSlug
+                        }
+
+                        emits TrainerAssigned {
+                            id = Session.id
+                            trainerSlug = assignTrainer.trainerSlug
+                        }
+                    }
+
+                    "Unassign a trainer" on UnassignTrainer {
+                        satisfies [REQ-SCH-010, REQ-SCH-007]
+                        unsafe
+                        resolves Session from unassignTrainer.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition completedKeepsATrainer :: "A completed session never ends up without a trainer" {
+                            Session.state != done or size(Session.trainerAssignments) > 1
+                        } rejects "Cannot leave a completed session with no trainer"
+
+                        postcondition trainerGone :: "The trainer is no longer assigned" {
+                            every assignment in state_after.trainerAssignments {
+                                assignment.trainerSlug != unassignTrainer.trainerSlug
+                            }
+                        }
+
+                        emits TrainerUnassigned {
+                            id = Session.id
+                            trainerSlug = unassignTrainer.trainerSlug
+                        }
+                    }
+
+                    "Assign the session's manager" on AssignSessionManager {
+                        satisfies [REQ-SCH-011, REQ-SCH-007]
+                        unsafe
+                        resolves Session from assignSessionManager.id
+                        resolves Manager from assignSessionManager.managerSlug
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition managerMustExist :: "The manager must be a registered manager" {
+                            Manager is defined
+                        } rejects "No manager found with this slug"
+
+                        sets Session {
+                            managerSlug = assignSessionManager.managerSlug
+                        }
+
+                        emits SessionManagerAssigned {
+                            id = Session.id
+                            managerSlug = assignSessionManager.managerSlug
+                        }
+                    }
+
+                    "Unassign the session's manager" on UnassignSessionManager {
+                        satisfies [REQ-SCH-011, REQ-SCH-007]
+                        unsafe
+                        resolves Session from unassignSessionManager.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        postcondition managerDropped :: "The session no longer names its own manager" {
+                            state_after.managerSlug is not defined
+                        }
+
+                        emits SessionManagerUnassigned {
+                            id = Session.id
+                        }
+                    }
+
+                    "Enroll a learner" on EnrollLearner {
+                        satisfies [REQ-SCH-012, REQ-SCH-013, REQ-SCH-007]
+                        unsafe
+                        resolves Session from enrollLearner.id
+                        resolves Learner from enrollLearner.learnerSlug
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition learnerMustExist :: "The learner must exist" {
+                            Learner is defined
+                        } rejects "Learner not found"
+
+                        precondition sessionPlanned :: "Learners are enrolled only while the session is planned" {
+                            Session.state = planned
+                        } rejects "A learner can only be enrolled when the session is planned"
+
+                        precondition seatAvailable :: "The session is not full" {
+                            size(Session.cohort) < Session.maxSeats
+                        } rejects "The session is at capacity"
+
+                        precondition notYetEnrolled :: "A learner is enrolled in a session only once" {
+                            every enrollment in Session.cohort {
+                                enrollment.learnerSlug != enrollLearner.learnerSlug
+                            }
+                        } rejects "This learner is already enrolled in the session"
+
+                        creates Enrollment {
+                            learnerSlug = enrollLearner.learnerSlug
+                            enrolledAt = now()
+                        }
+
+                        emits LearnerEnrolled {
+                            id = Session.id
+                            learnerSlug = enrollLearner.learnerSlug
+                            enrolledAt = now()
+                        }
+                    }
+
+                    "Unenroll a learner" on UnenrollLearner {
+                        satisfies [REQ-SCH-012, REQ-SCH-014, REQ-SCH-007]
+                        unsafe
+                        resolves Session from unenrollLearner.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition sessionPlanned :: "Learners are unenrolled only while the session is planned" {
+                            Session.state = planned
+                        } rejects "A learner can only be unenrolled when the session is planned"
+
+                        precondition learnerEnrolled :: "The learner must be in the cohort" {
+                            exists enrollment in Session.cohort where enrollment.learnerSlug = unenrollLearner.learnerSlug
+                        } rejects "This learner is not enrolled in the session"
+
+                        postcondition learnerGone :: "The learner is no longer in the cohort" {
+                            every enrollment in state_after.cohort {
+                                enrollment.learnerSlug != unenrollLearner.learnerSlug
+                            }
+                        }
+
+                        emits LearnerUnenrolled {
+                            id = Session.id
+                            learnerSlug = unenrollLearner.learnerSlug
+                        }
+                    }
+
+                    "Record an attendance" on RecordAttendance {
+                        satisfies [REQ-SCH-015, REQ-SCH-017, REQ-SCH-007]
+                        unsafe
+                        resolves Session from recordAttendance.id
+                        resolves Learner from recordAttendance.learnerSlug
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition learnerMustExist :: "The learner must exist" {
+                            Learner is defined
+                        } rejects "Learner not found"
+
+                        precondition sessionPlanned :: "Attendance is recorded only while the session is planned" {
+                            Session.state = planned
+                        } rejects "Attendance can only be recorded when the session is planned"
+
+                        precondition learnerEnrolled :: "Only enrolled learners attend" {
+                            exists enrollment in Session.cohort where enrollment.learnerSlug = recordAttendance.learnerSlug
+                        } rejects "This learner is not enrolled in the session"
+
+                        precondition dayInSession :: "The day must fall within the session's dates" {
+                            recordAttendance.dayDate >= Session.schedule.startDate and recordAttendance.dayDate <= Session.schedule.endDate
+                        } rejects "This date is not within the session's dates"
+
+                        precondition notYetRecorded :: "A half-day is signed once per learner" {
+                            every attendance in Session.attendances {
+                                attendance.learnerSlug != recordAttendance.learnerSlug or attendance.dayDate != recordAttendance.dayDate or attendance.halfDay != recordAttendance.halfDay
+                            }
+                        } rejects "Attendance for this learner and half-day is already recorded"
+
+                        creates AttendanceRecord {
+                            learnerSlug = recordAttendance.learnerSlug
+                            dayDate = recordAttendance.dayDate
+                            halfDay = recordAttendance.halfDay
+                            signatureAt = now()
+                            signatureMethod = recordAttendance.signatureMethod
+                        }
+
+                        emits AttendanceRecorded {
+                            id = Session.id
+                            attendanceId = AttendanceRecord.id
+                            learnerSlug = recordAttendance.learnerSlug
+                            dayDate = recordAttendance.dayDate
+                            halfDay = recordAttendance.halfDay
+                            signatureAt = AttendanceRecord.signatureAt
+                            signatureMethod = recordAttendance.signatureMethod
+                        }
+                    }
+
+                    "Sign an attendance by hand" on SignAttendance {
+                        satisfies [REQ-SCH-015, REQ-SCH-016, REQ-SCH-017, REQ-SCH-007]
+                        unsafe
+                        resolves Session from signAttendance.id
+                        resolves Learner from signAttendance.learnerSlug
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition learnerMustExist :: "The learner must exist as a person, not only as an enrollment" {
+                            Learner is defined
+                        } rejects "Learner not found"
+
+                        precondition sessionPlanned :: "Attendance is signed only while the session is planned" {
+                            Session.state = planned
+                        } rejects "Attendance can only be recorded when the session is planned"
+
+                        precondition learnerEnrolled :: "Only enrolled learners sign" {
+                            exists enrollment in Session.cohort where enrollment.learnerSlug = signAttendance.learnerSlug
+                        } rejects "This learner is not enrolled in the session"
+
+                        precondition dayInSession :: "The day must fall within the session's dates" {
+                            signAttendance.dayDate >= Session.schedule.startDate and signAttendance.dayDate <= Session.schedule.endDate
+                        } rejects "This date is not within the session's dates"
+
+                        precondition notYetRecorded :: "A half-day is signed once per learner" {
+                            every attendance in Session.attendances {
+                                attendance.learnerSlug != signAttendance.learnerSlug or attendance.dayDate != signAttendance.dayDate or attendance.halfDay != signAttendance.halfDay
+                            }
+                        } rejects "Attendance for this learner and half-day is already recorded"
+
+                        creates AttendanceRecord {
+                            learnerSlug = signAttendance.learnerSlug
+                            dayDate = signAttendance.dayDate
+                            halfDay = signAttendance.halfDay
+                            signatureAt = now()
+                            signatureMethod = signatureImage
+                            signature = signAttendance.signature
+                        }
+
+                        emits AttendanceSigned {
+                            id = Session.id
+                            attendanceId = AttendanceRecord.id
+                            learnerSlug = signAttendance.learnerSlug
+                            dayDate = signAttendance.dayDate
+                            halfDay = signAttendance.halfDay
+                            signatureAt = AttendanceRecord.signatureAt
+                        }
+                    }
+
+                    "Record a learner's progress" on RecordProgress {
+                        satisfies [REQ-SCH-069, REQ-SCH-068, REQ-SCH-007]
+                        unsafe
+                        resolves Session from recordProgress.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition learnerEnrolled :: "Only enrolled learners have progress" {
+                            exists enrollment in Session.cohort where enrollment.learnerSlug = recordProgress.learnerSlug
+                        } rejects "This learner is not enrolled in the session"
+                        // NOTE: when an incomplete progress record already exists for the learner and the content link, it is completed instead of a second record being created
+
+                        creates ProgressRecord {
+                            learnerSlug = recordProgress.learnerSlug
+                            contentLinkUrl = recordProgress.contentLinkUrl
+                            completedAt = now()
+                        }
+
+                        emits ProgressRecorded {
+                            id = Session.id
+                            progressId = ProgressRecord.id
+                            learnerSlug = recordProgress.learnerSlug
+                            contentLinkUrl = recordProgress.contentLinkUrl
+                            completedAt = ProgressRecord.completedAt
+                        }
+                    }
+
+                    "Complete the session" on CompleteSession {
+                        satisfies [REQ-SCH-021, REQ-SCH-022, REQ-SCH-007]
+                        unsafe
+                        resolves Session from completeSession.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition notYetCompleted :: "A session is completed once" {
+                            Session.state = planned
+                        } rejects "The session is already completed"
+
+                        precondition hasTrainer :: "A session cannot be completed without a trainer" {
+                            isNotEmpty(Session.trainerAssignments)
+                        } rejects "Cannot complete a session with no trainer"
+
+                        sets Session {
+                            state = done
+                            completedAt = now()
+                        }
+
+                        emits SessionCompleted {
+                            id = Session.id
+                        }
+                    }
+
+                    "Remove a session" on RemoveSession {
+                        satisfies [REQ-SCH-023, REQ-SCH-024, REQ-SCH-007]
+                        unsafe
+                        resolves Session from removeSession.id
+                        resolves ConventionDeFormation from removeSession.id
+                        resolves PaymentRecord from removeSession.id
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition notCompleted :: "A completed session is a Qualiopi record and stays" {
+                            Session.state = planned
+                        } rejects "A completed session cannot be removed"
+
+                        precondition noConventionIssued :: "A session under an issued convention stays" {
+                            ConventionDeFormation is not defined
+                        } rejects "A convention de formation has been issued for this session"
+
+                        precondition noPaymentRecorded :: "A session with a recorded payment stays" {
+                            PaymentRecord is not defined
+                        } rejects "A payment has been recorded for this session"
+
+                        emits SessionRemoved {
+                            id = Session.id
+                            programSlug = Session.programSlug
+                        }
+                    }
+                }
+
+                states {
+                    machine SessionLifecycle :: "A session is planned until it is completed" {
+                        state planned :: "Scheduled; learners may be enrolled and attendance recorded"
+                        final done :: "Delivered; kept as a Qualiopi record"
+
+                        [*] --> planned on "Schedule a session"
+                        planned --> done on "Complete the session"
+                    }
+                }
+
+                invariants {
+                    seatsRespected :: "A cohort never exceeds the seats offered" {
+                        size(cohort) <= maxSeats
+                        enforcement rejection
+                    }
+                    completedHasTrainer :: "A completed session always has a trainer" {
+                        if state = done {
+                            isNotEmpty(trainerAssignments)
+                        }
+                        enforcement rejection
+                    }
+                    inPersonHasLocation :: "An in-person session has a location" {
+                        if modality = inPerson {
+                            location is defined
+                        }
+                        enforcement rejection
+                    }
+                    remoteHasMeetingUrl :: "A remote session has a meeting url" {
+                        if modality = remote {
+                            meetingUrl is defined
+                        }
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Compliance — values
+            // =============================================================================
+
+            // source: src/domain/scheduling/compliance/survey-criteria.ts
+            enum TrainerRatingCriterion :: "Criteria of the trainer section of the satisfaction questionnaire" {
+                satisfies [REQ-SCH-041]
+                subjectKnowledge = "subject_knowledge"
+                pedagogicalQuality = "pedagogical_quality"
+                answerQuality = "answer_quality"
+                availability = "availability"
+            }
+
+            // source: src/domain/scheduling/compliance/survey-criteria.ts
+            enum ContentRatingCriterion :: "Criteria of the training section of the satisfaction questionnaire" {
+                satisfies [REQ-SCH-041]
+                contentRichness = "content_richness"
+                presentationLayout = "presentation_layout"
+                illustrativeExamples = "illustrative_examples"
+                exerciseInterest = "exercise_interest"
+                theoryPracticeBalance = "theory_practice_balance"
+            }
+
+            // source: src/domain/scheduling/compliance/registre-documents-qualiopi.ts
+            value EntreeDocument :: "One tracked document for one learner; its state never regresses" {
+                satisfies [REQ-SCH-046]
+                fields {
+                    learnerSlug : Slug
+                    document : DocumentQualiopi
+                    state : DocumentState default("pending")
+                    sentAt : datetime optional
+                    emailMessageId : string optional
+                    completedAt : datetime optional
+                    pdfKey : string optional
+                }
+                operations {
+                    markSent(at: datetime, messageId: string) : EntreeDocument :: "The document was e-mailed to the learner" {
+                        satisfies [REQ-SCH-047]
+                        unsafe
+                        precondition documentEmailable :: "The trainer's evaluation is filled in the back-office and never e-mailed" {
+                            document in {evaluationBesoins, convocationParticipants, evaluationFormation, certificatFinFormation}
+                        } rejects "This document is filled by the trainer and is never e-mailed"
+                        postcondition sentUnlessComplete :: "A document not yet complete becomes sent; a complete one never regresses" {
+                            if state_before.state != complete {
+                                state_after.state = sent and state_after.sentAt = at and state_after.emailMessageId = messageId
+                            }
+                        }
+                    }
+                    markComplete(at: datetime) : EntreeDocument :: "The document was completed by the learner or the trainer" {
+                        satisfies [REQ-SCH-048]
+                        unsafe
+                        idempotent
+                        precondition documentCompletable :: "The PDF documents are receive-only and have no completion step" {
+                            document in {evaluationBesoins, evaluationFormation, evaluationAcquis}
+                        } rejects "This document is receive-only and has no completion step"
+                        postcondition completed :: "The document is complete, its first completion date kept" {
+                            state_after.state = complete and (state_before.state = complete or state_after.completedAt = at)
+                        }
+                    }
+                    markGenerated(key: string) : EntreeDocument :: "The latest rendered PDF of the document was stored" {
+                        satisfies [REQ-SCH-046]
+                        unsafe
+                        postcondition keyKept :: "A non-empty key replaces the stored one, whatever the state" {
+                            if size(key) > 0 {
+                                state_after.pdfKey = key and state_after.state = state_before.state
+                            }
+                        }
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Compliance — aggregates
+            // =============================================================================
+
+            // source: src/domain/scheduling/compliance/convention-de-formation.ts
+            aggregate ConventionDeFormation :: "The tripartite training agreement between the organisation, a client and a session" {
+                satisfies [REQ-SCH-030]
+                identity id : Ulid
+                duplicate detection { sessionId }
+                fields {
+                    sessionId : Ulid immutable
+                    clientId : Ulid immutable
+                    programSnapshot : ProgramSnapshot immutable
+                    pricing : Money immutable
+                    signatoryManagerSlug : Slug optional
+                    issuedAt : datetime immutable
+                    orgSignedAt : datetime optional
+                    clientSignedAt : datetime optional
+                    state : ConventionState default("draft")
+                    pdfKey : string optional
+                }
+
+                operations {
+                    "Issue a convention" on IssueConvention {
+                        satisfies [REQ-SCH-030, REQ-SCH-031, REQ-SCH-032, REQ-SCH-036]
+                        unsafe
+                        resolves Session from issueConvention.sessionId
+                        resolves Program from Session.programSlug
+                        resolves ConventionDeFormation from issueConvention.sessionId
+                        resolves Client from issueConvention.clientId
+                        resolves Manager from issueConvention.signatoryManagerSlug
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition programMustExist :: "The session's program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        precondition oneConventionPerSession :: "A session has at most one convention" {
+                            ConventionDeFormation is not defined
+                        } rejects "A convention has already been issued for this session"
+
+                        precondition chosenSignatoryRegistered :: "A signatory chosen explicitly must be a registered manager" {
+                            if issueConvention.signatoryManagerSlug is defined {
+                                Manager is defined
+                            }
+                        } rejects "No manager found with this slug"
+                        // UNCLEAR: the organisation's signatory is the manager chosen, else the session's manager, else the program's, else the only registered manager; with several managers and no default the choice is required, and with none the organisation's fixed representative signs; the program snapshot (slug, title, objectives and the session's duration) is rebuilt from the program at issuance (cascading defaults and snapshot construction cannot be expressed)
+
+                        creates ConventionDeFormation {
+                            id = issueConvention.id
+                            sessionId = issueConvention.sessionId
+                            clientId = issueConvention.clientId
+                            pricing = Session.price
+                            issuedAt = now()
+                            state = draft
+                        }
+                        // NOTE: the convention PDF is rendered best-effort; a rendering outage never blocks issuance and the document is rendered again on demand (infrastructure)
+
+                        ResendEmailAdapter.sendWithAttachment(Client.contactEmail, "Convention de formation", "Your convention de formation is attached", "convention-de-formation") :: "Send the convention to the client's contact"
+
+                        emits ConventionIssued {
+                            id = ConventionDeFormation.id
+                        }
+                    }
+
+                    "Sign the convention as the organisation" on SignConventionAsOrg {
+                        satisfies [REQ-SCH-033, REQ-SCH-035]
+                        unsafe
+                        resolves ConventionDeFormation from signConventionAsOrg.id
+
+                        precondition conventionMustExist :: "The convention must exist" {
+                            ConventionDeFormation is defined
+                        } rejects "Convention not found"
+
+                        precondition notYetOrgSigned :: "The organisation signs once" {
+                            ConventionDeFormation.orgSignedAt is not defined
+                        } rejects "The convention has already been signed by the organisation"
+
+                        sets ConventionDeFormation {
+                            orgSignedAt = signConventionAsOrg.signedAt
+                            state = ConventionDeFormation.clientSignedAt is defined ? fullySigned : orgSigned
+                        }
+
+                        emits ConventionOrgSigned {
+                            id = ConventionDeFormation.id
+                        }
+                    }
+
+                    "Sign the convention as the client" on SignConventionAsClient {
+                        satisfies [REQ-SCH-034, REQ-SCH-035]
+                        unsafe
+                        resolves ConventionDeFormation from signConventionAsClient.id
+
+                        precondition conventionMustExist :: "The convention must exist" {
+                            ConventionDeFormation is defined
+                        } rejects "Convention not found"
+
+                        precondition notYetClientSigned :: "The client signs once" {
+                            ConventionDeFormation.clientSignedAt is not defined
+                        } rejects "The convention has already been signed by the client"
+
+                        sets ConventionDeFormation {
+                            clientSignedAt = signConventionAsClient.signedAt
+                            state = ConventionDeFormation.orgSignedAt is defined ? fullySigned : clientSigned
+                        }
+
+                        emits ConventionClientSigned {
+                            id = ConventionDeFormation.id
+                        }
+                    }
+
+                    recordPdf(pdfKey: string) :: "Record the capability token of the generated PDF, replacing any previous one" {
+                        satisfies [REQ-SCH-036]
+                        unsafe
+                        idempotent
+                        sets ConventionDeFormation {
+                            pdfKey = pdfKey
+                        }
+                    }
+                }
+
+                states {
+                    machine ConventionLifecycle :: "Signature progress of a convention" {
+                        state draft :: "Issued, signed by nobody"
+                        state orgSigned :: "Signed by the organisation only"
+                        state clientSigned :: "Signed by the client only"
+                        final fullySigned :: "Signed by both parties"
+
+                        [*] --> draft on "Issue a convention"
+                        draft --> orgSigned on "Sign the convention as the organisation"
+                        draft --> clientSigned on "Sign the convention as the client"
+                        orgSigned --> fullySigned on "Sign the convention as the client"
+                        clientSigned --> fullySigned on "Sign the convention as the organisation"
+                    }
+                }
+
+                invariants {
+                    fullySignedWhenBothSigned :: "A convention signed by both parties is fully signed" {
+                        if orgSignedAt is defined and clientSignedAt is defined {
+                            state = fullySigned
+                        }
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/attestation-de-formation.ts
+            aggregate AttestationDeFormation :: "Proof of training issued to a learner when a session is completed; immutable once issued" {
+                satisfies [REQ-SCH-025]
+                identity id : Ulid
+                fields {
+                    sessionId : Ulid immutable
+                    learnerSlug : Slug immutable
+                    programSnapshot : ProgramSnapshot immutable
+                    totalHoursAttended : decimal min(0) immutable
+                    issuedAt : datetime immutable
+                }
+
+                operations {
+                    "Issue an attestation" on IssueAttestation {
+                        satisfies [REQ-SCH-025, REQ-SCH-028]
+                        unsafe
+                        resolves Learner from issueAttestation.learnerSlug
+
+                        precondition learnerMustExist :: "The learner must exist" {
+                            Learner is defined
+                        } rejects "Learner not found"
+
+                        precondition hoursNotNegative :: "Attended hours are never negative" {
+                            issueAttestation.totalHoursAttended >= 0
+                        } rejects "The hours attended must not be negative"
+
+                        creates AttestationDeFormation {
+                            id = issueAttestation.id
+                            sessionId = issueAttestation.sessionId
+                            learnerSlug = issueAttestation.learnerSlug
+                            programSnapshot = issueAttestation.programSnapshot
+                            totalHoursAttended = issueAttestation.totalHoursAttended
+                            issuedAt = now()
+                        }
+
+                        ResendEmailAdapter.send(Learner.email, "Attestation de formation", "Your attestation of training is available") :: "Tell the learner the attestation was issued"
+
+                        emits AttestationIssued {
+                            id = AttestationDeFormation.id
+                            learnerSlug = issueAttestation.learnerSlug
+                        }
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/satisfaction-survey.ts
+            aggregate SatisfactionSurvey :: "A learner's post-session satisfaction questionnaire, immutable once submitted" {
+                satisfies [REQ-SCH-041]
+                identity id : Ulid
+                duplicate detection { sessionId and learnerSlug }
+                fields {
+                    sessionId : Ulid immutable
+                    learnerSlug : Slug immutable
+                    trainerRatings : list<Rating>
+                    contentRatings : list<Rating>
+                    generalFeedback : GeneralFeedback optional
+                    submittedAt : datetime optional
+                    state : FormState default("pending")
+                }
+
+                operations {
+                    "Create the surveys of a session" on CreateSurveysForSession {
+                        satisfies [REQ-SCH-042, REQ-SCH-052]
+                        unsafe
+                        resolves Session from createSurveysForSession.sessionId
+                        resolves RegistreDocumentsQualiopi from createSurveysForSession.sessionId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        foreach Session.cohort as enrollment {
+                            resolves Learner from enrollment.learnerSlug
+
+                            creates SatisfactionSurvey {
+                                sessionId = Session.id
+                                learnerSlug = enrollment.learnerSlug
+                                state = pending
+                            }
+
+                            ResendEmailAdapter.send(Learner.email, "Your feedback on the training", "A personal link to the survey, valid 30 days") :: "Send the learner a personal link to the survey"
+
+                            RegistreDocumentsQualiopi.recordSent(enrollment.learnerSlug, evaluationFormation, now(), "")
+
+                            emits SurveyCreated {
+                                id = SatisfactionSurvey.id
+                            }
+                        }
+                    }
+
+                    "Submit a satisfaction survey" on SubmitSurvey {
+                        satisfies [REQ-SCH-041, REQ-SCH-052, REQ-SCH-053, REQ-SCH-080]
+                        unsafe
+                        resolves SatisfactionSurvey from submitSurvey.id
+                        resolves RegistreDocumentsQualiopi from SatisfactionSurvey.sessionId
+
+                        precondition surveyMustExist :: "The survey must exist" {
+                            SatisfactionSurvey is defined
+                        } rejects "Survey not found"
+
+                        precondition notYetSubmitted :: "A survey is submitted once" {
+                            SatisfactionSurvey.state = pending
+                        } rejects "The survey has already been submitted"
+
+                        precondition trainerCriteriaCovered :: "Every trainer criterion is rated" {
+                            size(submitSurvey.trainerRatings) = 4 and every rating in submitSurvey.trainerRatings {
+                                rating.criterion in {subjectKnowledge, pedagogicalQuality, answerQuality, availability}
+                            }
+                        } rejects "Incomplete trainer ratings"
+
+                        precondition contentCriteriaCovered :: "Every training criterion is rated" {
+                            size(submitSurvey.contentRatings) = 5 and every rating in submitSurvey.contentRatings {
+                                rating.criterion in {contentRichness, presentationLayout, illustrativeExamples, exerciseInterest, theoryPracticeBalance}
+                            }
+                        } rejects "Incomplete content ratings"
+                        // UNCLEAR: each criterion appears exactly once in its section (distinctness within a list cannot be expressed)
+
+                        precondition feedbackGiven :: "The general-feedback section is required" {
+                            submitSurvey.generalFeedback is defined
+                        } rejects "The survey requires the general-feedback section"
+
+                        sets SatisfactionSurvey {
+                            trainerRatings = submitSurvey.trainerRatings
+                            contentRatings = submitSurvey.contentRatings
+                            generalFeedback = submitSurvey.generalFeedback
+                            submittedAt = submitSurvey.submittedAt
+                            state = submitted
+                        }
+
+                        RegistreDocumentsQualiopi.recordCompleted(SatisfactionSurvey.learnerSlug, evaluationFormation, submitSurvey.submittedAt) :: "Keep the register in step with the submission"
+                        // NOTE: the filled PDF is generated, stored and e-mailed to the learner on a best-effort basis; a failure never fails the submission (infrastructure)
+
+                        emits SurveySubmitted {
+                            id = SatisfactionSurvey.id
+                        }
+                    }
+                }
+
+                states {
+                    machine SurveyLifecycle :: "A survey is pending until the learner submits it" {
+                        state pending :: "Created and sent to the learner"
+                        final submitted :: "Filled in by the learner"
+
+                        [*] --> pending on "Create the surveys of a session"
+                        pending --> submitted on "Submit a satisfaction survey"
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/evaluation-des-besoins.ts
+            aggregate EvaluationDesBesoins :: "A learner's individual needs assessment, completed before the session" {
+                satisfies [REQ-SCH-038]
+                identity id : Ulid
+                duplicate detection { sessionId and learnerSlug }
+                fields {
+                    sessionId : Ulid immutable
+                    learnerSlug : Slug immutable
+                    reponses : ReponsesBesoins optional
+                    submittedAt : datetime optional
+                    state : FormState default("pending")
+                }
+
+                operations {
+                    "Create the needs assessments of a session" on CreateEvaluationsBesoinsForSession {
+                        satisfies [REQ-SCH-038, REQ-SCH-052, REQ-SCH-058]
+                        unsafe
+                        resolves Session from createEvaluationsBesoinsForSession.sessionId
+                        resolves Program from Session.programSlug
+                        resolves RegistreDocumentsQualiopi from createEvaluationsBesoinsForSession.sessionId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition programMustExist :: "The session's program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        precondition questionnaireDefined :: "Without a questionnaire there is nothing to send" {
+                            Program.needsQuestionnaire is defined
+                        } rejects "The program defines no needs questionnaire: define it before sending the needs assessment"
+
+                        foreach Session.cohort as enrollment {
+                            resolves Learner from enrollment.learnerSlug
+
+                            creates EvaluationDesBesoins {
+                                sessionId = Session.id
+                                learnerSlug = enrollment.learnerSlug
+                                state = pending
+                            }
+
+                            ResendEmailAdapter.send(Learner.email, "Your needs assessment", "A personal link to the needs form, valid 90 days") :: "Send the learner a personal link to the needs form"
+
+                            RegistreDocumentsQualiopi.recordSent(enrollment.learnerSlug, evaluationBesoins, now(), "")
+
+                            emits BesoinsEvaluationCreated {
+                                id = EvaluationDesBesoins.id
+                            }
+                        }
+                    }
+
+                    "Submit a needs assessment" on SubmitEvaluationBesoins {
+                        satisfies [REQ-SCH-039, REQ-SCH-052, REQ-SCH-053]
+                        unsafe
+                        resolves EvaluationDesBesoins from submitEvaluationBesoins.id
+                        resolves RegistreDocumentsQualiopi from EvaluationDesBesoins.sessionId
+
+                        precondition evaluationMustExist :: "The needs assessment must exist" {
+                            EvaluationDesBesoins is defined
+                        } rejects "Needs assessment not found"
+
+                        precondition notYetSubmitted :: "A needs assessment is submitted once" {
+                            EvaluationDesBesoins.state = pending
+                        } rejects "The needs assessment has already been submitted"
+
+                        precondition answersGiven :: "The answers section is required" {
+                            submitEvaluationBesoins.reponses is defined
+                        } rejects "The needs assessment requires the answers section"
+
+                        sets EvaluationDesBesoins {
+                            reponses = submitEvaluationBesoins.reponses
+                            submittedAt = submitEvaluationBesoins.submittedAt
+                            state = submitted
+                        }
+
+                        RegistreDocumentsQualiopi.recordCompleted(EvaluationDesBesoins.learnerSlug, evaluationBesoins, submitEvaluationBesoins.submittedAt) :: "Keep the register in step with the submission"
+
+                        emits BesoinsEvaluationSubmitted {
+                            id = EvaluationDesBesoins.id
+                        }
+                    }
+                }
+
+                states {
+                    machine BesoinsLifecycle :: "A needs assessment is pending until the learner submits it" {
+                        state pending :: "Created and sent to the learner"
+                        final submitted :: "Filled in by the learner"
+
+                        [*] --> pending on "Create the needs assessments of a session"
+                        pending --> submitted on "Submit a needs assessment"
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/learner-evaluation.ts
+            aggregate LearnerEvaluation :: "The trainer's assessment of one learner in one session; immutable once recorded" {
+                satisfies [REQ-SCH-043]
+                identity id : Ulid
+                duplicate detection { sessionId and learnerSlug }
+                fields {
+                    sessionId : Ulid immutable
+                    learnerSlug : Slug immutable
+                    evaluatedByTrainerSlug : Slug immutable
+                    skillScores : list<SkillScore> immutable
+                    writtenAssessment : string minLength(1) immutable
+                    evaluatedAt : datetime immutable
+                }
+
+                operations {
+                    "Evaluate a learner" on EvaluateLearner {
+                        satisfies [REQ-SCH-043, REQ-SCH-044, REQ-SCH-052, REQ-SCH-059]
+                        unsafe
+                        resolves Session from evaluateLearner.sessionId
+                        resolves LearnerEvaluation from evaluateLearner.learnerSlug
+                        resolves RegistreDocumentsQualiopi from evaluateLearner.sessionId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition trainerTeachesSession :: "Only a trainer of the session evaluates its learners" {
+                            exists assignment in Session.trainerAssignments where assignment.trainerSlug = evaluateLearner.evaluatedByTrainerSlug
+                        } rejects "This trainer is not assigned to the session"
+
+                        precondition notYetEvaluated :: "A learner is evaluated once per session" {
+                            LearnerEvaluation is not defined
+                        } rejects "An evaluation for this learner in this session already exists"
+
+                        precondition scoresGiven :: "At least one skill score is required" {
+                            isNotEmpty(evaluateLearner.skillScores)
+                        } rejects "The evaluation requires at least one skill score"
+
+                        precondition assessmentGiven :: "The written assessment must not be empty" {
+                            size(evaluateLearner.writtenAssessment) > 0
+                        } rejects "The written assessment must not be empty"
+
+                        creates LearnerEvaluation {
+                            id = evaluateLearner.id
+                            sessionId = evaluateLearner.sessionId
+                            learnerSlug = evaluateLearner.learnerSlug
+                            evaluatedByTrainerSlug = evaluateLearner.evaluatedByTrainerSlug
+                            skillScores = evaluateLearner.skillScores
+                            writtenAssessment = evaluateLearner.writtenAssessment
+                            evaluatedAt = evaluateLearner.evaluatedAt
+                        }
+
+                        RegistreDocumentsQualiopi.recordCompleted(evaluateLearner.learnerSlug, evaluationAcquis, evaluateLearner.evaluatedAt) :: "Keep the register in step; the trainer's evaluation is never e-mailed"
+
+                        emits LearnerEvaluated {
+                            id = LearnerEvaluation.id
+                            learnerSlug = evaluateLearner.learnerSlug
+                        }
+                    }
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/registre-documents-qualiopi.ts
+            aggregate RegistreDocumentsQualiopi :: "The audit ledger of the dispatch and completion of the five Qualiopi documents of a session, per learner" {
+                satisfies [REQ-SCH-046, REQ-SCH-049]
+                identity sessionId : Ulid
+                fields {
+                    entries : list<EntreeDocument>
+                }
+                // UNCLEAR: the register starts with one pending entry per enrolled learner and per document, and an entry missing for a learner enrolled later is created pending when first touched (matrix initialisation and upsert of a list element cannot be expressed)
+
+                operations {
+                    recordSent(learnerSlug: Slug, document: DocumentQualiopi, at: datetime, messageId: string) :: "Note that a document was e-mailed to a learner" {
+                        satisfies [REQ-SCH-047]
+                        unsafe
+                        EntreeDocument.markSent(at, messageId)
+                    }
+
+                    recordCompleted(learnerSlug: Slug, document: DocumentQualiopi, at: datetime) :: "Note that a learner's document was completed" {
+                        satisfies [REQ-SCH-048]
+                        unsafe
+                        EntreeDocument.markComplete(at)
+                    }
+
+                    recordGenerated(learnerSlug: Slug, document: DocumentQualiopi, pdfKey: string) :: "Note the stored PDF of a learner's document" {
+                        satisfies [REQ-SCH-046]
+                        unsafe
+                        EntreeDocument.markGenerated(pdfKey)
+                    }
+
+                    "Send the convocations of a session" on SendConvocations {
+                        satisfies [REQ-SCH-050, REQ-SCH-052, REQ-SCH-056, REQ-SCH-054]
+                        unsafe
+                        resolves Session from sendConvocations.sessionId
+                        resolves Program from Session.programSlug
+                        resolves Client from Session.clientId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition sessionPlanned :: "A convocation is a pre-training notice" {
+                            Session.state = planned
+                        } rejects "Convocations can only be sent while the session is planned"
+
+                        precondition programMustExist :: "The session's program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        precondition clientMustExist :: "The session's client must exist" {
+                            Client is defined
+                        } rejects "Client not found"
+
+                        foreach Session.cohort as enrollment {
+                            resolves Learner from enrollment.learnerSlug
+
+                            TypstRenderingAdapter.render("convocation-participants", enrollment.learnerSlug) :: "Render the learner's convocation as a PDF"
+
+                            ResendEmailAdapter.sendWithAttachment(Learner.email, "Convocation to the training", "Your convocation is attached", "convocation-participants") :: "E-mail the convocation to the learner"
+
+                            RegistreDocumentsQualiopi.recordSent(enrollment.learnerSlug, convocationParticipants, now(), "")
+                        }
+                        // NOTE: progress is saved after each learner, so a later rendering or e-mail failure never loses the fact that earlier learners were already e-mailed (resilience)
+
+                        emits ConvocationsSent {
+                            sessionId = Session.id
+                        }
+                    }
+
+                    "Send the certificates of a session" on SendCertificats {
+                        satisfies [REQ-SCH-051, REQ-SCH-052, REQ-SCH-057, REQ-SCH-055]
+                        unsafe
+                        resolves Session from sendCertificats.sessionId
+                        resolves Program from Session.programSlug
+                        resolves Client from Session.clientId
+
+                        precondition sessionMustExist :: "The session must exist" {
+                            Session is defined
+                        } rejects "Session not found"
+
+                        precondition sessionDone :: "The certificate attests completion" {
+                            Session.state = done
+                        } rejects "Certificates can only be sent once the session is completed"
+
+                        precondition programMustExist :: "The session's program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        precondition clientMustExist :: "The session's client must exist" {
+                            Client is defined
+                        } rejects "Client not found"
+
+                        // NOTE: the loop runs over the session's attestations, which are issued to every enrolled learner on completion; the cohort stands in for them here
+                        foreach Session.cohort as enrollment {
+                            resolves Learner from enrollment.learnerSlug
+
+                            TypstRenderingAdapter.render("certificat-fin-formation", enrollment.learnerSlug) :: "Render the learner's certificate as a PDF"
+
+                            ResendEmailAdapter.sendWithAttachment(Learner.email, "Certificate of completion", "Your certificate is attached", "certificat-fin-formation") :: "E-mail the certificate to the learner"
+
+                            RegistreDocumentsQualiopi.recordSent(enrollment.learnerSlug, certificatFinFormation, now(), "")
+                        }
+
+                        emits CertificatsSent {
+                            sessionId = Session.id
+                        }
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Repositories
+            // =============================================================================
+
+            // source: src/domain/scheduling/repository.ts
+            repository SessionRepository for Session {
+                described-by SessionPersistence
+                store(session: Session)
+                getById(id: Ulid) : Session
+                remove(id: Ulid)
+                findAll() : list<SessionListItem>
+                findUpcoming(limit: int) : list<SessionSummary>
+                findByTrainer(trainerSlug: Slug) : list<Session>
+                findByClient(clientId: Ulid) : list<Session>
+                findByLearner(learnerSlug: Slug) : list<Session>
+                findByProgram(programSlug: Slug) : list<Session>
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            repository ConventionRepository for ConventionDeFormation {
+                described-by ConventionPersistence
+                store(convention: ConventionDeFormation)
+                getById(id: Ulid) : ConventionDeFormation
+                findBySession(sessionId: Ulid) : ConventionDeFormation
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            repository AttestationRepository for AttestationDeFormation {
+                described-by AttestationPersistence
+                store(attestation: AttestationDeFormation)
+                getById(id: Ulid) : AttestationDeFormation
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : AttestationDeFormation
+                findBySession(sessionId: Ulid) : list<AttestationDeFormation>
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            repository SurveyRepository for SatisfactionSurvey {
+                described-by SurveyPersistence
+                store(survey: SatisfactionSurvey)
+                getById(id: Ulid) : SatisfactionSurvey
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : SatisfactionSurvey
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            repository LearnerEvaluationRepository for LearnerEvaluation {
+                described-by LearnerEvaluationPersistence
+                store(evaluation: LearnerEvaluation)
+                getById(id: Ulid) : LearnerEvaluation
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : LearnerEvaluation
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            repository EvaluationDesBesoinsRepository for EvaluationDesBesoins {
+                described-by NeedsEvaluationPersistence
+                store(evaluation: EvaluationDesBesoins)
+                getById(id: Ulid) : EvaluationDesBesoins
+                findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : EvaluationDesBesoins
+            }
+
+            // source: src/domain/scheduling/compliance/repository.ts
+            repository RegistreDocumentsQualiopiRepository for RegistreDocumentsQualiopi {
+                described-by RegistryPersistence
+                store(registre: RegistreDocumentsQualiopi)
+                getById(sessionId: Ulid) : RegistreDocumentsQualiopi
+            }
+
+            // =============================================================================
+            // Queries
+            // =============================================================================
+
+            // source: src/domain/scheduling/repository.ts (findAll)
+            query ListSessions :: "The admin list of sessions, latest first" {
+                satisfies [REQ-SCH-062]
+                reads-from SessionRepository
+                fields {
+                }
+                returns list<SessionListItem>
+            }
+
+            // source: src/domain/scheduling/repository.ts (findUpcoming)
+            query ListUpcomingSessions :: "The next sessions, soonest first" {
+                satisfies [REQ-SCH-062]
+                reads-from SessionRepository
+                fields {
+                    limit : int
+                }
+                returns list<SessionSummary>
+            }
+
+            // source: src/application/services/session-lifecycle.ts
+            query GetSessionLifecycle :: "The guided checklist of a session: phase, steps and next action" {
+                satisfies [REQ-SCH-060, REQ-SCH-061]
+                reads-from SessionRepository
+                fields {
+                    sessionId : Ulid
+                }
+                returns SessionLifecycle
+            }
+
+            // =============================================================================
+            // Commands — session
+            // =============================================================================
+
+            // source: src/domain/scheduling/commands.ts
+            command ScheduleSession :: "Plan a session of a program for a client" {
+                satisfies [REQ-SCH-001]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    programSlug : Slug
+                    clientId : Ulid
+                    trainerSlugs : list<Slug>
+                    schedule : SessionSchedule
+                    modality : Modality
+                    location : string optional
+                    meetingUrl : string optional
+                    price : Money
+                    maxSeats : int
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command UpdateSessionDates :: "Change when a session runs" {
+                satisfies [REQ-SCH-004]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    schedule : SessionSchedule
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command UpdateSessionLocation :: "Change where a session takes place" {
+                satisfies [REQ-SCH-005]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    modality : Modality
+                    location : string optional
+                    meetingUrl : string optional
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command AssignTrainer :: "Add a trainer to a session" {
+                satisfies [REQ-SCH-010]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    trainerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command UnassignTrainer :: "Remove a trainer from a session" {
+                satisfies [REQ-SCH-010]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    trainerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command AssignSessionManager :: "Name the manager who signs this session's convention instead of the program's" {
+                satisfies [REQ-SCH-011]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    managerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command UnassignSessionManager :: "Fall back to the program's manager" {
+                satisfies [REQ-SCH-011]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command EnrollLearner :: "Add a learner to a session's cohort" {
+                satisfies [REQ-SCH-012]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                    enrolledAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command UnenrollLearner :: "Remove a learner from a session's cohort" {
+                satisfies [REQ-SCH-014]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command RecordAttendance :: "Note a learner's presence at a half-day, marked by a trainer or confirmed through a link" {
+                satisfies [REQ-SCH-015]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    attendanceId : Ulid
+                    learnerSlug : Slug
+                    dayDate : date
+                    halfDay : HalfDay
+                    signatureAt : datetime
+                    signatureMethod : SignatureMethod
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command SignAttendance :: "A learner signs a half-day by hand" {
+                satisfies [REQ-SCH-016]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    attendanceId : Ulid
+                    learnerSlug : Slug
+                    dayDate : date
+                    halfDay : HalfDay
+                    signatureAt : datetime
+                    signature : SignatureImage
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command RecordProgress :: "Note that a learner completed a piece of the program's material" {
+                satisfies [REQ-SCH-069]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                    progressId : Ulid
+                    learnerSlug : Slug
+                    contentLinkUrl : string
+                    completedAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command CompleteSession :: "Mark a session as delivered" {
+                satisfies [REQ-SCH-021]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/commands.ts
+            command RemoveSession :: "Remove a planned session with everything that hangs on it" {
+                satisfies [REQ-SCH-023]
+                identity correlationId : Ulid
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/application/handlers/scheduling/open-emargement.ts
+            command OpenEmargement :: "Open the signing link the trainer displays in the room for a half-day" {
+                satisfies [REQ-SCH-018]
+                identity correlationId : Ulid
+                fields {
+                    sessionId : Ulid
+                    dayDate : date
+                    halfDay : HalfDay
+                }
+            }
+
+            // source: src/application/handlers/scheduling/invite-learners-to-sign.ts
+            command InviteLearnersToSign :: "E-mail a personal signing link to the learners who have not signed a half-day" {
+                satisfies [REQ-SCH-018]
+                identity correlationId : Ulid
+                fields {
+                    sessionId : Ulid
+                    dayDate : date
+                    halfDay : HalfDay
+                }
+            }
+
+            // =============================================================================
+            // Commands — compliance
+            // =============================================================================
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command IssueConvention :: "Issue the convention de formation of a session" {
+                satisfies [REQ-SCH-030]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    sessionId : Ulid
+                    clientId : Ulid
+                    programSnapshot : ProgramSnapshot
+                    pricing : Money
+                    signatoryManagerSlug : Slug optional
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command SignConventionAsOrg :: "The organisation signs the convention" {
+                satisfies [REQ-SCH-033]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    signedAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command SignConventionAsClient :: "The client signs the convention" {
+                satisfies [REQ-SCH-034]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    signedAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command IssueAttestation :: "Issue a learner's attestation of training" {
+                satisfies [REQ-SCH-025]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    sessionId : Ulid
+                    learnerSlug : Slug
+                    programSnapshot : ProgramSnapshot
+                    totalHoursAttended : decimal
+                    issuedAt : datetime
+                }
+            }
+
+            // source: src/application/handlers/compliance/create-survey.ts
+            command CreateSurveysForSession :: "Create and send the satisfaction survey of every learner of a session" {
+                satisfies [REQ-SCH-042]
+                identity correlationId : string
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command SubmitSurvey :: "A learner submits their satisfaction survey" {
+                satisfies [REQ-SCH-041]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    trainerRatings : list<Rating>
+                    contentRatings : list<Rating>
+                    generalFeedback : GeneralFeedback
+                    submittedAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command CreateEvaluationsBesoinsForSession :: "Create and send the needs assessment of every learner of a session" {
+                satisfies [REQ-SCH-038]
+                identity correlationId : string
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command SubmitEvaluationBesoins :: "A learner submits their needs assessment" {
+                satisfies [REQ-SCH-039]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    reponses : ReponsesBesoins
+                    submittedAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command SendConvocations :: "E-mail the convocation of a session to every learner" {
+                satisfies [REQ-SCH-050]
+                identity correlationId : string
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command SendCertificats :: "E-mail the certificate of completion to every learner of a session" {
+                satisfies [REQ-SCH-051]
+                identity correlationId : string
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/commands.ts
+            command EvaluateLearner :: "A trainer assesses a learner's acquired skills" {
+                satisfies [REQ-SCH-043]
+                identity correlationId : string
+                fields {
+                    id : Ulid
+                    sessionId : Ulid
+                    learnerSlug : Slug
+                    evaluatedByTrainerSlug : Slug
+                    skillScores : list<SkillScore>
+                    writtenAssessment : string
+                    evaluatedAt : datetime
+                }
+            }
+
+            // =============================================================================
+            // Events — session
+            // =============================================================================
+
+            // source: src/domain/scheduling/events.ts
+            event SessionPlanned :: "A session was planned" {
+                satisfies [REQ-SCH-001]
+                about Session
+                caused-by ScheduleSession
+                fields {
+                    id : Ulid
+                    programSlug : Slug
+                    clientId : Ulid
+                    trainerSlugs : list<Slug>
+                    schedule : SessionSchedule
+                    modality : Modality
+                    location : string optional
+                    meetingUrl : string optional
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event SessionDatesUpdated :: "A session's dates changed" {
+                satisfies [REQ-SCH-004]
+                about Session
+                caused-by UpdateSessionDates
+                fields {
+                    id : Ulid
+                    schedule : SessionSchedule
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event SessionLocationUpdated :: "A session's place changed" {
+                satisfies [REQ-SCH-005]
+                about Session
+                caused-by UpdateSessionLocation
+                fields {
+                    id : Ulid
+                    modality : Modality
+                    location : string optional
+                    meetingUrl : string optional
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event TrainerAssigned :: "A trainer was added to a session" {
+                satisfies [REQ-SCH-010]
+                about Session
+                caused-by AssignTrainer
+                fields {
+                    id : Ulid
+                    trainerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event TrainerUnassigned :: "A trainer was removed from a session" {
+                satisfies [REQ-SCH-010]
+                about Session
+                caused-by UnassignTrainer
+                fields {
+                    id : Ulid
+                    trainerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event SessionManagerAssigned :: "A session names its own signing manager" {
+                satisfies [REQ-SCH-011]
+                about Session
+                caused-by AssignSessionManager
+                fields {
+                    id : Ulid
+                    managerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event SessionManagerUnassigned :: "A session falls back to the program's manager" {
+                satisfies [REQ-SCH-011]
+                about Session
+                caused-by UnassignSessionManager
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event LearnerEnrolled :: "A learner joined a session's cohort" {
+                satisfies [REQ-SCH-012]
+                about Session
+                caused-by EnrollLearner
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                    enrolledAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event LearnerUnenrolled :: "A learner left a session's cohort" {
+                satisfies [REQ-SCH-014]
+                about Session
+                caused-by UnenrollLearner
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event AttendanceRecorded :: "A learner's presence was recorded at a half-day" {
+                satisfies [REQ-SCH-015]
+                about Session
+                caused-by RecordAttendance
+                fields {
+                    id : Ulid
+                    attendanceId : Ulid
+                    learnerSlug : Slug
+                    dayDate : date
+                    halfDay : HalfDay
+                    signatureAt : datetime
+                    signatureMethod : SignatureMethod
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event AttendanceSigned :: "A learner signed a half-day by hand" {
+                satisfies [REQ-SCH-016]
+                about Session
+                caused-by SignAttendance
+                fields {
+                    id : Ulid
+                    attendanceId : Ulid
+                    learnerSlug : Slug
+                    dayDate : date
+                    halfDay : HalfDay
+                    signatureAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event ProgressRecorded :: "A learner completed a piece of the program's material" {
+                satisfies [REQ-SCH-069]
+                about Session
+                caused-by RecordProgress
+                fields {
+                    id : Ulid
+                    progressId : Ulid
+                    learnerSlug : Slug
+                    contentLinkUrl : string
+                    completedAt : datetime
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event SessionCompleted :: "A session was delivered" {
+                satisfies [REQ-SCH-021]
+                about Session
+                caused-by CompleteSession
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/events.ts
+            event SessionRemoved :: "A session was removed" {
+                satisfies [REQ-SCH-023]
+                about Session
+                caused-by RemoveSession
+                fields {
+                    id : Ulid
+                    programSlug : Slug
+                }
+            }
+
+            // source: src/application/handlers/scheduling/invite-learners-to-sign.ts
+            event SigningInvitationsSent :: "Learners were invited to sign a half-day" {
+                satisfies [REQ-SCH-018]
+                about Session
+                caused-by InviteLearnersToSign
+                fields {
+                    sessionId : Ulid
+                    dayDate : date
+                    halfDay : HalfDay
+                }
+            }
+
+            // =============================================================================
+            // Error events
+            // =============================================================================
+
+            // source: src/domain/scheduling/error-events.ts
+            // NOTE: the error events below are declared by the domain but no handler raises them; handlers reject with a precondition violation instead
+            error event SessionCapacityExceeded :: "A learner could not be enrolled because the session is full" {
+                satisfies [REQ-SCH-066]
+                about Session
+                caused-by EnrollLearner
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                    maxSeats : int
+                }
+            }
+
+            // source: src/domain/scheduling/error-events.ts
+            error event SessionAlreadyCompleted :: "An operation was refused because the session is already completed" {
+                satisfies [REQ-SCH-066]
+                about Session
+                caused-by CompleteSession
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/error-events.ts
+            error event TrainerScheduleConflict :: "A trainer could not be assigned because of an overlapping session" {
+                satisfies [REQ-SCH-066]
+                about Session
+                caused-by AssignTrainer
+                fields {
+                    id : Ulid
+                    trainerSlug : Slug
+                    conflictingSessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/error-events.ts
+            error event LearnerNotEnrolled :: "A presence could not be recorded because the learner is not enrolled" {
+                satisfies [REQ-SCH-066]
+                about Session
+                caused-by RecordAttendance
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/error-events.ts
+            error event AttendanceAlreadyRecorded :: "A presence could not be recorded twice" {
+                satisfies [REQ-SCH-066]
+                about Session
+                caused-by RecordAttendance
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                    dayDate : date
+                }
+            }
+
+            // =============================================================================
+            // Events — compliance
+            // =============================================================================
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event ConventionIssued :: "A convention de formation was issued" {
+                satisfies [REQ-SCH-030]
+                about ConventionDeFormation
+                caused-by IssueConvention
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event ConventionOrgSigned :: "The organisation signed a convention" {
+                satisfies [REQ-SCH-033]
+                about ConventionDeFormation
+                caused-by SignConventionAsOrg
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event ConventionClientSigned :: "The client signed a convention" {
+                satisfies [REQ-SCH-034]
+                about ConventionDeFormation
+                caused-by SignConventionAsClient
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event AttestationIssued :: "A learner's attestation of training was issued" {
+                satisfies [REQ-SCH-025]
+                about AttestationDeFormation
+                caused-by IssueAttestation
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event SurveyCreated :: "A satisfaction survey was created and sent" {
+                satisfies [REQ-SCH-042]
+                about SatisfactionSurvey
+                caused-by CreateSurveysForSession
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event SurveySubmitted :: "A learner submitted their satisfaction survey" {
+                satisfies [REQ-SCH-041]
+                about SatisfactionSurvey
+                caused-by SubmitSurvey
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event BesoinsEvaluationCreated :: "A needs assessment was created and sent" {
+                satisfies [REQ-SCH-038]
+                about EvaluationDesBesoins
+                caused-by CreateEvaluationsBesoinsForSession
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event BesoinsEvaluationSubmitted :: "A learner submitted their needs assessment" {
+                satisfies [REQ-SCH-039]
+                about EvaluationDesBesoins
+                caused-by SubmitEvaluationBesoins
+                fields {
+                    id : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event ConvocationsSent :: "The convocations of a session were e-mailed" {
+                satisfies [REQ-SCH-050]
+                about RegistreDocumentsQualiopi
+                caused-by SendConvocations
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event CertificatsSent :: "The certificates of a session were e-mailed" {
+                satisfies [REQ-SCH-051]
+                about RegistreDocumentsQualiopi
+                caused-by SendCertificats
+                fields {
+                    sessionId : Ulid
+                }
+            }
+
+            // source: src/domain/scheduling/compliance/events.ts
+            event LearnerEvaluated :: "A trainer assessed a learner" {
+                satisfies [REQ-SCH-043]
+                about LearnerEvaluation
+                caused-by EvaluateLearner
+                fields {
+                    id : Ulid
+                    learnerSlug : Slug
+                }
+            }
+
+        } // module Sessions
+
+    } // context Scheduling
+
+} // organization Trainings

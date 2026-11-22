@@ -1,0 +1,1323 @@
+organization Trainings :: "Training-organisation back-office (sessions, learners, Qualiopi compliance, payments)" {
+
+    // NOTE: classification to confirm — package cluster src/domain/scheduling/compliance: the Qualiopi documents (convention, needs assessment, convocation, surveys, evaluations, certificates) share one vocabulary and a dossier ledger
+    subdomain QualiopiCompliance core :: "Producing and tracking the documents the Qualiopi quality certification requires for every session and learner"
+
+    // NOTE: classification to confirm — wraps a third-party product: the Typst document backend behind the DocumentRenderer port (infra/typst); no context models it
+    subdomain DocumentRendering generic :: "Rendering the Qualiopi documents as PDF files"
+
+    // NOTE: classification to confirm — wraps a third-party product: the Resend e-mail service behind the EmailSender port (infra/resend); no context models it
+    subdomain TransactionalEmail generic :: "Sending e-mails with attachments to learners and clients"
+
+context Compliance (cmp) :: "Qualiopi documents: conventions, needs assessments, convocations, surveys, evaluations and certificates" {
+
+    requirements-source "compliance.sysreq"
+    models QualiopiCompliance
+
+    map {
+        downstream Scheduling : ACL
+        downstream Catalog : ACL
+        downstream People : ACL
+    }
+
+    module Compliance :: "Qualiopi dossier" {
+
+        exposes {
+            ComplianceApi
+        }
+
+        requires {
+            EmailSender
+            DocumentRenderer
+            ConventionPersistence
+            AttestationPersistence
+            SurveyPersistence
+            LearnerEvaluationPersistence
+            EvaluationDesBesoinsPersistence
+            RegistrePersistence
+        }
+
+        // NOTE: learners reach the needs assessment and the survey through magic links valid 90 days; the links are issued by a token adapter (infrastructure)
+
+        // =============================================================================
+        // Interfaces
+        // =============================================================================
+
+        // source: src/application/handlers/compliance/index.ts
+        api interface ComplianceApi :: "What consumers of the compliance module may call" {
+            satisfies [REQ-CMP-001]
+            exposes ConventionDeFormation.issueConvention
+            exposes ConventionDeFormation.signConventionAsOrg
+            exposes ConventionDeFormation.signConventionAsClient
+            exposes AttestationDeFormation.issueAttestation
+            exposes SatisfactionSurvey.createSurvey
+            exposes SatisfactionSurvey.submitSurvey
+            exposes EvaluationDesBesoins.createEvaluationsBesoinsForSession
+            exposes EvaluationDesBesoins.submitEvaluationBesoins
+            exposes LearnerEvaluation.evaluateLearner
+            exposes RegistreDocumentsQualiopi.sendConvocations
+            exposes RegistreDocumentsQualiopi.sendCertificats
+        }
+
+        // source: src/application/interfaces/email-sender.ts
+        spi interface EmailSender :: "What the domain needs in order to send e-mails" {
+            satisfies [REQ-CMP-017]
+            describes ResendEmailSender
+            send(to: string, subject: string, html: string) : string :: "Send an e-mail, optionally with attachments, and return the message id"
+        }
+
+        // source: src/application/interfaces/document-renderer.ts
+        spi interface DocumentRenderer :: "What the domain needs in order to render a Qualiopi document as a PDF" {
+            satisfies [REQ-CMP-017]
+            describes TypstDocumentRenderer
+            render(kind: string, payload: string) : string :: "Render a document and return its content"
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        spi interface ConventionPersistence :: "What the domain needs from persistence for conventions" {
+            satisfies [REQ-CMP-018]
+            describes ConventionRepository
+            load(id: Ulid) : ConventionDeFormation
+            save(convention: ConventionDeFormation)
+            findBySession(sessionId: Ulid) : ConventionDeFormation
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        spi interface AttestationPersistence :: "What the domain needs from persistence for attestations" {
+            satisfies [REQ-CMP-018]
+            describes AttestationRepository
+            load(id: Ulid) : AttestationDeFormation
+            save(attestation: AttestationDeFormation)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : AttestationDeFormation
+            findBySession(sessionId: Ulid) : list<AttestationDeFormation>
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        spi interface SurveyPersistence :: "What the domain needs from persistence for satisfaction surveys" {
+            satisfies [REQ-CMP-018]
+            describes SurveyRepository
+            load(id: Ulid) : SatisfactionSurvey
+            save(survey: SatisfactionSurvey)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : SatisfactionSurvey
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        spi interface LearnerEvaluationPersistence :: "What the domain needs from persistence for learner evaluations" {
+            satisfies [REQ-CMP-018]
+            describes LearnerEvaluationRepository
+            load(id: Ulid) : LearnerEvaluation
+            save(evaluation: LearnerEvaluation)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : LearnerEvaluation
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        spi interface EvaluationDesBesoinsPersistence :: "What the domain needs from persistence for needs assessments" {
+            satisfies [REQ-CMP-018]
+            describes EvaluationDesBesoinsRepository
+            load(id: Ulid) : EvaluationDesBesoins
+            save(evaluation: EvaluationDesBesoins)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : EvaluationDesBesoins
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        spi interface RegistrePersistence :: "What the domain needs from persistence for the Qualiopi ledger of a session" {
+            satisfies [REQ-CMP-018]
+            describes RegistreDocumentsQualiopiRepository
+            loadBySession(sessionId: Ulid) : RegistreDocumentsQualiopi
+            save(registre: RegistreDocumentsQualiopi)
+        }
+
+        // =============================================================================
+        // Enums
+        // =============================================================================
+
+        // source: src/domain/scheduling/compliance/convention-de-formation.ts
+        enum ConventionState :: "Signature progress of a convention" {
+            satisfies [REQ-CMP-003]
+            draft
+            orgSigned
+            clientSigned
+            fullySigned
+        }
+
+        // source: src/domain/scheduling/compliance/satisfaction-survey.ts
+        enum SurveyState :: "Whether a survey has been filled in" {
+            satisfies [REQ-CMP-006]
+            pending
+            submitted
+        }
+
+        // source: src/domain/scheduling/compliance/evaluation-des-besoins.ts
+        enum EtatEvaluationBesoins :: "Whether a needs assessment has been filled in" {
+            satisfies [REQ-CMP-008]
+            pending
+            submitted
+        }
+
+        // source: src/domain/scheduling/compliance/registre-documents-qualiopi.ts
+        enum EtatDocument :: "Dispatch and completion state of a tracked document" {
+            satisfies [REQ-CMP-012]
+            pending
+            sent
+            complete
+        }
+
+        // source: src/domain/scheduling/compliance/document-qualiopi.ts
+        enum DocumentQualiopi :: "The five Qualiopi documents tracked per session and learner; values are stable storage keys, numbered 1 to 5 in this order" {
+            satisfies [REQ-CMP-012, REQ-CMP-013]
+            evaluationBesoins = "evaluation-besoins" :: "1 - Individual needs assessment (web form, before the session)"
+            convocationParticipants = "convocation-participants" :: "2 - Convocation to the training (PDF, before)"
+            evaluationFormation = "evaluation-formation" :: "3 - The participant's evaluation of the training (survey, after)"
+            evaluationAcquis = "evaluation-acquis" :: "4 - The trainer's evaluation of the participant (after)"
+            certificatFin = "certificat-fin-formation" :: "5 - End-of-training certificate (PDF, after)"
+        }
+
+        // source: src/domain/scheduling/compliance/survey-criteria.ts
+        enum TrainerRatingCriterion :: "The four criteria of the trainer evaluation section of the satisfaction survey" {
+            satisfies [REQ-CMP-006]
+            subjectKnowledge = "subject_knowledge"
+            pedagogicalQuality = "pedagogical_quality"
+            answerQuality = "answer_quality"
+            availability = "availability"
+        }
+
+        // source: src/domain/scheduling/compliance/survey-criteria.ts
+        enum ContentRatingCriterion :: "The five criteria of the training evaluation section of the satisfaction survey" {
+            satisfies [REQ-CMP-006]
+            contentRichness = "content_richness"
+            presentationLayout = "presentation_layout"
+            illustrativeExamples = "illustrative_examples"
+            exerciseInterest = "exercise_interest"
+            theoryPracticeBalance = "theory_practice_balance"
+        }
+
+        // source: src/domain/shared-kernel/questionnaire.ts
+        enum QuestionKind :: "How a question is answered" {
+            satisfies [REQ-CMP-008]
+            text = "text"
+            longText = "long_text"
+            singleChoice = "single_choice"
+            multipleChoice = "multiple_choice"
+            scale = "scale"
+        }
+
+        // source: src/domain/shared-kernel/money.ts
+        enum Currency :: "Currencies an amount can be expressed in" {
+            satisfies [REQ-CMP-016]
+            eur = "EUR"
+            usd = "USD"
+        }
+
+        // =============================================================================
+        // Value Objects
+        // =============================================================================
+
+        // source: src/domain/shared-kernel/ulid.ts
+        value Ulid :: "A 26-character Crockford base32 identifier" {
+            satisfies [REQ-CMP-016]
+            fields {
+                value : string pattern("^[0-9A-HJKMNP-TV-Z]{26}$")
+            }
+        }
+
+        // source: src/domain/shared-kernel/slug.ts
+        value Slug :: "A human-readable identifier: lowercase letters, digits and single hyphens" {
+            satisfies [REQ-CMP-016]
+            fields {
+                value : string minLength(1) maxLength(80) pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
+            }
+        }
+
+        // source: src/domain/shared-kernel/money.ts
+        value Money :: "A non-negative monetary amount with at most two decimals" {
+            satisfies [REQ-CMP-016]
+            fields {
+                amount : decimal min(0)
+                currency : Currency
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/program-snapshot.ts
+        value ProgramSnapshot :: "The program as it was when a document was issued, frozen" {
+            satisfies [REQ-CMP-002]
+            fields {
+                slug : Slug
+                title : string
+                durationHours : decimal
+                learningObjectives : list<string>
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/rating.ts
+        value Rating :: "A 1 to 5 rating on a named criterion" {
+            satisfies [REQ-CMP-006]
+            fields {
+                criterion : string minLength(1)
+                score : int range(1, 5)
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/skill-score.ts
+        value SkillScore :: "The trainer's 0 to 5 assessment of a learner on one learning objective" {
+            satisfies [REQ-CMP-009]
+            fields {
+                objective : string minLength(1)
+                score : int range(0, 5)
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/general-feedback.ts
+        value GeneralFeedback :: "The general evaluation and comments sections of the satisfaction survey" {
+            satisfies [REQ-CMP-006]
+            fields {
+                mostAppreciatedTopic : string optional
+                leastAppreciatedTopic : string optional
+                metExpectations : boolean
+                suitedToLevel : boolean
+                wouldRecommendDefsquare : boolean
+                interestedInOtherTopics : boolean
+                otherTopicsDetail : string optional
+                additionalComments : string optional
+            }
+        }
+
+        // source: src/domain/shared-kernel/questionnaire.ts
+        value Question :: "One question of a questionnaire" {
+            satisfies [REQ-CMP-008]
+            fields {
+                id : string maxLength(60) pattern("^[a-z0-9]+([-_][a-z0-9]+)*$")
+                label : string minLength(1) maxLength(300)
+                kind : QuestionKind :: "Decides which of options, items and levels the question takes"
+                required : boolean default("true")
+                options : list<string> optional
+                items : list<string> optional
+                levels : list<string> optional
+            }
+        }
+
+        // source: src/domain/shared-kernel/questionnaire.ts
+        value Section :: "A titled group of questions" {
+            satisfies [REQ-CMP-008]
+            fields {
+                title : string minLength(1) maxLength(200)
+                questions : list<Question>
+            }
+        }
+
+        // source: src/domain/shared-kernel/questionnaire.ts
+        value Questionnaire :: "The questions every learner answers before a session, as they were asked" {
+            satisfies [REQ-CMP-008]
+            fields {
+                sections : list<Section>
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/evaluation-des-besoins.ts
+        // UNCLEAR: raw answers are accepted against the questionnaire per question kind: every required question answered, a choice among the offered options, one offered level per scale item, text trimmed (the per-kind answer normalisation cannot be expressed)
+        value ReponsesBesoins :: "The answers to the needs assessment kept with the questionnaire they answer, so the document re-renders faithfully" {
+            satisfies [REQ-CMP-008, REQ-CMP-019]
+            fields {
+                questionnaire : Questionnaire
+                answers : map<string, list<string>> :: "Answers by question id; a single-valued answer is a one-element list"
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/registre-documents-qualiopi.ts
+        value EntreeDocument :: "One tracked document for one learner; never regresses" {
+            satisfies [REQ-CMP-012]
+            fields {
+                learnerSlug : Slug
+                document : DocumentQualiopi
+                etat : EtatDocument default("pending")
+                sentAt : datetime optional
+                emailMessageId : string optional
+                completedAt : datetime optional
+                pdfKey : string optional :: "Capability token of the persisted PDF, absent until rendered"
+            }
+        }
+
+        // =============================================================================
+        // Infrastructure services
+        // =============================================================================
+
+        // source: src/infra/resend/email-sender.ts
+        infrastructure service ResendEmailSender :: "E-mail adapter on the Resend service" {
+            satisfies [REQ-CMP-017]
+            described-by EmailSender
+            operations {
+                send(to: string, subject: string, html: string) : string
+            }
+        }
+
+        // source: src/infra/typst/document-renderer.ts
+        infrastructure service TypstDocumentRenderer :: "PDF renderer on the Typst backend" {
+            satisfies [REQ-CMP-017]
+            described-by DocumentRenderer
+            operations {
+                render(kind: string, payload: string) : string
+            }
+        }
+
+        // =============================================================================
+        // Read-only entities (owned by other contexts)
+        // =============================================================================
+
+        // source: src/application/handlers/compliance/issue-convention.ts
+        read-only entity Session :: "A training session, owned by the Scheduling context" {
+            satisfies [REQ-CMP-001]
+            sourced-from Scheduling
+            synced-via synchronous-query
+            identity id : Ulid
+            fields {
+                programSlug : Slug
+                clientId : Ulid
+                state : string
+                managerSlug : Slug optional
+                price : Money
+                durationHours : decimal
+                startTime : string
+                endTime : string
+                trainerSlugs : list<Slug>
+                cohort : list<Slug> :: "The slugs of the enrolled learners"
+            }
+        }
+
+        // source: src/application/handlers/compliance/issue-convention.ts
+        read-only entity Program :: "A training program, owned by the Catalog context" {
+            satisfies [REQ-CMP-001]
+            sourced-from Catalog
+            synced-via synchronous-query
+            identity slug : Slug
+            fields {
+                title : string
+                learningObjectives : list<string>
+                needsQuestionnaire : Questionnaire optional
+                managerSlug : Slug optional
+            }
+        }
+
+        // source: src/application/handlers/compliance/issue-convention.ts
+        read-only entity Client :: "A client company, owned by the People context" {
+            satisfies [REQ-CMP-001]
+            sourced-from People
+            synced-via synchronous-query
+            identity id : Ulid
+            fields {
+                contactEmail : string
+                contactFirstName : string
+            }
+        }
+
+        // source: src/application/handlers/compliance/issue-convention.ts
+        read-only entity Manager :: "A manager entitled to sign conventions, owned by the People context" {
+            satisfies [REQ-CMP-001]
+            sourced-from People
+            synced-via synchronous-query
+            identity slug : Slug
+            fields {
+                title : string
+            }
+        }
+
+        // source: src/application/handlers/compliance/create-evaluation-besoins.ts
+        read-only entity Learner :: "A learner, owned by the People context" {
+            satisfies [REQ-CMP-007]
+            sourced-from People
+            synced-via synchronous-query
+            identity slug : Slug
+            fields {
+                email : string
+                firstName : string
+            }
+        }
+
+        // =============================================================================
+        // External events
+        // =============================================================================
+
+        // source: src/application/policies/auto-issue-attestations.ts
+        external event SessionCompleted :: "The Scheduling context completed a session" {
+            satisfies [REQ-CMP-005]
+            from Scheduling
+            about Session
+            fields {
+                id : Ulid
+            }
+        }
+
+        // =============================================================================
+        // Reactions
+        // =============================================================================
+
+        // source: src/application/policies/auto-issue-attestations.ts
+        // UNCLEAR: one IssueAttestation command is issued per enrolled learner without an attestation, carrying the program snapshot and the hours attended = number of attended half-days x half the length of the daily time window (a per-learner fan-out with a computed amount, which a reaction cannot express)
+        reaction IssueAttestationsOnSessionCompleted :: "Every enrolled learner of a completed session receives an attestation, unless already issued" {
+            satisfies [REQ-CMP-005, REQ-CMP-015, REQ-CMP-020]
+            triggered-by SessionCompleted
+            guard {
+                AttestationDeFormation is not defined
+            }
+            effects IssueAttestation
+        }
+
+        // =============================================================================
+        // Entities
+        // =============================================================================
+
+        // source: src/domain/scheduling/compliance/convention-de-formation.ts
+        entity ConventionDeFormation :: "The tripartite training agreement between the organisation, the client and the session; one per session" {
+            satisfies [REQ-CMP-001, REQ-CMP-003]
+            identity id : Ulid
+            duplicate detection { sessionId }
+            fields {
+                sessionId : Ulid
+                clientId : Ulid
+                programSnapshot : ProgramSnapshot
+                pricing : Money
+                signatoryManagerSlug : Slug optional :: "The manager signing for the organisme; absent only when no manager was registered when the convention was issued"
+                issuedAt : datetime
+                orgSignedAt : datetime optional
+                clientSignedAt : datetime optional
+                state : ConventionState default("draft")
+                pdfKey : string optional :: "Capability token of the generated PDF, absent until rendered"
+            }
+            references {
+                session : Session 1..1
+                client : Client 1..1
+            }
+
+            operations {
+                "Issue a convention" on IssueConvention {
+                    satisfies [REQ-CMP-001, REQ-CMP-002, REQ-CMP-004, REQ-CMP-021]
+                    unsafe
+                    resolves Session from issueConvention.sessionId
+                    resolves Program from Session.programSlug
+                    resolves Client from issueConvention.clientId
+                    resolves ConventionDeFormation from issueConvention.sessionId
+
+                    precondition sessionExists :: "The session must exist" {
+                        Session is defined
+                    } rejects "Session not found"
+
+                    precondition programExists :: "The session's program must exist" {
+                        Program is defined
+                    } rejects "Program not found"
+
+                    precondition noConventionYet :: "A convention is issued once per session" {
+                        ConventionDeFormation is not defined
+                    } rejects "A convention has already been issued for this session"
+
+                    // UNCLEAR: the signatory is the manager chosen in the command, else the session's manager, else the program's, else the only registered manager; with several managers and no default the choice is required, with none the organisation's fixed representative signs, and a chosen manager must exist (a fallback chain across Session, Program and the manager register)
+
+                    creates ConventionDeFormation {
+                        id = issueConvention.id
+                        sessionId = issueConvention.sessionId
+                        clientId = issueConvention.clientId
+                        programSnapshot = issueConvention.programSnapshot
+                        pricing = issueConvention.pricing
+                        signatoryManagerSlug = issueConvention.signatoryManagerSlug
+                        issuedAt = now()
+                        state = draft
+                    }
+
+                    TypstDocumentRenderer.render("convention-de-formation", ConventionDeFormation.id) :: "Render the convention PDF; best effort, a rendering outage does not block issuance"
+
+                    EmailSender.send(Client.contactEmail, "Convention de formation", "Your training agreement") :: "E-mail the convention to the client contact"
+
+                    emits ConventionIssued {
+                        id = ConventionDeFormation.id
+                    }
+                }
+
+                "Sign the convention as the organisation" on SignConventionAsOrg {
+                    satisfies [REQ-CMP-003]
+                    unsafe
+                    resolves ConventionDeFormation from signConventionAsOrg.id
+
+                    precondition conventionExists :: "The convention must exist" {
+                        ConventionDeFormation is defined
+                    } rejects "Convention not found"
+
+                    precondition orgNotYetSigned :: "The organisation signs once" {
+                        ConventionDeFormation.orgSignedAt is not defined
+                    } rejects "The convention has already been signed by the organisation"
+
+                    sets ConventionDeFormation {
+                        orgSignedAt = signConventionAsOrg.signedAt
+                        state = ConventionDeFormation.clientSignedAt is defined ? fullySigned : orgSigned
+                    }
+
+                    emits ConventionOrgSigned {
+                        id = ConventionDeFormation.id
+                    }
+                }
+
+                "Sign the convention as the client" on SignConventionAsClient {
+                    satisfies [REQ-CMP-003]
+                    unsafe
+                    resolves ConventionDeFormation from signConventionAsClient.id
+
+                    precondition conventionExists :: "The convention must exist" {
+                        ConventionDeFormation is defined
+                    } rejects "Convention not found"
+
+                    precondition clientNotYetSigned :: "The client signs once" {
+                        ConventionDeFormation.clientSignedAt is not defined
+                    } rejects "The convention has already been signed by the client"
+
+                    sets ConventionDeFormation {
+                        clientSignedAt = signConventionAsClient.signedAt
+                        state = ConventionDeFormation.orgSignedAt is defined ? fullySigned : clientSigned
+                    }
+
+                    emits ConventionClientSigned {
+                        id = ConventionDeFormation.id
+                    }
+                }
+
+                withPdfKey(pdfKey: string) : ConventionDeFormation :: "Record the generated PDF's capability token, overwriting any previous one" {
+                    unsafe
+                    idempotent
+                    sets ConventionDeFormation {
+                        pdfKey = pdfKey
+                    }
+                    returns ConventionDeFormation
+                }
+            }
+
+            states {
+                machine ConventionLifecycle :: "Signature progress of a convention" {
+                    state draft :: "Issued, signed by nobody"
+                    state orgSigned :: "Signed by the organisation only"
+                    state clientSigned :: "Signed by the client only"
+                    final fullySigned :: "Signed by both parties"
+
+                    [*] --> draft on "Issue a convention"
+                    draft --> orgSigned on "Sign the convention as the organisation"
+                    draft --> clientSigned on "Sign the convention as the client"
+                    orgSigned --> fullySigned on "Sign the convention as the client"
+                    clientSigned --> fullySigned on "Sign the convention as the organisation"
+                }
+            }
+
+            invariants {
+                fullySignedMeansBothSigned :: "A fully signed convention carries both signature dates" {
+                    if state = fullySigned { orgSignedAt is defined and clientSignedAt is defined }
+                    enforcement rejection
+                }
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/attestation-de-formation.ts
+        entity AttestationDeFormation :: "A proof-of-training certificate issued to a learner for a session; immutable once issued" {
+            satisfies [REQ-CMP-005]
+            identity id : Ulid
+            fields {
+                sessionId : Ulid
+                learnerSlug : Slug
+                programSnapshot : ProgramSnapshot
+                totalHoursAttended : decimal min(0)
+                issuedAt : datetime
+            }
+
+            operations {
+                "Issue an attestation" on IssueAttestation {
+                    satisfies [REQ-CMP-005]
+                    unsafe
+                    resolves Learner from issueAttestation.learnerSlug
+
+                    precondition learnerExists :: "The learner must be registered" {
+                        Learner is defined
+                    } rejects "Learner not found"
+
+                    precondition hoursNotNegative :: "Attended hours cannot be negative" {
+                        issueAttestation.totalHoursAttended >= 0
+                    } rejects "The attended hours must not be negative"
+
+                    creates AttestationDeFormation {
+                        id = issueAttestation.id
+                        sessionId = issueAttestation.sessionId
+                        learnerSlug = issueAttestation.learnerSlug
+                        programSnapshot = issueAttestation.programSnapshot
+                        totalHoursAttended = issueAttestation.totalHoursAttended
+                        issuedAt = issueAttestation.issuedAt
+                    }
+
+                    emits AttestationIssued {
+                        id = AttestationDeFormation.id
+                        learnerSlug = AttestationDeFormation.learnerSlug
+                    }
+                }
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/satisfaction-survey.ts
+        entity SatisfactionSurvey :: "A learner's satisfaction questionnaire for a session, filled after completion; one per learner and session" {
+            satisfies [REQ-CMP-006]
+            identity id : Ulid
+            duplicate detection { sessionId and learnerSlug }
+            fields {
+                sessionId : Ulid
+                learnerSlug : Slug
+                trainerRatings : list<Rating>
+                contentRatings : list<Rating>
+                generalFeedback : GeneralFeedback optional
+                submittedAt : datetime optional
+                state : SurveyState default("pending")
+            }
+
+            operations {
+                "Create a survey" on CreateSurvey {
+                    satisfies [REQ-CMP-006]
+                    unsafe
+
+                    creates SatisfactionSurvey {
+                        id = createSurvey.id
+                        sessionId = createSurvey.sessionId
+                        learnerSlug = createSurvey.learnerSlug
+                        state = pending
+                    }
+
+                    emits SurveyCreated {
+                        id = SatisfactionSurvey.id
+                    }
+                }
+
+                "Create the surveys of a session" on CreateSurveysForSession {
+                    satisfies [REQ-CMP-006, REQ-CMP-007, REQ-CMP-022]
+                    unsafe
+                    resolves Session from createSurveysForSession.sessionId
+
+                    precondition sessionExists :: "The session must exist" {
+                        Session is defined
+                    } rejects "Session not found"
+
+                    // UNCLEAR: learners of the cohort who already have a survey for the session are skipped, and each other learner receives their survey by e-mail through a magic link (valid 30 days) and has the survey document marked sent in the ledger (a skip-if-present loop with side effects)
+
+                    foreach Session.cohort as learnerSlug {
+                        creates SatisfactionSurvey {
+                            sessionId = Session.id
+                            learnerSlug = learnerSlug
+                            state = pending
+                        }
+                        RegistreDocumentsQualiopi.recordSent(learnerSlug, evaluationFormation, now(), "survey e-mail")
+                    }
+                }
+
+                "Submit a survey" on SubmitSurvey {
+                    satisfies [REQ-CMP-006, REQ-CMP-024]
+                    unsafe
+                    resolves SatisfactionSurvey from submitSurvey.id
+
+                    precondition surveyExists :: "The survey must exist" {
+                        SatisfactionSurvey is defined
+                    } rejects "Survey not found"
+
+                    precondition notAlreadySubmitted :: "A survey is submitted once" {
+                        SatisfactionSurvey.state = pending
+                    } rejects "The survey has already been submitted"
+
+                    precondition fourTrainerRatings :: "The trainer section rates exactly the four trainer criteria" {
+                        size(submitSurvey.trainerRatings) = 4
+                    } rejects "Incomplete trainer ratings: the four trainer criteria must each be rated once"
+
+                    precondition fiveContentRatings :: "The training section rates exactly the five content criteria" {
+                        size(submitSurvey.contentRatings) = 5
+                    } rejects "Incomplete content ratings: the five content criteria must each be rated once"
+
+                    // UNCLEAR: the ratings must cover exactly the criteria of each section, each once, with none missing and none unexpected (set equality between the ratings' criteria and an enum cannot be expressed)
+
+                    sets SatisfactionSurvey {
+                        trainerRatings = submitSurvey.trainerRatings
+                        contentRatings = submitSurvey.contentRatings
+                        generalFeedback = submitSurvey.generalFeedback
+                        submittedAt = submitSurvey.submittedAt
+                        state = submitted
+                    }
+
+                    RegistreDocumentsQualiopi.recordCompleted(SatisfactionSurvey.learnerSlug, evaluationFormation, submitSurvey.submittedAt) :: "Keep the Qualiopi ledger in step"
+
+                    emits SurveySubmitted {
+                        id = SatisfactionSurvey.id
+                    }
+                }
+            }
+
+            states {
+                machine SurveyLifecycle :: "A survey is pending until the learner submits it" {
+                    state pending :: "Created and awaiting the learner"
+                    final submitted :: "Filled in; immutable"
+
+                    [*] --> pending on "Create a survey"
+                    pending --> submitted on "Submit a survey"
+                }
+            }
+
+            invariants {
+                submittedHasDate :: "A submitted survey carries its submission date and general feedback" {
+                    if state = submitted { submittedAt is defined and generalFeedback is defined }
+                    enforcement rejection
+                }
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/evaluation-des-besoins.ts
+        entity EvaluationDesBesoins :: "A learner's individual needs assessment (Qualiopi document 1), filled before the session; one per learner and session" {
+            satisfies [REQ-CMP-007]
+            identity id : Ulid
+            duplicate detection { sessionId and learnerSlug }
+            fields {
+                sessionId : Ulid
+                learnerSlug : Slug
+                reponses : ReponsesBesoins optional
+                submittedAt : datetime optional
+                state : EtatEvaluationBesoins default("pending")
+            }
+
+            operations {
+                "Create the needs assessments of a session" on CreateEvaluationsBesoinsForSession {
+                    satisfies [REQ-CMP-007, REQ-CMP-014, REQ-CMP-023]
+                    unsafe
+                    resolves Session from createEvaluationsBesoinsForSession.sessionId
+                    resolves Program from Session.programSlug
+
+                    precondition sessionExists :: "The session must exist" {
+                        Session is defined
+                    } rejects "Session not found"
+
+                    precondition programExists :: "The session's program must exist" {
+                        Program is defined
+                    } rejects "Program not found"
+
+                    precondition questionnaireDefined :: "Without a questionnaire there is nothing to send" {
+                        Program.needsQuestionnaire is defined
+                    } rejects "The program defines no needs questionnaire: define it before sending the needs assessment"
+
+                    // UNCLEAR: learners of the cohort who already have an assessment are skipped, and each other learner receives their assessment by e-mail through a magic link (valid 90 days) (a skip-if-present loop with side effects)
+
+                    foreach Session.cohort as learnerSlug {
+                        creates EvaluationDesBesoins {
+                            sessionId = Session.id
+                            learnerSlug = learnerSlug
+                            state = pending
+                        }
+                        RegistreDocumentsQualiopi.recordSent(learnerSlug, evaluationBesoins, now(), "needs assessment e-mail")
+                    }
+                }
+
+                "Submit a needs assessment" on SubmitEvaluationBesoins {
+                    satisfies [REQ-CMP-008]
+                    unsafe
+                    resolves EvaluationDesBesoins from submitEvaluationBesoins.id
+
+                    precondition besoinsExists :: "The needs assessment must exist" {
+                        EvaluationDesBesoins is defined
+                    } rejects "Needs assessment not found"
+
+                    precondition besoinsNotAlreadySubmitted :: "A needs assessment is submitted once" {
+                        EvaluationDesBesoins.state = pending
+                    } rejects "The needs assessment has already been submitted"
+
+                    precondition answersGiven :: "The answers must come with their questionnaire" {
+                        submitEvaluationBesoins.reponses is defined
+                    } rejects "A needs assessment requires its answers"
+
+                    sets EvaluationDesBesoins {
+                        reponses = submitEvaluationBesoins.reponses
+                        submittedAt = submitEvaluationBesoins.submittedAt
+                        state = submitted
+                    }
+
+                    RegistreDocumentsQualiopi.recordCompleted(EvaluationDesBesoins.learnerSlug, evaluationBesoins, submitEvaluationBesoins.submittedAt) :: "Keep the Qualiopi ledger in step"
+
+                    emits BesoinsEvaluationSubmitted {
+                        id = EvaluationDesBesoins.id
+                    }
+                }
+            }
+
+            states {
+                machine BesoinsLifecycle :: "A needs assessment is pending until the learner submits it" {
+                    state pending :: "Created and awaiting the learner"
+                    final submitted :: "Filled in; immutable"
+
+                    [*] --> pending on "Create the needs assessments of a session"
+                    pending --> submitted on "Submit a needs assessment"
+                }
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/learner-evaluation.ts
+        entity LearnerEvaluation :: "The trainer's assessment of one learner in one session (Qualiopi document 4); immutable after creation" {
+            satisfies [REQ-CMP-009]
+            identity id : Ulid
+            fields {
+                sessionId : Ulid
+                learnerSlug : Slug
+                evaluatedByTrainerSlug : Slug
+                skillScores : list<SkillScore>
+                writtenAssessment : string minLength(1)
+                evaluatedAt : datetime
+            }
+
+            operations {
+                "Evaluate a learner" on EvaluateLearner {
+                    satisfies [REQ-CMP-009]
+                    unsafe
+                    resolves Session from evaluateLearner.sessionId
+                    resolves LearnerEvaluation from evaluateLearner.learnerSlug
+
+                    precondition sessionExists :: "The session must exist" {
+                        Session is defined
+                    } rejects "Session not found"
+
+                    precondition evaluatorIsATrainerOfTheSession :: "Only a trainer of the session may evaluate its learners" {
+                        evaluateLearner.evaluatedByTrainerSlug in Session.trainerSlugs
+                    } rejects "The trainer is not assigned to this session"
+
+                    precondition notYetEvaluated :: "A learner is evaluated once per session" {
+                        LearnerEvaluation is not defined
+                    } rejects "An evaluation for this learner in this session already exists"
+
+                    precondition hasSkillScores :: "An evaluation scores at least one objective" {
+                        isNotEmpty(evaluateLearner.skillScores)
+                    } rejects "An evaluation requires at least one skill score"
+
+                    precondition hasWrittenAssessment :: "An evaluation carries a written assessment" {
+                        size(evaluateLearner.writtenAssessment) > 0
+                    } rejects "The written assessment must not be empty"
+
+                    creates LearnerEvaluation {
+                        id = evaluateLearner.id
+                        sessionId = evaluateLearner.sessionId
+                        learnerSlug = evaluateLearner.learnerSlug
+                        evaluatedByTrainerSlug = evaluateLearner.evaluatedByTrainerSlug
+                        skillScores = evaluateLearner.skillScores
+                        writtenAssessment = evaluateLearner.writtenAssessment
+                        evaluatedAt = evaluateLearner.evaluatedAt
+                    }
+
+                    RegistreDocumentsQualiopi.recordCompleted(evaluateLearner.learnerSlug, evaluationAcquis, evaluateLearner.evaluatedAt) :: "Keep the Qualiopi ledger in step"
+
+                    emits LearnerEvaluated {
+                        id = LearnerEvaluation.id
+                        learnerSlug = LearnerEvaluation.learnerSlug
+                    }
+                }
+            }
+
+            invariants {
+                evaluationHasScores :: "An evaluation scores at least one objective" {
+                    isNotEmpty(skillScores)
+                    enforcement rejection
+                }
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/registre-documents-qualiopi.ts
+        // UNCLEAR: an entry never regresses (a complete document stays complete when marked sent again) and an entry missing for a learner enrolled after the ledger was initialised is created on first use (upsert on a collection)
+        entity RegistreDocumentsQualiopi :: "The audit ledger of the dispatch and completion of the five Qualiopi documents per enrolled learner; one per session" {
+            satisfies [REQ-CMP-012, REQ-CMP-013, REQ-CMP-025]
+            identity sessionId : Ulid
+            fields {
+                entries : list<EntreeDocument>
+            }
+
+            operations {
+                "Send the convocations" on SendConvocations {
+                    satisfies [REQ-CMP-010]
+                    unsafe
+                    resolves Session from sendConvocations.sessionId
+                    resolves Program from Session.programSlug
+                    resolves Client from Session.clientId
+
+                    precondition sessionExists :: "The session must exist" {
+                        Session is defined
+                    } rejects "Session not found"
+
+                    precondition sessionIsPlanned :: "A convocation is a pre-training notice" {
+                        Session.state = "planned"
+                    } rejects "Convocations can only be sent while the session is planned"
+
+                    precondition programExists :: "The session's program must exist" {
+                        Program is defined
+                    } rejects "Program not found"
+
+                    precondition clientExists :: "The session's client must exist" {
+                        Client is defined
+                    } rejects "Client not found"
+
+                    foreach Session.cohort as learnerSlug {
+                        resolves Learner from learnerSlug
+                        EmailSender.send(Learner.email, "Convocation à la formation", "Your convocation") :: "E-mail the convocation PDF to the learner"
+                        recordSent(learnerSlug, convocationParticipants, now(), "convocation e-mail")
+                    }
+
+                    emits ConvocationsSent {
+                        sessionId = Session.id
+                    }
+                }
+
+                "Send the certificates" on SendCertificats {
+                    satisfies [REQ-CMP-011, REQ-CMP-026]
+                    unsafe
+                    resolves Session from sendCertificats.sessionId
+                    resolves Client from Session.clientId
+
+                    precondition sessionExists :: "The session must exist" {
+                        Session is defined
+                    } rejects "Session not found"
+
+                    precondition sessionIsDone :: "A certificate attests completion" {
+                        Session.state = "done"
+                    } rejects "Certificates can only be sent once the session is completed"
+
+                    precondition clientExists :: "The session's client must exist" {
+                        Client is defined
+                    } rejects "Client not found"
+
+                    // UNCLEAR: one certificate is e-mailed per attestation issued for the session, rendered as a PDF from the attestation's program snapshot, and marked sent in the ledger for that learner (a loop over the session's attestations, a collection of another aggregate)
+
+                    emits CertificatsSent {
+                        sessionId = Session.id
+                    }
+                }
+
+                recordSent(learnerSlug: Slug, document: DocumentQualiopi, at: datetime, emailMessageId: string) :: "Mark a document as sent to a learner" {
+                    unsafe
+                    precondition documentIsEmailable :: "The trainer-filled evaluation is never e-mailed" {
+                        document in {evaluationBesoins, convocationParticipants, evaluationFormation, certificatFin}
+                    } rejects "This document is filled by the trainer and is never e-mailed"
+                }
+
+                recordCompleted(learnerSlug: Slug, document: DocumentQualiopi, at: datetime) :: "Mark a document as completed for a learner" {
+                    unsafe
+                    idempotent
+                    precondition documentIsCompletable :: "The two PDF documents are receive-only and have no completion step" {
+                        document in {evaluationBesoins, evaluationFormation, evaluationAcquis}
+                    } rejects "This document is receive-only and has no completion step"
+                }
+
+                recordGenerated(learnerSlug: Slug, document: DocumentQualiopi, pdfKey: string) :: "Record the capability token of the latest rendered PDF, whatever the state of the document" {
+                    unsafe
+                }
+            }
+        }
+
+        // =============================================================================
+        // Repositories
+        // =============================================================================
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        repository ConventionRepository for ConventionDeFormation {
+            satisfies [REQ-CMP-018]
+            described-by ConventionPersistence
+            load(id: Ulid) : ConventionDeFormation
+            save(convention: ConventionDeFormation)
+            findBySession(sessionId: Ulid) : ConventionDeFormation
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        repository AttestationRepository for AttestationDeFormation {
+            satisfies [REQ-CMP-018]
+            described-by AttestationPersistence
+            load(id: Ulid) : AttestationDeFormation
+            save(attestation: AttestationDeFormation)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : AttestationDeFormation
+            findBySession(sessionId: Ulid) : list<AttestationDeFormation>
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        repository SurveyRepository for SatisfactionSurvey {
+            satisfies [REQ-CMP-018]
+            described-by SurveyPersistence
+            load(id: Ulid) : SatisfactionSurvey
+            save(survey: SatisfactionSurvey)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : SatisfactionSurvey
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        repository LearnerEvaluationRepository for LearnerEvaluation {
+            satisfies [REQ-CMP-018]
+            described-by LearnerEvaluationPersistence
+            load(id: Ulid) : LearnerEvaluation
+            save(evaluation: LearnerEvaluation)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : LearnerEvaluation
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        repository EvaluationDesBesoinsRepository for EvaluationDesBesoins {
+            satisfies [REQ-CMP-018]
+            described-by EvaluationDesBesoinsPersistence
+            load(id: Ulid) : EvaluationDesBesoins
+            save(evaluation: EvaluationDesBesoins)
+            findByLearnerAndSession(learnerSlug: Slug, sessionId: Ulid) : EvaluationDesBesoins
+        }
+
+        // source: src/domain/scheduling/compliance/repository.ts
+        repository RegistreDocumentsQualiopiRepository for RegistreDocumentsQualiopi {
+            satisfies [REQ-CMP-018]
+            described-by RegistrePersistence
+            loadBySession(sessionId: Ulid) : RegistreDocumentsQualiopi
+            save(registre: RegistreDocumentsQualiopi)
+        }
+
+        // =============================================================================
+        // Commands
+        // =============================================================================
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command IssueConvention :: "Issue the training agreement of a session" {
+            satisfies [REQ-CMP-001]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                sessionId : Ulid
+                clientId : Ulid
+                programSnapshot : ProgramSnapshot
+                pricing : Money
+                signatoryManagerSlug : Slug optional
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command SignConventionAsOrg :: "The organisation signs the convention" {
+            satisfies [REQ-CMP-003]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                signedAt : datetime
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command SignConventionAsClient :: "The client signs the convention" {
+            satisfies [REQ-CMP-003]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                signedAt : datetime
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command IssueAttestation :: "Issue the attestation of a learner for a session" {
+            satisfies [REQ-CMP-005]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                sessionId : Ulid
+                learnerSlug : Slug
+                programSnapshot : ProgramSnapshot
+                totalHoursAttended : decimal
+                issuedAt : datetime
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command CreateSurvey :: "Create the satisfaction survey of a learner for a session" {
+            satisfies [REQ-CMP-006]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                sessionId : Ulid
+                learnerSlug : Slug
+            }
+        }
+
+        // source: src/application/handlers/compliance/create-survey.ts
+        command CreateSurveysForSession :: "Create and send the satisfaction surveys of every learner of a session" {
+            satisfies [REQ-CMP-006]
+            identity correlationId : string
+            fields {
+                sessionId : string
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command SubmitSurvey :: "A learner submits their satisfaction survey" {
+            satisfies [REQ-CMP-006]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                trainerRatings : list<Rating>
+                contentRatings : list<Rating>
+                generalFeedback : GeneralFeedback
+                submittedAt : datetime
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command CreateEvaluationsBesoinsForSession :: "Create and send the needs assessments of every learner of a session" {
+            satisfies [REQ-CMP-007]
+            identity correlationId : string
+            fields {
+                sessionId : string
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command SubmitEvaluationBesoins :: "A learner submits their needs assessment" {
+            satisfies [REQ-CMP-008]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                reponses : ReponsesBesoins
+                submittedAt : datetime
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command SendConvocations :: "Send the convocation to every learner of a planned session" {
+            satisfies [REQ-CMP-010]
+            identity correlationId : string
+            fields {
+                sessionId : string
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command SendCertificats :: "Send the certificate to every learner of a completed session" {
+            satisfies [REQ-CMP-011]
+            identity correlationId : string
+            fields {
+                sessionId : string
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/commands.ts
+        command EvaluateLearner :: "A trainer evaluates a learner of a session" {
+            satisfies [REQ-CMP-009]
+            identity correlationId : string
+            fields {
+                id : Ulid
+                sessionId : Ulid
+                learnerSlug : Slug
+                evaluatedByTrainerSlug : Slug
+                skillScores : list<SkillScore>
+                writtenAssessment : string
+                evaluatedAt : datetime
+            }
+        }
+
+        // =============================================================================
+        // Events
+        // =============================================================================
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event ConventionIssued :: "A convention was issued" {
+            satisfies [REQ-CMP-001]
+            about ConventionDeFormation
+            caused-by IssueConvention
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event ConventionOrgSigned :: "The organisation signed a convention" {
+            satisfies [REQ-CMP-003]
+            about ConventionDeFormation
+            caused-by SignConventionAsOrg
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event ConventionClientSigned :: "The client signed a convention" {
+            satisfies [REQ-CMP-003]
+            about ConventionDeFormation
+            caused-by SignConventionAsClient
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event AttestationIssued :: "An attestation was issued to a learner" {
+            satisfies [REQ-CMP-005]
+            about AttestationDeFormation
+            caused-by IssueAttestation
+            fields {
+                id : Ulid
+                learnerSlug : Slug
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event SurveyCreated :: "A satisfaction survey was created" {
+            satisfies [REQ-CMP-006]
+            about SatisfactionSurvey
+            caused-by CreateSurvey
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event SurveySubmitted :: "A satisfaction survey was submitted" {
+            satisfies [REQ-CMP-006]
+            about SatisfactionSurvey
+            caused-by SubmitSurvey
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event BesoinsEvaluationCreated :: "A needs assessment was created" {
+            satisfies [REQ-CMP-007]
+            about EvaluationDesBesoins
+            caused-by CreateEvaluationsBesoinsForSession
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event BesoinsEvaluationSubmitted :: "A needs assessment was submitted" {
+            satisfies [REQ-CMP-008]
+            about EvaluationDesBesoins
+            caused-by SubmitEvaluationBesoins
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event ConvocationsSent :: "The convocations of a session were sent" {
+            satisfies [REQ-CMP-010]
+            about RegistreDocumentsQualiopi
+            caused-by SendConvocations
+            fields {
+                sessionId : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event CertificatsSent :: "The certificates of a session were sent" {
+            satisfies [REQ-CMP-011]
+            about RegistreDocumentsQualiopi
+            caused-by SendCertificats
+            fields {
+                sessionId : Ulid
+            }
+        }
+
+        // source: src/domain/scheduling/compliance/events.ts
+        event LearnerEvaluated :: "A trainer evaluated a learner" {
+            satisfies [REQ-CMP-009]
+            about LearnerEvaluation
+            caused-by EvaluateLearner
+            fields {
+                id : Ulid
+                learnerSlug : Slug
+            }
+        }
+
+    } // module Compliance
+
+} // context Compliance
+
+} // organization Trainings

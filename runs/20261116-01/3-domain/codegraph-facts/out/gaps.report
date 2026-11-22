@@ -1,0 +1,107 @@
+# Distill Report — 2026-11-16
+
+Unattended run. Source: TypeScript/Cloudflare Workers application (`src/`), five bounded contexts extracted into five `.domain` + five `.sysreq` files, plus this report, `refactoring.report` and `.meta.json`.
+
+## Method and assumptions
+
+- **Codegraph use.** `specy/codegraph/domain-facts.json` served as the type inventory (610 types, file anchors, field/operation counts per type). It carries no insights side-car, so no `concept`/confidence data existed. For every construct, the source file was then opened to write exact guards, messages and cardinalities (the facts record calls and throw sites, not the guard expressions). `model.jsonl` was not read separately. No codegraph command was run.
+- **Tests not read.** Test-aware enrichment (Phase 2 step 20) was not performed: no `*.test.ts` or acceptance test was opened. Absence of this step does not remove any element (every element has production evidence), but test-only behaviours may be missing. Recommended follow-up: an incremental run reading `src/**/*.acceptance.test.ts`.
+- **Contexts.** One context per domain directory: Catalog (`cat`), People (`ppl`), Scheduling (`sch`), Compliance (`cmp`, `src/domain/scheduling/compliance`), Accounting (`acc`). The code has no explicit context boundary; the split follows `src/domain/*` and the compliance sub-package. Compliance sits physically under `scheduling/` but has its own commands, events, repositories and handlers, so it is a context of its own here. Assumption to confirm.
+- **Type mappings.** `Ulid` → `uuid` (a ULID is a 26-character string, not a UUID; no ULID primitive exists). `Uint8Array` (PNG bytes) → `string`, flagged with a NOTE. Date strings `YYYY-MM-DD` → `date`; times `HH:MM` stay `string` with a pattern. `Slug` → value with a pattern equivalent to the three slug rules. Source literals converted to camelCase (`in_person` → `inPerson`, `token_click` → `tokenClick`, `SIRET` → `siret`, `long_text` → `longText`, `subject_knowledge` → `subjectKnowledge`, `fully…`).
+- **Aggregates.** `Session` is the only real aggregate with child entities (`AttendanceRecord`, `ProgressRecord`), plus `Program` as an aggregate with a value-object collection (`ContentLink`, a consistency boundary of its own, `entities` omitted). Other classes are entities: no cascade/owned child entity exists.
+- **Immutable style.** All domain classes return a new instance per operation; each operation is modeled as `sets` on the entity.
+- **Handlers vs. operations.** Handlers that load several repositories to check existence are modeled with `resolves` + `is defined` preconditions; the error codes of the thrown `PreconditionViolation` are not carried (messages are business wording).
+- **Not modeled (Decision Test 2).** Web layer (JSX pages, i18n, middleware, cookie/token auth, referrer policy, token log stripping), REST/MCP/HTTP plumbing (`application/api`), API-key issuing/revocation/authentication (`IssueApiKey`, `RevokeApiKey`, `ApiKeyStore`: authorization mechanism, scopes `read`/`write`), e-mail templates, `SessionLifecycle` read-model (presentation projection of Session, Convention and register), Typst health probe and its repository, D1 SQL and migrations, Cloudflare configuration, test builders and fakes. API keys are the main candidate for a future `BackOfficeAccess` context; they are left out because the guard is an authorization mechanism and no entity state of the training business depends on it.
+- **Interface roles.** One `api interface` per context from the exposed handler surface; `spi interface` per repository family and per outbound adapter (e-mail, PDF rendering, signing tokens, Pennylane, signing-link store). Shared adapter ports (`EmailSender`) are declared in each context that uses them (self-contained files).
+- **Read-only entities.** Types owned by another context and only read here (e.g. `Program` in Scheduling) are `read-only entity … synced-via synchronous-query`. The code reads through shared repository interfaces; `synchronous-query` is the nearest form.
+- **Context map patterns** (`CS`, `OHS`) are inferred from shared TypeScript types and repository interfaces; no gateway or anti-corruption layer exists in the code. Every relation is marked NOTE and promoted to a `could` requirement.
+
+## Panel Resolutions
+No deliberation panel was run (unattended). Ambiguous cases were decided by the Decision Tests directly:
+
+| Verdict | Count | Patterns |
+|---------|-------|----------|
+| → UNCLEAR | 24 | cross-aggregate queries (trainer overlap, session removal blockers, program cascade), fan-out per learner, cascading fallback (signatory), set equality / uniqueness over collections, per-kind nested validation, binary / decimal-precision checks, date arithmetic |
+| → omit or annotate (NOTE) | 43 | context-relation patterns inferred, null-literal gaps (cleared signature/manager/questionnaire), best-effort PDF/e-mail steps, token hashing and e-mail delivery (infrastructure), list removal/reorder semantics, declared-but-unemitted error events, heuristics flagged in code |
+| → model | the remaining rules | guards modeled as named preconditions with `rejects` (119 preconditions incl. transition guards) |
+
+Resolution rate: all 67 marker cases carry a requirement in a `.sysreq` (67/67); 24 remain open as UNCLEAR.
+
+## Grammar Gaps
+Residual UNCLEAR markers: 24
+
+### Cross-aggregate queries (6 occurrences)
+Trainer availability when scheduling, when changing dates and when assigning (3, Scheduling); session removal blocked by a convention or payment (Scheduling); program removal cascading to its sessions (Catalog). A guard needs a query over other aggregates or contexts, which an operation body cannot express.
+
+### Per-learner fan-out and best-effort steps (6 occurrences)
+Attestations after completion (reaction), survey and needs-evaluation creation, convocation and certificate dispatch, signing invitations. A reaction `effects` one command; the one-command-per-learner expansion and the provider-returned message id cannot be said.
+
+### Collection set rules (4 occurrences)
+Unique question ids across sections, ordered url list being a permutation, each survey criterion rated exactly once, answers conforming to a questionnaire.
+
+### Computation and precision (4 occurrences)
+Signature image magic bytes/size, money decimal precision (twice, Scheduling and Accounting), link expiry = end of day + 12 hours.
+
+### Cascading fallbacks and branching (4 occurrences)
+Convention signatory resolution, manager identity conflicts across three repositories, learner import (per-row isolation, slug disambiguation), progress record completed-or-created.
+
+## Strategic Design — to confirm
+All classifications are proposals from code evidence only; none was confirmed by a user (unattended run).
+
+| Subdomain | Proposed classification | Evidence | Modeled by | Confirmed |
+|-----------|-------------------------|----------|------------|-----------|
+| SessionDelivery | core | package cluster `src/domain/scheduling` (sessions, cohort, trainers, attendance, signing), highest rule density, largest aggregate | Scheduling | to confirm |
+| TrainingCatalog | supporting | package cluster `src/domain/catalog` (programs, content links, needs questionnaire) | Catalog | to confirm |
+| PeopleDirectory | supporting | package cluster `src/domain/people` | People | to confirm |
+| BackOfficeAccess | generic | administrator accounts, password hashing, API keys (the latter not modeled) | People | to confirm |
+| QualityCompliance | supporting | package cluster `src/domain/scheduling/compliance` around the Qualiopi documents; regulatory vocabulary, not obviously differentiating | Compliance | to confirm |
+| PaymentTracking | supporting | package cluster `src/domain/accounting` | Accounting | to confirm |
+| TransactionalEmail | generic | wraps the Resend client (`src/infra/resend`) behind an `EmailSender` port | none (behind an SPI only) | to confirm |
+| DocumentRendering | generic | wraps the Typst engine behind a `DocumentRenderer` port | none (behind an SPI only) | to confirm |
+| Bookkeeping | generic | wraps Pennylane behind a `PennylaneClient` port | none (behind an SPI only) | to confirm |
+
+Questions for the domain experts: Is session delivery really where the organisation differentiates, or is the pedagogical content (catalog) the core? Is Qualiopi compliance a differentiator for the clients or a mere obligation? Each `.domain` declares only the subdomains its own contexts model plus the generic ones its adapters wrap, so the same `organization Trainings` appears in all five files.
+
+## Requirement Coverage
+Total requirements generated: 145 (functional: 118, NFR / gap / infrastructure: 27)
+- Catalog 21, People 29, Scheduling 41, Compliance 43, Accounting 11
+Domain constructs with satisfies: 239/239 (100%)
+NOTE markers promoted to requirements: 43/43 (excluding the 9 `classification to confirm` notes on subdomains, which are listed above)
+UNCLEAR markers promoted to requirements: 24/24
+Infrastructure elements promoted to NFRs: 8 (password hashing, signing-token hashing, learner magic links, Typst health monitoring, Pennylane gateway, e-mail delivery, best-effort PDF/e-mail, link storage)
+
+Count basis for "functional/NFR": requirements at priority `could` are counted as NFR/gap (27); every other requirement as functional.
+
+## Codegraph Coverage
+Facts only (no insights side-car): 610 types in `domain-facts.json`, of which 275 (non-test, non-builder, non-fake) sit under `src/domain`, `src/application/handlers` or `src/application/services` and were used for the inventory. Units explained: 0 | templated: 0 | failed: 0 | reused: 0. Insight records below confidence 0.5: not applicable. Package cycles: derived by hand, see `refactoring.report` (Scheduling ↔ Compliance/Accounting through session removal). Cost: none (no model call).
+
+## Refactoring Summary
+Design smells detected: 15 (details in `refactoring.report`)
+
+| Smell | Entity/Aggregate | Severity | Affected Requirements |
+|-------|------------------|----------|----------------------|
+| God aggregate | Session | high | REQ-SCH-001..014, REQ-SCH-021 |
+| Weak aggregate boundaries / package cycle | Session removal ↔ Compliance, Accounting | high | REQ-SCH-014, REQ-SCH-032, REQ-CAT-011, REQ-CAT-016 |
+| Weak aggregate boundaries | Program removal cascade | high | REQ-CAT-011, REQ-CAT-016 |
+| Missing error events (orphan error events) | Session | medium | REQ-SCH-031 |
+| Orphan events | all contexts | medium | REQ-CAT-001..011, REQ-PPL-001..012, REQ-SCH-001..014 |
+| Transaction script | Convention issuance, dispatch, import | medium | REQ-CMP-027, REQ-CMP-032, REQ-PPL-023 |
+| Logic in a function outside the aggregate | attended hours | medium | REQ-CMP-007, REQ-CMP-039 |
+| Agreement missing | Survey / Needs evaluation vs. Qualiopi register | medium | REQ-CMP-017, REQ-CMP-018 |
+| Missing temporal concerns | Signing link, survey/needs links, Session | medium | REQ-SCH-027, REQ-CMP-030, REQ-CMP-031 |
+| Missing event | Admin creation | low | REQ-PPL-028 |
+| Duplicated value types | StoredSignature / TrainerSignature, Slug, Money, Questionnaire | low | REQ-PPL-016, REQ-CMP-042 |
+| Primitive obsession | string ids in compliance commands, string dates | low | REQ-CMP-020, REQ-CMP-021 |
+| Dead command | CreateSurvey | low | REQ-CMP-008 |
+| Missing invariants | Session reconstitution, PaymentRecord uniqueness | low | REQ-ACC-009, REQ-SCH-021 |
+| Duplicated aggregate shape | Trainer and Manager (identity, e-mail, stored signature) | low | REQ-PPL-008, REQ-PPL-011 |
+
+## Validation Summary
+Types: resolved by hand per file | Dot-paths: checked per file | Enums: values used in expressions exist in their enum | Preconditions: 119, none tautological (a tautological invariant on Program content links was found and replaced by an UNCLEAR) | State Machines: 4 (SessionLifecycle, ConventionLifecycle, SurveyLifecycle, BesoinsLifecycle) | Aggregates: 2 | Queries: 2/2 with `reads-from` and `returns` | Reactions: 1/1 | Interfaces: 5 api / 16 spi | Subdomains/`models`: 5/5 contexts | UNCLEAR: 24
+Requirement traceability: 239/239 constructs with satisfies | Requirement IDs: 145 unique and sequential per context
+No parser was available in the environment: the `.domain` and `.sysreq` files were checked against the grammar by hand (slot order, `duplicate detection` expression form, quantifier syntax, context-map pattern names) and by script (brace balance, reference resolution, id uniqueness, marker counts), but not parsed. Grammar conformance should be confirmed by `specy validate`.
+
+Known weak spots to check when parsing: (1) `list` concatenation (`Session.cohort + x`) and ternary in `sets` assignments are used as pseudo-expressions; (2) `exposes Aggregate.camelCaseCommand` dot-paths assume the operation label maps to the camel-cased command name; (3) `EmailSender.send(...)` calls pass descriptive literals where the code builds a localized template; (4) `enum QualiopiDocument` values carry descriptions; (5) a value (`ReponsesBesoins`) holds a `map<string,string>` although answers may be string lists.
+
+## Files written
+`specy/accounting.domain`, `accounting.sysreq`, `catalog.domain`, `catalog.sysreq`, `people.domain`, `people.sysreq`, `scheduling.domain`, `scheduling.sysreq`, `compliance.domain`, `compliance.sysreq`, `gaps.report`, `refactoring.report`, `.meta.json`. `specy/codegraph/` is left as provided; `.meta.json` may be committed or ignored (mentioned on first creation).

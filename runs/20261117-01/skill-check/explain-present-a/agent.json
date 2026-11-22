@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present-a",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "fe722fe395bcc9e33cd7d2659f45019b41db8fe8cc976ca28994c21d04946727",
+  "exit": 0,
+  "wallSeconds": 75,
+  "isError": false,
+  "subtype": "success",
+  "turns": 8,
+  "costUsd": 0.38899820000000007,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 70698,
+    "cache_read_input_tokens": 561242,
+    "output_tokens": 5005,
+    "output_tokens_details": {
+      "thinking_tokens": 726
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 70698,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2040,
+        "cache_read_input_tokens": 83023,
+        "cache_creation_input_tokens": 1077,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1077
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 5005,
+      "cacheReadInputTokens": 561242,
+      "cacheCreationInputTokens": 70698,
+      "webSearchRequests": 0,
+      "costUSD": 0.38899820000000007,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 726,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 70698,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript (ESM), Hono on Cloudflare Workers with D1 (SQL migrations), Vitest, Zod validation, an MCP server, Pennylane for accounting, Resend for e-mail, and Typst for documents. `src/` has 455 `.ts` files, in layers `domain/`, `application/` and `infra/`. The stack looks like a Qualiopi training-management app (convention, convocation, attendance sheet, certificate, survey).\n- **Codegraph tools:** `codegraph` is at `/home/jeremie/codegraph/bin/codegraph`. The extractor is at `/home/jeremie/codegraph/bin/codegraph-typescript`.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, so no model call was made and nothing was spent.\n  - The file holds 1853 records: 1817 explained by an LLM and 36 templated. 43 of the explained records have a confidence below 0.5.\n  - By level: 608 operations, 610 types and 599 modules.\n  - `domain-facts.json` is present with 610 types, so I did not need to build it.\n  - **Currency is not verified.** I re-extracted the model (free) and ran `codegraph explain --estimate`. It plans 1635 calls out of 1848 units and reuses 177. That is almost the whole corpus, so I read it as the old model having been extracted from a different root path (`/home/jeremie/specy-eval/subjects/trainings/source/src`), not as real drift.\n  - A rerun would cost about 3.4M prompt and 1.9M completion tokens on `openai/gpt-5.6-luna` through OpenRouter, and the source would go to that provider. I did not read the current price, so I have no dollar figure.\n  - Since this run is unattended, I did not rerun. Phase 2 will take every insights block as an inference and confirm it against `domain-facts.json` or the source span (`heuristics/codegraph.md` §4).\n  - I removed the temporary `model.now.*` files.\n- **Domain(s) identified:** five groups under `src/domain/` that look like bounded contexts. Their mutual imports (`scc`) still need checking before I split them.\n  - `Catalog` (Program, ContentLink)\n  - `People` (Admin, Client, Learner, Manager, Trainer)\n  - `Scheduling`, which includes the Qualiopi compliance documents (Session, Enrollment, AttendanceRecord, ProgressRecord, ConventionDeFormation, EvaluationDesBesoins, SatisfactionSurvey, LearnerEvaluation, RegistreDocumentsQualiopi, AttestationDeFormation)\n  - `Accounting` (PaymentRecord)\n  - `SharedKernel` (Money, EmailAddress, Slug, Questionnaire, SignatureImage, Clock, ids). It will be duplicated into each context file, since files stay self-contained.\n- **Candidate subdomains (to confirm):**\n  - *Training session scheduling and delivery* — proposed `core`. Evidence: package cluster `scheduling/` with rich state, attendance and progress.\n  - *Qualiopi compliance documents* — proposed `supporting`. Evidence: the `scheduling/compliance/` cluster with the registre, convention, attestation and policies. It could be core if compliance is the differentiator.\n  - *Training catalog* — proposed `supporting`. Evidence: the `catalog/` cluster (Program).\n  - *Trainer, client and learner directory* — proposed `supporting`. Evidence: the `people/` cluster.\n  - *Payment tracking* — proposed `supporting`. Evidence: the `accounting/` cluster.\n  - *Online accounting (Pennylane)* — proposed `generic`. Evidence: it wraps a third-party product (`infra/pennylane`).\n  - *Transactional e-mail (Resend)* — proposed `generic`. Evidence: it wraps a third-party product (`infra/resend`).\n  - *Document rendering (Typst)* — proposed `generic`. Evidence: it wraps a third-party product (`infra/typst`).\n  - Pennylane, Resend and Typst sit behind `infrastructure service`s and SPIs, so no context models them.\n  - Every classification stays marked `// NOTE: classification to confirm`. Nobody can answer in this unattended run, so none is confirmed.\n- **Models found:** the insights classify the 610 types as follows:\n\n  | Concept | Count |\n  |---|---|\n  | aggregate | 4 (PaymentRecord, RegistreDocumentsQualiopi, Session, Trainer) |\n  | entity | 14"
+}

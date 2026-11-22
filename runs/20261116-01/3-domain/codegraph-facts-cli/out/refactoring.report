@@ -1,0 +1,78 @@
+# Refactoring Report — 2026-11-16
+
+Design improvements suggested by the extracted model. The code works; each note says what the code does, what a DDD-aligned design would do, why, and which requirements it serves. Severity order: high first.
+
+## 1. Transaction script — document dispatch handlers (Compliance) — high
+
+- **What the code does:** `sendConvocations`, `sendCertificats`, `createSurveysForSession`, `createEvaluationsBesoinsForSession` and `issueConvention` load five or six repositories, loop over the cohort, render PDFs, send emails, mutate the register and save it after each learner. The rules (what may be sent when, who is skipped, what is recorded) are in the handlers, not in the entities.
+- **What it should do:** keep the rules in `RegistreDocumentsQualiopi` (it already has `recordSent`, `recordCompleted`, `recordGenerated`) and have a thin application service orchestrate rendering and email through the two SPIs. One learner failing should not leave the register half updated: save once per command, or record per-learner outcomes.
+- **Why:** transaction scripts hide invariants and make failure behaviour accidental (a mid-loop email failure leaves some learners notified and recorded, others not, and no event).
+- **Affected requirements:** REQ-CMP-008, REQ-CMP-010, REQ-CMP-013, REQ-CMP-014, REQ-CMP-021.
+
+## 2. Weak aggregate boundaries — program and session removal — high
+
+- **What the code does:** `removeProgram` checks every session of the program against conventions and payments held by two other contexts, then deletes sessions and the program in one operation. Compliance and Accounting read the Session repository directly.
+- **What it should do:** make the rule an explicit `agreement` between Session, ConventionDeFormation and PaymentRecord (a session with legal or financial records is not removable), or invert it: Compliance and Accounting emit "session locked" facts that Scheduling consumes through a reaction, and Catalog asks Scheduling through a published query.
+- **Why:** removal currently couples four contexts at the database level; any new record type (an invoice) must be added to the removal handler.
+- **Affected requirements:** REQ-CAT-016, REQ-SCH-053, REQ-CMP-003, REQ-ACC-005.
+
+## 3. Context spans supporting and generic subdomains — Compliance — medium
+
+- **What the code does:** Compliance models Qualiopi rules (supporting) and the delivery of documents by Typst and Resend (generic), plus the lifecycle checklist.
+- **What it should do:** extract a thin `Documents` context (or an anti-corruption layer) holding `DocumentRenderer`, `EmailSender`, the render payloads and failure classification; Compliance would depend on it through the SPIs it already declares.
+- **Why:** a generic subdomain must not share a context with rules the organisation owns; the render payload types (about 300 lines in `document-renderer.ts`) pollute the compliance language.
+- **Affected requirements:** REQ-CMP-022, REQ-CMP-061, REQ-CMP-062.
+
+## 4. Orphan events — medium
+
+- **What the code does:** 50 events are returned by handlers; only `SessionCompleted` has a consumer (the attestation reactor, wired in the web layer, not in the domain).
+- **What it should do:** decide which facts have a consumer and model the missing reactions: `SessionCompleted` could also trigger survey creation and certificate sending (today manual admin actions); `LearnerEnrolled` could trigger the needs evaluation and the convocation; `ConventionFullySigned` (not an event today, derived from state) could open enrollment.
+- **Why:** the lifecycle checklist in `session-lifecycle.ts` is a manual process an event-driven design would automate or at least make traceable.
+- **Affected requirements:** REQ-CMP-016, REQ-CMP-050, REQ-SCH-057.
+
+## 5. Missing error events — Scheduling — medium
+
+- **What the code does:** `error-events.ts` declares five error events (capacity exceeded, trainer conflict, learner not enrolled, …) that no handler emits; rejections are thrown as `PreconditionViolation`.
+- **What it should do:** emit them, or delete them. Emitting `SessionCapacityExceeded` is what a waiting-list reaction would need.
+- **Why:** declared-but-dead events mislead readers about system behaviour.
+- **Affected requirements:** REQ-SCH-050, REQ-SCH-034.
+
+## 6. Missing temporal concerns — medium
+
+- **What the code does:** magic links expire after 2, 30 or 90 days, needs evaluations are meant to precede the training, convocations must go out while the session is planned, and a session whose last day has passed stays `planned` until an admin completes it. None of this is a domain event.
+- **What it should do:** add temporal events: `SessionEndDatePassed` (guard: session still planned) to prompt completion, `ConvocationDeadlineReached` before the start date, `LearnerLinkExpired`.
+- **Why:** deadlines are business facts; today they are discovered by an admin reading the checklist.
+- **Affected requirements:** REQ-CMP-058, REQ-SCH-057, REQ-CMP-013.
+
+## 7. Missing aggregate — per-session compliance records — medium
+
+- **What the code does:** `RegistreDocumentsQualiopi`, `ConventionDeFormation`, surveys, needs evaluations, evaluations and attestations are six separate persisted records all keyed by the session, and every handler touches several of them.
+- **What it should do:** consider a `SessionDossier` aggregate (root: the register) owning the per-learner document entries and their state, and reference the signed legal documents (convention, attestation) by identity. The register's state is already derived from the others in `session-lifecycle.ts`.
+- **Why:** the "document sent / completed" fact is currently written in two places (the survey itself and the register entry); they can drift.
+- **Affected requirements:** REQ-CMP-020, REQ-CMP-021, REQ-CMP-056.
+
+## 8. Missing invariants — low
+
+- **What the code does:** `Program` accepts any title (blank included) and any duration; `Client` and `Learner` accept blank names and addresses after trimming; the learner email is not unique although the manager registration depends on it.
+- **What it should do:** add invariants (non-blank title, positive duration when present, non-blank legal name) with `enforcement rejection`.
+- **Why:** the catalog entity is the only one of the five contexts' root entities with no rule at all.
+- **Affected requirements:** REQ-CAT-003, REQ-PPL-003, REQ-PPL-013.
+
+## 9. Duplicated shared kernel — low
+
+- **What the code does:** `Questionnaire`, `Money`, `SignatureImage` and `Slug` live in `shared-kernel` and are used by four contexts; the model repeats them in each file.
+- **What it should do:** declare an explicit `symmetric … : SharedKernel` relation in the context maps and a single owner, or give `Questionnaire` to the Catalog (it owns the definition) and have Compliance hold only the answers.
+- **Affected requirements:** REQ-CAT-021, REQ-CMP-044, REQ-CMP-045.
+
+## 10. Duplicate value types — low
+
+- **What the code does:** `TrainerSignature` and `StoredSignature` are identical classes (image + stored date, same invariant) with different error codes.
+- **What it should do:** keep one `StoredSignature`.
+- **Affected requirements:** REQ-PPL-041.
+
+## 11. Concept disagreement — Session duration — low
+
+- **What the code does:** `SessionSchedule.durationHours` is entered, not derived from dates and time slots ("total taught hours (entered, not derived)"), while `attendedHoursOf` derives attended hours from the daily slot length. The two can disagree (a three-day session of 7 hours a day entered as 14 hours).
+- **What it should do:** either derive the duration or add an invariant bounding it by `dayCount × slot length`.
+- **Why:** the attestation hours and the convention duration come from two different computations.
+- **Affected requirements:** REQ-SCH-042, REQ-CMP-050.

@@ -1,0 +1,131 @@
+requirements "Scheduling" scoped-to Scheduling {
+
+  // ── Planning a session ────────────────────────────────────────────
+
+  REQ-SCH-001 "Schedule a session" : event-driven
+    :: "A session is a program sold to a client, delivered by trainers over a schedule, for a price and a number of seats"
+    "When an administrator schedules a session, the system shall record the program, the client, the trainers, the schedule, the modality, the location or meeting url, the price and the number of seats, start it as planned with an empty cohort, and announce that the session was planned; if the program, the client or any named trainer does not exist, or no trainer is named, or the number of seats is below one, then the system shall reject the scheduling."
+    priority must
+
+  REQ-SCH-002 "A session id is never reused" : unwanted
+    :: "Saving is an upsert: scheduling under an existing id would silently overwrite a session; callers retrying with the same id must be told"
+    depends-on REQ-SCH-001
+    "If a session already exists under the given id, then the system shall reject the scheduling."
+    priority must
+
+  REQ-SCH-003 "Update the session dates" : event-driven
+    :: "A session's dates move; its schedule must stay coherent"
+    "When an administrator changes the schedule of a session, the system shall replace the schedule and announce it; the system shall ensure that a schedule ends on or after its start date, that its daily window ends strictly after it starts, that times are in HH:MM format, and that its total duration is a positive number of hours."
+    priority must
+
+  REQ-SCH-004 "Modality needs its place" : unwanted
+    :: "Learners must know where to go or which link to follow"
+    "If a session is in person without a location, or remote without a meeting url, then the system shall reject the scheduling or the location change; when the location of a session is updated, the system shall replace the modality, location and meeting url and announce it."
+    priority must
+
+  REQ-SCH-005 "Assign and unassign trainers" : event-driven
+    :: "Trainers sign attendance sheets and evaluate learners; a session always has someone to answer for it"
+    "When a trainer is assigned to a session, the system shall add the trainer, dated by the assignment, and announce it; if the trainer is already assigned or does not exist, then the system shall reject the assignment; when a trainer is unassigned, the system shall remove the assignment and announce it; if the session is completed and the trainer is its last one, then the system shall reject the removal."
+    priority must
+
+  REQ-SCH-006 "A trainer is never double-booked" : unwanted
+    :: "A trainer cannot be in two places: two sessions overlap when their date spans intersect and their daily time windows overlap"
+    "If a trainer to schedule, assign or keep on a session already has another session whose dates and daily hours overlap those of this session, then the system shall reject the scheduling, the assignment or the date change."
+    priority must
+
+  REQ-SCH-007 "Enroll and unenroll learners" : event-driven
+    :: "The cohort is the set of learners attending; seats are limited"
+    "When a learner is enrolled in a session, the system shall add the learner to the cohort with the enrollment date and announce it; if the session is not planned, the cohort is full, the learner is already enrolled or the learner does not exist, then the system shall reject the enrollment; when a learner is unenrolled, the system shall remove the learner from the cohort and announce it; if the session is not planned or the learner is not enrolled, then the system shall reject it."
+    priority must
+
+  REQ-SCH-008 "Session manager" : event-driven
+    :: "The manager who signs a session's convention is the session's own, else the program's"
+    "When a manager is named for a session, the system shall record the manager as the session's signatory and announce it, and shall reject the choice of a manager who does not exist; when the session manager is unassigned, the system shall go back to the program's manager and announce it."
+    priority must
+
+  REQ-SCH-009 "Record attendance" : event-driven
+    :: "Attendance (émargement) is evidence for Qualiopi: one signed presence per learner and half-day, absence being the lack of a record"
+    "When a presence is recorded for a learner on a half-day, the system shall keep one attendance record with its date, half-day, time and signature method and announce it; if the session is not planned, the learner is not enrolled, the day is outside the session's dates or the half-day is already recorded for the learner, then the system shall reject it."
+    priority must
+
+  REQ-SCH-010 "Hand-signed attendance" : event-driven
+    :: "A presence signed by hand is only evidence if the drawn signature is kept, and only such a presence carries one"
+    "When a learner signs a half-day by hand, the system shall record the presence with the signature method signature_image and keep the drawn signature, and announce it; the system shall ensure that a presence carries a drawn signature if and only if it was signed by hand."
+    priority must
+
+  REQ-SCH-011 "Record progress" : event-driven
+    :: "Asynchronous content is followed by learners at their own pace"
+    "When a learner's progress on a content link is recorded, the system shall keep the progress with its completion date and announce it; if the learner is not enrolled in the session, then the system shall reject it."
+    priority must
+
+  REQ-SCH-012 "Complete a session" : event-driven
+    :: "A completed session triggers certificates and surveys and becomes a record"
+    "When a session is completed, the system shall mark it done with the completion date and announce it; if the session is already completed or has no trainer, then the system shall reject the completion; while a session is completed, it shall keep at least one trainer."
+    priority must
+
+  REQ-SCH-013 "Remove a planned session" : event-driven
+    :: "A session planned by mistake may disappear; a completed one is a Qualiopi record"
+    "When a planned session is removed, the system shall remove it with its enrollments, attendance, progress, tokens and links and announce it, never removing the client, the learners or the trainers; if the session is completed, then the system shall reject the removal."
+    priority must
+
+  REQ-SCH-015 "Rejections as error events" : unwanted
+    :: "The domain declares error events for refusals (full session, double booking, already completed, not enrolled, attendance already recorded) but no handler raises them: refusals are thrown as errors instead"
+    "If an enrollment, completion, trainer assignment or attendance is refused, then the system shall report the refusal with the reason, the session and the learner or trainer concerned."
+    priority could
+
+  REQ-SCH-016 "Attendance-sheet links are time-limited capabilities" : ubiquitous
+    :: "Learners sign through a link without an account; the link is a hashed token valid until the end of the day plus 12 hours, revocable per half-day"
+    "The system shall give each half-day attendance link as a secret token stored only as a hash, valid until the end of the day of the half-day plus a 12-hour grace period, and revocable."
+    priority must
+
+  REQ-SCH-017 "Valid identifiers, names and amounts" : ubiquitous
+    :: "Malformed identifiers and amounts would break links, documents and billing"
+    "The system shall ensure that a slug is 1 to 80 lowercase letters, digits and single hyphens, that an identifier is a 26-character ULID, that a price is not negative and has at most two decimals, and that a signature image is a PNG of at most 256 KiB; the cohort of a session shall never exceed its seats."
+    priority must
+
+  REQ-SCH-018 "Session lookup and lists" : ubiquitous
+    :: "Back-office screens and other contexts list sessions by several keys"
+    "The system shall retrieve a session by identifier and list sessions for the admin (latest first day first), the next upcoming sessions (earliest first), and the sessions of a trainer, a client, a learner or a program."
+    priority must
+
+  // ── Unclear business rules ───────────────────────────────────────
+
+  REQ-SCH-014 "A removed session must not carry a convention or a payment" : unwanted
+    :: "The convention belongs to the Compliance context and the payment to the Accounting context: the rule spans three contexts and cannot be verified inside the aggregate"
+    depends-on REQ-SCH-013
+    "If a convention de formation has been issued for a session or a payment has been recorded for it, then the system shall reject the removal of the session and change nothing."
+    priority should
+
+  REQ-SCH-019 "Trainer assignment removal" : event-driven
+    :: "The expression language has no list-removal operator"
+    "When a trainer is unassigned from a session, the system shall remove only that trainer's assignment and keep the others."
+    priority should
+
+  REQ-SCH-020 "Cohort member removal" : event-driven
+    :: "The expression language has no collection-removal operator"
+    "When a learner is unenrolled from a session, the system shall remove only that learner's enrollment and keep the others."
+    priority should
+
+  REQ-SCH-021 "Progress completes an open record" : event-driven
+    :: "Update-or-create on a collection cannot be stated in the expression language"
+    "When progress is recorded for a learner and a content link for which the learner already has an uncompleted progress record, the system shall mark that record completed instead of creating a new one."
+    priority should
+
+  REQ-SCH-022 "Overlap detection quantifies over a trainer's sessions" : unwanted
+    :: "A service call result cannot be quantified over in the expression language"
+    depends-on REQ-SCH-006
+    "If any session of a trainer, other than the session being changed, overlaps the schedule being requested, then the system shall treat the trainer as double-booked."
+    priority should
+
+  // ── Notes promoted ───────────────────────────────────────────────
+
+  REQ-SCH-023 "Signature images are binary PNG data" : ubiquitous
+    :: "The domain grammar has no binary type; the PNG bytes are modelled as text here"
+    "The system shall keep signature images as PNG binary data."
+    priority could
+
+  REQ-SCH-024 "Session without its own manager falls back" : state-driven
+    :: "Unassigning clears the field, which the grammar cannot assign"
+    "While a session has no manager of its own, the system shall use the program's manager, or the organisation's choice, as the convention's signatory."
+    priority could
+}

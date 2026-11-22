@@ -1,0 +1,98 @@
+requirements "Accounting" scoped-to Accounting {
+
+  // ── Payment recording ─────────────────────────────────────────────
+
+  REQ-ACC-001 "Record a payment received for a session" : event-driven
+    :: "The organisation keeps a manual ledger of what each client paid for each session"
+    source "src/application/handlers/accounting/record-payment.ts"
+    "When an administrator records a payment for a session, the system shall create a payment record carrying the session, the client, the amount, the recording date, the administrator's username and optional notes, and announce that the payment was recorded."
+    priority must
+
+  REQ-ACC-002 "Session must exist" : unwanted
+    :: "A payment without a session cannot be traced to a training"
+    source "src/application/handlers/accounting/record-payment.ts"
+    depends-on REQ-ACC-001
+    "If the session a payment is recorded for does not exist, then the system shall reject the payment."
+    priority must
+
+  REQ-ACC-003 "Client must exist" : unwanted
+    :: "A payment must come from a known client"
+    source "src/application/handlers/accounting/record-payment.ts"
+    depends-on REQ-ACC-001
+    "If the client a payment is recorded for does not exist, then the system shall reject the payment."
+    priority must
+
+  REQ-ACC-004 "Payer must be the session's client" : unwanted
+    :: "Prevents a payment from being booked against another client's session"
+    source "src/application/handlers/accounting/record-payment.ts"
+    depends-on REQ-ACC-001
+    "If the client of a payment is not the client the session was sold to, then the system shall reject the payment."
+    priority must
+
+  // ── Reconciliation with the bookkeeping package ───────────────────
+
+  REQ-ACC-005 "Link a payment to its Pennylane entry" : event-driven
+    :: "Reconciles the manual ledger with the accounting package"
+    source "src/application/handlers/accounting/link-payment-to-pennylane.ts"
+    "When an administrator links a payment to a Pennylane reference, the system shall store the reference on the payment, tell the Pennylane accounting package about the link, and announce that the payment was linked."
+    priority must
+
+  REQ-ACC-006 "Payment to link must exist" : unwanted
+    :: "A link can only be made on a recorded payment"
+    source "src/application/handlers/accounting/link-payment-to-pennylane.ts"
+    depends-on REQ-ACC-005
+    "If the payment to link does not exist, then the system shall reject the link."
+    priority must
+
+  REQ-ACC-007 "Payment is linked only once" : unwanted
+    :: "A payment corresponds to one bookkeeping entry; relinking would silently change the reconciliation"
+    source "src/domain/accounting/payment-record.ts"
+    depends-on REQ-ACC-005
+    "If a payment already carries a Pennylane reference, then the system shall reject any further link and report the existing reference."
+    priority must
+
+  // ── Money ─────────────────────────────────────────────────────────
+
+  REQ-ACC-008 "Amounts are non-negative and in a known currency" : ubiquitous
+    :: "Every amount of the ledger is a finite, non-negative sum in EUR or USD"
+    source "src/domain/shared-kernel/money.ts"
+    "The system shall ensure that every monetary amount is a finite, non-negative number expressed in euros or US dollars."
+    priority must
+
+  REQ-ACC-009 "Only amounts in the same currency are added" : unwanted
+    :: "Adding euros to dollars would produce a meaningless total"
+    source "src/domain/shared-kernel/money.ts"
+    "If two amounts in different currencies are added, then the system shall reject the operation."
+    priority must
+
+  REQ-ACC-010 "Amounts have at most two decimal places" : ubiquitous
+    :: "The domain grammar has no operator to test that an amount is a whole number of cents, so the rule stays outside the model"
+    source "src/domain/shared-kernel/money.ts"
+    "The system shall reject any monetary amount with more than two decimal places."
+    priority should
+
+  REQ-ACC-011 "Payments retrievable by session and by client" : ubiquitous
+    :: "Administrators and the session-removal rule need to find the payments of a session or of a client"
+    source "src/domain/accounting/repository.ts"
+    "The system shall retrieve the payments recorded for a given session and the payments recorded for a given client."
+    priority must
+
+  REQ-ACC-012 "Payment linking is not atomic with the bookkeeping call" : unwanted
+    :: "The payment is saved before Pennylane is told; a failing external call leaves a payment linked locally but unknown to the accounting package"
+    source "src/application/handlers/accounting/link-payment-to-pennylane.ts"
+    "If the Pennylane accounting package cannot be reached while a payment is being linked, then the system shall report the failure to the administrator so the link can be reconciled."
+    priority could
+
+  REQ-ACC-013 "One payment per session and client" : ubiquitous
+    :: "The aggregate is documented as one per (Session, Client) but nothing enforces it; the intent needs confirming"
+    source "src/domain/accounting/payment-record.ts"
+    "The system shall keep at most one payment record per session and client."
+    priority could
+
+  REQ-ACC-014 "Identifiers are ULIDs" : ubiquitous
+    :: "Identifiers are time-sortable, 26-character Crockford base32 strings"
+    source "src/domain/shared-kernel/ulid.ts"
+    "The system shall identify every record with a ULID of 26 Crockford base32 characters."
+    priority must
+
+}

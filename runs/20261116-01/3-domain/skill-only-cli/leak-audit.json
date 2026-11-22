@@ -1,0 +1,18 @@
+{
+  "transcript": "/home/jeremie/specy-eval/runs/20261116-01/3-domain/skill-only-cli/transcript.jsonl",
+  "toolCalls": 45,
+  "toolResults": 45,
+  "byTool": {
+    "Bash": 43,
+    "Write": 2
+  },
+  "clean": true,
+  "forbidden": [],
+  "canaries": [],
+  "outsideWork": [
+    {
+      "path": "/home/jeremie/specy",
+      "calls": 1
+    }
+  ]
+}

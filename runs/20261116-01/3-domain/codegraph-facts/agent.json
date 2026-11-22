@@ -1,0 +1,66 @@
+{
+  "stage": "3-domain/codegraph-facts",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 15,
+  "prompt": "harness/prompts/domain-extract-codegraph-facts.md",
+  "exit": 0,
+  "wallSeconds": 862,
+  "isError": false,
+  "subtype": "success",
+  "turns": 55,
+  "costUsd": 3.6837558000000006,
+  "usage": {
+    "input_tokens": 110,
+    "cache_creation_input_tokens": 301054,
+    "cache_read_input_tokens": 11334898,
+    "output_tokens": 134583,
+    "output_tokens_details": {
+      "thinking_tokens": 29293
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 301054,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1103,
+        "cache_read_input_tokens": 313300,
+        "cache_creation_input_tokens": 1069,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1069
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 110,
+      "outputTokens": 134583,
+      "cacheReadInputTokens": 11334898,
+      "cacheCreationInputTokens": 301054,
+      "webSearchRequests": 0,
+      "costUSD": 3.6837558000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 29293,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 301054,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "I extracted the domain model as five bounded contexts and wrote the files to `specy/`. Nothing has been parsed or validated, because there is no `specy` parser in this environment. I checked the files by hand against `domain.ebnf` and with scripts for brace balance, requirement IDs, marker counts and `satisfies` coverage. Please run `specy validate` before relying on them.\n\n**Files** (`specy/`): `catalog`, `people`, `scheduling`, `compliance` and `accounting` each have a `.domain` and a `.sysreq`. There are also `gaps.report`, `refactoring.report` and `.meta.json`. `.meta.json` has no `gitSha` because the repository has no commits yet. You can commit it or ignore it; I haven't decided that for you.\n\n**Extraction summary**\n- **Contexts:** five, following `src/domain/*`. Compliance sits under `scheduling/compliance` in the code, but I made it its own context. The split is my assumption.\n- **Constructs:** 239 in total, each with a `satisfies`.\n  - 2 aggregates (`Session`, `Program`) and 14 entities.\n  - 53 commands, each with exactly one command-triggered operation, and 50 events.\n  - 5 error events, 1 reaction, 4 state machines.\n  - 119 preconditions and 3 postconditions.\n- **Requirements:** 145 across the five `.sysreq` files, with sequential IDs per context. All 24 `// UNCLEAR` and all 43 non-classification `// NOTE` markers are promoted to requirements.\n- **Subdomains:** nine candidates (one core, four supporting, four generic). All are marked \"to confirm\" and listed in the `gaps.report` Strategic Design table. Is `SessionDelivery` really the core?\n- **Codegraph:** I used `domain-facts.json` as the type inventory. There was no insights side-car. I opened the source for every guard, message and cardinality. I did not run codegraph.\n\n**Limits**\n- **Tests unread:** I read no test files, so behaviour that only tests reveal may be missing. An incremental run over `*.acceptance.test.ts` would close that.\n- **Grammar spots to check:** `Session.cohort + x`, ternaries in `sets`, and `exposes Aggregate.camelCommand` dot-paths are pseudo-expressions that may not parse. The full list is in `gaps.report`.\n- **ULID mapping:** `Ulid` is mapped to `uuid` as the nearest primitive.\n\n**Most notable findings** (`refactoring.report` has 15 notes)\n- `Session` is a God aggregate: 14 operations in one aggregate.\n- Scheduling depends on Compliance and Accounting through session removal, while they depend on it. This cycle is found by reading imports.\n- The five `Session` error events are declared but never emitted.\n- Only `SessionCompleted` is consumed by any reaction.\n- `CreateSurvey` is a dead command.\n\nOne correction made during the run: I had first written the signing-link lifetime as 30 days. The code says 2, and I fixed it everywhere it appeared."
+}

@@ -1,0 +1,54 @@
+requirements "Accounting" scoped-to Accounting {
+
+  // Derived from the code (src/domain/accounting, src/application/handlers/accounting).
+
+  REQ-ACC-001 "Record a payment" : event-driven
+    :: "Payments are entered by hand by an administrator and kept as evidence of what a client paid for a session"
+    "When a RecordPayment command is received, the system shall record the payment with its amount, moment, recording administrator and optional notes, with no accounting reference yet, and emit PaymentRecorded; if the session or the client does not exist, or the client is not the client of the session, then the system shall reject the command."
+    priority must
+
+  REQ-ACC-002 "Link a payment to the accounting package" : event-driven
+    :: "Reconciling a payment with the accountant's books avoids double entry"
+    "When a LinkPaymentToPennylane command is received, the system shall store the Pennylane reference on the payment, tell the accounting package which payment the reference designates, and emit PaymentLinkedToPennylane; if the payment does not exist or is already linked, then the system shall reject the command."
+    priority must
+
+  REQ-ACC-003 "Linked reference present" : ubiquitous
+    "The system shall ensure that a linked payment carries a non-empty accounting reference."
+    priority must
+
+  REQ-ACC-004 "Money validity" : unwanted
+    "If a monetary amount is negative or not finite, then the system shall reject it; amounts are expressed in euros or US dollars."
+    priority must
+
+  REQ-ACC-005 "Accounting public surface" : ubiquitous
+    "The system shall expose payment recording and Pennylane linking to the back-office."
+    priority must
+
+  REQ-ACC-006 "Payment persistence" : ubiquitous
+    "The system shall persist payment records and retrieve them by identifier, session or client."
+    priority must
+
+  REQ-ACC-007 "Accounting package gateway" : ubiquitous
+    :: "Failed Decision Test 2: the package integration is infrastructure"
+    "The system shall be able to tell the accounting package which payment a reference designates."
+    priority must
+
+  REQ-ACC-008 "Money precision" : unwanted
+    :: "Decimal precision cannot be expressed"
+    "If a monetary amount has more than two decimal places, then the system shall reject it."
+    priority should
+
+  REQ-ACC-009 "One payment per session and client" : ubiquitous
+    :: "The entity documentation states the rule but nothing enforces it; whether it is intended needs confirmation"
+    "The system shall hold at most one payment record per session and client."
+    priority could
+
+  REQ-ACC-010 "Payment identifier generation" : ubiquitous
+    "When a payment is recorded, the system shall generate the payment identifier itself rather than use the command's id, and leave the accounting reference empty."
+    priority could
+
+  REQ-ACC-011 "Context relations inferred" : ubiquitous
+    :: "Accounting reads Scheduling and People repositories directly"
+    "The system shall let Accounting read sessions and clients; the relation patterns are inferred and need confirmation."
+    priority could
+}

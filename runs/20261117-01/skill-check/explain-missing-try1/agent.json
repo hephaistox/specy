@@ -1,0 +1,73 @@
+{
+  "stage": "skill-check/explain-missing",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "04304a519e4ef62de68fa00e1795012920a18bb4c6262c93e9b7fe7db07e2aaf",
+  "exit": 0,
+  "wallSeconds": 31,
+  "isError": false,
+  "subtype": "success",
+  "turns": 6,
+  "costUsd": 0.3747671,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 78087,
+    "cache_read_input_tokens": 341691,
+    "output_tokens": 2823,
+    "output_tokens_details": {
+      "thinking_tokens": 107
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 78087,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1726,
+        "cache_read_input_tokens": 88688,
+        "cache_creation_input_tokens": 1081,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1081
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2823,
+      "cacheReadInputTokens": 341691,
+      "cacheCreationInputTokens": 78087,
+      "webSearchRequests": 0,
+      "costUSD": 0.3747671,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 107,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 78087,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript (ESM). The app is a Cloudflare Worker built on Hono, with D1 (SQLite) storage and zod validation. Tests use vitest with `@cloudflare/vitest-pool-workers`. Other dependencies are an MCP server (`@modelcontextprotocol/sdk`), Resend for email, Typst for PDF generation and Pennylane for accounting. The layout is hexagonal: `src/domain`, `src/application`, `src/infra`.\n- **Codegraph:** absent. There is no `*.insights.jsonl` or `domain-facts.json`, and the `codegraph` CLI is not installed. `codegraph explain` would give an explained inventory of this code. It is not available here (`brew install --cask defsquare/tap/codegraph`, then `defsquare/tap/codegraph-typescript`). No model call was made and nothing was installed. I will continue by reading the code. (Facts only: not run, no cost estimate possible without the CLI.)\n- **Domain(s) identified:** a single deployable application, a French vocational-training (Qualiopi) management system. Its domain folders are the candidate bounded contexts:\n  - **Scheduling:** sessions, enrollment, attendance record, progress record, half-days, modality, signature method, and a `compliance/` sub-package.\n  - **Compliance (Qualiopi documents):** convention de formation, attestation de formation, évaluation des besoins, learner evaluation, satisfaction survey, and the Qualiopi documents register. These sit under `scheduling/compliance`, but they have their own commands, events, repository and handlers.\n  - **Catalog:** programs and content links.\n  - **People:** admin, client, learner, manager, trainer, registration number, stored signature.\n  - **Accounting:** payment record (Pennylane link).\n  - **Shared kernel:** money, email address, slug, ULID, clock, questionnaire, signature image, errors. It will be duplicated into each `.domain` file.\n  - **Open question:** whether Compliance is a context of its own or part of Scheduling. The folder nests it, but its vocabulary and handler set suggest a separate context. I would propose 5 contexts and flag this one.\n- **Candidate subdomains (to confirm):**\n  - Training Delivery (scheduling): `core` (proposed) — package cluster. Session lifecycle, enrollment and attendance are the differentiating activity. Rule density is only a hint. Modeled by Scheduling.\n  - Qualiopi Compliance: `supporting` (proposed) — package cluster (`scheduling/compliance`, `handlers/compliance`, `qualiopi-toolkit`). It is necessary and regulated, but not differentiating. Modeled by Compliance.\n  - Program Catalog: `supporting` (proposed) — package cluster. Modeled by Catalog.\n  - People & Organizations: `supporting` (proposed) — package cluster. Modeled by People.\n  - Accounting / Payments: `generic` (proposed) — wraps Pennylane (`infra/pennylane`, `PennylaneClient` port). Modeled by Accounting.\n  - Email delivery: `generic` (proposed) — wraps Resend. No context models it. It sits behind the `EmailSender` SPI only, which is legitimate.\n  - PDF rendering: `generic` (proposed) — wraps Typst. No context models it. It sits behind the `DocumentRenderer` SPI only.\n  - All classifications are unconfirmed and will carry `// NOTE: classification to confirm`.\n- **Models found:** about 6 aggregates or entities in `domain/` and about 8 compliance document types.\n  - **Handlers/Services:** 74 command handlers under `application/handlers/{accounting,catalog,compliance,people,scheduling,integrations,monitoring}`, plus a `session-lifecycle` service and an `auto-issue-attestations` policy.\n  - **Commands and events:** about 53 command types and about 57 event types, including `error-events.ts` in scheduling.\n  - **Other pieces:** 12 files of D1 repositories (`infra/d1`) and 5 SPI-like ports in `application/interfaces`.\n  - **Entry surfaces:** a REST API (`application/api`), an MCP server, and the admin, learner, trainer and emargement web UIs.\n  - **Test suites:** 186 `*.test.ts` files. They cover domain unit tests, handler tests with `"
+}

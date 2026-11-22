@@ -1,0 +1,2762 @@
+{
+  "$schema": "https://specy.ai/schemas/generation/1.json",
+  "name": "accounting",
+  "description": "Starter scenario: one population per entity. Add outcomes (curve, total, share, mix, rate, rollup) to declare what the data must add up to.",
+  "kind": "dataset",
+  "synthetic": true,
+  "createdAt": "2026-11-16T15:04:19.745Z",
+  "createdBy": "specy-synthy 0.12.0",
+  "model": {
+    "id": "accounting",
+    "file": "../../3-domain/codegraph-facts-cli/out/accounting.domain",
+    "sha256": "c798adabbf673f184ea50d9fb65904829f36d41b3ff208476fff839f277d8ef9",
+    "digest": "b6e7f9449039ed1997f7be84d76d8240fe92e491ec8ef3254bd8e95c05249429",
+    "parser": {
+      "name": "specy-domain",
+      "version": "1.10.0"
+    }
+  },
+  "recipe": {
+    "tool": "specy-synthy",
+    "version": "0.12.0",
+    "seed": "42",
+    "scenario": {
+      "digest": "ed177a92e52ab2ef",
+      "inline": {
+        "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+        "name": "starter",
+        "description": "Starter scenario: one population per entity. Add outcomes (curve, total, share, mix, rate, rollup) to declare what the data must add up to.",
+        "domain": "accounting.domain",
+        "seed": 42,
+        "horizon": {
+          "from": "2026-05-01",
+          "to": "2026-11-01"
+        },
+        "populations": [
+          {
+            "entity": "Session",
+            "count": 50
+          },
+          {
+            "entity": "Client",
+            "count": 50
+          },
+          {
+            "entity": "PaymentRecord",
+            "count": 100
+          }
+        ]
+      }
+    },
+    "asOf": "2026-11-01T00:00:00Z",
+    "horizon": {
+      "from": "2026-05-01T00:00:00Z",
+      "to": "2026-11-01T00:00:00Z"
+    },
+    "options": {
+      "checks": "facts"
+    }
+  },
+  "individuals": [
+    {
+      "$entity": "Client",
+      "$id": "C-000001",
+      "legalName": "Martin Ferme & Fils"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000002",
+      "legalName": "Perrin Coopérative SARL"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000003",
+      "legalName": "Guérin Studio Associés"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000004",
+      "legalName": "Schulze Kontor GmbH"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000005",
+      "legalName": "Walter Kontor KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000006",
+      "legalName": "Leroy Studio SA"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000007",
+      "legalName": "Guerrero Construcciones y Asociados"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000008",
+      "legalName": "Ramos Estudio y Asociados"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000009",
+      "legalName": "Kaya Kontor KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000010",
+      "legalName": "Young Supplies Ltd"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000011",
+      "legalName": "Ferri Costruzioni S.r.l."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000012",
+      "legalName": "Braun Bau KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000013",
+      "legalName": "Huber Manufaktur GmbH"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000014",
+      "legalName": "Roux Fabrique SARL"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000015",
+      "legalName": "Schmitt Kontor e.K."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000016",
+      "legalName": "Hartmann Service KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000017",
+      "legalName": "Garnier Galerie Associés"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000018",
+      "legalName": "Young Supplies & Sons"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000019",
+      "legalName": "De Santis Forniture & Figli"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000020",
+      "legalName": "Gil Suministros S.L."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000021",
+      "legalName": "Weber Bau AG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000022",
+      "legalName": "Bertrand Atelier Associés"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000023",
+      "legalName": "Schulze Service GmbH & Co. KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000024",
+      "legalName": "Gauthier Ferme SA"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000025",
+      "legalName": "Evans Supplies & Co."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000026",
+      "legalName": "King Holdings & Sons"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000027",
+      "legalName": "Yılmaz Logistik GmbH & Co. KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000028",
+      "legalName": "Nowak Handel GmbH"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000029",
+      "legalName": "Martin Provisions PLC"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000030",
+      "legalName": "Smit Ontwerp & Zn."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000031",
+      "legalName": "Maier Bau GmbH & Co. KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000032",
+      "legalName": "Roussel Studio SARL"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000033",
+      "legalName": "Richardson Holdings & Co."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000034",
+      "legalName": "Ferrari Commerciale & Figli"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000035",
+      "legalName": "Campbell Design & Co."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000036",
+      "legalName": "Allen Partners & Sons"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000037",
+      "legalName": "Cooper Trading LLP"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000038",
+      "legalName": "Schneider Technik GmbH & Co. KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000039",
+      "legalName": "Mayer Werkstatt KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000040",
+      "legalName": "Faure Ferme Associés"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000041",
+      "legalName": "Conti Costruzioni S.n.c."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000042",
+      "legalName": "De Luca Trasporti S.a.s."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000043",
+      "legalName": "Martinez Cabinet & Fils"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000044",
+      "legalName": "Klein Planung GmbH & Co. KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000045",
+      "legalName": "Müller Handel GmbH & Co. KG"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000046",
+      "legalName": "Campbell Design LLP"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000047",
+      "legalName": "Bianco Studio & Figli"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000048",
+      "legalName": "Clark Trading & Co."
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000049",
+      "legalName": "Fernández Talleres y Asociados"
+    },
+    {
+      "$entity": "Client",
+      "$id": "C-000050",
+      "legalName": "Yılmaz Bau KG"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000001",
+      "clientId": "gift delay"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000002",
+      "clientId": "parcel exchange"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000003",
+      "clientId": "support address"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000004",
+      "clientId": "address request"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000005",
+      "clientId": "advice customer"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000006",
+      "clientId": "cheers gift"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000007",
+      "clientId": "urgent price"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000008",
+      "clientId": "advice packaging"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000009",
+      "clientId": "quick exchange"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000010",
+      "clientId": "price address"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000011",
+      "clientId": "invoice tracking"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000012",
+      "clientId": "quick return"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000013",
+      "clientId": "order advice"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000014",
+      "clientId": "delay order"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000015",
+      "clientId": "careful packaging"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000016",
+      "clientId": "available address"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000017",
+      "clientId": "product gift"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000018",
+      "clientId": "quick discount"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000019",
+      "clientId": "packaging product"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000020",
+      "clientId": "quality packaging"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000021",
+      "clientId": "parcel guarantee"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000022",
+      "clientId": "support quality"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000023",
+      "clientId": "waiting careful"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000024",
+      "clientId": "quick quality"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000025",
+      "clientId": "available packaging"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000026",
+      "clientId": "exchange careful"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000027",
+      "clientId": "waiting advice"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000028",
+      "clientId": "fragile waiting"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000029",
+      "clientId": "fragile packaging"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000030",
+      "clientId": "guarantee careful"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000031",
+      "clientId": "tracking waiting"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000032",
+      "clientId": "discount careful"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000033",
+      "clientId": "price order"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000034",
+      "clientId": "order price"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000035",
+      "clientId": "fragile customer"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000036",
+      "clientId": "discount gift"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000037",
+      "clientId": "support delay"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000038",
+      "clientId": "update fragile"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000039",
+      "clientId": "parcel advice"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000040",
+      "clientId": "cheers address"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000041",
+      "clientId": "price price"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000042",
+      "clientId": "address cheers"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000043",
+      "clientId": "exchange update"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000044",
+      "clientId": "address exchange"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000045",
+      "clientId": "order customer"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000046",
+      "clientId": "cheers return"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000047",
+      "clientId": "stock support"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000048",
+      "clientId": "discount address"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000049",
+      "clientId": "fragile delivery"
+    },
+    {
+      "$entity": "Session",
+      "$id": "S-000050",
+      "clientId": "customer delivery"
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000001",
+      "sessionId": "gift fragile",
+      "clientId": "gift packaging",
+      "amount": {
+        "amount": 280.22,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-03T07:27:56Z",
+      "recordedByAdminUsername": "address product",
+      "pennylaneRef": "address urgent",
+      "notes": "Pleased delivery cheers address waiting exchange",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000045"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000049"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000002",
+      "sessionId": "price available",
+      "clientId": "support quality",
+      "amount": {
+        "amount": 489.45,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-06T11:41:37Z",
+      "recordedByAdminUsername": "quality request",
+      "pennylaneRef": "guarantee customer",
+      "notes": "Careful exchange delivery delivery stock guarantee customer address invoice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000029"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000020"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000003",
+      "sessionId": "product discount",
+      "clientId": "address update",
+      "amount": {
+        "amount": 40.65,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-20T07:26:18Z",
+      "recordedByAdminUsername": "available packaging",
+      "pennylaneRef": "advice support",
+      "notes": "Address urgent support cheers available",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000004"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000048"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000004",
+      "sessionId": "discount quality",
+      "clientId": "quick cheers",
+      "amount": {
+        "amount": 203.78,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-18T21:42:32Z",
+      "recordedByAdminUsername": "address waiting",
+      "pennylaneRef": "return request",
+      "notes": "Product stock order price quality waiting",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000043"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000050"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000005",
+      "sessionId": "delivery delivery",
+      "clientId": "delay guarantee",
+      "amount": {
+        "amount": 123.81,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-08T22:16:21Z",
+      "recordedByAdminUsername": "quick parcel",
+      "pennylaneRef": "delivery pleased",
+      "notes": "Pleased quick product exchange",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000014"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000011"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000006",
+      "sessionId": "invoice exchange",
+      "clientId": "exchange fragile",
+      "amount": {
+        "amount": 477.44,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-10-01T17:15:58Z",
+      "recordedByAdminUsername": "guarantee gift",
+      "pennylaneRef": "fragile fragile",
+      "notes": "Discount quick delivery quick exchange exchange tracking parcel customer",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000046"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000006"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000007",
+      "sessionId": "quality pleased",
+      "clientId": "update careful",
+      "amount": {
+        "amount": 399.32,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-09-17T21:22:18Z",
+      "recordedByAdminUsername": "delay invoice",
+      "pennylaneRef": "delivery discount",
+      "notes": "Quality waiting quick order",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000028"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000043"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000008",
+      "sessionId": "price product",
+      "clientId": "careful urgent",
+      "amount": {
+        "amount": 234.06,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-29T12:11:19Z",
+      "recordedByAdminUsername": "careful packaging",
+      "pennylaneRef": null,
+      "notes": "Packaging order exchange quick return",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000044"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000011"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000009",
+      "sessionId": "invoice packaging",
+      "clientId": "invoice advice",
+      "amount": {
+        "amount": 734.33,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-05T06:05:26Z",
+      "recordedByAdminUsername": "support customer",
+      "pennylaneRef": "support request",
+      "notes": "Quick order parcel invoice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000033"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000047"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000010",
+      "sessionId": "waiting advice",
+      "clientId": "urgent discount",
+      "amount": {
+        "amount": 127.16,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-07-14T13:34:04Z",
+      "recordedByAdminUsername": "support price",
+      "pennylaneRef": null,
+      "notes": "Invoice address cheers discount discount pleased discount packaging",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000042"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000028"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000011",
+      "sessionId": "tracking urgent",
+      "clientId": "careful delay",
+      "amount": {
+        "amount": 946.37,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-09-01T11:30:30Z",
+      "recordedByAdminUsername": "guarantee product",
+      "pennylaneRef": "tracking product",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000045"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000026"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000012",
+      "sessionId": "update request",
+      "clientId": "product available",
+      "amount": {
+        "amount": 225.31,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-13T22:23:13Z",
+      "recordedByAdminUsername": "request price",
+      "pennylaneRef": null,
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000029"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000016"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000013",
+      "sessionId": "request product",
+      "clientId": "cheers guarantee",
+      "amount": {
+        "amount": 163.48,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-16T08:05:10Z",
+      "recordedByAdminUsername": "quality update",
+      "pennylaneRef": "customer return",
+      "notes": "Price careful fragile delivery price price update guarantee update",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000032"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000026"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000014",
+      "sessionId": "tracking waiting",
+      "clientId": "advice invoice",
+      "amount": {
+        "amount": 216.16,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-23T01:44:53Z",
+      "recordedByAdminUsername": "fragile quick",
+      "pennylaneRef": "careful quick",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000008"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000039"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000015",
+      "sessionId": "packaging support",
+      "clientId": "parcel fragile",
+      "amount": {
+        "amount": 96.04,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-07-20T18:41:24Z",
+      "recordedByAdminUsername": "quick stock",
+      "pennylaneRef": "request price",
+      "notes": "Tracking exchange urgent support cheers",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000025"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000014"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000016",
+      "sessionId": "update delay",
+      "clientId": "careful customer",
+      "amount": {
+        "amount": 306.69,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-07T09:09:08Z",
+      "recordedByAdminUsername": "order guarantee",
+      "pennylaneRef": "guarantee quality",
+      "notes": "Available customer quick quick product",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000019"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000039"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000017",
+      "sessionId": "careful quick",
+      "clientId": "delivery discount",
+      "amount": {
+        "amount": 881.79,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-09-11T21:53:09Z",
+      "recordedByAdminUsername": "order waiting",
+      "pennylaneRef": "request gift",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000005"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000041"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000018",
+      "sessionId": "packaging customer",
+      "clientId": "tracking customer",
+      "amount": {
+        "amount": 488.88,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-09T16:23:27Z",
+      "recordedByAdminUsername": "price gift",
+      "pennylaneRef": "available exchange",
+      "notes": "Discount guarantee update support",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000017"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000012"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000019",
+      "sessionId": "quality cheers",
+      "clientId": "price guarantee",
+      "amount": {
+        "amount": 134.25,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-27T03:28:01Z",
+      "recordedByAdminUsername": "waiting discount",
+      "pennylaneRef": "support advice",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000009"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000007"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000020",
+      "sessionId": "return address",
+      "clientId": "update quality",
+      "amount": {
+        "amount": 433.96,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-07-13T07:01:15Z",
+      "recordedByAdminUsername": "fragile exchange",
+      "pennylaneRef": "delay pleased",
+      "notes": "Stock request customer cheers parcel",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000043"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000033"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000021",
+      "sessionId": "return delay",
+      "clientId": "quick guarantee",
+      "amount": {
+        "amount": 9.02,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-07T11:57:30Z",
+      "recordedByAdminUsername": "invoice cheers",
+      "pennylaneRef": "support exchange",
+      "notes": "Stock price waiting tracking delivery update",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000008"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000024"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000022",
+      "sessionId": "update invoice",
+      "clientId": "product packaging",
+      "amount": {
+        "amount": 136.97,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-28T13:14:08Z",
+      "recordedByAdminUsername": "discount discount",
+      "pennylaneRef": null,
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000046"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000001"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000023",
+      "sessionId": "parcel exchange",
+      "clientId": "invoice urgent",
+      "amount": {
+        "amount": 725.85,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-08T03:17:18Z",
+      "recordedByAdminUsername": "stock order",
+      "pennylaneRef": "delivery gift",
+      "notes": "Quality pleased request guarantee invoice invoice support pleased request",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000006"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000022"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000024",
+      "sessionId": "order guarantee",
+      "clientId": "tracking return",
+      "amount": {
+        "amount": 961.49,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-09-04T06:10:03Z",
+      "recordedByAdminUsername": "customer guarantee",
+      "pennylaneRef": null,
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000023"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000020"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000025",
+      "sessionId": "tracking update",
+      "clientId": "stock address",
+      "amount": {
+        "amount": 3.42,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-20T04:28:46Z",
+      "recordedByAdminUsername": "gift update",
+      "pennylaneRef": "quick address",
+      "notes": "Invoice order quick advice discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000050"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000012"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000026",
+      "sessionId": "packaging waiting",
+      "clientId": "stock available",
+      "amount": {
+        "amount": 339.05,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-22T15:10:36Z",
+      "recordedByAdminUsername": "packaging waiting",
+      "pennylaneRef": "cheers discount",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000010"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000038"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000027",
+      "sessionId": "available delay",
+      "clientId": "return pleased",
+      "amount": {
+        "amount": 536.06,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-14T14:56:02Z",
+      "recordedByAdminUsername": "address quick",
+      "pennylaneRef": "customer fragile",
+      "notes": "Waiting address tracking delivery",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000011"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000042"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000028",
+      "sessionId": "delay advice",
+      "clientId": "pleased urgent",
+      "amount": {
+        "amount": 108.08,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-23T03:21:31Z",
+      "recordedByAdminUsername": "quick price",
+      "pennylaneRef": "advice request",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000036"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000041"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000029",
+      "sessionId": "order product",
+      "clientId": "customer update",
+      "amount": {
+        "amount": 898.68,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-01T18:48:12Z",
+      "recordedByAdminUsername": "order tracking",
+      "pennylaneRef": "price cheers",
+      "notes": "Fragile delivery careful delivery urgent waiting gift",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000039"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000031"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000030",
+      "sessionId": "update customer",
+      "clientId": "support available",
+      "amount": {
+        "amount": 953.04,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-13T21:05:01Z",
+      "recordedByAdminUsername": "tracking request",
+      "pennylaneRef": null,
+      "notes": "Gift tracking advice discount delivery",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000043"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000020"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000031",
+      "sessionId": "available delay",
+      "clientId": "urgent delay",
+      "amount": {
+        "amount": 893.49,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-21T08:10:51Z",
+      "recordedByAdminUsername": "address customer",
+      "pennylaneRef": "request support",
+      "notes": "Discount exchange quick urgent return address parcel address product",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000040"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000013"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000032",
+      "sessionId": "stock address",
+      "clientId": "stock quick",
+      "amount": {
+        "amount": 0.1,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-22T02:05:26Z",
+      "recordedByAdminUsername": "available cheers",
+      "pennylaneRef": "available careful",
+      "notes": "Quick parcel packaging stock parcel packaging packaging",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000039"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000004"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000033",
+      "sessionId": "tracking careful",
+      "clientId": "packaging urgent",
+      "amount": {
+        "amount": 18.69,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-07T11:27:47Z",
+      "recordedByAdminUsername": "parcel update",
+      "pennylaneRef": "pleased available",
+      "notes": "Address request quality tracking available",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000033"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000012"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000034",
+      "sessionId": "product address",
+      "clientId": "request discount",
+      "amount": {
+        "amount": 486.24,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-10-03T10:34:27Z",
+      "recordedByAdminUsername": "customer careful",
+      "pennylaneRef": null,
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000020"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000027"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000035",
+      "sessionId": "stock stock",
+      "clientId": "support fragile",
+      "amount": {
+        "amount": 107.19,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-12T11:47:31Z",
+      "recordedByAdminUsername": "tracking discount",
+      "pennylaneRef": null,
+      "notes": "Waiting urgent discount request exchange advice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000002"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000045"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000036",
+      "sessionId": "order cheers",
+      "clientId": "customer return",
+      "amount": {
+        "amount": 207.71,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-27T10:33:51Z",
+      "recordedByAdminUsername": "cheers careful",
+      "pennylaneRef": "update gift",
+      "notes": "Address tracking stock packaging gift stock invoice quality discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000044"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000037"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000037",
+      "sessionId": "parcel exchange",
+      "clientId": "careful exchange",
+      "amount": {
+        "amount": 761.9,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-09-28T11:44:45Z",
+      "recordedByAdminUsername": "parcel guarantee",
+      "pennylaneRef": null,
+      "notes": "Delay parcel delay packaging request quick delivery support",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000048"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000042"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000038",
+      "sessionId": "tracking price",
+      "clientId": "urgent return",
+      "amount": {
+        "amount": 413.25,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-14T04:41:45Z",
+      "recordedByAdminUsername": "guarantee pleased",
+      "pennylaneRef": "advice support",
+      "notes": "Gift parcel tracking cheers gift pleased price",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000002"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000015"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000039",
+      "sessionId": "stock exchange",
+      "clientId": "gift update",
+      "amount": {
+        "amount": 52.72,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-27T18:16:03Z",
+      "recordedByAdminUsername": "parcel advice",
+      "pennylaneRef": "fragile cheers",
+      "notes": "Available update customer careful parcel",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000041"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000033"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000040",
+      "sessionId": "fragile update",
+      "clientId": "address exchange",
+      "amount": {
+        "amount": 494.72,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-07-12T09:15:15Z",
+      "recordedByAdminUsername": "careful packaging",
+      "pennylaneRef": "stock urgent",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000028"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000033"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000041",
+      "sessionId": "price advice",
+      "clientId": "exchange order",
+      "amount": {
+        "amount": 796.78,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-04T18:52:57Z",
+      "recordedByAdminUsername": "return update",
+      "pennylaneRef": "customer available",
+      "notes": "Parcel careful stock price return discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000020"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000024"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000042",
+      "sessionId": "fragile fragile",
+      "clientId": "price careful",
+      "amount": {
+        "amount": 491.1,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-26T09:15:08Z",
+      "recordedByAdminUsername": "packaging urgent",
+      "pennylaneRef": "advice fragile",
+      "notes": "Support advice delay fragile delivery cheers waiting invoice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000020"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000004"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000043",
+      "sessionId": "fragile discount",
+      "clientId": "address pleased",
+      "amount": {
+        "amount": 907.08,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-14T06:17:47Z",
+      "recordedByAdminUsername": "tracking tracking",
+      "pennylaneRef": "exchange urgent",
+      "notes": "Update advice exchange discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000035"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000022"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000044",
+      "sessionId": "available address",
+      "clientId": "urgent pleased",
+      "amount": {
+        "amount": 880.53,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-22T19:31:15Z",
+      "recordedByAdminUsername": "return stock",
+      "pennylaneRef": "packaging guarantee",
+      "notes": "Delay parcel quality address guarantee quality available packaging stock",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000035"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000004"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000045",
+      "sessionId": "gift pleased",
+      "clientId": "pleased quick",
+      "amount": {
+        "amount": 0.59,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-26T01:17:16Z",
+      "recordedByAdminUsername": "waiting support",
+      "pennylaneRef": null,
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000015"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000040"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000046",
+      "sessionId": "request price",
+      "clientId": "parcel customer",
+      "amount": {
+        "amount": 0.79,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-07T13:25:04Z",
+      "recordedByAdminUsername": "return return",
+      "pennylaneRef": "delay tracking",
+      "notes": "Delivery update parcel packaging guarantee tracking exchange product",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000040"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000029"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000047",
+      "sessionId": "quick delay",
+      "clientId": "fragile advice",
+      "amount": {
+        "amount": 304.46,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-04T17:31:28Z",
+      "recordedByAdminUsername": "exchange available",
+      "pennylaneRef": "quality customer",
+      "notes": "Order customer delivery discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000019"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000009"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000048",
+      "sessionId": "address exchange",
+      "clientId": "advice cheers",
+      "amount": {
+        "amount": 357.39,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-10-18T02:54:26Z",
+      "recordedByAdminUsername": "quality support",
+      "pennylaneRef": "quick discount",
+      "notes": "Request stock quality delivery return delivery discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000042"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000018"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000049",
+      "sessionId": "guarantee address",
+      "clientId": "parcel invoice",
+      "amount": {
+        "amount": 89.54,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-09-19T00:19:39Z",
+      "recordedByAdminUsername": "request address",
+      "pennylaneRef": "delay pleased",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000024"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000030"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000050",
+      "sessionId": "support invoice",
+      "clientId": "customer invoice",
+      "amount": {
+        "amount": 743.7,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-08T10:18:02Z",
+      "recordedByAdminUsername": "return support",
+      "pennylaneRef": "discount price",
+      "notes": "Cheers quick tracking stock tracking order order",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000003"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000025"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000051",
+      "sessionId": "packaging parcel",
+      "clientId": "tracking cheers",
+      "amount": {
+        "amount": 770.37,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-18T06:54:39Z",
+      "recordedByAdminUsername": "support cheers",
+      "pennylaneRef": "request advice",
+      "notes": "Product update packaging delivery order",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000006"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000048"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000052",
+      "sessionId": "quick gift",
+      "clientId": "available parcel",
+      "amount": {
+        "amount": 807.51,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-10-23T20:15:19Z",
+      "recordedByAdminUsername": "return pleased",
+      "pennylaneRef": "update careful",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000013"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000010"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000053",
+      "sessionId": "packaging cheers",
+      "clientId": "careful available",
+      "amount": {
+        "amount": 334.95,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-03T00:12:20Z",
+      "recordedByAdminUsername": "careful delivery",
+      "pennylaneRef": "request fragile",
+      "notes": "Update available order address discount parcel address quality",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000030"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000045"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000054",
+      "sessionId": "advice advice",
+      "clientId": "return invoice",
+      "amount": {
+        "amount": 466.11,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-09-10T22:49:38Z",
+      "recordedByAdminUsername": "invoice support",
+      "pennylaneRef": "delay urgent",
+      "notes": "Fragile waiting discount careful cheers customer guarantee urgent fragile",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000040"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000029"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000055",
+      "sessionId": "invoice fragile",
+      "clientId": "invoice quality",
+      "amount": {
+        "amount": 409.93,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-18T15:03:40Z",
+      "recordedByAdminUsername": "packaging tracking",
+      "pennylaneRef": "return waiting",
+      "notes": "Careful cheers quick pleased",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000001"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000049"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000056",
+      "sessionId": "waiting quality",
+      "clientId": "advice quality",
+      "amount": {
+        "amount": 92.47,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-28T17:29:29Z",
+      "recordedByAdminUsername": "update invoice",
+      "pennylaneRef": "pleased stock",
+      "notes": "Price product order cheers quality cheers quality",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000043"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000028"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000057",
+      "sessionId": "waiting exchange",
+      "clientId": "quality exchange",
+      "amount": {
+        "amount": 953.49,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-16T01:44:31Z",
+      "recordedByAdminUsername": "gift waiting",
+      "pennylaneRef": "waiting invoice",
+      "notes": "Return urgent guarantee stock parcel",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000041"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000032"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000058",
+      "sessionId": "invoice tracking",
+      "clientId": "stock request",
+      "amount": {
+        "amount": 341.56,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-09-07T11:14:05Z",
+      "recordedByAdminUsername": "exchange order",
+      "pennylaneRef": null,
+      "notes": "Gift update cheers advice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000029"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000038"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000059",
+      "sessionId": "exchange advice",
+      "clientId": "urgent update",
+      "amount": {
+        "amount": 89.37,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-13T06:18:03Z",
+      "recordedByAdminUsername": "discount return",
+      "pennylaneRef": "order quick",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000040"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000043"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000060",
+      "sessionId": "pleased quality",
+      "clientId": "quick exchange",
+      "amount": {
+        "amount": 553.71,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-18T04:47:13Z",
+      "recordedByAdminUsername": "pleased quality",
+      "pennylaneRef": "order update",
+      "notes": "Price delivery advice address discount support",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000034"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000033"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000061",
+      "sessionId": "update request",
+      "clientId": "exchange delay",
+      "amount": {
+        "amount": 561.71,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-22T16:35:20Z",
+      "recordedByAdminUsername": "quality delivery",
+      "pennylaneRef": "exchange exchange",
+      "notes": "Advice invoice available return",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000032"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000005"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000062",
+      "sessionId": "gift request",
+      "clientId": "price quality",
+      "amount": {
+        "amount": 608.44,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-30T09:47:53Z",
+      "recordedByAdminUsername": "delay careful",
+      "pennylaneRef": "discount tracking",
+      "notes": "Price support quality stock request cheers delay exchange advice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000046"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000014"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000063",
+      "sessionId": "available product",
+      "clientId": "parcel advice",
+      "amount": {
+        "amount": 441.75,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-01T03:19:50Z",
+      "recordedByAdminUsername": "urgent discount",
+      "pennylaneRef": null,
+      "notes": "Invoice guarantee address advice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000038"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000018"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000064",
+      "sessionId": "advice delivery",
+      "clientId": "discount quality",
+      "amount": {
+        "amount": 494.01,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-03T02:06:31Z",
+      "recordedByAdminUsername": "advice fragile",
+      "pennylaneRef": "address address",
+      "notes": "Order support waiting careful product stock address",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000006"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000025"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000065",
+      "sessionId": "advice update",
+      "clientId": "tracking available",
+      "amount": {
+        "amount": 194.97,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-17T04:41:03Z",
+      "recordedByAdminUsername": "careful quick",
+      "pennylaneRef": "customer update",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000015"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000020"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000066",
+      "sessionId": "gift request",
+      "clientId": "fragile advice",
+      "amount": {
+        "amount": 249.38,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-17T04:31:58Z",
+      "recordedByAdminUsername": "return invoice",
+      "pennylaneRef": "quick packaging",
+      "notes": "Careful careful quality stock price address",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000021"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000005"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000067",
+      "sessionId": "fragile packaging",
+      "clientId": "guarantee price",
+      "amount": {
+        "amount": 225.88,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-14T09:00:01Z",
+      "recordedByAdminUsername": "waiting urgent",
+      "pennylaneRef": null,
+      "notes": "Packaging support update available careful product order product",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000042"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000003"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000068",
+      "sessionId": "cheers waiting",
+      "clientId": "price urgent",
+      "amount": {
+        "amount": 759.77,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-13T08:32:04Z",
+      "recordedByAdminUsername": "pleased waiting",
+      "pennylaneRef": "customer urgent",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000020"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000002"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000069",
+      "sessionId": "price quick",
+      "clientId": "available invoice",
+      "amount": {
+        "amount": 57.15,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-31T00:56:29Z",
+      "recordedByAdminUsername": "product product",
+      "pennylaneRef": "stock discount",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000009"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000016"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000070",
+      "sessionId": "parcel parcel",
+      "clientId": "tracking discount",
+      "amount": {
+        "amount": 356.67,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-06T10:06:02Z",
+      "recordedByAdminUsername": "product cheers",
+      "pennylaneRef": null,
+      "notes": "Update price update price return delivery order waiting customer",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000037"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000025"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000071",
+      "sessionId": "invoice address",
+      "clientId": "customer delivery",
+      "amount": {
+        "amount": 232.99,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-07-26T08:08:42Z",
+      "recordedByAdminUsername": "guarantee available",
+      "pennylaneRef": "discount available",
+      "notes": "Product quick parcel return pleased pleased stock invoice waiting",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000013"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000042"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000072",
+      "sessionId": "quality packaging",
+      "clientId": "product update",
+      "amount": {
+        "amount": 96.38,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-28T03:31:47Z",
+      "recordedByAdminUsername": "support request",
+      "pennylaneRef": "product gift",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000042"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000010"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000073",
+      "sessionId": "discount address",
+      "clientId": "stock tracking",
+      "amount": {
+        "amount": 912.62,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-06T15:42:54Z",
+      "recordedByAdminUsername": "update address",
+      "pennylaneRef": "return discount",
+      "notes": "Request address customer support",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000048"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000050"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000074",
+      "sessionId": "quick parcel",
+      "clientId": "request delivery",
+      "amount": {
+        "amount": 182.85,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-09-08T17:47:40Z",
+      "recordedByAdminUsername": "fragile discount",
+      "pennylaneRef": "fragile support",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000030"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000016"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000075",
+      "sessionId": "product cheers",
+      "clientId": "delivery delivery",
+      "amount": {
+        "amount": 413.98,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-07-12T16:45:36Z",
+      "recordedByAdminUsername": "parcel waiting",
+      "pennylaneRef": "advice quick",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000040"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000001"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000076",
+      "sessionId": "address customer",
+      "clientId": "careful support",
+      "amount": {
+        "amount": 682.38,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-19T18:48:28Z",
+      "recordedByAdminUsername": "available parcel",
+      "pennylaneRef": "fragile gift",
+      "notes": "Careful careful cheers cheers advice gift waiting",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000036"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000024"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000077",
+      "sessionId": "support tracking",
+      "clientId": "stock invoice",
+      "amount": {
+        "amount": 612.52,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-12T10:13:49Z",
+      "recordedByAdminUsername": "exchange customer",
+      "pennylaneRef": null,
+      "notes": "Product careful waiting discount",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000046"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000026"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000078",
+      "sessionId": "advice urgent",
+      "clientId": "update delay",
+      "amount": {
+        "amount": 295.45,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-10-09T15:30:06Z",
+      "recordedByAdminUsername": "available pleased",
+      "pennylaneRef": null,
+      "notes": "Delay exchange request gift product discount return",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000025"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000029"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000079",
+      "sessionId": "gift stock",
+      "clientId": "support customer",
+      "amount": {
+        "amount": 109.16,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-09-04T16:56:06Z",
+      "recordedByAdminUsername": "update stock",
+      "pennylaneRef": "careful packaging",
+      "notes": "Stock stock cheers cheers support pleased",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000043"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000048"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000080",
+      "sessionId": "customer address",
+      "clientId": "price careful",
+      "amount": {
+        "amount": 193,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-13T22:39:15Z",
+      "recordedByAdminUsername": "advice update",
+      "pennylaneRef": "advice delay",
+      "notes": "Careful stock invoice fragile urgent stock waiting address",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000039"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000013"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000081",
+      "sessionId": "parcel address",
+      "clientId": "pleased support",
+      "amount": {
+        "amount": 110.46,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-09-30T11:21:06Z",
+      "recordedByAdminUsername": "address gift",
+      "pennylaneRef": "request invoice",
+      "notes": "Invoice address advice guarantee exchange advice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000031"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000002"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000082",
+      "sessionId": "customer careful",
+      "clientId": "waiting quick",
+      "amount": {
+        "amount": 233.06,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-13T09:57:01Z",
+      "recordedByAdminUsername": "delivery pleased",
+      "pennylaneRef": "delay pleased",
+      "notes": "Available price support quality update",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000036"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000041"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000083",
+      "sessionId": "quick urgent",
+      "clientId": "careful parcel",
+      "amount": {
+        "amount": 797.28,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-23T02:47:39Z",
+      "recordedByAdminUsername": "advice parcel",
+      "pennylaneRef": "support support",
+      "notes": "Order packaging invoice advice",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000028"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000030"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000084",
+      "sessionId": "packaging parcel",
+      "clientId": "product product",
+      "amount": {
+        "amount": 371.92,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-11T04:36:33Z",
+      "recordedByAdminUsername": "price delivery",
+      "pennylaneRef": "guarantee exchange",
+      "notes": "Update pleased packaging order careful",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000034"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000006"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000085",
+      "sessionId": "stock discount",
+      "clientId": "fragile delay",
+      "amount": {
+        "amount": 447.33,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-10T11:58:58Z",
+      "recordedByAdminUsername": "fragile price",
+      "pennylaneRef": "available tracking",
+      "notes": "Tracking waiting exchange urgent waiting invoice delay available",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000017"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000021"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000086",
+      "sessionId": "quick gift",
+      "clientId": "parcel order",
+      "amount": {
+        "amount": 42.71,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-06-08T13:00:42Z",
+      "recordedByAdminUsername": "product update",
+      "pennylaneRef": "stock gift",
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000046"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000035"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000087",
+      "sessionId": "gift parcel",
+      "clientId": "delivery price",
+      "amount": {
+        "amount": 129.02,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-07-24T17:05:35Z",
+      "recordedByAdminUsername": "available cheers",
+      "pennylaneRef": "address quality",
+      "notes": "Waiting customer delay customer gift gift",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000047"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000020"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000088",
+      "sessionId": "customer parcel",
+      "clientId": "tracking quick",
+      "amount": {
+        "amount": 231.47,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-31T13:23:27Z",
+      "recordedByAdminUsername": "price fragile",
+      "pennylaneRef": null,
+      "notes": "Quick quick quick delivery urgent invoice gift return exchange",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000041"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000032"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000089",
+      "sessionId": "waiting gift",
+      "clientId": "quality price",
+      "amount": {
+        "amount": 829.49,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-09T09:53:40Z",
+      "recordedByAdminUsername": "careful stock",
+      "pennylaneRef": "urgent pleased",
+      "notes": "Support quick packaging request available exchange",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000017"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000014"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000090",
+      "sessionId": "address discount",
+      "clientId": "return quick",
+      "amount": {
+        "amount": 537.33,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-31T07:02:58Z",
+      "recordedByAdminUsername": "waiting update",
+      "pennylaneRef": "pleased quality",
+      "notes": "Stock guarantee return quick fragile",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000021"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000008"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000091",
+      "sessionId": "cheers quick",
+      "clientId": "customer address",
+      "amount": {
+        "amount": 706.24,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-30T00:14:31Z",
+      "recordedByAdminUsername": "product advice",
+      "pennylaneRef": null,
+      "notes": null,
+      "session": {
+        "$ref": "Session",
+        "id": "S-000020"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000009"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000092",
+      "sessionId": "guarantee delay",
+      "clientId": "stock stock",
+      "amount": {
+        "amount": 541.03,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-08T04:56:22Z",
+      "recordedByAdminUsername": "stock quick",
+      "pennylaneRef": "urgent discount",
+      "notes": "Stock delivery gift product order return delay",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000014"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000035"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000093",
+      "sessionId": "quality discount",
+      "clientId": "support guarantee",
+      "amount": {
+        "amount": 148.13,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-06-22T20:20:39Z",
+      "recordedByAdminUsername": "product delivery",
+      "pennylaneRef": "update fragile",
+      "notes": "Gift support pleased update product stock update",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000037"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000030"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000094",
+      "sessionId": "advice discount",
+      "clientId": "gift gift",
+      "amount": {
+        "amount": 290.47,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-05-03T07:59:11Z",
+      "recordedByAdminUsername": "customer address",
+      "pennylaneRef": "exchange address",
+      "notes": "Customer update update discount available pleased quick request update",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000030"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000032"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000095",
+      "sessionId": "advice guarantee",
+      "clientId": "support discount",
+      "amount": {
+        "amount": 153.07,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-10-07T09:42:35Z",
+      "recordedByAdminUsername": "exchange request",
+      "pennylaneRef": "quick guarantee",
+      "notes": "Packaging parcel address order",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000015"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000033"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000096",
+      "sessionId": "cheers customer",
+      "clientId": "price quick",
+      "amount": {
+        "amount": 849.03,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-31T18:43:43Z",
+      "recordedByAdminUsername": "delay parcel",
+      "pennylaneRef": "customer address",
+      "notes": "Tracking support cheers careful support",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000044"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000025"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000097",
+      "sessionId": "quick stock",
+      "clientId": "exchange stock",
+      "amount": {
+        "amount": 976.52,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-10-20T07:24:14Z",
+      "recordedByAdminUsername": "urgent exchange",
+      "pennylaneRef": "quality gift",
+      "notes": "Exchange parcel packaging waiting quick quick address",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000027"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000003"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000098",
+      "sessionId": "discount careful",
+      "clientId": "request customer",
+      "amount": {
+        "amount": 474.87,
+        "currency": "eur"
+      },
+      "recordedAt": "2026-08-23T19:08:07Z",
+      "recordedByAdminUsername": "cheers advice",
+      "pennylaneRef": "packaging delay",
+      "notes": "Customer packaging advice gift",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000005"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000048"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000099",
+      "sessionId": "parcel return",
+      "clientId": "customer waiting",
+      "amount": {
+        "amount": 792.09,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-05-06T17:50:07Z",
+      "recordedByAdminUsername": "customer gift",
+      "pennylaneRef": "gift price",
+      "notes": "Guarantee urgent exchange update exchange advice available request",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000046"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000047"
+      }
+    },
+    {
+      "$entity": "PaymentRecord",
+      "$id": "PR-000100",
+      "sessionId": "parcel careful",
+      "clientId": "gift parcel",
+      "amount": {
+        "amount": 254.1,
+        "currency": "usd"
+      },
+      "recordedAt": "2026-08-12T04:56:27Z",
+      "recordedByAdminUsername": "request pleased",
+      "pennylaneRef": null,
+      "notes": "Waiting discount advice delivery available delivery order",
+      "session": {
+        "$ref": "Session",
+        "id": "S-000011"
+      },
+      "client": {
+        "$ref": "Client",
+        "id": "C-000006"
+      }
+    }
+  ]
+}

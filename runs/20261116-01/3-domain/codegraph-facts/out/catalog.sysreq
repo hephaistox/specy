@@ -1,0 +1,115 @@
+requirements "Catalog" scoped-to Catalog {
+
+  // Derived from the code (src/domain/catalog, src/application/handlers/catalog). Statements describe what the system does today.
+
+  // ── Program lifecycle ─────────────────────────────────────────────
+
+  REQ-CAT-001 "Create a program" : event-driven
+    :: "A program is identified by its slug, so a slug can never designate two programs"
+    "When a CreateProgram command is received, the system shall create a program with the given slug, title and optional descriptive details and emit ProgramCreated; if a program with that slug already exists, then the system shall reject the command because the slug is already taken."
+    priority must
+
+  REQ-CAT-002 "Update program details" : event-driven
+    :: "Descriptive fields evolve while the identifying slug stays stable"
+    "When an UpdateProgramDetails command is received for an existing program, the system shall apply the patched details, keep the slug, and emit ProgramDetailsUpdated."
+    priority must
+
+  REQ-CAT-003 "Add a content link" : event-driven
+    :: "Content links are the learning resources shown to learners and in the convention annexe"
+    "When an AddContentLink command is received, the system shall append the link to the program and emit ContentLinkAdded; if the program already holds a link with the same url, then the system shall reject the command."
+    priority must
+
+  REQ-CAT-004 "Remove a content link" : event-driven
+    "When a RemoveContentLink command is received, the system shall remove the link with that url from the program and emit ContentLinkRemoved; if the program holds no such link, then the system shall reject the command."
+    priority must
+
+  REQ-CAT-005 "Content link validity" : ubiquitous
+    :: "A link that cannot be opened or is mislabelled is useless to learners"
+    "The system shall ensure that every content link has an http or https url, a non-empty label of at most 200 characters, and a kind among slides, video, repo, doc and exercise; two content links are equal when they share the same url and kind."
+    priority must
+
+  REQ-CAT-006 "Reorder content links" : event-driven
+    "When a ReorderContentLinks command is received, the system shall order the program's content links as listed and emit ContentLinksReordered; if the list does not contain exactly the current urls, each once, then the system shall reject the command."
+    priority must
+
+  // ── Needs questionnaire ───────────────────────────────────────────
+
+  REQ-CAT-007 "Define the needs questionnaire" : event-driven
+    :: "The individual needs assessment (Qualiopi document 01) cannot be sent without it"
+    "When a DefineNeedsQuestionnaire command is received for an existing program, the system shall set or replace the program's needs questionnaire and emit NeedsQuestionnaireDefined; if the program does not exist, then the system shall reject the command."
+    priority must
+
+  REQ-CAT-008 "Remove the needs questionnaire" : event-driven
+    "When a RemoveNeedsQuestionnaire command is received for an existing program, the system shall drop the questionnaire and emit NeedsQuestionnaireRemoved."
+    priority must
+
+  REQ-CAT-009 "Questionnaire well-formedness" : ubiquitous
+    :: "Malformed questions would make the learner form unusable and the answers unreadable"
+    "The system shall ensure that a questionnaire has at least one section, that every section has at least one question, that every question has a lowercase identifier of at most 60 characters, a label of at most 300 characters and one of the kinds text, longText, singleChoice, multipleChoice or scale, that choice questions offer at least two distinct options, that scale questions have at least one item and two distinct levels, and that free-text questions carry no options, items or levels."
+    priority must
+
+  // ── Program manager ───────────────────────────────────────────────
+
+  REQ-CAT-010 "Program manager assignment" : event-driven
+    :: "The manager of a program signs the conventions of its sessions unless a session names another"
+    "When an AssignProgramManager command is received, the system shall record the manager on the program and emit ProgramManagerAssigned; if the program or the manager does not exist, then the system shall reject the command. When an UnassignProgramManager command is received, the system shall remove the program's own manager and emit ProgramManagerUnassigned."
+    priority must
+
+  // ── Removal and consultation ──────────────────────────────────────
+
+  REQ-CAT-011 "Remove a program" : event-driven
+    "When a RemoveProgram command is received for an existing program, the system shall remove the program and emit ProgramRemoved; if the program does not exist, then the system shall reject the command."
+    priority must
+
+  REQ-CAT-012 "Catalog public surface" : ubiquitous
+    "The system shall expose the creation, update, content-link, needs-questionnaire, manager assignment and removal operations of programs to the back-office and to the API."
+    priority must
+
+  REQ-CAT-013 "Program listing and search" : ubiquitous
+    "The system shall list all programs and search programs by a text query, returning for each its slug, title and optional duration."
+    priority must
+
+  // ── Rules the grammar cannot express (UNCLEAR) ────────────────────
+
+  REQ-CAT-014 "Unique question identifiers" : ubiquitous
+    :: "The domain grammar cannot state uniqueness across the questions nested in several sections"
+    "The system shall ensure that a question identifier is used only once across all sections of a questionnaire."
+    priority should
+
+  REQ-CAT-015 "Reorder list is a permutation" : unwanted
+    :: "Set equality between two lists and absence of duplicates cannot be expressed; only the length is checked in the model"
+    "If the list of urls given to reorder content links is not a permutation of the program's current link urls, then the system shall reject the reordering."
+    priority should
+
+  REQ-CAT-016 "Program removal cascades to sessions" : event-driven
+    :: "The rule spans the Catalog and Scheduling aggregates and a repository query, which an operation body cannot express"
+    "When a program is removed, the system shall remove all the program's sessions, and if any of them is completed, has an issued convention or has a recorded payment, then the system shall refuse the whole removal and remove nothing."
+    priority should
+
+  REQ-CAT-017 "Unique content link url" : ubiquitous
+    :: "Uniqueness over a collection field cannot be expressed as an invariant"
+    "The system shall ensure that a program never holds two content links with the same url."
+    priority should
+
+  // ── Notes promoted ────────────────────────────────────────────────
+
+  REQ-CAT-018 "Patch semantics of program details" : ubiquitous
+    :: "The code distinguishes an absent key from an explicit empty value"
+    "When program details are patched, the system shall keep the current value of any detail whose key is absent from the patch, replace it when the key is present (including with an empty value), and never change the slug."
+    priority could
+
+  REQ-CAT-019 "Content link removal and ordering semantics" : ubiquitous
+    :: "The model records the effect with a comment because list filtering and ordering have no grammar form"
+    "When a content link is removed, the system shall keep the remaining links in their order; when links are reordered, the system shall arrange them following the given list of urls."
+    priority could
+
+  REQ-CAT-020 "Cleared fields without a null literal" : ubiquitous
+    :: "The domain grammar has no null literal, so clearing a field is not modeled as an assignment"
+    "When the needs questionnaire is removed or a program manager is unassigned, the system shall leave the program without that questionnaire or manager, so that the needs assessment cannot be sent and the program's sessions fall back to the organisation's choice of signatory."
+    priority could
+
+  REQ-CAT-021 "Context relations inferred" : ubiquitous
+    :: "No explicit gateway exists: Catalog shares TypeScript types and repository interfaces with Scheduling and People"
+    "The system shall keep the Catalog context consumable by Scheduling and dependent on People only for manager lookup; these relation patterns are inferred and need confirmation."
+    priority could
+}

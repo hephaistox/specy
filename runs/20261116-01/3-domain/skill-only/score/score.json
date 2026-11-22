@@ -1,0 +1,192 @@
+{
+  "stage": "3-domain",
+  "reference": {
+    "path": "subjects/trainings/reference/trainings.domain",
+    "files": 1,
+    "elements": 159,
+    "validity": [
+      {
+        "file": "trainings.domain",
+        "errors": 302,
+        "warnings": 0
+      }
+    ]
+  },
+  "extracted": {
+    "path": "runs/20261116-01/3-domain/skill-only/out",
+    "files": 5,
+    "elements": 270,
+    "validity": [
+      {
+        "file": "accounting.domain",
+        "errors": 0,
+        "warnings": 0
+      },
+      {
+        "file": "catalog.domain",
+        "errors": 5,
+        "warnings": 10
+      },
+      {
+        "file": "compliance.domain",
+        "errors": 21,
+        "warnings": 0
+      },
+      {
+        "file": "people.domain",
+        "errors": 6,
+        "warnings": 11
+      },
+      {
+        "file": "scheduling.domain",
+        "errors": 7,
+        "warnings": 0
+      }
+    ]
+  },
+  "overall": {
+    "reference": 159,
+    "extracted": 239,
+    "found": 143,
+    "recall": 0.899,
+    "precision": 0.598
+  },
+  "families": {
+    "context": {
+      "reference": 4,
+      "extracted": 5,
+      "found": 4,
+      "recall": 1,
+      "precision": 0.8
+    },
+    "module": {
+      "reference": 5,
+      "extracted": 5,
+      "found": 0,
+      "recall": 0,
+      "precision": 0
+    },
+    "enum": {
+      "reference": 7,
+      "extracted": 13,
+      "found": 7,
+      "recall": 1,
+      "precision": 0.538
+    },
+    "structure": {
+      "reference": 31,
+      "extracted": 39,
+      "found": 29,
+      "recall": 0.935,
+      "precision": 0.744
+    },
+    "message": {
+      "reference": 48,
+      "extracted": 57,
+      "found": 47,
+      "recall": 0.979,
+      "precision": 0.825
+    },
+    "event": {
+      "reference": 51,
+      "extracted": 56,
+      "found": 50,
+      "recall": 0.98,
+      "precision": 0.893
+    },
+    "invariant": {
+      "reference": 7,
+      "extracted": 18,
+      "found": 1,
+      "recall": 0.143,
+      "precision": 0.056
+    },
+    "machine": {
+      "reference": 4,
+      "extracted": 5,
+      "found": 4,
+      "recall": 1,
+      "precision": 0.8
+    },
+    "agreement": {
+      "reference": 1,
+      "extracted": 0,
+      "found": 0,
+      "recall": 0,
+      "precision": null
+    },
+    "service": {
+      "reference": 1,
+      "extracted": 9,
+      "found": 1,
+      "recall": 1,
+      "precision": 0.111
+    },
+    "subdomain": {
+      "reference": 0,
+      "extracted": 6,
+      "found": 0,
+      "recall": null,
+      "precision": 0
+    },
+    "interface": {
+      "reference": 0,
+      "extracted": 25,
+      "found": 0,
+      "recall": null,
+      "precision": 0
+    },
+    "reaction": {
+      "reference": 0,
+      "extracted": 1,
+      "found": 0,
+      "recall": null,
+      "precision": 0
+    }
+  },
+  "constructAgreement": {
+    "compared": 76,
+    "agree": 76,
+    "rate": 1
+  },
+  "fields": {
+    "reference": 407,
+    "extracted": 466,
+    "both": 373,
+    "recall": 0.916,
+    "precision": 0.8
+  },
+  "enumMembers": {
+    "reference": 22,
+    "extracted": 22,
+    "both": 22,
+    "recall": 1,
+    "precision": 1
+  },
+  "states": {
+    "reference": 10,
+    "extracted": 10,
+    "both": 10,
+    "recall": 1,
+    "precision": 1
+  },
+  "gaps": {
+    "missing": 16,
+    "extra": 96,
+    "construct": 0,
+    "unlabelled": 112
+  },
+  "aliasesApplied": 0,
+  "fieldAliases": {},
+  "conventions": {
+    "childlessAggregateIsEntity": true
+  },
+  "renames": {
+    "declared": 0,
+    "inReference": 0,
+    "unattachedMarkers": 0,
+    "list": [],
+    "unattached": []
+  },
+  "pairsWithFieldGaps": 64
+}

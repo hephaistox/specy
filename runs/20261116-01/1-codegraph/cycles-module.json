@@ -1,0 +1,788 @@
+{
+  "kind": "codegraph.analyze/1",
+  "report": "cycles",
+  "level": "module",
+  "view": {
+    "name": "internalOnly",
+    "filters": [
+      "internalOnly"
+    ]
+  },
+  "layer": "every edge kind folded to module level",
+  "models": [
+    "/home/jeremie/specy-eval/runs/20261116-01/1-codegraph/model.jsonl"
+  ],
+  "modelClean": true,
+  "foldDiagnostics": {
+    "unfoldableEntities": [],
+    "droppedEdges": 0,
+    "foldedEdges": 29432
+  },
+  "ranking": {
+    "by": "component size descending, ties by weight then first member",
+    "top": null,
+    "shown": 2,
+    "total": 2
+  },
+  "componentCount": 2,
+  "selfLoopCount": 413,
+  "tangle": {
+    "feedbackEdgeCount": 4,
+    "feedbackWeight": 8,
+    "cyclicWeight": 21,
+    "metric": 0.38095238095238093
+  },
+  "components": [
+    {
+      "members": [
+        "ts:application%2Fweb%2Femargement.tsx",
+        "ts:application%2Fweb%2Flearner.tsx",
+        "ts:application%2Fweb%2Ftrainer%2Ffeuille-emargement-route.tsx",
+        "ts:application%2Fweb%2Ftrainer.tsx",
+        "ts:index.ts"
+      ],
+      "size": 5,
+      "internalEdgeCount": 13,
+      "weight": 166,
+      "edges": [
+        {
+          "from": "ts:application%2Fweb%2Femargement.tsx",
+          "to": "ts:application%2Fweb%2Femargement.tsx",
+          "count": 32,
+          "kinds": [
+            "access",
+            "invocation",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        },
+        {
+          "from": "ts:application%2Fweb%2Femargement.tsx",
+          "to": "ts:index.ts",
+          "count": 2,
+          "kinds": [
+            "import",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:application%2Fweb%2Flearner.tsx",
+          "to": "ts:application%2Fweb%2Flearner.tsx",
+          "count": 37,
+          "kinds": [
+            "access",
+            "invocation",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        },
+        {
+          "from": "ts:application%2Fweb%2Flearner.tsx",
+          "to": "ts:index.ts",
+          "count": 2,
+          "kinds": [
+            "import",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:application%2Fweb%2Ftrainer%2Ffeuille-emargement-route.tsx",
+          "to": "ts:application%2Fweb%2Ftrainer%2Ffeuille-emargement-route.tsx",
+          "count": 4,
+          "kinds": [
+            "invocation",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        },
+        {
+          "from": "ts:application%2Fweb%2Ftrainer%2Ffeuille-emargement-route.tsx",
+          "to": "ts:index.ts",
+          "count": 2,
+          "kinds": [
+            "import",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:application%2Fweb%2Ftrainer.tsx",
+          "to": "ts:application%2Fweb%2Ftrainer%2Ffeuille-emargement-route.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:application%2Fweb%2Ftrainer.tsx",
+          "to": "ts:application%2Fweb%2Ftrainer.tsx",
+          "count": 21,
+          "kinds": [
+            "invocation",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        },
+        {
+          "from": "ts:application%2Fweb%2Ftrainer.tsx",
+          "to": "ts:index.ts",
+          "count": 2,
+          "kinds": [
+            "import",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:index.ts",
+          "to": "ts:application%2Fweb%2Femargement.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:index.ts",
+          "to": "ts:application%2Fweb%2Flearner.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:index.ts",
+          "to": "ts:application%2Fweb%2Ftrainer.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:index.ts",
+          "to": "ts:index.ts",
+          "count": 56,
+          "kinds": [
+            "access",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        }
+      ],
+      "feedbackEdges": [
+        {
+          "from": "ts:index.ts",
+          "to": "ts:application%2Fweb%2Femargement.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:index.ts",
+          "to": "ts:application%2Fweb%2Flearner.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:index.ts",
+          "to": "ts:application%2Fweb%2Ftrainer.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        }
+      ],
+      "feedbackWeight": 6,
+      "tangleMetric": 0.375
+    },
+    {
+      "members": [
+        "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+        "ts:application%2Fweb%2F_layout.tsx"
+      ],
+      "size": 2,
+      "internalEdgeCount": 4,
+      "weight": 27,
+      "edges": [
+        {
+          "from": "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+          "to": "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+          "count": 15,
+          "kinds": [
+            "access",
+            "invocation",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        },
+        {
+          "from": "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+          "to": "ts:application%2Fweb%2F_layout.tsx",
+          "count": 3,
+          "kinds": [
+            "import",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:application%2Fweb%2F_layout.tsx",
+          "to": "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        },
+        {
+          "from": "ts:application%2Fweb%2F_layout.tsx",
+          "to": "ts:application%2Fweb%2F_layout.tsx",
+          "count": 7,
+          "kinds": [
+            "access",
+            "invocation",
+            "reference"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": true
+        }
+      ],
+      "feedbackEdges": [
+        {
+          "from": "ts:application%2Fweb%2F_layout.tsx",
+          "to": "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+          "count": 2,
+          "kinds": [
+            "import",
+            "invocation"
+          ],
+          "provenances": [
+            "declared"
+          ],
+          "allDeclared": true,
+          "selfLoop": false
+        }
+      ],
+      "feedbackWeight": 2,
+      "tangleMetric": 0.4
+    }
+  ],
+  "selfLoops": [
+    "ts:*.email",
+    "ts:*?raw",
+    "ts:application%2Fadmin%2Fassign-manager.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fcohort-documents.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fdefine-needs-questionnaire.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fedit-session.acceptance.test.ts",
+    "ts:application%2Fadmin%2Femail-send.acceptance.test.ts",
+    "ts:application%2Fadmin%2Ffeuille-emargement.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fimport-learners.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fissue-convention.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fmanager-signature.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fopen-learner-document.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fper-learner-email.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fregister-client.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fremove-program.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fschedule-session-standalone.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fschedule-session.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fsend-documents-error.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fsession-cockpit-locale.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fsessions-list.acceptance.test.ts",
+    "ts:application%2Fadmin%2Fsubmit-besoins-proxy.acceptance.test.ts",
+    "ts:application%2Fadmin%2Ftest-generate-document.acceptance.test.ts",
+    "ts:application%2Fadmin%2Ftrainer-signature.acceptance.test.ts",
+    "ts:application%2Fadmin%2Ftry-needs-questionnaire.acceptance.test.ts",
+    "ts:application%2Fadmin%2Ftypst-health.acceptance.test.ts",
+    "ts:application%2Fapi%2F_http%2Ferrors.ts",
+    "ts:application%2Fapi%2F_http%2Foperation.test.ts",
+    "ts:application%2Fapi%2F_http%2Foperation.ts",
+    "ts:application%2Fapi%2F_middleware%2Fapi-key-auth.ts",
+    "ts:application%2Fapi%2F_test%2Fharness.ts",
+    "ts:application%2Fapi%2Fapi-access.acceptance.test.ts",
+    "ts:application%2Fapi%2Fclients.acceptance.test.ts",
+    "ts:application%2Fapi%2Fclients.ts",
+    "ts:application%2Fapi%2Findex.ts",
+    "ts:application%2Fapi%2Flearners.acceptance.test.ts",
+    "ts:application%2Fapi%2Flearners.ts",
+    "ts:application%2Fapi%2Fmanagers.acceptance.test.ts",
+    "ts:application%2Fapi%2Fmanagers.ts",
+    "ts:application%2Fapi%2Fprogram-and-session-manager.acceptance.test.ts",
+    "ts:application%2Fapi%2Fprograms-needs-questionnaire.acceptance.test.ts",
+    "ts:application%2Fapi%2Fprograms.acceptance.test.ts",
+    "ts:application%2Fapi%2Fprograms.ts",
+    "ts:application%2Fapi%2Fremove-program-and-session.acceptance.test.ts",
+    "ts:application%2Fapi%2Fsessions.acceptance.test.ts",
+    "ts:application%2Fapi%2Fsessions.test.ts",
+    "ts:application%2Fapi%2Fsessions.ts",
+    "ts:application%2Fapi%2Ftrainers.acceptance.test.ts",
+    "ts:application%2Fapi%2Ftrainers.ts",
+    "ts:application%2Fcompliance%2Fqualiopi-register-sync.acceptance.test.ts",
+    "ts:application%2Fcompliance%2Fsend-certificats.acceptance.test.ts",
+    "ts:application%2Fcompliance%2Fsend-convocations.acceptance.test.ts",
+    "ts:application%2Fcompliance%2Fsignatories.acceptance.test.ts",
+    "ts:application%2Fcompliance%2Ftrainer-signature-on-documents.acceptance.test.ts",
+    "ts:application%2Femargement%2Femargement-locale.acceptance.test.ts",
+    "ts:application%2Femargement%2Fkiosk-sign.acceptance.test.ts",
+    "ts:application%2Fhandlers%2Faccounting%2F__fakes__%2Fin-memory-payment-repository.ts",
+    "ts:application%2Fhandlers%2Faccounting%2Flink-payment-to-pennylane.test.ts",
+    "ts:application%2Fhandlers%2Faccounting%2Flink-payment-to-pennylane.ts",
+    "ts:application%2Fhandlers%2Faccounting%2Frecord-payment.test.ts",
+    "ts:application%2Fhandlers%2Faccounting%2Frecord-payment.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2F__fakes__%2Fin-memory-program-repository.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2F__fakes__%2Ftest-deps.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fadd-content-link.test.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fassign-program-manager.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fcreate-program.test.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fcreate-program.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fdefine-needs-questionnaire.test.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fremove-content-link.test.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fremove-program.test.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fremove-program.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Freorder-content-links.test.ts",
+    "ts:application%2Fhandlers%2Fcatalog%2Fupdate-program-details.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2F__fakes__%2Fin-memory-email-sender.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2F__fakes__%2Fin-memory-repos.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2F__fakes__%2Ftest-deps.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fbesoins-payload.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fcompliance.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fcreate-evaluation-besoins.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fcreate-survey.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Femail-preview.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Femail-preview.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Femail-templates.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fgenerate-and-record.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fissue-convention.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fissue-learner-link.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Flearner-forms.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Flearner-forms.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fopen-learner-document.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fopen-learner-document.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Fper-learner-email.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Frender-convention-pdf.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Frender-feuille-emargement.test.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Frender-feuille-emargement.ts",
+    "ts:application%2Fhandlers%2Fcompliance%2Ftraining-header.ts",
+    "ts:application%2Fhandlers%2Fintegrations%2Fissue-api-key.ts",
+    "ts:application%2Fhandlers%2Fmonitoring%2Fcheck-typst-health.test.ts",
+    "ts:application%2Fhandlers%2Fmonitoring%2Fcheck-typst-health.ts",
+    "ts:application%2Fhandlers%2Fpeople%2F__fakes__%2Fin-memory-repositories.ts",
+    "ts:application%2Fhandlers%2Fpeople%2F__fakes__%2Ftest-deps.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fcreate-initial-admin.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fimport-learners.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fimport-learners.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fparse-learner-import.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fparse-learner-import.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fregister-client.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fregister-client.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fregister-learner.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fregister-manager.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fregister-manager.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fregister-trainer.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fremove-trainer-signature.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Frotate-admin-password.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Frotate-admin-password.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fstore-trainer-signature.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fupdate-client-details.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fupdate-learner-identity.test.ts",
+    "ts:application%2Fhandlers%2Fpeople%2Fupdate-trainer-identity.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2F__fakes__%2Ffakes.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fassign-session-manager.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fenroll-learner.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Finvite-learners-to-sign.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Finvite-learners-to-sign.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fopen-emargement.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fopen-emargement.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Frecord-attendance.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Frecord-progress.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fremove-session.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fremove-session.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fschedule-session.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fscheduling.handlers.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fsign-attendance.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fsignature-image-data-url.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fsignature-image-data-url.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fsignature-image-form.test.ts",
+    "ts:application%2Fhandlers%2Fscheduling%2Fsignature-image-form.ts",
+    "ts:application%2Finterfaces%2Fapi-key-store.ts",
+    "ts:application%2Finterfaces%2Fdocument-renderer.ts",
+    "ts:application%2Finterfaces%2Femail-delivery.test.ts",
+    "ts:application%2Finterfaces%2Femail-delivery.ts",
+    "ts:application%2Finterfaces%2Femail-sender.ts",
+    "ts:application%2Finterfaces%2Femargement-link-store.ts",
+    "ts:application%2Finterfaces%2Ftypst-health.ts",
+    "ts:application%2Flearner%2Fbesoins-sent-individually.acceptance.test.ts",
+    "ts:application%2Flearner%2Fevaluation-besoins.acceptance.test.ts",
+    "ts:application%2Flearner%2Fsign-and-survey.acceptance.test.ts",
+    "ts:application%2Flearner%2Fsign-attendance.acceptance.test.ts",
+    "ts:application%2Fmcp%2Findex.ts",
+    "ts:application%2Fmcp%2Fmcp.acceptance.test.ts",
+    "ts:application%2Fmcp%2Ftool-call.test.ts",
+    "ts:application%2Fmcp%2Ftool-call.ts",
+    "ts:application%2Fpolicies%2Fauto-issue-attestations.ts",
+    "ts:application%2Fservices%2Fduration-format.ts",
+    "ts:application%2Fservices%2Fsession-lifecycle-dates.test.ts",
+    "ts:application%2Fservices%2Fsession-lifecycle.test.ts",
+    "ts:application%2Fservices%2Fsession-lifecycle.ts",
+    "ts:application%2Ftrainer%2Fattendance-and-evaluate.acceptance.test.ts",
+    "ts:application%2Ftrainer%2Femargement-invitations.acceptance.test.ts",
+    "ts:application%2Ftrainer%2Ffeuille-emargement.acceptance.test.ts",
+    "ts:application%2Ftrainer%2Ftrainer-signature.acceptance.test.ts",
+    "ts:application%2Fweb%2F_components%2FBadge.tsx",
+    "ts:application%2Fweb%2F_components%2FButton.tsx",
+    "ts:application%2Fweb%2F_components%2FDescriptionList.tsx",
+    "ts:application%2Fweb%2F_components%2FEmptyState.tsx",
+    "ts:application%2Fweb%2F_components%2FFlashMessage.tsx",
+    "ts:application%2Fweb%2F_components%2FFormField.tsx",
+    "ts:application%2Fweb%2F_components%2FIcon.tsx",
+    "ts:application%2Fweb%2F_components%2FOpButton.test.tsx",
+    "ts:application%2Fweb%2F_components%2FOpButton.tsx",
+    "ts:application%2Fweb%2F_components%2FPageHead.tsx",
+    "ts:application%2Fweb%2F_components%2FSection.tsx",
+    "ts:application%2Fweb%2F_components%2FSelectField.test.tsx",
+    "ts:application%2Fweb%2F_components%2FSelectField.tsx",
+    "ts:application%2Fweb%2F_components%2FSideNav.tsx",
+    "ts:application%2Fweb%2F_components%2FSignaturePad.tsx",
+    "ts:application%2Fweb%2F_components%2FStat.tsx",
+    "ts:application%2Fweb%2F_components%2FTable.tsx",
+    "ts:application%2Fweb%2F_components%2FTextAreaField.tsx",
+    "ts:application%2Fweb%2F_i18n%2Fbundles.test.ts",
+    "ts:application%2Fweb%2F_i18n%2Femargement.fr.ts",
+    "ts:application%2Fweb%2F_i18n%2Fen.ts",
+    "ts:application%2Fweb%2F_i18n%2Ffr.ts",
+    "ts:application%2Fweb%2F_i18n%2Findex.tsx",
+    "ts:application%2Fweb%2F_i18n%2Flocale.ts",
+    "ts:application%2Fweb%2F_layout.test.tsx",
+    "ts:application%2Fweb%2F_layout.tsx",
+    "ts:application%2Fweb%2F_middleware%2Fcookie-auth.test.ts",
+    "ts:application%2Fweb%2F_middleware%2Fcookie-auth.ts",
+    "ts:application%2Fweb%2F_middleware%2Femargement-link-auth.test.ts",
+    "ts:application%2Fweb%2F_middleware%2Femargement-link-auth.tsx",
+    "ts:application%2Fweb%2F_middleware%2Flocale.test.ts",
+    "ts:application%2Fweb%2F_middleware%2Ftoken-auth.test.ts",
+    "ts:application%2Fweb%2F_middleware%2Ftoken-auth.ts",
+    "ts:application%2Fweb%2Fadmin%2FDashboard.tsx",
+    "ts:application%2Fweb%2Fadmin%2FRemoveSection.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fapi-keys%2FList.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fclients%2FForm.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fhealth%2FHealth.tsx",
+    "ts:application%2Fweb%2Fadmin%2Flearners%2FImportResult.tsx",
+    "ts:application%2Fweb%2Fadmin%2Flearners%2FNew.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fmanagers%2FNew.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fmanagers%2Fpages.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Foperation-coverage.test.ts",
+    "ts:application%2Fweb%2Fadmin%2Fpayments%2FNew.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fpdf-render-failure.ts",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2FDetail.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2FForm.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2FQuestionnairePreview.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2FQuestionnairePreview.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2Fpages.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2Fquestionnaire-text.test.ts",
+    "ts:application%2Fweb%2Fadmin%2Fprograms%2Fquestionnaire-text.ts",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2FDetail.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2FList.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2FList.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2FNew.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2FNew.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fcohort%2FDocCell.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fcohort%2FLearnerCard.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Femail-send.schema.test.ts",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Femail-send.schema.ts",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fpanels%2FEmailPreviewPanel.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fschema.test.ts",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fschema.ts",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fsections%2FEmargementSection.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fsections%2FEmargementSection.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fsections%2FSessionLifecycleSection.test.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fsections%2FSessionLifecycleSection.tsx",
+    "ts:application%2Fweb%2Fadmin%2Fsessions%2Fsections%2FTrainersSection.tsx",
+    "ts:application%2Fweb%2Fadmin%2Ftrainers%2FNew.tsx",
+    "ts:application%2Fweb%2Fadmin%2Ftrainers%2Fpages.test.tsx",
+    "ts:application%2Fweb%2Fadmin.test.tsx",
+    "ts:application%2Fweb%2Fadmin.tsx",
+    "ts:application%2Fweb%2Femargement%2FAlreadySignedPage.tsx",
+    "ts:application%2Fweb%2Femargement%2FIdentifyPage.tsx",
+    "ts:application%2Fweb%2Femargement%2FKioskHead.tsx",
+    "ts:application%2Fweb%2Femargement%2FSignPage.tsx",
+    "ts:application%2Fweb%2Femargement%2FThanksPage.tsx",
+    "ts:application%2Fweb%2Femargement%2Ffind-enrolled-learner.test.ts",
+    "ts:application%2Fweb%2Femargement%2Fkiosk-pages.test.tsx",
+    "ts:application%2Fweb%2Femargement.tsx",
+    "ts:application%2Fweb%2Flearner%2FAttendancePage.tsx",
+    "ts:application%2Fweb%2Flearner%2FAttestationPage.tsx",
+    "ts:application%2Fweb%2Flearner%2FBesoinsForm.test.tsx",
+    "ts:application%2Fweb%2Flearner%2FBesoinsForm.tsx",
+    "ts:application%2Fweb%2Flearner%2FBesoinsPage.tsx",
+    "ts:application%2Fweb%2Flearner%2FBesoinsThanksPanel.tsx",
+    "ts:application%2Fweb%2Flearner%2FDashboard.tsx",
+    "ts:application%2Fweb%2Flearner%2FProgressPage.tsx",
+    "ts:application%2Fweb%2Flearner%2FSignAttendancePage.test.tsx",
+    "ts:application%2Fweb%2Flearner%2FSignAttendancePage.tsx",
+    "ts:application%2Fweb%2Flearner%2FSurveyForm.tsx",
+    "ts:application%2Fweb%2Flearner%2FSurveyPage.tsx",
+    "ts:application%2Fweb%2Flearner%2FSurveyThanksPanel.tsx",
+    "ts:application%2Fweb%2Flearner%2Fbesoins-form-fields.ts",
+    "ts:application%2Fweb%2Flearner.test.tsx",
+    "ts:application%2Fweb%2Flearner.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FAttendanceCell.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FAttendanceMatrix.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FDashboard.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FEvaluationForm.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FEvaluationList.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FEvaluationReadOnly.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FHalfDayActions.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FTrainerSignaturePage.test.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FTrainerSignaturePage.tsx",
+    "ts:application%2Fweb%2Ftrainer%2FTrainerSignatureStatus.tsx",
+    "ts:application%2Fweb%2Ftrainer%2Ffeuille-emargement-route.tsx",
+    "ts:application%2Fweb%2Ftrainer%2Fsignature-data-url.test.ts",
+    "ts:application%2Fweb%2Ftrainer%2Fsignature-data-url.ts",
+    "ts:application%2Fweb%2Ftrainer.test.tsx",
+    "ts:application%2Fweb%2Ftrainer.tsx",
+    "ts:application%2Fweb%2Fvideos.tsx",
+    "ts:domain%2Faccounting%2Fcommands.ts",
+    "ts:domain%2Faccounting%2Fevents.ts",
+    "ts:domain%2Faccounting%2Fpayment-record.builder.ts",
+    "ts:domain%2Faccounting%2Fpayment-record.ts",
+    "ts:domain%2Fcatalog%2Fcontent-link-kind.ts",
+    "ts:domain%2Fcatalog%2Fcontent-link.ts",
+    "ts:domain%2Fcatalog%2Fevents.ts",
+    "ts:domain%2Fcatalog%2Fprogram.builder.ts",
+    "ts:domain%2Fcatalog%2Fprogram.test.ts",
+    "ts:domain%2Fcatalog%2Fprogram.ts",
+    "ts:domain%2Fcatalog%2Frepository.ts",
+    "ts:domain%2Fpeople%2Fadmin.builder.ts",
+    "ts:domain%2Fpeople%2Fadmin.ts",
+    "ts:domain%2Fpeople%2Fclient.builder.ts",
+    "ts:domain%2Fpeople%2Fclient.test.ts",
+    "ts:domain%2Fpeople%2Fclient.ts",
+    "ts:domain%2Fpeople%2Fevents.ts",
+    "ts:domain%2Fpeople%2Flearner.builder.ts",
+    "ts:domain%2Fpeople%2Flearner.test.ts",
+    "ts:domain%2Fpeople%2Flearner.ts",
+    "ts:domain%2Fpeople%2Fmanager.builder.ts",
+    "ts:domain%2Fpeople%2Fmanager.test.ts",
+    "ts:domain%2Fpeople%2Fmanager.ts",
+    "ts:domain%2Fpeople%2Fregistration-number.ts",
+    "ts:domain%2Fpeople%2Fstored-signature.ts",
+    "ts:domain%2Fpeople%2Ftrainer-signature.test.ts",
+    "ts:domain%2Fpeople%2Ftrainer-signature.ts",
+    "ts:domain%2Fpeople%2Ftrainer.builder.ts",
+    "ts:domain%2Fpeople%2Ftrainer.test.ts",
+    "ts:domain%2Fpeople%2Ftrainer.ts",
+    "ts:domain%2Fscheduling%2Fattendance-record.test.ts",
+    "ts:domain%2Fscheduling%2Fattendance-record.ts",
+    "ts:domain%2Fscheduling%2Fcommands.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fattestation-de-formation.builder.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fattestation-de-formation.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fauto-issue-attestations-policy.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fcompliance.test.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fconvention-de-formation.builder.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fconvention-de-formation.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fdocument-qualiopi.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fevaluation-des-besoins.builder.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fevaluation-des-besoins.test.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fevaluation-des-besoins.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fgeneral-feedback.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Flearner-evaluation.builder.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Flearner-evaluation.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fprogram-snapshot.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Frating.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fregistre-documents-qualiopi.test.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fregistre-documents-qualiopi.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fsatisfaction-survey.builder.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fsatisfaction-survey.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fskill-score.ts",
+    "ts:domain%2Fscheduling%2Fcompliance%2Fsurvey-criteria.ts",
+    "ts:domain%2Fscheduling%2Fenrollment.ts",
+    "ts:domain%2Fscheduling%2Ferror-events.ts",
+    "ts:domain%2Fscheduling%2Fevents.ts",
+    "ts:domain%2Fscheduling%2Fprogress-record.ts",
+    "ts:domain%2Fscheduling%2Frepository.ts",
+    "ts:domain%2Fscheduling%2Fsession-schedule.test.ts",
+    "ts:domain%2Fscheduling%2Fsession-schedule.ts",
+    "ts:domain%2Fscheduling%2Fsession.builder.ts",
+    "ts:domain%2Fscheduling%2Fsession.test.ts",
+    "ts:domain%2Fscheduling%2Fsession.ts",
+    "ts:domain%2Fshared-kernel%2Fclock.ts",
+    "ts:domain%2Fshared-kernel%2Femail-address.ts",
+    "ts:domain%2Fshared-kernel%2Ferrors.ts",
+    "ts:domain%2Fshared-kernel%2Fmoney.ts",
+    "ts:domain%2Fshared-kernel%2Fquestionnaire.builder.ts",
+    "ts:domain%2Fshared-kernel%2Fquestionnaire.test.ts",
+    "ts:domain%2Fshared-kernel%2Fquestionnaire.ts",
+    "ts:domain%2Fshared-kernel%2Fsignature-image.test.ts",
+    "ts:domain%2Fshared-kernel%2Fsignature-image.ts",
+    "ts:domain%2Fshared-kernel%2Fslug.ts",
+    "ts:domain%2Fshared-kernel%2Fulid.test.ts",
+    "ts:domain%2Fshared-kernel%2Fulid.ts",
+    "ts:index.ts",
+    "ts:infra%2Fcrypto%2Fpassword-hasher.ts",
+    "ts:infra%2Fcrypto%2Ftoken-hasher.ts",
+    "ts:infra%2Fd1%2Fadmin.test.ts",
+    "ts:infra%2Fd1%2Fadmin.ts",
+    "ts:infra%2Fd1%2Fapi-key-store.test.ts",
+    "ts:infra%2Fd1%2Fapi-key-store.ts",
+    "ts:infra%2Fd1%2Fattestation.test.ts",
+    "ts:infra%2Fd1%2Fattestation.ts",
+    "ts:infra%2Fd1%2Fclient-registration-number.migration.test.ts",
+    "ts:infra%2Fd1%2Fclient.test.ts",
+    "ts:infra%2Fd1%2Fclient.ts",
+    "ts:infra%2Fd1%2Fconvention.test.ts",
+    "ts:infra%2Fd1%2Fconvention.ts",
+    "ts:infra%2Fd1%2Femargement-link.test.ts",
+    "ts:infra%2Fd1%2Femargement-link.ts",
+    "ts:infra%2Fd1%2Fevaluation-besoins.test.ts",
+    "ts:infra%2Fd1%2Fevaluation-besoins.ts",
+    "ts:infra%2Fd1%2Fevaluation.test.ts",
+    "ts:infra%2Fd1%2Fevaluation.ts",
+    "ts:infra%2Fd1%2Flearner.test.ts",
+    "ts:infra%2Fd1%2Flearner.ts",
+    "ts:infra%2Fd1%2Flegacy-needs-questionnaire.ts",
+    "ts:infra%2Fd1%2Fmanager.test.ts",
+    "ts:infra%2Fd1%2Fmanager.ts",
+    "ts:infra%2Fd1%2Fpayment.test.ts",
+    "ts:infra%2Fd1%2Fpayment.ts",
+    "ts:infra%2Fd1%2Fprogram.test.ts",
+    "ts:infra%2Fd1%2Fprogram.ts",
+    "ts:infra%2Fd1%2Fregistre-documents-qualiopi.test.ts",
+    "ts:infra%2Fd1%2Fregistre-documents-qualiopi.ts",
+    "ts:infra%2Fd1%2Fsession-token.test.ts",
+    "ts:infra%2Fd1%2Fsession-token.ts",
+    "ts:infra%2Fd1%2Fsession.test.ts",
+    "ts:infra%2Fd1%2Fsession.ts",
+    "ts:infra%2Fd1%2Fsurvey.test.ts",
+    "ts:infra%2Fd1%2Fsurvey.ts",
+    "ts:infra%2Fd1%2Ftrainer.test.ts",
+    "ts:infra%2Fd1%2Ftrainer.ts",
+    "ts:infra%2Fd1%2Ftypst-health.test.ts",
+    "ts:infra%2Fd1%2Ftypst-health.ts",
+    "ts:infra%2Fresend%2Femail-sender.ts",
+    "ts:infra%2Fresend%2Fin-memory.ts",
+    "ts:infra%2Fresend%2Ftemplates.test.ts",
+    "ts:infra%2Fresend%2Ftemplates.ts",
+    "ts:infra%2Ftypst%2Fdocument-renderer-stub.ts",
+    "ts:infra%2Ftypst%2Fdocument-renderer.test.ts",
+    "ts:infra%2Ftypst%2Fdocument-renderer.ts",
+    "ts:infra%2Ftypst%2Ffilename.test.ts",
+    "ts:infra%2Ftypst%2Fin-memory.ts",
+    "ts:infra%2Ftypst%2Fmarkdown-to-blocks.ts",
+    "ts:infra%2Ftypst%2Fprobe.test.ts",
+    "ts:infra%2Ftypst%2Fprobe.ts",
+    "ts:infra%2Ftypst%2Frequest-builder.test.ts",
+    "ts:infra%2Ftypst%2Frequest-builder.ts",
+    "ts:infra%2Ftypst%2Fstored-pdf-probe.test.ts",
+    "ts:infra%2Ftypst%2Fstored-pdf-probe.ts",
+    "ts:infra%2Ftypst%2Ftypst-document-renderer.test.ts",
+    "ts:test%2Fclock.ts",
+    "ts:test%2Ffixtures.ts",
+    "ts:test%2Fid-generator.ts",
+    "ts:test%2Fin-memory-pennylane.ts",
+    "ts:test%2Fseed-dev.test.ts"
+  ]
+}
+
+--- stderr ---
+cache: /home/jeremie/specy-eval/runs/20261116-01/1-codegraph/model.db
+fold(module): 29432 base edges aggregated into 6147; 0 dropped (an endpoint has no module container in this view); 0 entities unplaceable.
+2 dependency cycle(s) at module level under view internalOnly — exiting 3 (findings).

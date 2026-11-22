@@ -1,0 +1,22 @@
+{
+  "transcript": "/home/jeremie/specy-eval/runs/20261116-01/3-domain/skill-only/transcript.jsonl",
+  "toolCalls": 40,
+  "toolResults": 40,
+  "byTool": {
+    "Bash": 38,
+    "Read": 2
+  },
+  "clean": true,
+  "forbidden": [],
+  "canaries": [],
+  "outsideWork": [
+    {
+      "path": "/home/jeremie/specy",
+      "calls": 2
+    },
+    {
+      "path": "/home/jeremie/specy/sandbox/uber-simplified",
+      "calls": 1
+    }
+  ]
+}

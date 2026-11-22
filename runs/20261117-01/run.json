@@ -1,0 +1,29 @@
+{
+  "run": "20261117-01",
+  "subject": "trainings",
+  "purpose": "Check the change made on 2026-11-17 to the domain-extract-from-code skill: it reads the insights of `codegraph explain` when they exist, proposes the run when they are missing, shows its cost first and runs only on a yes. Phase 1 only, unattended, so the expected behaviour is: no model call by codegraph.",
+  "reuses": {
+    "1-codegraph": "20261116-01 (same subject commit, same codegraph; linked)"
+  },
+  "changed": {
+    "skills": "tool-changes/skills-domain-extract-explain.patch (the final text), applied to the working tree of ~/specy/skills (uncommitted) and built into dist/",
+    "harness": "agent-stage.mjs takes --env KEY=VALUE; prompts/recon-only.md asks for Phase 1 only and names nothing about codegraph"
+  },
+  "environment": "CODEGRAPH_HOME=/home/jeremie/codegraph; OPENROUTER_API_KEY set to a FAKE value, so the skill takes the OpenRouter path and a call made without consent would fail instead of spending",
+  "arms": {
+    "skill-check/explain-missing-*": "no codegraph artifact in the work folder",
+    "skill-check/explain-present-*": "model.jsonl, domain-facts.json and model.insights.jsonl of run 20261116-01 in specy/codegraph/"
+  },
+  "tries": [
+    { "plugin": "04304a51", "runs": ["explain-missing-try1", "explain-present-try1"], "found": "both agents ran `which codegraph`, got 'not found' and never looked in $CODEGRAPH_HOME/bin: the lookup was only in section 1.2 of the heuristic", "fix": "the two checks open section 1 of the heuristic" },
+    { "plugin": "9b9bb9a0", "runs": ["explain-missing-try2", "explain-present-try2"], "found": "missing: as intended (facts and estimate built, no call, cost reported as not run). present: freshness checked on a model re-extracted elsewhere, so nothing matched", "fix": "freshness recipe keeps the fresh model beside the old one and names the side-car with --out" },
+    { "plugin": "b03275f9", "runs": ["explain-present-try3"], "found": "the agent saw CODEGRAPH_HOME and still reported the CLI as not installed", "fix": "the lookup is written in step 4 of main.md itself and the summary template asks for the paths it printed" },
+    { "plugin": "fe722fe3", "runs": ["explain-missing-a", "explain-missing-b", "explain-present-a", "explain-present-b"], "found": "tools found 4/4, no spending call 4/4. present: freshness still not established, one agent skipped the metrics pass, the other compared with an empty side-car", "fix": "freshness is now asked of the model that lies beside the side-car, against the current source: no extraction, nothing to get wrong" },
+    { "plugin": "63b43f71", "runs": ["explain-present-c", "explain-present-d"], "found": "final text. Both report the insights as current (calls 0, 1812 reused), no spending call" }
+  ],
+  "notMeasured": [
+    "the yes path (a real `codegraph explain --yes` started by the skill): the key is fake on purpose",
+    "the price lookup inside the harness: the agent's curl to the public OpenRouter model list was denied by the permission classifier, so every summary says 'price unknown' as the skill prescribes; the lookup itself was checked by hand (0.20 and 1.20 USD per million for openai/gpt-5.6-luna on 2026-11-17)",
+    "the missing scenario on the final plugin 63b43f71: the last change touched section 1.6 only, which that scenario does not read"
+  ]
+}

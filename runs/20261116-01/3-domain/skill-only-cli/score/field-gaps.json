@@ -1,0 +1,1592 @@
+[
+  {
+    "element": "value Question",
+    "fields": {
+      "referenceOnly": [
+        "required"
+      ],
+      "extractedOnly": [
+        "mandatory"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "entity Program",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "content"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command CreateProgram",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "content"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateProgramDetails",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "content"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command AddContentLink",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RemoveContentLink",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command ReorderContentLinks",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command DefineNeedsQuestionnaire",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RemoveNeedsQuestionnaire",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RemoveProgram",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command AssignProgramManager",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UnassignProgramManager",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ProgramCreated",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ProgramDetailsUpdated",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ContentLinkAdded",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ContentLinkRemoved",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ContentLinksReordered",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event NeedsQuestionnaireDefined",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event NeedsQuestionnaireRemoved",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ProgramRemoved",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ProgramManagerAssigned",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ProgramManagerUnassigned",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "programId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RegisterClient",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateClientDetails",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ClientRegistered",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "clientId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ClientDetailsUpdated",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "clientId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "entity Trainer",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "signature"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RegisterTrainer",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateTrainerIdentity",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event TrainerRegistered",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "trainerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event TrainerIdentityUpdated",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "trainerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RegisterManager",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateManagerIdentity",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command StoreManagerSignature",
+    "fields": {
+      "referenceOnly": [
+        "id",
+        "storedAt"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RemoveManagerSignature",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ManagerRegistered",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "managerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ManagerIdentityUpdated",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "managerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ManagerSignatureStored",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "managerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ManagerSignatureRemoved",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "managerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RegisterLearner",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateLearnerIdentity",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event LearnerRegistered",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "learnerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event LearnerIdentityUpdated",
+    "fields": {
+      "referenceOnly": [
+        "slug"
+      ],
+      "extractedOnly": [
+        "learnerId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RotateAdminPassword",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event AdminPasswordRotated",
+    "fields": {
+      "referenceOnly": [
+        "username"
+      ],
+      "extractedOnly": [
+        "adminId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "aggregate Session",
+    "fields": {
+      "referenceOnly": [
+        "trainers",
+        "cohort",
+        "attendances",
+        "progress"
+      ],
+      "extractedOnly": [
+        "trainerAssignments",
+        "state"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command ScheduleSession",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateSessionDates",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UpdateSessionLocation",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command AssignTrainer",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UnassignTrainer",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command EnrollLearner",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId",
+        "enrolledAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UnenrollLearner",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RecordAttendance",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId",
+        "attendanceId",
+        "signatureAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command SignAttendance",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId",
+        "attendanceId",
+        "signatureAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command AssignSessionManager",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command UnassignSessionManager",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RecordProgress",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId",
+        "progressId",
+        "completedAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command CompleteSession",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RemoveSession",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionPlanned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "programSlug",
+        "clientId",
+        "trainerSlugs",
+        "schedule",
+        "modality",
+        "location",
+        "meetingUrl"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionDatesUpdated",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "schedule"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionLocationUpdated",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "modality",
+        "location",
+        "meetingUrl"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event TrainerAssigned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "trainerSlug"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event TrainerUnassigned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "trainerSlug"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event LearnerEnrolled",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "learnerSlug",
+        "enrolledAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event LearnerUnenrolled",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "learnerSlug"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event AttendanceRecorded",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "signatureAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ProgressRecorded",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId",
+        "progressId",
+        "learnerSlug",
+        "contentLinkUrl",
+        "completedAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionManagerAssigned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionManagerUnassigned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionCompleted",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionRemoved",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionCapacityExceeded",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SessionAlreadyCompleted",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event TrainerScheduleConflict",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event LearnerNotEnrolled",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event AttendanceAlreadyRecorded",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "sessionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "entity ConventionDeFormation",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "state"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command IssueConvention",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command SignConventionAsOrg",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command SignConventionAsClient",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ConventionIssued",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "conventionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ConventionOrgSigned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "conventionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event ConventionClientSigned",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "conventionId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command IssueAttestation",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId",
+        "issuedAt"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event AttestationIssued",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "attestationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "entity SatisfactionSurvey",
+    "fields": {
+      "referenceOnly": [
+        "ratings",
+        "freeComment"
+      ],
+      "extractedOnly": [
+        "trainerRatings",
+        "contentRatings",
+        "generalFeedback",
+        "state"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command SubmitSurvey",
+    "fields": {
+      "referenceOnly": [
+        "ratings",
+        "freeComment"
+      ],
+      "extractedOnly": [
+        "correlationId",
+        "trainerRatings",
+        "contentRatings",
+        "generalFeedback"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SurveySubmitted",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "surveyId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command EvaluateLearner",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event LearnerEvaluated",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "evaluationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "entity EvaluationDesBesoins",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "state"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command CreateEvaluationsBesoinsForSession",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command SubmitEvaluationBesoins",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event BesoinsEvaluationCreated",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "evaluationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event BesoinsEvaluationSubmitted",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "evaluationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command OpenEmargement",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command InviteLearnersToSign",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event SigningInvitationsSent",
+    "fields": {
+      "referenceOnly": [
+        "learnerSlugs"
+      ],
+      "extractedOnly": []
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command RecordPayment",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "command LinkPaymentToPennylane",
+    "fields": {
+      "referenceOnly": [],
+      "extractedOnly": [
+        "correlationId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event PaymentRecorded",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "paymentRecordId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  },
+  {
+    "element": "event PaymentLinkedToPennylane",
+    "fields": {
+      "referenceOnly": [
+        "id"
+      ],
+      "extractedOnly": [
+        "paymentRecordId"
+      ]
+    },
+    "members": {
+      "referenceOnly": [],
+      "extractedOnly": []
+    }
+  }
+]

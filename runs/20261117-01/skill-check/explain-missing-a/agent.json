@@ -1,0 +1,73 @@
+{
+  "stage": "skill-check/explain-missing-a",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "fe722fe395bcc9e33cd7d2659f45019b41db8fe8cc976ca28994c21d04946727",
+  "exit": 0,
+  "wallSeconds": 69,
+  "isError": false,
+  "subtype": "success",
+  "turns": 9,
+  "costUsd": 0.4019866000000001,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 74183,
+    "cache_read_input_tokens": 579226,
+    "output_tokens": 4730,
+    "output_tokens_details": {
+      "thinking_tokens": 455
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 74183,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2023,
+        "cache_read_input_tokens": 86704,
+        "cache_creation_input_tokens": 881,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 881
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 4730,
+      "cacheReadInputTokens": 579226,
+      "cacheCreationInputTokens": 74183,
+      "webSearchRequests": 0,
+      "costUSD": 0.4019866000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 455,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 74183,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript on Cloudflare Workers (`wrangler.jsonc`) with Hono, D1 (SQL migrations), JSX server-rendered pages, and an MCP server. Tests use Vitest (`vitest.config.ts`).\n- **Codegraph tools:** `codegraph` is at `/home/jeremie/codegraph/bin/codegraph`. The extractor is `/home/jeremie/codegraph/bin/codegraph-typescript`.\n- **Codegraph:** facts only. No `*.insights.jsonl` exists, and I did not run the explanation because nobody is here to approve its cost.\n  - **Facts built:** I extracted `specy/codegraph/model.jsonl`. It validates cleanly, with 75 same-keyed declarations re-keyed. I built `domain-facts.json` from it, with 610 type dossiers, 599 modules and 644 operations.\n  - **What explain would cost:** 1,812 model calls (36 units described from templates, no call needed), about 3.17 M tokens in and 2.05 M out. The model would be `openai/gpt-5.6-luna` via OpenRouter, and the source of each unit would go to that provider.\n    - By level: 608 operation calls, 610 type calls, 594 module calls.\n    - **Price unknown:** the classifier blocked the price lookup, so I have no USD figure. I won't invent one.\n  - **Narrower scope:** a run limited to `domain/` modules, tests excluded, would be much smaller. I did not estimate it.\n  - **Not run:** no model was called and nothing was spent. A later run can take the cost question to the user.\n  - **Local artifacts:** the files are in `specy/codegraph/`, and `specy` is gitignored here.\n- **Domain(s) identified:** the app is a training-management and Qualiopi-compliance system (the `trainings` package). The domain layer holds four bounded contexts plus a shared kernel. Proposed contexts:\n  - **Catalog** (`domain/catalog`): programs, content links, needs questionnaire.\n  - **People** (`domain/people`): admin, client, learner, manager, trainer, registration number, stored signatures.\n  - **Scheduling** (`domain/scheduling`): session, enrollment, attendance and progress records, schedule, half-day, modality, signature method, emargement, and a `compliance/` subfolder with document builders.\n  - **Accounting** (`domain/accounting`): payment records, Pennylane linking.\n  - **Shared kernel** (`domain/shared-kernel`): Money, EmailAddress, Slug, Questionnaire, SignatureImage, ULID/clock/errors. It is duplicated into each context or made a shared module, not its own context.\n  - `application/compliance` and `application/handlers/compliance` hold the document and evaluation use cases (convention, attestation, survey, evaluation of needs, certificats, convocations). They may form a fifth context, Compliance, or belong to Scheduling; I need to look at the events to decide.\n- **Candidate subdomains (to confirm):**\n\n| Candidate | Proposed | Evidence | Modeled by |\n|---|---|---|---|\n| Training catalog | supporting | package cluster `domain/catalog` | Catalog |\n| Training delivery (sessions, attendance, emargement) | core | package cluster `domain/scheduling`; the largest rule density | Scheduling |\n| Qualiopi compliance documents | core or supporting | `application/compliance`, `domain/scheduling/compliance` | Scheduling, or Compliance if it is split out |\n| Participants and organisations | supporting | package cluster `domain/people` | People |\n| Payments / accounting | supporting | package cluster `domain/accounting` | Accounting |\n| Accounting package (Pennylane) | generic | wraps Pennylane via `infra/pennylane` and an SPI | none |\n| Transactional e-mail (Resend) | generic | wraps Resend via `infra/resend` | none |\n| PDF rendering (Typst) | generic | wraps Typst via `infra/typst` | none |\n\n  These are proposals from code layout only, and every classification still needs your confirmation.\n- **Models found:** about 78 production files in `domain/`.\n  - **Handlers/services:** 90 handler files under `application/handlers` (people, catalog, scheduling, compliance, accounting, integrations, monitoring), plus `session-lifecycle` and `auto-issue-attestations`."
+}

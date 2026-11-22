@@ -1,0 +1,97 @@
+# Refactoring report — 2026-11-16
+
+Scope: the five contexts extracted into `specy/` (Catalog, People, Scheduling, Compliance, Accounting). Smells follow the heuristics of the extraction skill; each note says what the code does, what it should do, why, and which requirements it would serve better. Severity reflects the cost of the smell on the behaviour documented in the `.sysreq` files.
+
+## 1. Weak aggregate boundaries — cascading removals (high)
+
+- **What the code does.** `removeProgram` loads every session of the program, calls `assertSessionRemovable` for each (which reads the convention and payment repositories of two other contexts), then removes sessions and program one by one. `removeSession` does the same check for one session. The all-or-nothing rule is a loop in a handler.
+- **What it should do.** Make the guard an explicit cross-context agreement or a policy owned by Scheduling: Scheduling asks Compliance and Accounting through a narrow port ("is this session commitment-free?") and exposes `RemovableSessions(program)`; the program removal becomes a reaction `ProgramRemovalRequested → RemoveSession` per session, with a saga that compensates if any step is refused. Or, more simply, forbid removing a program that has sessions and let sessions be removed first.
+- **Why.** An aggregate is the unit of consistency; here three aggregates in three contexts are changed in one request and the rule only holds if no one adds a fourth guard in a different handler. Making the rule explicit removes the UNCLEAR markers it generates.
+- **Affected requirements.** REQ-CAT-015, REQ-CAT-016, REQ-SCH-024, REQ-SCH-025.
+
+## 2. Transaction script — Compliance handlers (high)
+
+- **What the code does.** `createSurveysForSession`, `createEvaluationsBesoinsForSession`, `sendConvocations`, `sendCertificats` and the three `submit*`/`evaluateLearner` handlers each load several aggregates, loop over the cohort, call the renderer and the mailer, then update the register in the same function. `issueConvention` mixes signatory selection, PDF rendering (swallowing failures) and e-mailing.
+- **What it should do.** Keep the aggregates (`SatisfactionSurvey`, `EvaluationDesBesoins`, `LearnerEvaluation`, `ConventionDeFormation`) as the only places where rules live; publish `SurveySubmitted`, `BesoinsEvaluationSubmitted`, `LearnerEvaluated` and a new `DocumentSent` event; the register, the PDF generation and the e-mail become reactions to those events. Signatory selection becomes a domain service `ConventionSignatoryPolicy` with a testable priority chain.
+- **Why.** Handlers hold 60–130 lines of orchestration with branching the domain grammar cannot express (13 UNCLEAR markers in Compliance come from it). Reactions make each side effect independently retryable and the register a pure projection of facts.
+- **Affected requirements.** REQ-CMP-003, 011–013, 015, 017, 020, 022, 024, 039–042, 045–047, 049.
+
+## 3. Anemic core — QualiopiCompliance (medium)
+
+- **What the code does.** The candidate-core subdomain is made of small immutable records (`AttestationDeFormation`, `LearnerEvaluation`) with few rules; the rules that matter to Qualiopi (what is due before and after a session, who must have received what) live in `session-lifecycle.ts` and in the handlers.
+- **What it should do.** Either confirm that the subdomain is supporting (the regulator, not the business, defines the documents), or deepen it: give `RegistreDocumentsQualiopi` real operations and a "Qualiopi readiness" invariant (a session may only be completed or archived when every enrolled learner has the five documents in their terminal state), and move the lifecycle checklist rules into the aggregate.
+- **Why.** Redesign effort belongs in the core; today the model there is thinner than in Scheduling.
+- **Affected requirements.** REQ-CMP-008, 026, 027.
+
+## 4. God entity — Session (medium)
+
+- **What the code does.** `Session` carries 14 command operations: planning, trainers, manager, enrollment, attendance, progress, completion, removal.
+- **What it should do.** Split off the attendance and progress records into a `SessionAttendance` aggregate keyed by session id (attendance writes happen concurrently, from kiosks and phones), and keep `Session` for planning, staffing and lifecycle. The cohort invariant `size(cohort) <= maxSeats` stays in `Session`; attendance rules ("enrolled", "day within session") become a lookup through a read-only entity.
+- **Why.** Every émargement signature currently rewrites the whole session aggregate; smaller aggregates reduce contention and make the 4 attendance rules testable alone.
+- **Affected requirements.** REQ-SCH-016 … REQ-SCH-020, REQ-SCH-001 … REQ-SCH-015.
+
+## 5. Reaction wired by decoration (medium)
+
+- **What the code does.** Attestation issuance after `SessionCompleted` is implemented by wrapping `completeSession` in `src/index.ts`; any completion path that bypasses the wrapper skips it. The `AutoIssueAttestationsPolicy` interface is declared type-only in the domain.
+- **What it should do.** Publish `SessionCompleted` on a bus; Compliance subscribes with the reaction `AutoIssueAttestationsOnCompletion`, whose guard decides whether the fact still matters. Fan-out (one command per learner) becomes a command `IssueAttestationsForSession` handled by a domain service, which removes the UNCLEAR.
+- **Why.** Causality lives in the model, not in the composition root.
+- **Affected requirements.** REQ-CMP-010, REQ-CMP-011.
+
+## 6. Missing temporal concerns (medium)
+
+- **What the code does.** Personal signing links (2 days), kiosk links (end of day + 12 h), survey links (30 days) and needs-evaluation links (90 days) expire by comparing dates at use time. Nothing happens on a schedule: surveys are created and convocations sent when an admin presses a button.
+- **What it should do.** Add temporal events: `SurveyInvitationDue` (relative to `SessionCompleted`), `ConvocationDue` (relative to the session start, guarded by the cohort being non-empty), `SigningLinkExpired` (absolute: day end + grace). Reactions issue the matching commands; the admin button remains as a manual override.
+- **Why.** Qualiopi evidence is time-bound; relying on a person to remember is a compliance risk.
+- **Affected requirements.** REQ-SCH-034, REQ-SCH-036, REQ-CMP-012, REQ-CMP-015, REQ-CMP-022.
+
+## 7. Missing state machine — register entries (medium)
+
+- **What the code does.** `EntreeDocument` documents `pending → sent → complete` in a comment and enforces "never regress" in `markSent`/`markComplete`; the matrix of learners × documents is a list inside `RegistreDocumentsQualiopi`.
+- **What it should do.** Promote `EntreeDocument` to a child entity of the register with a `states { machine }` block (`pending`, `sent`, `final complete`, transitions per document family), which turns the three upsert UNCLEAR markers into declared operations.
+- **Why.** The lifecycle becomes checkable instead of living in a comment.
+- **Affected requirements.** REQ-CMP-026, 027, 037, 049.
+
+## 8. Missing error events (medium)
+
+- **What the code does.** Rejections are `PreconditionViolation` exceptions; `error-events.ts` declares five error events that nothing emits.
+- **What it should do.** Either emit them from the operations they name (capacity, schedule conflict, not enrolled, attendance already recorded, session already completed) or delete them; add similar facts for compliance rejections the admin needs to see (convention already issued, certificate before completion).
+- **Why.** Declared-but-dead events mislead; failures that matter to operations should be facts a reaction can use (for example to notify the admin).
+- **Affected requirements.** REQ-SCH-037, REQ-SCH-013, REQ-SCH-018.
+
+## 9. Primitive obsession and duplicate values — people and signatures (medium)
+
+- **What the code does.** `Trainer`, `Manager` and `Learner` each repeat first name, last name and e-mail; `TrainerSignature` and `StoredSignature` are identical; the same person can be manager, trainer and learner under the same slug and e-mail, kept in sync by `registerManager` through four cross-lookups.
+- **What it should do.** Introduce a `Person` aggregate (identity, name, e-mail) with roles `trainer`, `manager`, `learner`, and a single `StoredSignature` value. The cross-role rule disappears into the aggregate.
+- **Why.** The ubiquitous language already says "the same person"; the model should too.
+- **Affected requirements.** REQ-PPL-007, 014, 032, 011, 005.
+
+## 10. Missing invariants — one payment per (session, client) (medium)
+
+- **What the code does.** The `PaymentRecord` comment says "One per (Session, Client)"; nothing enforces it, and the Pennylane link is a stub.
+- **What it should do.** Decide the rule. If it holds, add `duplicate detection { sessionId, clientId }` and a rejection; if partial payments are allowed, rename the comment and add a `balance` agreement between the session price and the sum of its payments.
+- **Why.** A comment that disagrees with behaviour is the worst kind of specification.
+- **Affected requirements.** REQ-ACC-010, REQ-ACC-002.
+
+## 11. Rule living outside the aggregate — attended hours (medium)
+
+- **What the code does.** `attendedHoursOf` approximates hours as signed half-days × half the daily window; the source itself flags it as "candidate to move onto the Session aggregate".
+- **What it should do.** Move it to `Session.attendedHours(learner)` with an explicit rule for half-day length, so that the attestation and the certificate carry a defensible number.
+- **Why.** The figure is printed on legal documents.
+- **Affected requirements.** REQ-CMP-032, REQ-CMP-008.
+
+## 12. Operation-level branching — progress upsert (low)
+
+- **What the code does.** `Session.recordProgress` either completes an existing incomplete record or creates a new complete one.
+- **What it should do.** Two operations: `StartProgress` and `CompleteProgress`, each with its own guard.
+- **Why.** Branch decomposition gives two expressible operations and removes an UNCLEAR.
+- **Affected requirements.** REQ-SCH-020, REQ-SCH-021.
+
+## 13. Context spans core and generic (low)
+
+- No context models both a core and a generic subdomain: Pennylane, Resend and Typst are behind SPIs. Keep it that way; when the Pennylane integration is built, give it its own anti-corruption layer rather than growing Accounting.
+- **Affected requirements.** REQ-ACC-008, REQ-CMP-030.
+
+## 14. Orphan events (low)
+
+- Most `*Updated`, `*Stored` and `*Removed` events (Catalog, People) are emitted and never consumed. If they exist for audit, say so with a projection; if not, drop them to keep the model small. `ProgramRemoved` and `SessionRemoved` are the exception: they are the natural triggers for the cleanups of smell 1.
+- **Affected requirements.** REQ-CAT-003, REQ-PPL-003, REQ-PPL-006 and their siblings.

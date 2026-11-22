@@ -1,0 +1,9 @@
+{
+  "comment": "The reference's own test suite, run with `npm test` in subjects/trainings/runtime (a writable copy of source/ with `npm ci` and fake secrets). It proves the defused snapshot still runs, and it is the oracle a twin is later compared with.",
+  "commit": "e46db244f23bff7cea72d38abf6353856a213c14",
+  "ranAt": "2026-11-16T14:43:05Z",
+  "command": "npm test",
+  "testFiles": { "passed": 227, "skipped": 1, "failed": 0 },
+  "tests": { "passed": 1567, "skipped": 1, "failed": 0 },
+  "durationSeconds": 159
+}

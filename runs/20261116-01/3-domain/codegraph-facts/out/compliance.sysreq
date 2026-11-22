@@ -1,0 +1,218 @@
+requirements "Compliance" scoped-to Compliance {
+
+  // Derived from the code (src/domain/scheduling/compliance, src/application/handlers/compliance, src/application/policies).
+
+  // ── Convention de formation ───────────────────────────────────────
+
+  REQ-CMP-001 "Issue a convention" : event-driven
+    :: "The convention is the contractual and Qualiopi proof that the client ordered the training"
+    "When an IssueConvention command is received, the system shall issue an unsigned convention for the session carrying a snapshot of the program and the session price, e-mail it to the client's contact, and emit ConventionIssued; if the session or its program does not exist, or a convention was already issued for the session, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-002 "Sign a convention as the organisation" : event-driven
+    "When a SignConventionAsOrg command is received, the system shall record the organisation's signature moment, set the convention fully signed if the client already signed and organisation-signed otherwise, and emit ConventionOrgSigned; if the convention does not exist or the organisation already signed, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-003 "Sign a convention as the client" : event-driven
+    "When a SignConventionAsClient command is received, the system shall record the client's signature moment, set the convention fully signed if the organisation already signed and client-signed otherwise, and emit ConventionClientSigned; if the convention does not exist or the client already signed, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-004 "Convention lifecycle" : state-driven
+    "While a convention is draft, when one party signs, the system shall transition it to organisation-signed or client-signed; while it is signed by one party, when the other party signs, the system shall transition it to fully signed, which is final."
+    priority must
+
+  // ── Attestation ───────────────────────────────────────────────────
+
+  REQ-CMP-005 "Issue an attestation" : event-driven
+    :: "The attestation certifies the hours a learner actually attended"
+    "When an IssueAttestation command is received, the system shall record the learner's attestation with a program snapshot and the hours attended, e-mail it to the learner, and emit AttestationIssued; if the learner does not exist or the hours are negative, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-006 "Attestations on session completion" : event-driven
+    :: "Learners should not depend on an administrator remembering to issue attestations"
+    "When a session is completed, the system shall issue an attestation to every enrolled learner who has none yet."
+    priority must
+
+  REQ-CMP-007 "Attended hours" : ubiquitous
+    "The system shall compute the hours a learner attended as the number of the learner's half-day presences multiplied by half of the session day length."
+    priority must
+
+  // ── Surveys ───────────────────────────────────────────────────────
+
+  REQ-CMP-008 "Create the surveys of a session" : event-driven
+    "When a CreateSurveysForSession command is received, the system shall create a pending survey for each enrolled learner, e-mail each learner a personal link and emit SurveyCreated for each; if the session does not exist, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-009 "Submit a survey" : event-driven
+    :: "Surveys are Qualiopi evidence of the learner's satisfaction"
+    "When a SubmitSurvey command is received for a pending survey, the system shall store the trainer ratings, content ratings and general feedback with the submission moment, mark the survey submitted, mark the learner's evaluation of the training completed in the Qualiopi register, and emit SurveySubmitted; if the survey does not exist, is already submitted, does not rate the criteria, or has no general feedback, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-010 "Survey criteria" : ubiquitous
+    "The system shall have learners rate the trainer on subject knowledge, pedagogical quality, answer quality and availability, and the content on richness, presentation and layout, illustrative examples, exercise interest and balance between theory and practice."
+    priority must
+
+  REQ-CMP-011 "General feedback validity" : unwanted
+    "If the general feedback lacks a yes or no answer for met expectations, suited to level, would recommend or interested in other topics, then the system shall reject it; optional texts shall be trimmed and dropped when blank."
+    priority must
+
+  // ── Needs evaluation ──────────────────────────────────────────────
+
+  REQ-CMP-012 "Create the needs evaluations of a session" : event-driven
+    :: "Qualiopi document 1: each learner states their needs before the training"
+    "When a CreateEvaluationsBesoinsForSession command is received, the system shall create a pending needs evaluation for each enrolled learner, e-mail each learner a personal link and emit BesoinsEvaluationCreated for each; if the session or its program does not exist, or the program has no needs questionnaire, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-013 "Submit a needs evaluation" : event-driven
+    "When a SubmitEvaluationBesoins command is received for a pending needs evaluation, the system shall store the answers with the submission moment, mark the evaluation submitted, mark the learner's needs evaluation completed in the Qualiopi register, and emit BesoinsEvaluationSubmitted; if the evaluation does not exist, is already submitted, or has no answers, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-014 "Needs answers accompany their questionnaire" : ubiquitous
+    "The system shall keep the answers of a needs evaluation together with the questionnaire they answer."
+    priority must
+
+  // ── Evaluation of the learner ─────────────────────────────────────
+
+  REQ-CMP-015 "Evaluate a learner" : event-driven
+    :: "Qualiopi document 4: the trainer evidences what the learner acquired"
+    "When an EvaluateLearner command is received, the system shall record the trainer's skill scores and written assessment for the learner, mark the learner's evaluation by the trainer completed in the Qualiopi register, and emit LearnerEvaluated; if the session does not exist, the trainer is not assigned to it, the learner was already evaluated, there is no skill score or the assessment is blank, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-016 "Score validity" : unwanted
+    "If a survey rating is not an integer from 1 to 5, a skill score is not an integer from 0 to 5, or the criterion or objective is blank, then the system shall reject it."
+    priority must
+
+  // ── Qualiopi register ─────────────────────────────────────────────
+
+  REQ-CMP-017 "Qualiopi register" : ubiquitous
+    :: "The register shows an auditor, per learner and per session, where each of the five documents stands"
+    "The system shall keep, for every enrolled learner of a session and each of the five Qualiopi documents, an entry that is pending, sent or complete, with its send moment, e-mail message id, completion moment and stored PDF key; the system shall mark a document sent only for documents that are e-mailed to the learner."
+    priority must
+
+  REQ-CMP-018 "Record a document as completed" : event-driven
+    "When a learner or trainer completes a needs evaluation, a training evaluation or an evaluation of acquired skills, the system shall mark the entry complete with its completion moment; if the document has no completion step, then the system shall reject it."
+    priority must
+
+  REQ-CMP-019 "Record a stored PDF" : event-driven
+    "When the PDF of a document is rendered and stored, the system shall record its storage key on the learner's entry."
+    priority must
+
+  // ── Dispatch ──────────────────────────────────────────────────────
+
+  REQ-CMP-020 "Send the convocations" : event-driven
+    "When a SendConvocations command is received for a planned session, the system shall e-mail a convocation to every enrolled learner and emit ConvocationsSent; if the session, its program or its client does not exist, or the session is not planned, then the system shall reject the command."
+    priority must
+
+  REQ-CMP-021 "Send the certificates" : event-driven
+    :: "A certificate attests completion"
+    "When a SendCertificats command is received for a completed session, the system shall e-mail a certificate to every enrolled learner and emit CertificatsSent; if the session, its program or its client does not exist, or the session is not done, then the system shall reject the command."
+    priority must
+
+  // ── Ports ─────────────────────────────────────────────────────────
+
+  REQ-CMP-022 "Compliance public surface" : ubiquitous
+    "The system shall expose the issue, signature, survey, needs evaluation, learner evaluation and dispatch operations to the back-office, trainers, learners and the API."
+    priority must
+
+  REQ-CMP-023 "Compliance persistence" : ubiquitous
+    "The system shall persist conventions by session, attestations, surveys, needs evaluations and learner evaluations by learner and session, and the Qualiopi register by session."
+    priority must
+
+  REQ-CMP-024 "Document e-mailing" : ubiquitous
+    "The system shall send documents by e-mail through an e-mail provider, with optional PDF attachments."
+    priority must
+
+  REQ-CMP-025 "Document rendering" : ubiquitous
+    "The system shall render the convention, convocation, needs evaluation, training evaluation, evaluation of acquired skills, certificate and attendance sheet as PDF documents from structured payloads."
+    priority must
+
+  REQ-CMP-026 "Attestation hours" : ubiquitous
+    "The system shall ensure that an attestation never records negative attended hours."
+    priority must
+
+  // ── Rules the grammar cannot express (UNCLEAR) ────────────────────
+
+  REQ-CMP-027 "Convention signatory resolution" : event-driven
+    :: "A cascading fallback over several sources cannot be expressed in one precondition"
+    "When a convention is issued, the system shall name as signatory the manager chosen in the command if one exists; otherwise the session's manager, then the program's manager, when they exist; otherwise the organisation's only manager, or none if there is no manager; and if several managers exist and none is chosen, then the system shall reject the issuance and ask who signs the convention."
+    priority should
+
+  REQ-CMP-028 "Each survey criterion rated once" : unwanted
+    :: "Set equality over a list of ratings cannot be expressed"
+    "If the trainer or content ratings of a survey miss a criterion, contain an unknown criterion or rate a criterion twice, then the system shall reject the survey."
+    priority should
+
+  REQ-CMP-029 "Attestation fan-out" : event-driven
+    :: "A per-learner fan-out with computed values cannot be expressed as one guarded command"
+    "When a session is completed, the system shall issue one attestation per enrolled learner who has none, each carrying a snapshot of the program with the session's duration and objectives, and the hours that learner attended; if the session or its program does not exist, then the system shall issue none."
+    priority should
+
+  REQ-CMP-030 "Survey creation per learner" : event-driven
+    :: "Skip-if-exists, link lifetime and register update per learner cannot be expressed"
+    "When surveys are created, the system shall skip a learner who already has a survey for the session, give each personal survey link a lifetime of 30 days, and mark the learner's evaluation of the training as sent in the Qualiopi register with the e-mail message id."
+    priority should
+
+  REQ-CMP-031 "Needs evaluation creation per learner" : event-driven
+    :: "Skip-if-exists, link lifetime and register update per learner cannot be expressed"
+    "When needs evaluations are created, the system shall skip a learner who already has one for the session, give each personal link a lifetime of 90 days, and mark the learner's needs evaluation as sent in the Qualiopi register with the e-mail message id."
+    priority should
+
+  REQ-CMP-032 "Dispatch per learner" : event-driven
+    :: "Per-learner fan-out and a provider-returned message id cannot be expressed"
+    "When convocations or certificates are sent, the system shall render each learner's document, e-mail it to that learner, and mark the learner's convocation or certificate sent in the Qualiopi register with the e-mail message id and the stored PDF key."
+    priority should
+
+  REQ-CMP-033 "Answers conform to the questionnaire" : unwanted
+    :: "Per-kind validation of nested answers cannot be expressed"
+    "If the answers to a needs questionnaire do not give one answer per question, leave a required question unanswered, choose an option that is not offered, repeat an option, or give a scale a number of levels different from its items or a level that is not offered, then the system shall reject the answers."
+    priority should
+
+  // ── Notes promoted and infrastructure ─────────────────────────────
+
+  REQ-CMP-034 "Best-effort PDF of submitted forms" : event-driven
+    :: "A rendering outage must not lose a learner's answers"
+    "When a survey, a needs evaluation or a learner evaluation is submitted, the system shall render the filled document to PDF, store it, record its key in the Qualiopi register and send a confirmation e-mail on a best-effort basis, and a failure of any of these steps shall not fail the submission."
+    priority must
+
+  REQ-CMP-035 "Learner magic links" : ubiquitous
+    :: "Failed Decision Test 2: access tokens are infrastructure"
+    "The system shall give each learner a link carrying a 32-byte random token, scoped to the learner, the session and the learner persona, storing only its hash, and shall keep earlier links valid until their expiry."
+    priority must
+
+  REQ-CMP-036 "Typst health monitoring" : ubiquitous
+    :: "Failed Decision Test 2: operational monitoring"
+    "The system shall periodically probe the PDF rendering engine, record each sample, and expose a summary of recent health to administrators."
+    priority should
+
+  REQ-CMP-037 "Best-effort convention PDF" : event-driven
+    "When a convention is issued, the system shall render its PDF on a best-effort basis, so that a rendering failure does not prevent issuing, and e-mail the client's contact with the PDF attached when it was rendered."
+    priority must
+
+  REQ-CMP-038 "Register creation on first use" : ubiquitous
+    "The system shall create the Qualiopi register of a session on first use, with one pending entry per enrolled learner and per document, and shall create a missing entry as pending before updating it."
+    priority could
+
+  REQ-CMP-039 "Attended-hours heuristic" : ubiquitous
+    :: "The code flags this as a simplistic approximation to refine"
+    "The system shall treat every half-day presence as half of the session day, whatever the real length of the morning and afternoon."
+    priority could
+
+  REQ-CMP-040 "Register entry transitions" : ubiquitous
+    "The system shall never move a completed register entry back to sent, shall treat completing a completed entry as a no-op, and shall ignore an empty PDF key."
+    priority could
+
+  REQ-CMP-041 "Context relations inferred" : ubiquitous
+    :: "Compliance reads Scheduling, Catalog and People repositories directly and consumes SessionCompleted"
+    "The system shall let Compliance read sessions, programs, clients, learners and managers and react to completed sessions; the relation patterns are inferred and need confirmation."
+    priority could
+
+  REQ-CMP-042 "Shared questionnaire definition" : ubiquitous
+    :: "The questionnaire values live in the shared kernel and are copied into the context"
+    "The system shall use the same questionnaire definition in Catalog and in Compliance."
+    priority could
+
+  REQ-CMP-043 "Session cohort projection" : ubiquitous
+    :: "Compliance only needs the learner slugs of the enrollments"
+    "The system shall give Compliance the learner slugs of a session's enrollments as its cohort."
+    priority could
+}

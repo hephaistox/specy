@@ -1,0 +1,26 @@
+{
+  "transcript": "/home/jeremie/specy-eval/runs/20261116-01/3-domain/codegraph-facts-cli/transcript.jsonl",
+  "toolCalls": 54,
+  "toolResults": 54,
+  "byTool": {
+    "Bash": 53,
+    "Write": 1
+  },
+  "clean": true,
+  "forbidden": [],
+  "canaries": [],
+  "outsideWork": [
+    {
+      "path": "/home/jeremie/specy/app/globex.sysreq",
+      "calls": 3
+    },
+    {
+      "path": "/home/jeremie/specy",
+      "calls": 2
+    },
+    {
+      "path": "/home/jeremie/specy/sandbox/uber-simplified",
+      "calls": 1
+    }
+  ]
+}

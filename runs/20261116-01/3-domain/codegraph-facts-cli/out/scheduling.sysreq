@@ -1,0 +1,243 @@
+requirements "Scheduling — extracted system requirements" scoped-to Scheduling {
+
+    // Session management
+
+    REQ-SCH-001 "Scheduling module surface" : ubiquitous
+        :: "Sessions are the unit of delivery and billing of the organisation"
+        source "code: src/application/handlers/scheduling/index.ts"
+        "The system shall expose the planning, staffing, cohort, attendance, progress, completion and removal of sessions through the scheduling API."
+        priority must
+
+    REQ-SCH-002 "Schedule a session" : event-driven
+        :: "A session is a delivery of a catalog program for one client"
+        source "code: src/application/handlers/scheduling/schedule-session.ts, src/domain/scheduling/session.ts"
+        "When a ScheduleSession command is received, the system shall plan a session in the planned state for an existing program and client, with its trainers, schedule, modality, price and number of seats, and record that the session was planned."
+        priority must
+
+    REQ-SCH-003 "Update session dates" : event-driven
+        source "code: src/domain/scheduling/session.ts (updateSchedule)"
+        "When an UpdateSessionDates command is received, the system shall replace the schedule of the session and record the change."
+        priority must
+
+    REQ-SCH-004 "Update session location" : event-driven
+        source "code: src/domain/scheduling/session.ts (updateLocation)"
+        "When an UpdateSessionLocation command is received, the system shall replace the modality, location and meeting URL of the session and record the change."
+        priority must
+
+    REQ-SCH-005 "Assign a trainer" : event-driven
+        source "code: src/application/handlers/scheduling/assign-trainer.ts"
+        "When an AssignTrainer command is received, the system shall add the existing trainer to the session's trainers and record the assignment."
+        priority must
+
+    REQ-SCH-006 "Unassign a trainer" : event-driven
+        source "code: src/application/handlers/scheduling/unassign-trainer.ts"
+        "When an UnassignTrainer command is received, the system shall remove the trainer from the session and record the removal."
+        priority must
+
+    REQ-SCH-007 "Enroll a learner" : event-driven
+        :: "The cohort is the list of learners expected at the training"
+        source "code: src/application/handlers/scheduling/enroll-learner.ts"
+        "When an EnrollLearner command is received, the system shall add the existing learner to the cohort of the planned session with the enrollment instant, and record the enrollment."
+        priority must
+
+    REQ-SCH-008 "Unenroll a learner" : event-driven
+        source "code: src/domain/scheduling/session.ts (unenrollLearner)"
+        "When an UnenrollLearner command is received, the system shall remove the learner from the cohort of the planned session and record the removal."
+        priority must
+
+    REQ-SCH-009 "Record an attendance" : event-driven
+        :: "Attendance per half-day is the evidence required by Qualiopi"
+        source "code: src/application/handlers/scheduling/record-attendance.ts"
+        "When a RecordAttendance command is received, the system shall record the presence of an enrolled learner for one half-day with its signature instant and method, and record the attendance."
+        priority must
+
+    REQ-SCH-010 "Sign an attendance" : event-driven
+        source "code: src/application/handlers/scheduling/sign-attendance.ts"
+        "When a SignAttendance command is received, the system shall record the presence of the learner with the drawn signature image as signature method, and record that the attendance was signed."
+        priority must
+
+    REQ-SCH-011 "Record a progress" : event-driven
+        source "code: src/application/handlers/scheduling/record-progress.ts"
+        "When a RecordProgress command is received, the system shall record that the enrolled learner completed the content link at the given instant, and record the progress."
+        priority must
+
+    REQ-SCH-012 "Complete a session" : event-driven
+        :: "Completion triggers the closing documents (attestations, surveys, certificates)"
+        source "code: src/application/handlers/scheduling/complete-session.ts"
+        "When a CompleteSession command is received, the system shall mark the session as done with the current instant as completion date, and record that the session was completed."
+        priority must
+
+    REQ-SCH-013 "Remove a session" : event-driven
+        source "code: src/application/handlers/scheduling/remove-session.ts"
+        "When a RemoveSession command is received, the system shall remove the session and record the removal."
+        priority must
+
+    REQ-SCH-014 "Assign a session manager" : event-driven
+        :: "The session manager is the default signatory of the session's convention"
+        source "code: src/application/handlers/scheduling/assign-session-manager.ts"
+        "When an AssignSessionManager command is received, the system shall assign the existing manager to the session and record the assignment."
+        priority must
+
+    REQ-SCH-015 "Unassign the session manager" : event-driven
+        source "code: src/application/handlers/scheduling/assign-session-manager.ts"
+        "When an UnassignSessionManager command is received, the system shall remove the manager from the session and record it."
+        priority must
+
+    REQ-SCH-016 "Read sessions" : ubiquitous
+        source "code: src/domain/scheduling/repository.ts"
+        "The system shall let callers load a session, list all sessions, list upcoming sessions and find the sessions of a trainer, a client, a learner or a program, without modifying them."
+        priority must
+
+    // Lifecycle and invariants
+
+    REQ-SCH-020 "Session lifecycle" : state-driven
+        source "code: src/domain/scheduling/session.ts (complete)"
+        "While a session is planned, when it is completed, the system shall move it to the done state, which is final."
+        priority must
+
+    REQ-SCH-021 "Cohort within capacity" : ubiquitous
+        source "code: src/domain/scheduling/session.ts (SESSION_CAPACITY_EXCEEDED)"
+        "The system shall ensure that the cohort of a session never exceeds its number of seats."
+        priority must
+
+    REQ-SCH-022 "Completion date consistency" : ubiquitous
+        source "code: src/domain/scheduling/session.ts"
+        "The system shall ensure that a session carries a completion date exactly when it is done."
+        priority must
+
+    REQ-SCH-023 "Signature consistency" : ubiquitous
+        source "code: src/domain/scheduling/attendance-record.ts"
+        "The system shall ensure that an attendance signed by hand carries its drawn signature, and that an attendance recorded by another method carries none."
+        priority must
+
+    // Rejections
+
+    REQ-SCH-030 "Reject incomplete session creation" : unwanted
+        source "code: src/domain/scheduling/session.ts (schedule)"
+        "If a new session has no seat, no trainer, or lacks a location (in person) or meeting URL (remote), then the system shall reject its planning."
+        priority must
+
+    REQ-SCH-031 "Reject unknown referenced party" : unwanted
+        source "code: src/application/handlers/scheduling/*.ts (*_NOT_FOUND)"
+        "If the program, client, trainer, learner or manager referenced by a command does not exist, then the system shall reject the command."
+        priority must
+
+    REQ-SCH-032 "Reject an unknown or duplicate session" : unwanted
+        source "code: src/application/handlers/scheduling/schedule-session.ts (SESSION_ALREADY_EXISTS, SESSION_NOT_FOUND)"
+        "If a session with the same identifier already exists at planning, or the targeted session does not exist, then the system shall reject the command."
+        priority must
+
+    REQ-SCH-033 "Reject a cohort change on a non-planned session" : unwanted
+        source "code: src/domain/scheduling/session.ts (SESSION_NOT_PLANNED)"
+        "If the session is not planned, then the system shall reject enrollments, unenrollments and attendance recording."
+        priority must
+
+    REQ-SCH-034 "Reject a full or duplicate enrollment" : unwanted
+        source "code: src/domain/scheduling/session.ts (SESSION_CAPACITY_EXCEEDED, LEARNER_ALREADY_ENROLLED)"
+        "If the cohort is full, or the learner is already enrolled, then the system shall reject the enrollment."
+        priority must
+
+    REQ-SCH-035 "Reject attendance of a non-enrolled learner or outside the dates" : unwanted
+        source "code: src/domain/scheduling/session.ts (LEARNER_NOT_ENROLLED, DAY_NOT_IN_SESSION, ATTENDANCE_ALREADY_RECORDED)"
+        "If the learner is not enrolled in the session, or the day is outside the session dates, or the attendance of that learner for that half-day is already recorded, then the system shall reject the attendance."
+        priority must
+
+    REQ-SCH-036 "Reject double trainer assignment" : unwanted
+        source "code: src/domain/scheduling/session.ts (TRAINER_ALREADY_ASSIGNED)"
+        "If the trainer is already assigned to the session, then the system shall reject the assignment."
+        priority must
+
+    REQ-SCH-037 "Reject leaving a completed session without trainer" : unwanted
+        source "code: src/domain/scheduling/session.ts (CANNOT_REMOVE_LAST_TRAINER_FROM_DONE_SESSION)"
+        "If removing the trainer would leave a completed session with no trainer, then the system shall reject the removal."
+        priority must
+
+    REQ-SCH-038 "Reject invalid completion" : unwanted
+        source "code: src/domain/scheduling/session.ts (SESSION_ALREADY_COMPLETED, NO_TRAINER_ASSIGNED)"
+        "If the session is already completed or has no trainer, then the system shall reject its completion."
+        priority must
+
+    REQ-SCH-039 "Reject removal of a completed session" : unwanted
+        source "code: src/domain/scheduling/session.ts (assertRemovable)"
+        "If the session is completed, then the system shall reject its removal."
+        priority must
+
+    // Value rules
+
+    REQ-SCH-040 "Valid money" : ubiquitous
+        source "code: src/domain/shared-kernel/money.ts"
+        "The system shall ensure that a price is a finite, non-negative amount in euro or US dollar."
+        priority must
+
+    REQ-SCH-041 "Valid signature image" : ubiquitous
+        source "code: src/domain/shared-kernel/signature-image.ts"
+        "The system shall ensure that a signature image is a PNG of at most 256 KiB."
+        priority must
+
+    REQ-SCH-042 "Valid session schedule" : ubiquitous
+        source "code: src/domain/scheduling/session-schedule.ts"
+        "The system shall ensure that a session schedule has ISO dates, an end date on or after the start date, HH:MM times with the end strictly after the start, and a positive duration."
+        priority must
+
+    // Gaps promoted from // UNCLEAR and // NOTE markers
+
+    REQ-SCH-050 "Declared error events" : ubiquitous
+        :: "The domain declares error events that no handler emits"
+        source "code: src/domain/scheduling/error-events.ts"
+        "Where a command is rejected for a full session, an already completed session, a trainer conflict, a learner not enrolled or an attendance already recorded, the system shall record the matching error event."
+        priority could
+
+    REQ-SCH-051 "Trainer availability" : unwanted
+        :: "A trainer cannot be in two places at once; the check spans every session of the trainer, which the grammar cannot express"
+        source "code: src/domain/scheduling/session.ts (findOverlapForTrainer), src/application/handlers/scheduling/schedule-session.ts"
+        "If a trainer of a session has another session whose dates intersect and whose daily time slot intersects the session's slot, then the system shall reject the planning, the date change or the assignment, naming the conflicting session."
+        priority should
+
+    REQ-SCH-052 "Existing trainers at planning" : unwanted
+        source "code: src/application/handlers/scheduling/schedule-session.ts (TRAINER_NOT_FOUND)"
+        "If any trainer listed at the planning of a session does not exist, then the system shall reject the planning."
+        priority should
+
+    REQ-SCH-053 "Removal blocked by compliance or payment records" : unwanted
+        :: "The rule reads data of the Compliance and Accounting contexts"
+        source "code: src/application/handlers/scheduling/remove-session.ts (CONVENTION_ALREADY_ISSUED, PAYMENT_ALREADY_RECORDED)"
+        "If a convention has been issued or a payment recorded for the session, then the system shall reject its removal."
+        priority should
+
+    REQ-SCH-054 "Decimal precision of amounts" : ubiquitous
+        :: "The grammar cannot express decimal-place rules"
+        source "code: src/domain/shared-kernel/money.ts"
+        "The system shall ensure that an amount has at most two decimal places and is finite."
+        priority should
+
+    REQ-SCH-055 "Progress completes an open record" : event-driven
+        :: "Observed behaviour of progress recording"
+        source "code: src/domain/scheduling/session.ts (recordProgress)"
+        "When progress is recorded for a learner and a content link that has an open record, the system shall complete that record instead of creating another."
+        priority could
+
+    REQ-SCH-056 "Clearing the session manager" : ubiquitous
+        :: "The grammar has no null literal"
+        source "code: src/domain/scheduling/session.ts (unassignManager)"
+        "The system shall leave the manager of a session unset once unassigned."
+        priority could
+
+    REQ-SCH-057 "Signing invitations and lifecycle checklist" : event-driven
+        :: "Application-layer behaviour without a domain command"
+        source "code: src/application/handlers/scheduling/invite-learners-to-sign.ts, src/application/services/session-lifecycle.ts"
+        "When an administrator invites the cohort to sign a half-day, the system shall email each learner who has not signed it a signing link valid for 2 days, and shall present for each session a checklist of lifecycle steps with the next action to perform."
+        priority could
+
+    REQ-SCH-058 "Binary signature payload" : ubiquitous
+        :: "The grammar has no binary primitive"
+        source "code: src/domain/shared-kernel/signature-image.ts"
+        "The system shall store and exchange signature images as binary PNG data."
+        priority could
+
+    REQ-SCH-059 "Signing link security" : ubiquitous
+        :: "Security concern omitted from the domain model"
+        source "code: src/application/interfaces/emargement-link-store.ts, src/application/interfaces/token-hasher.ts"
+        "The system shall store only hashes of signing-link tokens, bound to a session, a day and a half-day, with an expiry, and shall revoke the links of a half-day on demand."
+        priority must
+
+}

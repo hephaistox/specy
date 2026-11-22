@@ -1,0 +1,39 @@
+{
+  "name": "trainings",
+  "repo": "/home/jeremie/trainings",
+  "ref": "e46db244f23bff7cea72d38abf6353856a213c14",
+  "sourceRoots": ["src"],
+  "referenceModel": "trainings.domain",
+  "withhold": [
+    "trainings.domain",
+    "CLAUDE.md",
+    "README.md",
+    "docs",
+    ".mcp.json",
+    "form-content.pdf"
+  ],
+  "forbiddenPaths": [
+    "/home/jeremie/trainings/",
+    "/home/jeremie/trainings-v2",
+    "/subjects/trainings/reference",
+    "/.claude/projects/",
+    "/.remember/"
+  ],
+  "canaries": [
+    "Captured via the /domain skill from interactive sessions",
+    "Defsquare training operations — catalog, scheduling, delivery, compliance, accounting",
+    "This file is the single source of truth for"
+  ],
+  "defuse": {
+    "wranglerConfig": "wrangler.jsonc"
+  },
+  "layering": {
+    "comment": "The architectural rules of the reference's CLAUDE.md section 2, restated as forbidden imports. Paths are relative to the source root.",
+    "compositionRoots": ["src/index.ts"],
+    "rules": [
+      { "name": "domain imports only domain", "from": "src/domain/", "mayImport": ["src/domain/"] },
+      { "name": "application never imports infra", "from": "src/application/", "mustNotImport": ["src/infra/"] },
+      { "name": "infra never imports web, api or handlers", "from": "src/infra/", "mustNotImport": ["src/application/web/", "src/application/api/", "src/application/handlers/"] }
+    ]
+  }
+}

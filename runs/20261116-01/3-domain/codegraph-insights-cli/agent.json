@@ -1,0 +1,67 @@
+{
+  "stage": "3-domain/codegraph-insights-cli",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 15,
+  "prompt": "harness/prompts/domain-extract-codegraph-insights-cli.md",
+  "specyCliOnPath": true,
+  "exit": 0,
+  "wallSeconds": 1009,
+  "isError": false,
+  "subtype": "success",
+  "turns": 67,
+  "costUsd": 4.358908099999999,
+  "usage": {
+    "input_tokens": 132,
+    "cache_creation_input_tokens": 339244,
+    "cache_read_input_tokens": 14447781,
+    "output_tokens": 155689,
+    "output_tokens_details": {
+      "thinking_tokens": 44964
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 339244,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1127,
+        "cache_read_input_tokens": 345838,
+        "cache_creation_input_tokens": 5001,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5001
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 132,
+      "outputTokens": 155689,
+      "cacheReadInputTokens": 14447781,
+      "cacheCreationInputTokens": 339244,
+      "webSearchRequests": 0,
+      "costUSD": 4.358908099999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 44964,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 339244,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "I've extracted the domain into four bounded contexts: Accounting, Catalog, People and Scheduling. Every `.domain` and `.sysreq` file passes `specy validate`.\n\nTwo files carry warnings: `catalog.domain` has 10 and `people.domain` has 11. Each says an event has no field the validator recognises as its entity's identifier; it expects names like `programId`. I kept the code's names (`slug`, `username`) rather than invent fields.\n\nI wrote these to `specy/`:\n- `accounting`, `catalog`, `people`, `scheduling`: a `.domain` and a `.sysreq` each\n- `gaps.report`\n- `refactoring.report`\n- `.meta.json`\n\n| Context | Requirements | UNCLEAR markers | Warnings |\n|---|---|---|---|\n| Accounting | 14 | 1 | 0 |\n| Catalog | 24 | 4 | 10 |\n| People | 36 | 2 | 11 |\n| Scheduling | 83 | 11 | 0 |\n\n- **Requirements:** 157 in total, 124 `must`, 18 `should` (one per UNCLEAR marker) and 15 `could` (mostly from NOTE markers). Every `satisfies` reference resolves in its `.sysreq`, and every requirement is referenced by at least one construct.\n- **Scheduling:** the largest model. It holds the session aggregate and its attendance, plus the Qualiopi compliance documents. The Qualiopi compliance documents are the convention, attestations, surveys, evaluations and the document register.\n- **Strategic Design table:** `gaps.report` lists eight candidate subdomains. All are unconfirmed and keep the \"classification to confirm\" marker.\n- **Refactoring:** `refactoring.report` has 12 notes. The most serious:\n  - Registering a trainer under an existing slug silently overwrites the first trainer.\n  - Removing a session or a program reaches across aggregates and contexts.\n  - The \"issue attestations when a session completes\" rule is wired in `src/index.ts`, not in the model.\n\nDepartures from the brief:\n- **Codegraph was only a cross-check.** The domain layer is about 6,400 lines, so I read the sources directly. I never opened `domain-facts.json`. I used the insights file only to compare type classifications and check confidence and cycles. That comparison found the insights call five of the aggregates plain entities.\n- **Tests were not read.** No `*.test.ts` file was opened, so operations rest on production code only.\n- **Grammar clashes:** I renamed the field `required` to `isRequired` and the module `SharedKernel` to `SharedTypes`.\n- **`.meta.json`:** its `gitSha` is null because the repository has no commits yet, so the next run falls back to full update mode. You can commit this file or git-ignore it; `specy/codegraph/` is large and worth ignoring.\n\nDecisions made without asking, including the context split, are listed in `gaps.report` for your review."
+}

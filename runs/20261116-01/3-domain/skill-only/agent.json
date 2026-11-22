@@ -1,0 +1,66 @@
+{
+  "stage": "3-domain/skill-only",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 15,
+  "prompt": "harness/prompts/domain-extract.md",
+  "exit": 0,
+  "wallSeconds": 767,
+  "isError": false,
+  "subtype": "success",
+  "turns": 41,
+  "costUsd": 3.182502,
+  "usage": {
+    "input_tokens": 82,
+    "cache_creation_input_tokens": 294507,
+    "cache_read_input_tokens": 7592100,
+    "output_tokens": 124510,
+    "output_tokens_details": {
+      "thinking_tokens": 28012
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 294507,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1132,
+        "cache_read_input_tokens": 305458,
+        "cache_creation_input_tokens": 644,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 644
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 82,
+      "outputTokens": 124510,
+      "cacheReadInputTokens": 7592100,
+      "cacheCreationInputTokens": 294507,
+      "webSearchRequests": 0,
+      "costUSD": 3.182502,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 28012,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 294507,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Extraction summary\n\nI extracted five bounded contexts from `src/` and wrote everything under `specy/`. I couldn't run the `specy` CLI here, so none of the files has been through the parser. I checked syntax by hand against the grammar and the canonical example. Expect some corrections on first compile (see \"Known approximations\" in `gaps.report`).\n\n**Files written**\n- Five `.domain` files with matching `.sysreq` files: `catalog`, `people`, `scheduling`, `compliance` and `accounting`.\n- `gaps.report`, `refactoring.report` and `.meta.json`.\n- The repo has no commit yet, so `.meta.json` has `gitSha: null`. The next run will fall back to full update mode. You can commit the file or `.gitignore` it.\n\n**What the model contains**\n\n| Item | Count |\n|---|---|\n| Subdomains | 6 candidates |\n| Enums | 18 |\n| Value objects | 44 |\n| Entities (incl. read-only) | 16 |\n| Aggregates | 1 (`Session`) |\n| Commands | 53 |\n| Events | 51 (including error and external events) |\n| Reactions | 1 (attestation issuance on session completion) |\n| Queries | 5 |\n| State machines | 5 |\n| Services | 10 (domain, application and infrastructure) |\n| Interfaces | 25 (5 api, 20 spi) |\n| Requirements | 170 (110 must, 26 should, 34 could) |\n| Refactoring notes | 14 |\n\n**Checks I ran (by script)**\n- Every construct has a `satisfies` reference (245 of 245).\n- Every referenced requirement ID exists, and IDs are unique and sequential in each context.\n- Marker coverage (`// NOTE` and `// UNCLEAR` promoted to requirements) was a manual count, not a script check. All 43 `// NOTE` markers and 30 `// UNCLEAR` markers have a requirement. Several UNCLEAR markers share one requirement, for example trainer overlap (3 markers, 1 requirement).\n\n**Decisions I made without asking** (all recorded in `gaps.report`)\n- The compliance code lives under `src/domain/scheduling/compliance`. I made it its own context because it has its own commands, events and repositories.\n- I did not model API keys, authentication middleware, the document-rendering internals, or the session-lifecycle read model. They are infrastructure and show up only as NFRs or notes.\n- Subdomain classifications are all \"to confirm\". `SessionDelivery` and `QualiopiCompliance` are proposed as core. `Bookkeeping` (Pennylane) is proposed as generic and is modeled by no context.\n- I used a few modeling shorthands that may not parse: `state = if … then … else …`, and `list + element` or `list - element`. They are listed under \"Known approximations\".\n\n**Biggest findings in `refactoring.report`**\n- **Cascading removals (high):** program and session removal check conventions and payments in two other contexts.\n- **Compliance handlers (high):** they orchestrate rendering, e-mail and register updates in one function. That is where 13 of the 30 UNCLEAR markers come from.\n- **Attestation issuance (medium):** it is wired by decorating `completeSession` in `src/index.ts`, not by a subscription.\n- **`Session` (medium):** it carries 14 command operations."
+}

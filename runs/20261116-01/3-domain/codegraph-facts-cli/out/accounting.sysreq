@@ -1,0 +1,77 @@
+requirements "Accounting — extracted system requirements" scoped-to Accounting {
+
+    REQ-ACC-001 "Accounting module surface" : ubiquitous
+        :: "Payments received are tracked per session and client"
+        source "code: src/application/handlers/accounting/index.ts"
+        "The system shall expose the recording of payments and their linking to Pennylane through the accounting API."
+        priority must
+
+    REQ-ACC-002 "Record a payment" : event-driven
+        :: "A payment record is the proof that a client paid for a session"
+        source "code: src/application/handlers/accounting/record-payment.ts"
+        "When a RecordPayment command is received, the system shall record a payment of the given amount for the session and client, with its recording date, the administrator who recorded it and optional notes, and record that the payment was recorded."
+        priority must
+
+    REQ-ACC-003 "Link a payment to Pennylane" : event-driven
+        :: "Reconciliation with the accounting package"
+        source "code: src/application/handlers/accounting/link-payment-to-pennylane.ts"
+        "When a LinkPaymentToPennylane command is received, the system shall store the Pennylane reference on the payment, tell Pennylane about the link, and record that the payment was linked."
+        priority must
+
+    REQ-ACC-004 "Pennylane integration" : ubiquitous
+        :: "Infrastructure: Pennylane is a third-party accounting package"
+        source "code: src/infra/pennylane/client.ts"
+        "The system shall notify Pennylane of the link between a payment and a Pennylane reference through a dedicated adapter."
+        priority must
+
+    REQ-ACC-005 "Reference data owned elsewhere" : ubiquitous
+        source "code: src/application/handlers/accounting/record-payment.ts"
+        "The system shall read sessions and clients from the Scheduling and People contexts without modifying them."
+        priority must
+
+    REQ-ACC-006 "Read payments" : ubiquitous
+        source "code: src/domain/accounting/repository.ts"
+        "The system shall let callers find the payments of a session or of a client, without modifying them."
+        priority must
+
+    REQ-ACC-010 "Reject an unknown session or client" : unwanted
+        source "code: src/application/handlers/accounting/record-payment.ts (SESSION_NOT_FOUND, CLIENT_NOT_FOUND)"
+        "If the session or client of a payment does not exist, then the system shall reject the payment."
+        priority must
+
+    REQ-ACC-011 "Reject a payment by another client" : unwanted
+        :: "A session is billed to one client only"
+        source "code: src/application/handlers/accounting/record-payment.ts (CLIENT_SESSION_MISMATCH)"
+        "If the paying client is not the client of the session, then the system shall reject the payment."
+        priority must
+
+    REQ-ACC-012 "Reject an unknown payment" : unwanted
+        source "code: src/application/handlers/accounting/link-payment-to-pennylane.ts (PAYMENT_NOT_FOUND)"
+        "If the payment to link does not exist, then the system shall reject the link."
+        priority must
+
+    REQ-ACC-013 "Reject a second Pennylane link" : unwanted
+        source "code: src/domain/accounting/payment-record.ts (PAYMENT_ALREADY_LINKED)"
+        "If the payment is already linked to a Pennylane reference, then the system shall reject a new link."
+        priority must
+
+    REQ-ACC-040 "Valid money" : ubiquitous
+        source "code: src/domain/shared-kernel/money.ts"
+        "The system shall ensure that a payment amount is a finite, non-negative amount in euro or US dollar."
+        priority must
+
+    // Gaps promoted from // UNCLEAR and // NOTE markers
+
+    REQ-ACC-050 "Decimal precision of amounts" : ubiquitous
+        :: "The grammar cannot express decimal-place rules"
+        source "code: src/domain/shared-kernel/money.ts"
+        "The system shall ensure that an amount has at most two decimal places and is finite."
+        priority should
+
+    REQ-ACC-051 "Pennylane failure handling" : unwanted
+        :: "Resilience: the local link is stored before Pennylane is notified"
+        source "code: src/application/handlers/accounting/link-payment-to-pennylane.ts"
+        "If Pennylane cannot be notified of a link, then the system shall surface the failure to the caller so that the two systems can be reconciled."
+        priority could
+
+}

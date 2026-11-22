@@ -1,0 +1,16 @@
+{
+  "comment": "The gap ledger of this subject. aliases: a name in an extraction that a person confirmed is the reference's element (extracted name -> reference name). gaps: the judgement on one gap, keyed '<side>:<construct>:<name>' as gaps.json lists it, valued tool-miss | reference-stale | reference-ahead-of-code | naming | out-of-scope.",
+  "aliases": {},
+  "gaps": {},
+  "conventions": {
+    "childlessAggregateIsEntity": true
+  },
+  "decisions": [
+    {
+      "date": "2026-11-16",
+      "by": "Jérémie",
+      "decision": "A root with no child entities is an entity: there is no point in an aggregate when there is no invariant to maintain between entities.",
+      "effect": "The 12 reference aggregates that list only themselves (Program, Client, Trainer, Manager, Learner, Admin, ConventionDeFormation, AttestationDeFormation, SatisfactionSurvey, LearnerEvaluation, EvaluationDesBesoins, PaymentRecord) count as entities; Session, which holds Enrollment, AttendanceRecord and ProgressRecord, stays an aggregate. The reference model writes them as aggregates and is stale on this point."
+    }
+  ]
+}

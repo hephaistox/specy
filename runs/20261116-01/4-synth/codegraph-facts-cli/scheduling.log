@@ -1,0 +1,14 @@
+[warning] SYN-W002: Session has a state machine but no datetime field to anchor its history; a synthetic "_at" column carries the start instant.
+    declared: Session.states.SessionLifecycle
+[warning] SYN-W012: Rejection-level invariants the certificate checks but the generator does not enforce: Session.cohortWithinCapacity (reads the rows generated per this one: checked, not enforced).
+    declared: Session.invariants.cohortWithinCapacity
+    remedy: Their questions are advisory: the data may break them.
+[warning] SYN-W007: Session: transition preconditions not enforced: "Schedule a session" sessionIdFree: Session is not defined — reads Session as a whole; "Schedule a session" programExists: Program is defined — reads Program as a whole; "Schedule a session" clientExists: Client is defined — reads Client as a whole; "Complete a session" sessionExists: Session is defined — reads Session as a whole; "Complete a session" hasTrainer: isNotEmpty(Session.trainerAssignments) — "Session.trainerAssignments" goes through a collection.
+    declared: Session.operations
+    remedy: The walk cannot decide these; the data may contradict them and the certificate does not check them.
+[warning] SYN-W012: Invariants of value types the generator could not make hold on every value: SessionSchedule.timesOrdered (endTime > startTime; false on 4 values of Session.schedule).
+    declared: SessionSchedule.invariants.timesOrdered
+    remedy: Pinned parts of the value (an outcome, a given, a step) leave nothing to change, or the form is one the generator does not solve; the data breaks these on the values counted.
+generation scheduling: 964 individuals, 153 steps, 0 checks, 4 warning(s), seed 42, starter scenario → /tmp/specy-instances-L6n3mJ/scheduling.generation.json (610954 bytes)
+generation scheduling: runs/20261116-01/4-synth/codegraph-facts-cli/scheduling.generation.json (350 individual(s), 153 step(s))
+  (1.25s, 156340KB)

@@ -1,0 +1,230 @@
+requirements "People" scoped-to People {
+
+  REQ-PPL-001 "Register a client" : event-driven
+    :: "Clients are the companies sessions are sold to"
+    source "src/application/handlers/people/register-client.ts"
+    "When an administrator registers a client, the system shall store the client with its legal name, SIRET or SIREN, billing address and contact, and announce that the client was registered."
+    priority must
+
+  REQ-PPL-002 "Registration number is unique" : unwanted
+    :: "One company is registered once"
+    source "src/application/handlers/people/register-client.ts"
+    depends-on REQ-PPL-001
+    "If a client is already registered under the SIRET or SIREN being registered, then the system shall reject the registration."
+    priority must
+
+  REQ-PPL-003 "Update client details" : event-driven
+    :: "Contacts and addresses change; the registration number does not"
+    source "src/domain/people/client.ts"
+    "When an administrator updates a client's details, the system shall replace the details given, keep the others and the registration number as they are, and announce that the details were updated."
+    priority must
+
+  REQ-PPL-004 "Client must exist" : unwanted
+    :: "Every change targets a known client"
+    source "src/application/handlers/people/update-client-details.ts"
+    depends-on REQ-PPL-003
+    "If a change targets a client that does not exist, then the system shall reject the change."
+    priority must
+
+  REQ-PPL-005 "Registration number format" : ubiquitous
+    :: "The kind of register entry is read from the digits alone"
+    source "src/domain/people/registration-number.ts"
+    "The system shall ensure that a client's registration number is either a SIRET of 14 digits or a SIREN of 9 digits, and shall never change it once registered."
+    priority must
+
+  REQ-PPL-006 "Register a trainer" : event-driven
+    :: "Trainers are assigned to sessions and sign attendance sheets"
+    source "src/application/handlers/people/register-trainer.ts"
+    "When an administrator registers a trainer, the system shall store the trainer with a slug, name and email, without a stored signature, and announce that the trainer was registered."
+    priority must
+
+  REQ-PPL-007 "Trainer email is unique" : unwanted
+    :: "An email identifies one trainer"
+    source "src/application/handlers/people/register-trainer.ts"
+    depends-on REQ-PPL-006
+    "If a trainer is already registered with the email being registered, then the system shall reject the registration."
+    priority must
+
+  REQ-PPL-008 "Update a trainer's identity" : event-driven
+    :: "Names and emails change; the slug and signature do not"
+    source "src/domain/people/trainer.ts"
+    "When an administrator updates a trainer's identity, the system shall replace the first name, last name or email given, keep the slug and the stored signature, and announce the update."
+    priority must
+
+  REQ-PPL-009 "Trainer must exist" : unwanted
+    :: "Every change targets a known trainer"
+    source "src/application/handlers/people/update-trainer-identity.ts"
+    depends-on REQ-PPL-008
+    "If a change targets a trainer that does not exist, then the system shall reject the change."
+    priority must
+
+  REQ-PPL-010 "Store a trainer's signature" : event-driven
+    :: "The signature is reproduced on every document the trainer signs for the sessions they teach"
+    source "src/domain/people/trainer.ts"
+    "When an administrator stores a trainer's drawn signature, the system shall keep it with its storage date as the trainer's only signature, replacing any previous one, and announce that it was stored."
+    priority must
+
+  REQ-PPL-011 "Remove a trainer's signature" : event-driven
+    :: "After removal the trainer's box on the attendance sheet is signed on paper"
+    source "src/domain/people/trainer.ts"
+    "When an administrator removes a trainer's stored signature, the system shall leave the trainer without a signature and announce the removal; if the trainer has no stored signature, then the system shall reject the removal."
+    priority must
+
+  REQ-PPL-012 "Register a manager" : event-driven
+    :: "Managers are the founders who sign the conventions de formation; they have no login"
+    source "src/application/handlers/people/register-manager.ts"
+    "When an administrator registers a manager, the system shall store the manager with a slug, name, email and title, without a stored signature, and announce that the manager was registered."
+    priority must
+
+  REQ-PPL-013 "Manager slug and email are unique" : unwanted
+    :: "A slug and an email each identify one manager"
+    source "src/application/handlers/people/register-manager.ts"
+    depends-on REQ-PPL-012
+    "If a manager already exists with the slug or the email being registered or changed, then the system shall reject the operation."
+    priority must
+
+  REQ-PPL-014 "Manager title is required" : unwanted
+    :: "The title is printed after the name on the convention"
+    source "src/domain/people/manager.ts"
+    depends-on REQ-PPL-012
+    "If the title given for a manager is empty once surrounding blanks are removed, then the system shall reject the title."
+    priority must
+
+  REQ-PPL-015 "Update a manager's identity" : event-driven
+    :: "Names, emails and titles change; the slug and signature do not"
+    source "src/domain/people/manager.ts"
+    "When an administrator updates a manager's identity, the system shall replace the first name, last name, email or title given, keep the slug and the stored signature, and announce the update."
+    priority must
+
+  REQ-PPL-016 "Manager must exist" : unwanted
+    :: "Every change targets a known manager"
+    source "src/application/handlers/people/update-manager-identity.ts"
+    depends-on REQ-PPL-015
+    "If a change targets a manager that does not exist, then the system shall reject the change."
+    priority must
+
+  REQ-PPL-017 "Store a manager's signature" : event-driven
+    :: "The signature is printed in the organisation box of every convention the manager signs"
+    source "src/domain/people/manager.ts"
+    "When an administrator stores a manager's drawn signature, the system shall keep it with its storage date as the manager's only signature, replacing any previous one, and announce that it was stored."
+    priority must
+
+  REQ-PPL-018 "Remove a manager's signature" : event-driven
+    :: "After removal the organisation box of the conventions is signed on paper"
+    source "src/domain/people/manager.ts"
+    "When an administrator removes a manager's stored signature, the system shall leave the manager without a signature and announce the removal; if the manager has no stored signature, then the system shall reject the removal."
+    priority must
+
+  REQ-PPL-019 "Register a learner" : event-driven
+    :: "Learners attend sessions on behalf of a client"
+    source "src/application/handlers/people/register-learner.ts"
+    "When an administrator registers a learner, the system shall store the learner with a slug, name, email, client and matricule, and announce that the learner was registered."
+    priority must
+
+  REQ-PPL-020 "Learner slug unique and client known" : unwanted
+    :: "A learner belongs to an existing client and is identified by a unique slug"
+    source "src/application/handlers/people/register-learner.ts"
+    depends-on REQ-PPL-019
+    "If a learner already exists with the slug being registered, or the learner's client does not exist, then the system shall reject the registration."
+    priority must
+
+  REQ-PPL-021 "Update a learner's identity" : event-driven
+    :: "Names, emails, client and matricule change; the slug does not"
+    source "src/domain/people/learner.ts"
+    "When an administrator updates a learner's identity, the system shall replace the fields given, keep the slug, and announce the update."
+    priority must
+
+  REQ-PPL-022 "Learner must exist" : unwanted
+    :: "Every change targets a known learner"
+    source "src/application/handlers/people/update-learner-identity.ts"
+    depends-on REQ-PPL-021
+    "If a change targets a learner that does not exist, then the system shall reject the change."
+    priority must
+
+  REQ-PPL-023 "Matricule length" : unwanted
+    :: "The matricule is printed on documents"
+    source "src/domain/people/learner.ts"
+    "If a learner's matricule has more than 50 characters once surrounding blanks are removed, then the system shall reject it."
+    priority must
+
+  REQ-PPL-024 "Import learners" : event-driven
+    :: "Administrators load a client's learners from a pasted list"
+    source "src/application/handlers/people/import-learners.ts"
+    "When an administrator imports a list of learners for a client, the system shall register each row as a learner of that client and report the outcome of each row; if the client does not exist, then the system shall reject the whole import."
+    priority must
+
+  REQ-PPL-025 "Per-row import rules" : unwanted
+    :: "The batch semantics (skip, disambiguate, isolate failures) are not expressible as a single predicate in the domain grammar"
+    source "src/application/handlers/people/import-learners.ts"
+    depends-on REQ-PPL-024
+    "When a row of an import has an email already known, the system shall skip it; when a row is accepted, the system shall derive the learner's slug from the name and add a numeric suffix to make it unique; when a row fails, the system shall report the failure and continue with the next rows."
+    priority should
+
+  REQ-PPL-026 "Rotate an administrator's password" : event-driven
+    :: "Administrators change their credentials"
+    source "src/domain/people/admin.ts"
+    "When an administrator's password is rotated, the system shall replace the stored password hash and announce the rotation."
+    priority must
+
+  REQ-PPL-027 "Administrator must exist" : unwanted
+    :: "Every rotation targets a known administrator"
+    source "src/application/handlers/people/rotate-admin-password.ts"
+    depends-on REQ-PPL-026
+    "If a password rotation targets an administrator that does not exist, then the system shall reject it."
+    priority must
+
+  REQ-PPL-028 "Administrator credentials" : ubiquitous
+    :: "An empty hash would lock out or open up an account"
+    source "src/domain/people/admin.ts"
+    "The system shall ensure that every administrator has a username of 3 to 50 lowercase letters, digits, underscores or hyphens and a non-empty password hash."
+    priority must
+
+  REQ-PPL-029 "Email address validity" : ubiquitous
+    :: "Emails are used to send documents"
+    source "src/domain/shared-kernel/email-address.ts"
+    "The system shall ensure that every email address has a local part, an at sign and a dotted domain, is at most 254 characters long, and is stored with its domain part in lowercase."
+    priority must
+
+  REQ-PPL-030 "Slug format" : ubiquitous
+    :: "Slugs appear in urls"
+    source "src/domain/shared-kernel/slug.ts"
+    "The system shall ensure that every slug has 1 to 80 characters, made of lowercase letters, digits and single hyphens, and neither starts nor ends with a hyphen."
+    priority must
+
+  REQ-PPL-031 "Signature image format" : ubiquitous
+    :: "The domain grammar cannot test the bytes of a binary value"
+    source "src/domain/shared-kernel/signature-image.ts"
+    "The system shall accept as a signature image only a PNG file of at most 256 KiB."
+    priority should
+
+  REQ-PPL-032 "Passwords are stored hashed" : ubiquitous
+    :: "Credentials must never be held in clear"
+    source "src/application/handlers/people/create-initial-admin.ts"
+    "The system shall store only a hash of an administrator's password and never the clear password."
+    priority must
+
+  REQ-PPL-033 "Initial administrator seeding" : event-driven
+    :: "The first account is bootstrapped outside the domain, so no event announces it"
+    source "src/application/handlers/people/create-initial-admin.ts"
+    "When the seed script creates the initial administrator, the system shall hash the given password and store the administrator without announcing an event."
+    priority could
+
+  REQ-PPL-034 "Identifiers are ULIDs" : ubiquitous
+    :: "Correlation identifiers are time-sortable, 26-character Crockford base32 strings"
+    source "src/domain/shared-kernel/ulid.ts"
+    "The system shall identify every command and client with a ULID of 26 Crockford base32 characters."
+    priority must
+
+  REQ-PPL-035 "Find people by key" : ubiquitous
+    :: "Registration checks and listings need these lookups"
+    source "src/domain/people/repository.ts"
+    "The system shall find a client by registration number, a trainer or manager by email, a learner by client, an administrator by username, and list every client, trainer, manager and learner."
+    priority must
+
+  REQ-PPL-036 "Signature image binary content" : ubiquitous
+    :: "The grammar has no byte type, so the image is carried as text in the model"
+    source "src/domain/shared-kernel/signature-image.ts"
+    "The system shall keep a signature image as binary content and shall not alter it when storing or reproducing it."
+    priority could
+
+}

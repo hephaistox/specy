@@ -1,0 +1,127 @@
+# Refactoring Report — Trainings (Catalog, People, Scheduling, Accounting)
+
+Date: 2026-11-16. Source: `src/domain` and `src/application` of the extracted application. Each note says what the code does, what it should do, why, and which requirements it concerns. Severities are the extractor's judgement.
+
+## 1. Missing uniqueness checks (high) — People
+
+**What the code does.** `registerTrainer` refuses a duplicate email but never checks the slug, and `Trainer` is saved with an upsert: registering a second trainer under an existing slug silently overwrites the first, signature included. `updateTrainerIdentity` and `updateLearnerIdentity` change the email without any uniqueness check (managers have one). `registerLearner` checks the slug but not the email; only the batch import skips known emails.
+
+**What it should do.** Declare the identity and the email as one `duplicate detection` per aggregate and enforce it in every registering and updating operation, as `Manager` already does (`MANAGER_SLUG_TAKEN`, `MANAGER_EMAIL_TAKEN`).
+
+**Why.** An aggregate's identity must be unique by construction; the current behaviour can destroy a trainer's stored signature, which is printed on Qualiopi documents.
+
+**Affected requirements.** REQ-PPL-006, REQ-PPL-007, REQ-PPL-008, REQ-PPL-019, REQ-PPL-020, REQ-PPL-021.
+
+## 2. Weak aggregate boundaries (high) — Session and Program removal
+
+**What the code does.** `removeSession` loads conventions and payments of other aggregates and contexts to decide whether the session may go; `removeProgram` loads every session, checks them one by one, then deletes sessions and the program in one handler (the Catalog context reaches into Scheduling and Accounting). `Session.assertRemovable` knows only half the rule.
+
+**What it should do.** Make the rule an explicit `agreement` (a session is removable while no convention and no payment refer to it), and make program removal a saga: Catalog announces `ProgramRemovalRequested`; Scheduling reacts and removes its sessions or refuses with an error event; Catalog completes the removal on `SessionsRemoved`.
+
+**Why.** Cross-aggregate and cross-context rules cannot be enforced atomically; naming them makes the window of inconsistency and the refusal path visible.
+
+**Affected requirements.** REQ-SCH-023, REQ-SCH-024, REQ-CAT-015, REQ-CAT-016.
+
+## 3. Reaction wired outside the domain (high) — attestations on completion
+
+**What the code does.** The "issue an attestation to each learner when a session is completed" policy is a wrapper around `completeSession` created in the composition root (`src/index.ts`). If an attestation fails after the session is saved as done, the session stays completed without attestations and nothing compensates.
+
+**What it should do.** Publish `SessionCompleted` and let the reaction `IssueAttestationsOnSessionCompleted` (modelled) trigger one `IssueAttestation` per learner, with an error event and a retry or manual escalation when it fails. Give the hours attended a value type (`AttendedHours`) computed from attendance, instead of the half-day heuristic hidden in `attendedHoursOf`.
+
+**Why.** An event-to-command edge belongs in the model so that it is testable and its failure is handled; a hidden heuristic for a legally relevant number is a risk.
+
+**Affected requirements.** REQ-SCH-021, REQ-SCH-027, REQ-SCH-079, REQ-SCH-028.
+
+## 4. Transaction scripts in compliance handlers (medium)
+
+**What the code does.** `issueConvention`, `createEvaluationsBesoinsForSession`, `createSurveysForSession`, `sendConvocations`, `sendCertificats` load several aggregates, apply cascading defaults (signatory resolution), render PDFs, send e-mails, update the register and save, all in the handler. Signatory resolution (`resolveSignatory`) is domain logic living in an application function.
+
+**What it should do.** Move signatory resolution into a domain service (`SignatoryPolicy`) returning the signatory or a named refusal; keep handlers as orchestrators; replace per-learner loops with one command per learner issued by a reaction, so that a failure is isolated and the register is updated by the document's own events.
+
+**Why.** Business rules in handlers are not visible in the model and cannot be tested without the whole stack.
+
+**Affected requirements.** REQ-SCH-030, REQ-SCH-032, REQ-SCH-038, REQ-SCH-042, REQ-SCH-050, REQ-SCH-051.
+
+## 5. Cross-aggregate mutation without an agreement (medium) — the register
+
+**What the code does.** `submitSurvey`, `submitEvaluationBesoins`, `evaluateLearner` save the document and, in the same flow, update the `RegistreDocumentsQualiopi` aggregate ("single-writer rule"), then render a PDF best-effort. Two aggregates change in one use case.
+
+**What it should do.** Let `SurveySubmitted`, `BesoinsEvaluationSubmitted` and `LearnerEvaluated` trigger reactions that record the completion in the register, and add an `agreement` that every submitted document has a complete register entry, with a reconciliation query.
+
+**Why.** One aggregate per transaction; the register is a projection and should follow the facts.
+
+**Affected requirements.** REQ-SCH-052, REQ-SCH-046, REQ-SCH-049, REQ-SCH-053.
+
+## 6. Orphan and unraised events (medium)
+
+**What the code does.** The domain declares five error events (`SessionCapacityExceeded`, `SessionAlreadyCompleted`, `TrainerScheduleConflict`, `LearnerNotEnrolled`, `AttendanceAlreadyRecorded`) that no handler raises; handlers throw `PreconditionViolation`. Almost no event is consumed by a reaction: `ProgramManagerAssigned`, `SessionPlanned`, `PaymentRecorded`, `ConventionIssued` and others only return to the caller.
+
+**What it should do.** Raise the error events when a precondition refuses an operation, and decide which events feed reactions (for example `ConventionFullySigned` could trigger `SendConvocations` when the session is planned).
+
+**Why.** Facts that nobody consumes or raises are dead model; either they carry behaviour or they should go.
+
+**Affected requirements.** REQ-SCH-066, REQ-SCH-012, REQ-SCH-013, REQ-SCH-015.
+
+## 7. Context spans core and supporting subdomains (medium) — Scheduling
+
+**What the code does.** One context models `SessionDelivery` (candidate core) and `QualiopiCompliance` (candidate supporting), with ten aggregates and 83 requirements; compliance depends on e-mail and PDF adapters.
+
+**What it should do.** Split Qualiopi compliance into its own context (documents, register, convention, attestation) downstream of Scheduling, receiving `SessionCompleted`, `LearnerEnrolled` and the other session facts through external events and reactions, and keep the session aggregate lean.
+
+**Why.** The core should be deep and small; compliance changes at the pace of the regulator, not of delivery. The classification itself is still to confirm in the Strategic Design table.
+
+**Affected requirements.** REQ-SCH-001 to REQ-SCH-083.
+
+## 8. Missing temporal concerns (medium)
+
+**What the code does.** Convocations and needs assessments are sent by hand when an administrator presses a button; links expire (needs 90 days, surveys 30, personal signing 2 days, room links end of day plus 12 hours) with no domain fact for expiry; the checklist reports "window passed".
+
+**What it should do.** Add temporal events: `SessionStartApproaching` (relative to the first day, guarded by session state) driving `SendConvocations` and `CreateEvaluationsBesoinsForSession`; `SessionEnded` driving `CreateSurveysForSession`; `SigningLinkExpired` and `SurveyLinkExpired`.
+
+**Why.** Time-driven obligations are domain facts; today they depend on an operator remembering.
+
+**Affected requirements.** REQ-SCH-018, REQ-SCH-038, REQ-SCH-042, REQ-SCH-050, REQ-SCH-063.
+
+## 9. Missing state machine (low) — EntreeDocument
+
+**What the code does.** `EntreeDocument` has `pending → sent → complete` documented in a comment and encoded in two methods with "never regress" guards, as a value. The session checklist re-derives states by counting register entries.
+
+**What it should do.** Promote the register entry to a child entity with an explicit `states { machine }`, and let the checklist read the machine instead of recomputing.
+
+**Why.** A lifecycle in a comment cannot be checked; the checklist derivation (REQ-SCH-061, left UNCLEAR) shrinks once states are first-class.
+
+**Affected requirements.** REQ-SCH-046, REQ-SCH-047, REQ-SCH-048, REQ-SCH-061.
+
+## 10. Primitive obsession (low)
+
+**What the code does.** Session days are ISO strings, times are `HH:MM` strings compared as text, ratings carry a string criterion key checked against a list, `correlationId` is a `string` in compliance and a `Ulid` elsewhere, a signature image is a byte array whose format is checked inside a factory, a half-day signing is keyed by a `(dayDate, halfDay)` pair.
+
+**What it should do.** Introduce `SessionDay`, `TimeOfDay`, `TrainerCriterion` / `ContentCriterion` enums, one `CorrelationId` type, and a `HalfDaySlot` value used by attendance, links and invitations.
+
+**Why.** Each primitive repeats its validation and hides a concept of the ubiquitous language.
+
+**Affected requirements.** REQ-SCH-004, REQ-SCH-041, REQ-SCH-073, REQ-SCH-017.
+
+## 11. Missing enforcement (low) — PaymentRecord
+
+**What the code does.** The aggregate is documented "one per (Session, Client)" but `recordPayment` creates a new record on every call, so a client can be recorded twice for the same session; the Pennylane link is stored locally before the bookkeeping call, so a failed call leaves a local-only link.
+
+**What it should do.** Add `duplicate detection { sessionId and clientId }` (or allow several payments and drop the comment), and make the link a two-step flow: `PaymentLinkRequested` then `PaymentLinkedToPennylane` or an error event.
+
+**Why.** The model and its comment disagree; a partial failure leaves an unreconciled state.
+
+**Affected requirements.** REQ-ACC-013, REQ-ACC-012, REQ-ACC-005.
+
+## 12. Concept disagreement (codegraph, low)
+
+**What the code does.** The insights classify `Client`, `Learner`, `Manager`, `Program` and `Admin` as plain entities and `Trainer` as an aggregate, though they share the same shape (immutable class, repository, own lifecycle), and the code comments call `Program` and `Client` aggregate roots.
+
+**What it should do.** Treat all of them as aggregates (as emitted), and label child-less aggregates consistently in the code so that the next explanation run agrees.
+
+**Why.** The fact wins over the inference, and a consistent vocabulary keeps later extractions stable.
+
+**Affected requirements.** REQ-PPL-001, REQ-PPL-006, REQ-PPL-012, REQ-PPL-019, REQ-CAT-001.
+
+## Not detected
+
+No anemic or god entity: `Session` (14 operations) is the largest and cohesive. No package cycle in the domain layer. The four mutually dependent groups found by codegraph are UI files in `src/application/web`.

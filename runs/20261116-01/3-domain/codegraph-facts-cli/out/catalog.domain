@@ -1,0 +1,672 @@
+organization DefsquareTraining :: "Training organisation: catalog, people, scheduling, Qualiopi compliance and accounting" {
+
+    // NOTE: classification to confirm — package cluster src/domain/catalog (programs, content links, needs questionnaire); a descriptive catalog, little rule density
+    subdomain TrainingCatalog supporting :: "What the organisation teaches: programs, their content and needs questionnaire"
+
+    context Catalog (cat) :: "Training program catalog" {
+
+        requirements-source "catalog.sysreq"
+        models TrainingCatalog
+
+        map {
+            downstream People : Conformist
+        }
+
+        module Catalog :: "Programs, content links and needs questionnaires" {
+
+            exposes {
+                CatalogApi
+            }
+
+            requires {
+                ProgramPersistence
+            }
+
+            // =============================================================================
+            // Interfaces
+            // =============================================================================
+
+            // source: src/application/handlers/catalog/index.ts
+            api interface CatalogApi :: "What consumers of the catalog may call" {
+                satisfies [REQ-CAT-001]
+                exposes Program.createProgram
+                exposes Program.updateProgramDetails
+                exposes Program.addContentLink
+                exposes Program.removeContentLink
+                exposes Program.reorderContentLinks
+                exposes Program.defineNeedsQuestionnaire
+                exposes Program.removeNeedsQuestionnaire
+                exposes Program.assignProgramManager
+                exposes Program.unassignProgramManager
+                exposes Program.removeProgram
+            }
+
+            // source: src/domain/catalog/repository.ts
+            spi interface ProgramPersistence :: "What the catalog needs from persistence" {
+                satisfies [REQ-CAT-012]
+                describes ProgramRepository
+                store(program: Program)
+                getBySlug(slug: string) : Program
+                remove(slug: string)
+                findAll() : list<ProgramSummary>
+                findBySearch(query: string) : list<ProgramSummary>
+            }
+
+            // =============================================================================
+            // Enums
+            // =============================================================================
+
+            // source: src/domain/catalog/content-link-kind.ts
+            enum ContentLinkKind :: "Kind of supporting material attached to a program" {
+                satisfies [REQ-CAT-020]
+                slides
+                video
+                repo
+                doc
+                exercise
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            enum QuestionKind :: "Kind of question in a questionnaire" {
+                satisfies [REQ-CAT-021]
+                text
+                longText
+                singleChoice
+                multipleChoice
+                scale
+            }
+
+            // =============================================================================
+            // Value Objects
+            // =============================================================================
+
+            // source: src/domain/catalog/content-link.ts
+            value ContentLink :: "A link to supporting material of a program" {
+                satisfies [REQ-CAT-020]
+                fields {
+                    url : string pattern("^https?://.+")
+                    label : string minLength(1) maxLength(200)
+                    kind : ContentLinkKind
+                }
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            value Question :: "A question of a questionnaire" {
+                satisfies [REQ-CAT-021, REQ-CAT-013]
+                fields {
+                    id : string pattern("^[a-z0-9]+(?:[-_][a-z0-9]+)*$") maxLength(60)
+                    label : string minLength(1) maxLength(300)
+                    kind : QuestionKind
+                    mandatory : boolean default("false")
+                    options : list<string> optional
+                    items : list<string> optional
+                    levels : list<string> optional
+                }
+                invariants {
+                    choiceQuestionNeedsOptions :: "A single or multiple choice question offers at least two distinct options and no items or levels" {
+                        if question.kind in {singleChoice, multipleChoice} {
+                            size(options) >= 2 and not (items is defined) and not (levels is defined)
+                        }
+                        enforcement rejection
+                    }
+                    scaleQuestionNeedsItemsAndLevels :: "A scale question has at least one item and two levels, and no options" {
+                        if question.kind = scale {
+                            size(items) >= 1 and size(levels) >= 2 and not (options is defined)
+                        }
+                        enforcement rejection
+                    }
+                    // UNCLEAR: distinctness of options/items/levels and the 200-character limit of each entry (collection-element rules not expressible)
+                }
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            value QuestionnaireSection :: "A titled group of questions" {
+                satisfies [REQ-CAT-021]
+                fields {
+                    title : string minLength(1) maxLength(200)
+                    questions : list<Question>
+                }
+                invariants {
+                    sectionNotEmpty :: "A section needs at least one question" {
+                        isNotEmpty(questions)
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // source: src/domain/shared-kernel/questionnaire.ts
+            value Questionnaire :: "A questionnaire made of sections of questions" {
+                satisfies [REQ-CAT-021, REQ-CAT-014]
+                fields {
+                    sections : list<QuestionnaireSection>
+                }
+                invariants {
+                    questionnaireNotEmpty :: "A questionnaire needs at least one section" {
+                        isNotEmpty(sections)
+                        enforcement rejection
+                    }
+                    // UNCLEAR: question ids must be unique across the whole questionnaire (cross-section uniqueness not expressible)
+                }
+            }
+
+            // source: src/domain/catalog/repository.ts
+            value ProgramSummary :: "Listing view of a program" {
+                satisfies [REQ-CAT-001]
+                fields {
+                    slug : string
+                    title : string
+                    durationHours : decimal optional
+                }
+            }
+
+            // =============================================================================
+            // Entities
+            // =============================================================================
+
+            // source: src/domain/people/manager.ts (owned by the People context)
+            read-only entity Manager :: "A manager, owned by the People context; the catalog only checks it exists" {
+                satisfies [REQ-CAT-001]
+                sourced-from People
+                synced-via synchronous-query
+                identity slug : string
+                fields {
+                    firstName : string
+                    lastName : string
+                }
+            }
+
+            // source: src/domain/catalog/program.ts
+            entity Program :: "A training program offered in the catalog" {
+                satisfies [REQ-CAT-001]
+                identity slug : string
+                fields {
+                    title : string
+                    shortDescription : string optional
+                    longDescription : string optional
+                    durationHours : decimal optional
+                    learningObjectives : list<string>
+                    targetAudience : string optional
+                    prerequisites : string optional
+                    evaluationMethod : string optional
+                    content : string optional
+                    needsQuestionnaire : Questionnaire optional
+                    managerSlug : string optional
+                    contentLinks : list<ContentLink>
+                }
+                references {
+                    manager : Manager 0..1
+                }
+
+                operations {
+                    "Create a program" on CreateProgram {
+                        satisfies [REQ-CAT-002, REQ-CAT-030]
+                        unsafe
+                        resolves Program from createProgram.slug
+
+                        precondition slugAvailable :: "No program may already use this slug" {
+                            Program is not defined
+                        } rejects "A program with this slug already exists"
+
+                        creates Program {
+                            slug = createProgram.slug
+                            title = createProgram.title
+                            shortDescription = createProgram.shortDescription
+                            longDescription = createProgram.longDescription
+                            durationHours = createProgram.durationHours
+                            learningObjectives = createProgram.learningObjectives
+                            targetAudience = createProgram.targetAudience
+                            prerequisites = createProgram.prerequisites
+                            evaluationMethod = createProgram.evaluationMethod
+                            content = createProgram.content
+                        }
+
+                        emits ProgramCreated {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Update program details" on UpdateProgramDetails {
+                        satisfies [REQ-CAT-003, REQ-CAT-017]
+                        unsafe
+                        resolves Program from updateProgramDetails.slug
+
+                        sets Program {
+                            title = updateProgramDetails.title
+                            shortDescription = updateProgramDetails.shortDescription
+                            longDescription = updateProgramDetails.longDescription
+                            durationHours = updateProgramDetails.durationHours
+                            learningObjectives = updateProgramDetails.learningObjectives
+                            targetAudience = updateProgramDetails.targetAudience
+                            prerequisites = updateProgramDetails.prerequisites
+                            evaluationMethod = updateProgramDetails.evaluationMethod
+                            content = updateProgramDetails.content
+                        }
+                        // NOTE: absent fields keep their value; a field explicitly present in the patch replaces it (patch semantics)
+
+                        emits ProgramDetailsUpdated {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Add a content link" on AddContentLink {
+                        satisfies [REQ-CAT-004, REQ-CAT-031]
+                        unsafe
+                        resolves Program from addContentLink.slug
+
+                        precondition contentLinkUnique :: "A program holds at most one content link per URL" {
+                            every link in Program.contentLinks { link.url != addContentLink.link.url }
+                        } rejects "A content link with this URL already exists in this program"
+
+                        sets Program {
+                            contentLinks = Program.contentLinks + addContentLink.link
+                        }
+
+                        emits ContentLinkAdded {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Remove a content link" on RemoveContentLink {
+                        satisfies [REQ-CAT-005, REQ-CAT-032]
+                        unsafe
+                        resolves Program from removeContentLink.slug
+
+                        precondition contentLinkPresent :: "The link to remove must belong to the program" {
+                            exists link in Program.contentLinks where link.url = removeContentLink.url
+                        } rejects "No content link with this URL exists in this program"
+
+                        sets Program {
+                            contentLinks = Program.contentLinks - removeContentLink.url
+                        }
+
+                        emits ContentLinkRemoved {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Reorder content links" on ReorderContentLinks {
+                        satisfies [REQ-CAT-006, REQ-CAT-015, REQ-CAT-033]
+                        unsafe
+                        resolves Program from reorderContentLinks.slug
+
+                        precondition reorderCoversAllLinks :: "The new order lists as many URLs as the program has links" {
+                            size(reorderContentLinks.orderedUrls) = size(Program.contentLinks)
+                        } rejects "The reorder list must contain exactly the current content links"
+                        // UNCLEAR: the new order must be a permutation of the existing URLs, without duplicate or foreign URL (set equality not expressible)
+
+                        sets Program {
+                            contentLinks = reorderContentLinks.orderedUrls
+                        }
+
+                        emits ContentLinksReordered {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Define the needs questionnaire" on DefineNeedsQuestionnaire {
+                        satisfies [REQ-CAT-007, REQ-CAT-034]
+                        unsafe
+                        resolves Program from defineNeedsQuestionnaire.slug
+
+                        precondition programMustExist :: "The program must exist" {
+                            Program is defined
+                        } rejects "No program found with this slug"
+
+                        sets Program {
+                            needsQuestionnaire = defineNeedsQuestionnaire.questionnaire
+                        }
+
+                        emits NeedsQuestionnaireDefined {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Remove the needs questionnaire" on RemoveNeedsQuestionnaire {
+                        satisfies [REQ-CAT-008, REQ-CAT-018, REQ-CAT-034]
+                        unsafe
+                        resolves Program from removeNeedsQuestionnaire.slug
+
+                        precondition programMustExist :: "The program must exist" {
+                            Program is defined
+                        } rejects "No program found with this slug"
+
+                        // NOTE: the questionnaire field is cleared (no null literal in the grammar)
+
+                        emits NeedsQuestionnaireRemoved {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Assign a program manager" on AssignProgramManager {
+                        satisfies [REQ-CAT-009, REQ-CAT-034, REQ-CAT-035]
+                        unsafe
+                        resolves Program from assignProgramManager.slug
+                        resolves Manager from assignProgramManager.managerSlug
+
+                        precondition programMustExist :: "The program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        precondition managerMustExist :: "The manager must exist in the People context" {
+                            Manager is defined
+                        } rejects "No manager found with this slug"
+
+                        sets Program {
+                            managerSlug = assignProgramManager.managerSlug
+                        }
+
+                        emits ProgramManagerAssigned {
+                            slug = Program.slug
+                            managerSlug = assignProgramManager.managerSlug
+                        }
+                    }
+
+                    "Unassign the program manager" on UnassignProgramManager {
+                        satisfies [REQ-CAT-010, REQ-CAT-018, REQ-CAT-034]
+                        unsafe
+                        resolves Program from unassignProgramManager.slug
+
+                        precondition programMustExist :: "The program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+
+                        // NOTE: the managerSlug field is cleared (no null literal in the grammar)
+
+                        emits ProgramManagerUnassigned {
+                            slug = Program.slug
+                        }
+                    }
+
+                    "Remove a program" on RemoveProgram {
+                        satisfies [REQ-CAT-011, REQ-CAT-016, REQ-CAT-034]
+                        unsafe
+                        resolves Program from removeProgram.slug
+
+                        precondition programMustExist :: "The program must exist" {
+                            Program is defined
+                        } rejects "Program not found"
+                        // UNCLEAR: a program can be removed only if none of its sessions must stay (a completed session, an issued convention or a recorded payment forbid it); the sessions are then removed with it, all or nothing (cross-context rule over Scheduling, Compliance and Accounting)
+
+                        emits ProgramRemoved {
+                            slug = Program.slug
+                        }
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Repositories
+            // =============================================================================
+
+            // source: src/domain/catalog/repository.ts
+            repository ProgramRepository for Program {
+                satisfies [REQ-CAT-012]
+                described-by ProgramPersistence
+                store(program: Program)
+                getBySlug(slug: string) : Program
+                remove(slug: string)
+                findAll() : list<ProgramSummary>
+                findBySearch(query: string) : list<ProgramSummary>
+            }
+
+            // =============================================================================
+            // Queries
+            // =============================================================================
+
+            // source: src/domain/catalog/repository.ts
+            query ListPrograms :: "List every program of the catalog" {
+                satisfies [REQ-CAT-012]
+                reads-from ProgramRepository
+                fields {
+                    queryId : uuid
+                }
+                returns list<ProgramSummary>
+            }
+
+            // source: src/domain/catalog/repository.ts
+            query SearchPrograms :: "Search programs by text" {
+                satisfies [REQ-CAT-012]
+                reads-from ProgramRepository
+                fields {
+                    text : string
+                }
+                returns list<ProgramSummary>
+            }
+
+            // source: src/domain/catalog/repository.ts
+            query GetProgram :: "Retrieve one program" {
+                satisfies [REQ-CAT-012]
+                reads-from ProgramRepository
+                fields {
+                    slug : string
+                }
+                returns Program
+            }
+
+            // =============================================================================
+            // Commands
+            // =============================================================================
+
+            // source: src/domain/catalog/commands.ts
+            command CreateProgram :: "Create a program in the catalog" {
+                satisfies [REQ-CAT-002]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    title : string
+                    shortDescription : string optional
+                    longDescription : string optional
+                    durationHours : decimal optional
+                    learningObjectives : list<string> optional
+                    targetAudience : string optional
+                    prerequisites : string optional
+                    evaluationMethod : string optional
+                    content : string optional
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command UpdateProgramDetails :: "Patch the descriptive details of a program" {
+                satisfies [REQ-CAT-003]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    title : string optional
+                    shortDescription : string optional
+                    longDescription : string optional
+                    durationHours : decimal optional
+                    learningObjectives : list<string> optional
+                    targetAudience : string optional
+                    prerequisites : string optional
+                    evaluationMethod : string optional
+                    content : string optional
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command AddContentLink :: "Attach a content link to a program" {
+                satisfies [REQ-CAT-004]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    link : ContentLink
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command RemoveContentLink :: "Detach a content link from a program" {
+                satisfies [REQ-CAT-005]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    url : string
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command ReorderContentLinks :: "Change the order of the content links of a program" {
+                satisfies [REQ-CAT-006]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    orderedUrls : list<string>
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command DefineNeedsQuestionnaire :: "Define the needs questionnaire of a program" {
+                satisfies [REQ-CAT-007]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    questionnaire : Questionnaire
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command RemoveNeedsQuestionnaire :: "Remove the needs questionnaire of a program" {
+                satisfies [REQ-CAT-008]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command AssignProgramManager :: "Assign a manager to a program" {
+                satisfies [REQ-CAT-009]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                    managerSlug : string
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command UnassignProgramManager :: "Remove the manager of a program" {
+                satisfies [REQ-CAT-010]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/commands.ts
+            command RemoveProgram :: "Remove a program from the catalog" {
+                satisfies [REQ-CAT-011]
+                identity correlationId : uuid
+                fields {
+                    slug : string
+                }
+            }
+
+            // =============================================================================
+            // Events
+            // =============================================================================
+
+            // source: src/domain/catalog/events.ts
+            event ProgramCreated :: "A program was created" {
+                satisfies [REQ-CAT-002]
+                about Program
+                caused-by CreateProgram
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ProgramDetailsUpdated :: "The details of a program changed" {
+                satisfies [REQ-CAT-003]
+                about Program
+                caused-by UpdateProgramDetails
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ContentLinkAdded :: "A content link was added to a program" {
+                satisfies [REQ-CAT-004]
+                about Program
+                caused-by AddContentLink
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ContentLinkRemoved :: "A content link was removed from a program" {
+                satisfies [REQ-CAT-005]
+                about Program
+                caused-by RemoveContentLink
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ContentLinksReordered :: "The content links of a program were reordered" {
+                satisfies [REQ-CAT-006]
+                about Program
+                caused-by ReorderContentLinks
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event NeedsQuestionnaireDefined :: "A needs questionnaire was defined for a program" {
+                satisfies [REQ-CAT-007]
+                about Program
+                caused-by DefineNeedsQuestionnaire
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event NeedsQuestionnaireRemoved :: "The needs questionnaire of a program was removed" {
+                satisfies [REQ-CAT-008]
+                about Program
+                caused-by RemoveNeedsQuestionnaire
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ProgramManagerAssigned :: "A manager was assigned to a program" {
+                satisfies [REQ-CAT-009]
+                about Program
+                caused-by AssignProgramManager
+                fields {
+                    slug : string
+                    managerSlug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ProgramManagerUnassigned :: "The manager of a program was removed" {
+                satisfies [REQ-CAT-010]
+                about Program
+                caused-by UnassignProgramManager
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/catalog/events.ts
+            event ProgramRemoved :: "A program was removed from the catalog" {
+                satisfies [REQ-CAT-011]
+                about Program
+                caused-by RemoveProgram
+                fields {
+                    slug : string
+                }
+            }
+
+        } // module Catalog
+
+    } // context Catalog
+
+} // organization DefsquareTraining

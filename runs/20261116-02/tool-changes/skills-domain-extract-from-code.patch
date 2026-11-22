@@ -1,0 +1,153 @@
+diff --git asrc/skills/domain-extract-from-code/heuristics/codegraph.md b/src/skills/domain-extract-from-code/heuristics/codegraph.md
+index 11887fa..52d50c7 100644
+--- asrc/skills/domain-extract-from-code/heuristics/codegraph.md
++++ b/src/skills/domain-extract-from-code/heuristics/codegraph.md
+@@ -142,7 +142,7 @@ under the evidence rules of §4.
+ | Insights | `.domain` construct |
+ |---|---|
+ | type `concept: entity` (+ `identity`) | `entity Name { identity … fields { … } }` — fields from **domain-facts** (declared types, constraints from annotations), the block's `fields[].kind` deciding primitive / value / reference / enum |
+-| type `concept: aggregate`, `aggregateRoot: true`; other types with `containedIn: Name` | `aggregate Name { … entities { Child … } }` — children = types whose `containedIn` names it (confirm with a `@OneToMany(cascade…)` / composition fact) |
++| type `concept: aggregate`, `aggregateRoot: true`; other types with `containedIn: Name` | `aggregate Name { … entities { Child … } }` — children = types of `concept: entity` whose `containedIn` names it (confirm with a `@OneToMany(cascade…)` / composition fact). **With no such child it is an `entity`**, whatever `concept` and `aggregateRoot` say: a root alone keeps no invariant between entities. `containedIn` sometimes holds a package or a file path instead of a type: only a value naming a type counts |
+ | type `concept: readOnlyEntity`, `syncPattern` | `read-only entity … sourced-from … synced-via …` |
+ | type `concept: valueType` | `value Name { fields { … } }` |
+ | type `concept: enum` | `enum Name { camelCase values }` — values from domain-facts `fields[].value` |
+@@ -192,7 +192,11 @@ under the evidence rules of §4.
+   say it, `// UNCLEAR` as usual.
+ - **Test 4 — right construct?** The `concept` is a proposal. Run the construct
+   table on it; a `valueType` with an `@Id` field in domain-facts is an entity,
+-  whatever the block says.
++  whatever the block says, and an `aggregate` that owns no child entity is an
++  entity too.
++- **Names.** `fields[].name` and the record's `name` are the code's names: copy
++  them. Where the model's name has to differ, the code's name goes beside it
++  (`// source-name:`, main skill, Output Conventions).
+ - **Tests still count.** Test-aware enrichment (Phase 2, step 20) is unchanged:
+   codegraph does not read test suites.
+ - **Source comments.** `// source:` uses the record's `file` (root-relative
+diff --git asrc/skills/domain-extract-from-code/heuristics/java-spring.md b/src/skills/domain-extract-from-code/heuristics/java-spring.md
+index 98a8fcc..d41a16c 100644
+--- asrc/skills/domain-extract-from-code/heuristics/java-spring.md
++++ b/src/skills/domain-extract-from-code/heuristics/java-spring.md
+@@ -11,7 +11,7 @@
+ | Class name ending in `Event`, `*Evt` | `event` |
+ | `@Id` field | `identity` field declaration (e.g. `identity id : uuid`) |
+ | `@GeneratedValue` + UUID type | field type `uuid` |
+-| `@Aggregate` / `@AggregateRoot` annotation, or class that owns other entities via `@OneToMany(cascade = ALL, orphanRemoval = true)` composition | `aggregate` root marker |
++| `@Aggregate` / `@AggregateRoot` annotation, or class that owns other entities via `@OneToMany(cascade = ALL, orphanRemoval = true)` composition | `aggregate` root marker — when it owns child entities; with none it is an `entity` |
+ 
+ ## Constraints
+ 
+diff --git asrc/skills/domain-extract-from-code/heuristics/typescript-nestjs.md b/src/skills/domain-extract-from-code/heuristics/typescript-nestjs.md
+index 6a8d709..f287b1b 100644
+--- asrc/skills/domain-extract-from-code/heuristics/typescript-nestjs.md
++++ b/src/skills/domain-extract-from-code/heuristics/typescript-nestjs.md
+@@ -10,7 +10,7 @@
+ | Class name ending in `Command`, DTO with write intent | `command` |
+ | Class name ending in `Event` | `event` |
+ | `@PrimaryGeneratedColumn("uuid")` | `identity` field with type `uuid` (e.g. `identity id : uuid`) |
+-| `@AggregateRoot` base class, or entity that owns other entities via `{ cascade: true, eager: true }` relations | `aggregate` root marker |
++| `@AggregateRoot` base class, or entity that owns other entities via `{ cascade: true, eager: true }` relations | `aggregate` root marker — when it owns child entities; with none it is an `entity` |
+ 
+ ## Constraints
+ 
+diff --git asrc/skills/domain-extract-from-code/main.md b/src/skills/domain-extract-from-code/main.md
+index ce45961..0449abf 100644
+--- asrc/skills/domain-extract-from-code/main.md
++++ b/src/skills/domain-extract-from-code/main.md
+@@ -82,9 +82,9 @@ A role check (`user.isAdmin`, `requirePermission`) is an **authorization mechani
+ | Element is... | Correct construct |
+ |---|---|
+ | Package/module cluster sharing a business vocabulary, or a context wrapping a third-party product (problem space) | candidate `subdomain` at organization scope — classification under `// NOTE: classification to confirm` |
+-| Has identity + mutable lifecycle | `entity` |
++| Has identity + mutable lifecycle — including a root that owns no child entity, whatever the code calls it | `entity` |
+ | Has identity, but its state is owned by another context or an external system (master data) | `read-only entity` (with `sourced-from`) |
+-| Cluster of entities that changes as one | `aggregate` — it IS the root; `entities { }` lists the non-root children |
++| Root that owns one or more child entities, the cluster changing as one | `aggregate` — it IS the root; `entities { }` lists the non-root children (at least one) |
+ | No identity, immutable, equality by content | `value` |
+ | Fixed set of named constants | `enum` |
+ | Input DTO triggering a write | `command` |
+@@ -125,13 +125,15 @@ A role check (`user.isAdmin`, `requirePermission`) is an **authorization mechani
+ - **Field ordering:** identity first, then required, then optional. Within each group, keep source order.
+ - **No `null` literal.** The grammar has no `null`. Use `// NOTE:` instead of `sets ... to null`.
+ - **Business-language messages.** Use domain vocabulary, not technical jargon.
+-- **Preserve source vocabulary.** Use the same names as the code.
++- **Preserve source vocabulary.** Use the same names as the code, for every type, field, parameter, enum value, command, query and event. Only the casing conventions above change a name.
++  - **Keep the code's name when a spelling of it validates.** A field named like a field constraint (`required`, `optional`, `unique`, `immutable`, `ordered`) parses when it is the first field of its `fields { }` block, or when the field before it ends with a `:: "description"`. Reorder the fields or describe the one before; do not rename.
++  - **Otherwise keep the code's name beside the model's.** When the model's name has to differ from the code's (a reserved word no spelling gets through, a rule of the validator, a name two code types share), end the line that declares it with `// source-name: <name in the code>`, the name exactly as the code writes it: `mandatory : boolean  // source-name: required`. One marker per renamed name, on its own declaration line; a change of case or separators alone needs none. The marker is what keeps the code's name recoverable from the model.
+ - **Distill Report:** always write `specy/gaps.report` (see Phase 3).
+ - **Slot order:** bodies are ordered slots, not a free-form bag. `satisfies [...]` is **always the first element inside the body braces** — never on the header line. Entity/aggregate order: `satisfies?`, `identity`, `duplicate detection?`, `fields`, `references?`, `operations?`, `states?`, `invariants?`.
+ - **Identity block:** entities, aggregates and **commands** use `identity fieldName : type` before the `fields` block (a command's identity is the correlation id of the causality chain it opens).
+ - **Fields wrapper:** all field declarations go inside `fields { }` blocks (entities, values, commands, queries, and every event kind — a `fields { }` block is required on all four).
+ - **References block:** entity/aggregate references with cardinality go in `references { }` blocks. Cardinality uses `N..M` notation (e.g., `1..1`, `1..N`).
+-- **Aggregates:** the aggregate **is** its root — it carries `identity`, `fields`, `operations`, `states` directly. There is no `root` clause. `entities { }` lists only the NON-ROOT children (0..n); an aggregate without children omits the block.
++- **Aggregates:** the aggregate **is** its root — it carries `identity`, `fields`, `operations`, `states` directly. There is no `root` clause. `entities { }` lists only the NON-ROOT children, at least one: a root with no child entity is an `entity`, not an aggregate.
+ - **Operations block:** entity/aggregate operations go inside `operations { }` blocks. Two forms only — `"Label" on CommandType { ... }` and `name(params) : ReturnType { ... }`. Declare `safe` / `unsafe` / `idempotent` when the code makes it evident. **Infrastructure-service and repository operations are signatures only** (no body).
+ - **State machine block:** entity/aggregate state machines go inside `states { machine Name { ... } }` blocks with `state`, `final`, and transition definitions. Transitions name the **operation** that drives them (`on "Label"` or `on identifier`) and carry **named** preconditions/postconditions — there is no top-level `statemachine` and no `transitions { }` block, and no anonymous `when {}` / `then {}`.
+ - **Scoped invariants:** entity or value invariants go inside `invariants { }` blocks without repeating the `invariant` keyword on each entry. Each one declares `enforcement rejection|compensation CommandType|alert` as the **last element of its body**.
+@@ -211,7 +213,7 @@ For each bounded context:
+ 2. **Map fields** to Specy primitives (see type mapping in generic heuristics). Map collections to `list<T>` / `set<T>` / `map<K,V>`. Map references to domain types by Specy typeName.
+ 3. **Extract constraints** from annotations, decorators, validation rules.
+ 4. **Extract entity references** with cardinality → `references { }` block.
+-5. **Identify aggregates** — entities that own child entities via composition (cascade, orphan removal). Emit the owner as an `aggregate` block: it carries the root's `identity`, `fields`, `operations` and `states` directly, and lists its non-root children in `entities { }`. Do not emit the root as a separate entity, and never write a `root` clause.
++5. **Identify aggregates** — entities that own child entities via composition (cascade, orphan removal). Emit the owner as an `aggregate` block: it carries the root's `identity`, `fields`, `operations` and `states` directly, and lists its non-root children in `entities { }`. Do not emit the root as a separate entity, and never write a `root` clause. A root that owns no child entity stays an `entity`, even when the code names it an aggregate or gives it a repository of its own.
+ 6. **Extract duplicate detection** — uniqueness constraints across multiple fields → `duplicate detection { expression }`.
+ 7. Read every handler, service, listener, saga, reaction file.
+ 8. **For each command handler** → entity/aggregate operation (command-triggered: `"Label" on CommandType { ... }`). For each service call → direct `Service.op(args)`. For each entity resolution → `resolves Entity from dotPath`.
+@@ -309,7 +311,7 @@ For each bounded context:
+ 8. Verify every `emits` type exists as a top-level `event`.
+ 9. Verify every operation named by a state machine transition (`on "Label"` / `on identifier`) exists in the owning `operations` block.
+ 10. Verify every `references` cardinality matches the structural model.
+-11. Verify every aggregate declares its own `identity` and a non-empty `entities { }` of non-root children — and that no aggregate carries a `root` clause or lists itself.
++11. Verify every aggregate declares its own `identity` and a non-empty `entities { }` of non-root children — and that no aggregate carries a `root` clause or lists itself. An aggregate left with no child is rewritten as an `entity`.
+ 12. Verify every query has a `reads-from` repository and a `returns` declaration.
+ 13. Verify every reaction's `triggered-by` event(s) and `effects` command exist — and that no event reaches a command by any other route.
+ 14. Verify every agreement's `participants` exist as entities/aggregates, and that its escalation chain terminates (`alert`, `suspend` or `manual`).
+@@ -504,7 +506,7 @@ Always load this file. It provides language-agnostic patterns used as a base for
+ |---|---|
+ | Class/module named `*Service`, `*Handler`, `*UseCase`, `*Interactor` | Likely contains entity operation logic |
+ | Class/module named `*Repository`, `*Store`, `*Dao` | The generic type it manages is likely an `entity` (use for resolution patterns) |
+-| Class/module named `*Aggregate`, `*AggregateRoot` | Likely an `aggregate` — look for the child entities it owns |
++| Class/module named `*Aggregate`, `*AggregateRoot` | A candidate `aggregate` — look for the child entities it owns; with none it is an `entity` |
+ | Class/module named `*Saga`, `*Listener`, `*Subscriber`, `*Consumer` | Likely a `reaction` (`triggered-by` / `guard` / `effects`) plus the operation its command targets |
+ | Class/module named `*Policy`, `*Validator`, `*Guard`, `*Rule`, `*Specification` | Likely contains `precondition` or `invariant` logic |
+ | Class/module named `*Event`, `*Message` with past-tense name | Likely an `event` |
+@@ -588,15 +590,16 @@ Add `:: "description"` when the business reason for invoking the service is not
+ | Source Pattern | Inference |
+ |---|---|
+ | Entity that owns child entities via cascade/composition (not just reference) | `aggregate` (the owner IS the root) |
+-| Entity with `@AggregateRoot` annotation or base class | `aggregate` |
++| Entity with `@AggregateRoot` annotation or base class, or that the code or its comments call an aggregate | `aggregate` when it owns child entities; `entity` when it owns none |
+ | Entity that is never accessed independently — only via its parent | Non-root child, named in the aggregate's `entities { }` |
+-| Entity with its own repository and independent lifecycle | Separate entity (not part of another aggregate) |
++| Entity with its own repository and independent lifecycle | Separate entity (not part of another aggregate). A repository alone does not make it an aggregate |
+ | Entity/table whose rows are owned by an upstream context or external system | `read-only entity` with `sourced-from` (and a `read-only repository`) |
+ 
+ ### Rules
+ 
+ - The aggregate **is** its root: it carries `identity`, `fields`, `operations`, `states` and `invariants` directly. There is no `root` clause — never emit one.
+-- `entities { }` lists only the NON-ROOT children (0..n). A candidate without children is still an aggregate when it is a consistency boundary of its own: omit the block.
++- `entities { }` lists only the NON-ROOT children, at least one.
++- **A root with no child entity is an `entity`, not an aggregate.** An aggregate exists to keep invariants between its entities; a root alone has none to keep between entities, and its own invariants fit in an entity. This holds whatever the code says: a class named, annotated or commented as an aggregate root, or a type with a repository of its own, is written `entity` when it owns no child entity. Value objects held in a list are not child entities. Say once in `gaps.report` which roots the code calls aggregates and the model writes as entities.
+ - Only the aggregate has operations exposed externally, and only the aggregate derives a repository — children are reached by navigating from it.
+ - Invariants can span the entire aggregate boundary. Consistency that spans *two* aggregates is an `agreement`, not an invariant.
+ 
+@@ -1079,8 +1082,8 @@ aggregate Name :: "description" {
+ | Rule | Detail |
+ |------|--------|
+ | It IS the root | The aggregate declares its own `identity` and `fields`. Do not declare a separate root entity. |
+-| `entities { }` | The **non-root children** of the cluster, 0..n. An aggregate must not list itself. |
+-| No children? | Omit `entities { }`: the aggregate is the cluster of its root alone, still the unit of consistency and of its repository. |
++| `entities { }` | The **non-root children** of the cluster, at least one. An aggregate must not list itself. |
++| No children? | Then it is not an aggregate: write an `entity`. An aggregate keeps invariants between its entities, and a root alone has none to keep. |
+ | Repository | Only the aggregate derives a repository. Child entities are reached by navigating from it. |
+ 
+ ---
+@@ -2584,6 +2587,8 @@ Before writing final files, verify each item. If any fails, fix it.
+ - [ ] Every `emits` type exists as a top-level `event` with matching fields
+ - [ ] Every `references` type exists as an entity or value
+ - [ ] Every aggregate carries its own `identity`/`fields` and a non-empty `entities { }` of non-root children — and no `root` clause anywhere
++- [ ] No `aggregate` without child entities: a root that owns none is an `entity`, whatever the code calls it
++- [ ] Every name is the code's name (case conversion aside), or its declaration line ends with `// source-name: <name in the code>`
+ - [ ] Every operation form is either `"Label" on CommandType` or `name(params) : T` — no event-triggered operations
+ - [ ] Every command declares an `identity` (correlation id)
+ - [ ] Every query declares `reads-from <Repository>` and `returns`

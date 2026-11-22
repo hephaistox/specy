@@ -1,0 +1,81 @@
+# Distill Report — 2026-11-16
+
+Unattended run: every question the skill asks was decided, and the decision is recorded under "Assumptions".
+
+## Assumptions
+
+- **Contexts.** The code has one deployable (`src/index.ts`, Cloudflare Worker) and a layered tree; five bounded contexts were read from the `src/domain/*` package clusters: Catalog, People, Scheduling, Compliance (`src/domain/scheduling/compliance`, split from Scheduling because of its own regulatory vocabulary, its own repositories and its own events), Accounting. Shared-kernel types are duplicated in each file, as the skill asks.
+- **Codegraph.** `domain-facts.json` (610 types) was used as the inventory and for the module/import clustering; there is no insights side-car, so no inference was taken from one. Every operation, message and expression was confirmed in the source by hand (domain classes, handlers, policy, interfaces).
+- **Identifiers.** `Ulid` and `Slug` are modeled as `string` identities (the grammar has no ULID type; the slug pattern lives in the code, not in the model). Because of this, 21 events built with `slug`/`id`/`username` identity fields draw a "carries no field referencing its identifier" validator warning (catalog 10, people 11): the source names were kept rather than renamed to `programId`/`trainerId`.
+- **Reserved word.** The source field `required` of `Question` is modeled `mandatory`.
+- **Event-sourced vocabulary.** The code has no event bus: handlers return events. They are modeled as events and consumed by reactions only where the code does (one reaction).
+- **Out of scope, deliberately omitted:** the web UI (`src/application/web`, i18n), the REST/MCP API (`src/application/api`, `mcp`), email templates, Typst templates, D1 migrations, session tokens. They are presentation or infrastructure; the infrastructure that carries business meaning was promoted to NFRs (see below).
+- **Commands without a handler.** `CreateSurvey` (domain `commands.ts`) has no handler: the handler uses `CreateSurveysForSession`, a command type declared in the handler file, which is the one modeled. `InviteLearnersToSign` (a handler-local type with no command identity) is described by a NOTE and REQ-SCH-057 only.
+
+## Panel Resolutions
+Total ambiguous cases: 24
+| Verdict | Count | Patterns |
+|---------|-------|----------|
+| → model | 10 | uniqueness by key as `duplicate detection` (client registration number, manager/trainer email, convention per session as UNCLEAR when not a key); cross-context existence checks as `read-only entity` + precondition; foreach over cohort; complete-once survey states as state machines |
+| → omit (NOTE) | 8 | PDF rendering, email delivery, magic-link tokens, password hashing, API keys, binary PNG, email normalisation, best-effort PDF |
+| → UNCLEAR | 6 | trainer overlap, signatory resolution, set equality of criteria/ids/URLs, composite-key uniqueness, cross-context removal rule, per-learner attestation fan-out |
+Resolution rate: 18/24 (75%)
+
+## Grammar Gaps
+Residual UNCLEAR markers: 18 (catalog 4, people 1, scheduling 5, compliance 7, accounting 1)
+
+### Cross-aggregate checks over other aggregates' state (7 occurrences)
+Trainer availability (planning, date change, assignment), one convention per session, one evaluation per learner and session, removal of a session/program blocked by conventions and payments, identity consistency across roles. A precondition can read the resolved aggregate only; it cannot query "any other session of this trainer".
+
+### Collection element rules (5 occurrences)
+Distinct options/items/levels, unique question ids across sections, reorder = permutation of the existing URLs, exact set of survey criteria, uniqueness of register entries per (learner, document). No set-equality or distinctness operator.
+
+### Scalar format rules (2 occurrences)
+Decimal places of an amount (`Money`), in two contexts.
+
+### Fan-out and fallback chains (4 occurrences)
+One reaction per session producing one command per learner with computed hours; signatory fallback chain; per-kind answer validation of a questionnaire.
+
+## Strategic Design — to confirm
+| Subdomain | Proposed classification | Evidence | Modeled by | Confirmed |
+|-----------|-------------------------|----------|------------|-----------|
+| SessionDelivery | core | package cluster `src/domain/scheduling` — richest rule density (aggregate, state machine, 46 preconditions); density is a hint, not proof of differentiation | Scheduling | to confirm |
+| QualiopiCompliance | supporting | package cluster `src/domain/scheduling/compliance` — regulatory vocabulary (Qualiopi), specific but not differentiating | Compliance | to confirm |
+| TrainingCatalog | supporting | package cluster `src/domain/catalog` | Catalog | to confirm |
+| PartiesDirectory | supporting | package cluster `src/domain/people` | People | to confirm |
+| PaymentTracking | supporting | package cluster `src/domain/accounting` | Accounting | to confirm |
+| DocumentDelivery | generic | wraps Resend (email) and Typst (PDF) behind infrastructure services | Compliance | to confirm |
+| AccountingPackage | generic | wraps Pennylane behind an infrastructure service | Accounting | to confirm |
+
+Each classification carries `// NOTE: classification to confirm` in the `.domain` files and none was promoted to a `.sysreq`. Subdomains are repeated in each file because files are self-contained.
+
+## Requirement Coverage
+Total requirements generated: 167 (catalog 26, people 36, scheduling 43, compliance 50, accounting 13)
+Domain constructs with satisfies: all constructs that have a body, every requirement referenced at least once (checked by script: no unresolved and no unreferenced id)
+NOTE markers promoted to requirements: 21/21 (classification notes excluded)
+UNCLEAR markers promoted to requirements: 18/18
+Infrastructure elements promoted to NFRs: Typst PDF rendering and health (REQ-CMP-061), Resend delivery (REQ-CMP-062), Pennylane adapter (REQ-ACC-004), password hashing (REQ-PPL-055), API keys (REQ-PPL-056), signing-link and magic-link tokens (REQ-SCH-059, REQ-CMP-058)
+
+## Codegraph Coverage
+Used: `domain-facts.json` (type inventory, module imports); `model.jsonl` not queried separately. No insights side-car (no units explained, no cost).
+Records below confidence 0.5: n/a — no insights. Spans read by hand: all domain classes, 40 of ~100 handlers (the ones carrying business rules), the lifecycle service, the attestation policy, the interface ports.
+Package cycles: not computed (no insights). Type cycles: none observed in `src/domain`.
+
+## Validation
+`specy validate` passes on all five `.domain` and five `.sysreq` files. Warnings left: 21 identity-field warnings (catalog 10, people 11) described above.
+
+## Refactoring Summary
+Design smells detected: 11 (details in `refactoring.report`)
+| Smell | Entity/Aggregate | Severity | Affected Requirements |
+|-------|------------------|----------|----------------------|
+| Context spans supporting and generic | Compliance | medium | REQ-CMP-022, REQ-CMP-061, REQ-CMP-062 |
+| Transaction script | send/create handlers (Compliance) | high | REQ-CMP-008, REQ-CMP-010, REQ-CMP-013, REQ-CMP-014 |
+| Weak aggregate boundaries | Program removal cascade | high | REQ-CAT-016, REQ-SCH-053 |
+| Orphan events | 48 of 50 events | medium | — |
+| Missing error events | Scheduling | medium | REQ-SCH-050 |
+| Missing temporal concerns | Links, session lifecycle | medium | REQ-CMP-058, REQ-SCH-057 |
+| Missing invariants | Program, Client, Learner | low | REQ-CAT-003, REQ-PPL-003 |
+| Missing aggregate | Compliance records per session | medium | REQ-CMP-020 |
+| Duplicated shared kernel | Questionnaire, Money, SignatureImage | low | REQ-CAT-021, REQ-CMP-044 |
+| Duplicate value types | TrainerSignature / StoredSignature | low | REQ-PPL-041 |
+| Concept disagreement | Session.durationHours vs SessionSchedule | low | REQ-SCH-042 |

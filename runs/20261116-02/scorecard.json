@@ -1,0 +1,178 @@
+{
+  "subject": "trainings",
+  "run": "20261116-02",
+  "commit": "e46db244f23bff7cea72d38abf6353856a213c14",
+  "writtenAt": "2026-11-16T21:57:24.693Z",
+  "tools": {
+    "codegraph": "4e3aa82+dirty",
+    "metamodels": "f98791d+dirty",
+    "skills": "9b050f6+dirty",
+    "synthesis": "c746438+dirty",
+    "node": "v22.22.2",
+    "claude": "2.1.325 (Claude Code)"
+  },
+  "stages": {
+    "1-codegraph": {
+      "conforms": true,
+      "moduleCycles": 2,
+      "typeCycles": 0,
+      "layering": [
+        {
+          "rule": "domain imports only domain",
+          "checked": 330,
+          "violations": 0
+        },
+        {
+          "rule": "application never imports infra",
+          "checked": 2468,
+          "violations": 5
+        },
+        {
+          "rule": "infra never imports web, api or handlers",
+          "checked": 199,
+          "violations": 0
+        }
+      ],
+      "explainPlan": {
+        "calls": 1812,
+        "promptTokens": 3219807,
+        "completionTokens": 2048740
+      }
+    },
+    "3-domain": {
+      "codegraph-insights-cli": {
+        "valid": true,
+        "agent": {
+          "model": "claude-sonnet-5-5",
+          "costUsd": 3.837246499999999,
+          "turns": 65,
+          "minutes": 14,
+          "exit": 0,
+          "skillsSha256": "09e6d61f1ab6"
+        },
+        "renames": {
+          "declared": 0,
+          "inReference": 0,
+          "unattachedMarkers": 0
+        },
+        "overall": {
+          "reference": 159,
+          "extracted": 237,
+          "found": 139,
+          "recall": 0.874,
+          "precision": 0.586
+        },
+        "families": {
+          "context": {
+            "reference": 4,
+            "extracted": 5,
+            "found": 4,
+            "recall": 1,
+            "precision": 0.8
+          },
+          "module": {
+            "reference": 5,
+            "extracted": 5,
+            "found": 0,
+            "recall": 0,
+            "precision": 0
+          },
+          "enum": {
+            "reference": 7,
+            "extracted": 15,
+            "found": 7,
+            "recall": 1,
+            "precision": 0.467
+          },
+          "structure": {
+            "reference": 31,
+            "extracted": 41,
+            "found": 29,
+            "recall": 0.935,
+            "precision": 0.707
+          },
+          "message": {
+            "reference": 48,
+            "extracted": 55,
+            "found": 45,
+            "recall": 0.938,
+            "precision": 0.818
+          },
+          "event": {
+            "reference": 51,
+            "extracted": 55,
+            "found": 49,
+            "recall": 0.961,
+            "precision": 0.891
+          },
+          "invariant": {
+            "reference": 7,
+            "extracted": 22,
+            "found": 1,
+            "recall": 0.143,
+            "precision": 0.045
+          },
+          "machine": {
+            "reference": 4,
+            "extracted": 4,
+            "found": 4,
+            "recall": 1,
+            "precision": 1
+          },
+          "agreement": {
+            "reference": 1,
+            "extracted": 0,
+            "found": 0,
+            "recall": 0,
+            "precision": null
+          },
+          "service": {
+            "reference": 1,
+            "extracted": 4,
+            "found": 0,
+            "recall": 0,
+            "precision": 0
+          },
+          "subdomain": {
+            "reference": 0,
+            "extracted": 8,
+            "found": 0,
+            "recall": null,
+            "precision": 0
+          },
+          "interface": {
+            "reference": 0,
+            "extracted": 22,
+            "found": 0,
+            "recall": null,
+            "precision": 0
+          },
+          "reaction": {
+            "reference": 0,
+            "extracted": 1,
+            "found": 0,
+            "recall": null,
+            "precision": 0
+          }
+        },
+        "constructAgreement": 1,
+        "fields": {
+          "recall": 0.929,
+          "precision": 0.805
+        },
+        "states": {
+          "recall": 1,
+          "precision": 1
+        },
+        "modelErrors": 0,
+        "referenceErrors": 302,
+        "gaps": {
+          "missing": 20,
+          "extra": 98,
+          "construct": 0,
+          "unlabelled": 118
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "9b9bb9a0bdd918704ae51050f9227bd1742d559316611fbe1250dfe6846b4e28",
+  "exit": 0,
+  "wallSeconds": 104,
+  "isError": false,
+  "subtype": "success",
+  "turns": 9,
+  "costUsd": 0.4248063,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 77927,
+    "cache_read_input_tokens": 611963,
+    "output_tokens": 5187,
+    "output_tokens_details": {
+      "thinking_tokens": 1022
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 77927,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1952,
+        "cache_read_input_tokens": 90865,
+        "cache_creation_input_tokens": 464,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 464
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 5187,
+      "cacheReadInputTokens": 611963,
+      "cacheCreationInputTokens": 77927,
+      "webSearchRequests": 0,
+      "costUSD": 0.4248063,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1022,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 77927,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n- **Language, framework:** TypeScript, Cloudflare Workers (`wrangler.jsonc`) with Hono, zod, Resend and the MCP SDK. D1 migrations (SQL), and Typst for PDF generation. 186 `.ts` files under `src/`; vitest.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, with `model.jsonl` and `domain-facts.json` beside it.\n  - **Records:** 1 853 records (2 explained this run, 36 templated, 1 815 reused, 0 failed). Model `openai/gpt-5.6-luna` via openrouter, depth 1, language `ts`. 43 records are below confidence 0.5: 37 modules, 4 operations and 2 types.\n  - **Facts:** 610 types in `domain-facts.json`.\n  - **Currency:** not checked against the code. The saved `model.jsonl` was extracted from another root (`.../subjects/trainings/source/src`). Re-extracting here gives different records, so the fingerprints cannot be compared. Re-estimating against the saved model gives 0 calls, which only shows the side-car is consistent with itself.\n  - **Cost:** no model call was made and nothing was spent. Bringing the side-car up to date for this tree would be about 1 812 calls, as a worst case if nothing matched. I did not price it. Nobody was available to ask, so the answer is no. I will read the code by hand wherever a record is doubtful.\n- **Domain(s) identified:** the module hints give People (30 modules), Scheduling (21), Scheduling compliance (19) and Attendance Signing (1). Catalog and Accounting have no hint but are their own `src/domain/*` folders. Proposed contexts: **People**, **Catalog**, **Scheduling** (with compliance, which has 7 modules in a dependency cycle, so one context or a shared kernel), and **Accounting**. Shared kernel: `domain/shared-kernel`.\n- **Candidate subdomains (to confirm):**\n  - Scheduling, supporting. Evidence: package cluster `domain/scheduling`. Modeled by the Scheduling context.\n  - Qualiopi compliance (attestations, registre), core. Evidence: the `scheduling/compliance` cluster, with code volume and rule density as hints only. Modeled by the Scheduling context. A core subdomain next to a generic one in the same context would be a smell, so I will check how far the vendor adapters are kept out of it.\n  - People management, supporting. Evidence: `domain/people`. Modeled by the People context.\n  - Programme catalog, supporting. Evidence: `domain/catalog`. Modeled by the Catalog context.\n  - Payment accounting, generic. Evidence: the `domain/accounting` cluster, and the Pennylane port (`in-memory-pennylane`) is a wrapped product. Modeled by the Accounting context.\n  - E-mail delivery, generic. Evidence: wraps Resend (`infra/resend`). Behind an SPI, so no context models it.\n  - PDF rendering, generic. Evidence: wraps Typst (`infra/typst`). Behind an SPI, so no context models it.\n  - Every classification is marked \"classification to confirm\". No user was available to confirm any of them.\n- **Models found:**\n  - Types by concept: 18 entities and aggregates (14 entities, 4 aggregates, to be rechecked against Decision Test 4 because an aggregate with no child entity is an entity), 25 value types and 35 enums.\n  - Commands, events and services: 57 commands, 63 events, 14 infrastructure services and 1 application service.\n  - Other types: 44 repositories, 21 interfaces, 313 `notDomain`, 19 unknown.\n- **Handlers/Services:** 608 operation records explained by the model, plus 36 templated accessors (never operations). The handlers sit in `application/handlers/{compliance,people,scheduling,catalog}`.\n- **Events:** 63 events, plus an `error-events.ts` file in scheduling.\n- **Test suites:** 186 `.ts` files under `src/` in total. The unit tests sit beside the domain code, with acceptance tests under `application/` (for example `attendance-and-evaluate.acceptance.test.ts`) and shared fixtures in `src/test/`.\n- **Mode:** creation (no `specy/.meta.json`, so full extraction). I will write a `.meta.json` with `codegraph.fingerprints` at the end.\n\nPhase 1 only, as requested: nothing was ex"
+}

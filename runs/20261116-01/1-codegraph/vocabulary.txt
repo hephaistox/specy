@@ -1,0 +1,73 @@
+codegraph vocabulary — words
+models:    /home/jeremie/specy-eval/runs/20261116-01/1-codegraph/model.jsonl
+level:     corpus
+view:      internalOnly (internalOnly)
+weights:   module 8 · type 8 · operation 3 · attribute 4 · parameter 1 · local 1 · other 1 · qualifier 1
+technical: 138 shared words (sha256 4f34e69f52f5) + each language's own
+
+corpus src
+  21518 entities: 17682 speak (module 599 · type 610 · operation 1300 · attribute 5030 · parameter 3496 · local 6646 · other 1), 3832 unnamed, 4 conventional, 36 numeric pieces dropped
+  1413 distinct terms, 1287 domain · weight 79916 · 28029 occurrences
+  domain: 60 of 1287 terms (--top 60), by weight descending, ties by term
+
+  TERM           CLASS   WEIGHT  OCC  CARRIERS  MODULES  TYPES
+  session        domain    2275  900       900      217    142
+  learner        domain    1584  554       554      178    109
+  slug           domain    1556  705       705      204    194
+  trainer        domain    1383  467       463      158     69
+  client         domain    1280  466       466      173     83
+  program        domain    1199  460       460      165     83
+  deps           domain     921  559       559      185     41
+  email          domain     913  270       270       96     76
+  signature      domain     801  184       184       65     42
+  link           domain     628  160       160       76     36
+  day            domain     618  218       218       73     33
+  props          domain     597  113       113       66     88
+  besoins        domain     509  104       104       48     19
+  title          domain     509  156       156       54     49
+  admin          domain     490  213       213      126     19
+  page           domain     441  113       113       68     15
+  convention     domain     437  116       116       37     19
+  date           domain     435  161       161       71     31
+  evaluation     domain     435   98        98       46     28
+  content        domain     432  110       110       51     33
+  emargement     domain     423   80        79       41     20
+  row            domain     416  127       127       41     53
+  attendance     domain     413   89        89       34     17
+  first          domain     409  146       146       73     51
+  token          domain     405  113       113       44     14
+  application    domain     401  401       401      401      0
+  acceptance     domain     392   49        49       49      0
+  survey         domain     390   99        99       32     16
+  document       domain     384   92        92       32     17
+  form           domain     383   99        99       47     16
+  contact        domain     376  105       105       14     11
+  learners       domain     372  182       182       57      7
+  list           domain     364   94        94       55      5
+  last           domain     343  107       107       56     51
+  record         domain     337   76        76       41     17
+  sign           domain     337   80        80       31     11
+  questionnaire  domain     336   84        84       45     18
+  sessions       domain     320  179       179       89      4
+  memory         domain     304   38        38       10     30
+  half           domain     294  106       106       45     28
+  html           domain     283  258       258       68      2
+  all            domain     250  101       101       64     34
+  db             domain     249   81        81       38     22
+  kind           domain     249   73        73       24     25
+  correlation    domain     244   61        61       16     53
+  section        domain     241   49        49       27      6
+  payment        domain     240   55        55       22     16
+  qualiopi       domain     237   48        48       23      9
+  typst          domain     237   55        53       26     13
+  store          domain     232   45        45       25     25
+  op             domain     231   63        63       16      2
+  pdf            domain     226   69        69       37     16
+  png            domain     224   70        70       46      6
+  hasher         domain     221   60        60       31      6
+  text           domain     221   82        82       38      8
+  attestation    domain     219   48        48       22     11
+  progress       domain     214   47        47       20     14
+  schedule       domain     214   51        51       21     14
+  stored         domain     212   68        68       44     22
+  register       domain     204   38        38       21     12

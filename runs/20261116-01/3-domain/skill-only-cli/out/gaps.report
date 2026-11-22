@@ -1,0 +1,96 @@
+# Distill Report — 2026-11-16
+
+Unattended run: no question was asked. Every point where the skill says "ask the user" was decided, and the decision is recorded under "Assumptions".
+
+## Assumptions (decisions taken instead of asking)
+
+- Scope: all of `src/` was read except `src/application/web`, `src/application/mcp`, `src/infra/d1`, `src/infra/typst`, `src/test` and the acceptance tests (presentation, persistence, rendering and test plumbing). Test evidence was used through the domain code and handler code only; the acceptance suites were not read, so no operation carries a `// NOTE: evidenced by test`. Absence of tests did not degrade extraction.
+- Five bounded contexts, one `.domain` + `.sysreq` each, following the code layout: Catalog (`src/domain/catalog`), People (`src/domain/people`), Scheduling (`src/domain/scheduling` without `compliance/`), Compliance (`src/domain/scheduling/compliance` plus its handlers) and Accounting (`src/domain/accounting`). Compliance is split from Scheduling because it has its own repositories, handlers and vocabulary (Qualiopi documents) even though it lives under the scheduling folder.
+- Codegraph: not used (TypeScript corpus, no JVM). Manual workflow.
+- Identifiers: `Ulid` and `Slug` are modelled as `string` (the grammar has no such primitive); their format rules (26-character Crockford ULID; `^[a-z0-9-]+$` slug without leading, trailing or doubled hyphen) are not re-stated, except where cheap. Command correlation ids (`correlationId`) are the command `identity`.
+- Event identifier fields were named `{entity}Id` (for example `programId`, `sessionId`, `learnerId`) because the validator requires an identifier-like field to correlate an event with its entity; the source uses `slug` or `id`.
+- Field `required` of a questionnaire question is modelled as `mandatory`, because `required` is a reserved constraint keyword. Enum values were converted to camelCase; where the stored value differs (`in_person`, `token_click`, `subject_knowledge`…) the stored key is kept as the literal.
+- Domain classes with no identity (`Question`, `Section`, `Questionnaire`, `ContentLink`, `ProgramSnapshot`, `EntreeDocument`, …) are `value`s. `Enrollment`, `AttendanceRecord` and `ProgressRecord` are child entities of the `Session` aggregate. `Program` stays an `entity`: its content links are values, so it owns no child entity.
+- Cross-context data (programme, client, trainer, learner, manager, session) is modelled as `read-only entity` with `synced-via synchronous-query`, because handlers load it through other contexts' repositories at call time (no local projection exists).
+- The `SessionCompleted` event is consumed by Compliance as an `external event` through the reaction `AutoIssueAttestationsOnCompletion` (code: `AutoIssueAttestationsOnCompletion` policy wired in `src/index.ts`).
+- Surveys, needs assessments, convocations and certificates are created or sent by explicit administrator commands in the code (`admin.tsx` calls the handlers), not reactively; they are therefore modelled as commands with operations, not as reactions.
+- Hash-based access tokens, API keys, learner magic links, the emargement link store, blind-copy / redirect email delivery, password hashing and the stubbed Pennylane client are infrastructure (Decision Test 2): each is a `// NOTE` and an NFR in the matching `.sysreq`.
+- `specy/.meta.json` has `gitSha: null`: the working repository has no commit, so incremental update mode will fall back to full mode on the next run. It can be committed or `.gitignore`d (choice left to the owner). The generator script used to number requirements was a throw-away and was removed.
+- Subdomain classifications are all proposals (see Strategic Design).
+
+## Panel Resolutions
+Total ambiguous cases: 64 (counted by hand during the run; approximate)
+| Verdict | Count | Patterns |
+|---------|-------|----------|
+| → model | 29 | cross-context lookups as read-only entities; per-learner loops as `foreach`; status flags as state machines; entity uniqueness as `duplicate detection` / `is not defined` preconditions |
+| → omit (NOTE) | 13 | token and key storage, password hashing, link expiry, email blind-copy and test redirect, PDF generation after submit, stubbed Pennylane client, search, absent-value after removal |
+| → UNCLEAR | 22 | see Grammar Gaps |
+Resolution rate: 42/64 (66%)
+
+## Grammar Gaps
+Residual UNCLEAR markers: 23 (promoted to `should` requirements, group "Rules the domain grammar cannot express")
+
+### Cross-session or cross-aggregate lookups (7 occurrences)
+Trainer no-overlap on schedule, dates update and assignment; removal of a session refused by a convention (Compliance) or a payment (Accounting); removal of a programme with the same checks across its sessions; convention signatory resolution over the managers directory; identity consistency of a person across trainer, learner and manager roles. The grammar has no query over other aggregates inside a precondition, only `resolves` of one entity by identifier.
+
+### Upsert and per-element update in a collection (5 occurrences)
+Progress record completion (update the pending record else create), register entries (`recordSent`, `recordCompleted`, `recordGenerated`: find-or-create then transition without regress), per-learner survey and needs-assessment creation with existence check. `sets` cannot address one element of a list.
+
+### Set equality and uniqueness over collections (4 occurrences)
+Content link urls unique; reorder list is a permutation of current urls; question ids unique across sections; survey rating criteria equal to a fixed set.
+
+### Validation against a structure (2 occurrences)
+Needs-assessment answers validated against the questionnaire they answer (kinds, offered options, levels per item).
+
+### Per-row batch outcome (1 occurrence)
+Learner import reports created / skipped / error per row with slug collision suffixes.
+
+### Derived guided checklist (1 occurrence)
+Session lifecycle checklist and phase derived from three aggregates.
+
+### Other (3 occurrences)
+Sending to learners holding an attestation; removal cascade of a programme; selection of invitees among the cohort.
+
+## Strategic Design — to confirm
+| Subdomain | Proposed classification | Evidence | Modeled by | Confirmed |
+|-----------|-------------------------|----------|------------|-----------|
+| TrainingCatalog | supporting | package cluster `src/domain/catalog` | Catalog | to confirm |
+| PeopleDirectory | supporting | package cluster `src/domain/people` | People | to confirm |
+| PaymentTracking | supporting | package cluster `src/domain/accounting` | Accounting | to confirm |
+| SessionDelivery | core | package cluster `src/domain/scheduling`; largest rule density (aggregate, state machine, 9 invariants). Volume and rule density are hints, not evidence of differentiation | Scheduling | to confirm |
+| QualiopiCompliance | core | package cluster `src/domain/scheduling/compliance`; the Qualiopi evidence is what the organisation must produce to keep its certification (the code's own vocabulary: five mandated documents, register as legal audit evidence). Could equally be supporting if certification is seen as a necessity rather than a differentiator | Compliance | to confirm |
+| Bookkeeping | generic | wraps the Pennylane product behind the `PennylaneClient` port; no context models it | — (declared in `accounting.domain`) | to confirm |
+| EmailDelivery | generic | wraps Resend behind the `EmailSender` port (declared in `scheduling.domain` and `compliance.domain`) | — | to confirm |
+| DocumentRendering | generic | wraps Typst behind the `DocumentRenderer` port (declared in `compliance.domain`) | — | to confirm |
+
+None of these classifications is promoted to a requirement.
+
+## Requirement Coverage
+Total requirements generated: 254 (functional: 233, NFR: 21) — Catalog 30, People 44, Accounting 13, Scheduling 82, Compliance 85
+Domain constructs with satisfies: every `api`/`spi` interface, enum, value, read-only entity, entity, aggregate, domain and infrastructure service, repository, query, command, event, error event, external event and reaction carries `satisfies` as its first body element. Vocabulary, persistence and integration constructs share one structural requirement per context (group "Structure"); events share the requirement of the command that causes them. Preconditions, scoped invariants and state-machine transitions are covered by one generated requirement each (group "Business rules"), without an own `satisfies`.
+NOTE markers promoted to requirements: 21/21 (each marker line ends with its requirement id)
+UNCLEAR markers promoted to requirements: 23/23
+Infrastructure elements promoted to NFRs: 21
+Not promoted by design: the `// NOTE: classification to confirm` markers on subdomains (5 files, 8 markers).
+
+## Refactoring Summary
+Design smells detected: 11 (details in `refactoring.report`)
+| Smell | Entity/Aggregate | Severity | Affected Requirements |
+|-------|------------------|----------|----------------------|
+| Transaction script / Anemic core | Compliance handlers around ConventionDeFormation, SatisfactionSurvey, EvaluationDesBesoins, RegistreDocumentsQualiopi | high | REQ-CMP-002, 008, 009, 010, 011, 012, 013, 014, 015 |
+| Weak aggregate boundaries | RegistreDocumentsQualiopi vs documents | high | REQ-CMP-013 |
+| Weak aggregate boundaries | Session removal / programme removal across contexts | high | REQ-SCH-017, REQ-CAT-011 |
+| Missing error events | Session (declared, never raised) | medium | REQ-SCH-011, 013, 016 |
+| Orphan events | Session, Program, People events | medium | REQ-SCH-004..016, REQ-CAT-002..011 |
+| Missing invariants | Session | medium | REQ-SCH-013, 014, 015 |
+| Flag-driven value | EntreeDocument.etat | medium | REQ-CMP-013 |
+| Missing temporal concerns | Convention, needs assessment, convocation | medium | REQ-CMP-002, 010, 014 |
+| Business rule hidden in a helper | attended hours heuristic | medium | REQ-CMP-007 |
+| Duplicated value | StoredSignature / TrainerSignature, Questionnaire and Money across contexts | low | REQ-PEO-009, 013 |
+| Anemic entity | Client, Learner, Trainer, Manager, Admin | low | REQ-PEO-003..015 |
+
+## Validation Summary
+Types: resolved by `specy validate` on all 10 files | State machines: 4 (Session, ConventionDeFormation, SatisfactionSurvey, EvaluationDesBesoins) | Aggregates: 1 | Queries: 18, each with `reads-from` and `returns` | Reactions: 1 | Interfaces: 5 api / 18 spi | Subdomains/`models`: 8 subdomains, 5/5 contexts state `models`
+Requirement traceability: all `REQ-` references in the `.domain` files resolve in their `.sysreq` | Requirement IDs unique and sequential per context
+Corrected after first validation: map relations (`OHS` for upstream, `CS` for downstream), reserved word `required`, identity constraints, event identifier fields, removed a tautological invariant and two `sets` that wrote an identifier into an absent-value field.
+Files written: specy/catalog.domain, specy/catalog.sysreq, specy/people.domain, specy/people.sysreq, specy/accounting.domain, specy/accounting.sysreq, specy/scheduling.domain, specy/scheduling.sysreq, specy/compliance.domain, specy/compliance.sysreq, specy/gaps.report, specy/refactoring.report, specy/.meta.json
