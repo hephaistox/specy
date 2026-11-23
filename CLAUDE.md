@@ -15,7 +15,7 @@ npm run build:css    # Tailwind CLI minified one-shot
 npm run build        # Production: build:css then `hugo` → /public
 ./sync-diagram-engine.sh      # Sync the diagram engine bundle from the sibling ../diagram-engine/dist/
 ./scripts/sync-metamodels.sh  # Sync the metamodel pages + diagrams from the sibling ../metamodels
-./scripts/sync-schemas.sh     # Sync the JSON Schemas served at /schemas/<name>/1.json from ../metamodels and ../synthy
+./scripts/sync-schemas.sh     # Sync the JSON Schemas served at /schemas/<name>/1.json from ../metamodels and ../synthesis
 ```
 
 Requires Go 1.21+ and Hugo (extended; uses Hugo modules for the PaperMod theme — declared in `go.mod` but the site overrides essentially every PaperMod template, so it acts as a stub theme rather than a visual base).
@@ -67,7 +67,7 @@ Single large file. Sections in order: Hero → `#specs` (abstraction-stack diagr
 - Hugo markdown rendering has `unsafe = true` (raw HTML allowed in content).
 - Hugo ignores `*.draft.md` (`ignoreFiles` in `hugo.toml`).
 - Tailwind config (`tailwind.config.js`) is intentionally minimal — colors/typography live in `main.css`, not in the Tailwind theme.
-- The diagrams are owned by the sibling `diagram-engine` repo — always update there and re-run `./sync-diagram-engine.sh`. The metamodel pages and the JSON Schemas are owned by the sibling `metamodels` repo (and `synthy` for its output schemas) — edit there and re-run `./scripts/sync-metamodels.sh` / `./scripts/sync-schemas.sh`.
+- The diagrams are owned by the sibling `diagram-engine` repo — always update there and re-run `./sync-diagram-engine.sh`. The metamodel pages and the JSON Schemas are owned by the sibling `metamodels` repo (and `synthesis` for its output schemas) — edit there and re-run `./scripts/sync-metamodels.sh` / `./scripts/sync-schemas.sh`.
 - No test framework or linter is configured.
 - Review process for content/design decisions is documented in `TEAM.md`.
 
