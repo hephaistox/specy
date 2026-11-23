@@ -18,6 +18,12 @@ export type GroupContextValue = {
   getLevelOf: (_nodeId: string) => GroupLevel;
   /** How the node is drawn under every enclosing group's level. */
   getDisplayOf: (_nodeId: string) => DisplayState;
+  /**
+   * Height of the header band the layout reserves above a group's members
+   * (`groupHeader` of the hint that applies to the group, docs §2), or
+   * undefined when the diagram has no layout hint (hand-placed groups).
+   */
+  getHeaderOf: (_groupId: string) => number | undefined;
   setLevel: (_groupId: string, _level: GroupLevel) => void;
   setAllLevels: (_level: GroupLevel) => void;
   /** Mirrors `EngineOptions.interactive`: levels are persisted only when true. */
@@ -30,6 +36,7 @@ export const NO_GROUPS: GroupContextValue = {
   isGroup: () => false,
   getLevelOf: () => 3,
   getDisplayOf: () => 'full',
+  getHeaderOf: () => undefined,
   setLevel: () => {},
   setAllLevels: () => {},
   interactive: true,

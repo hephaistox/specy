@@ -19,6 +19,9 @@ import { measureDomainClassNode } from './domain-class-geometry';
 import type { Diagram, DiagramNode, Model } from './types';
 import './DomainClassApp.css';
 
+/** A constant: a new object on every render would re-create the renderer's framing callbacks. */
+const FIT_VIEW_OPTIONS = { padding: 0.1, maxZoom: 1 };
+
 /** Default layout hint of the contract (docs/DERIVED-DIAGRAMS.md §3). */
 const DEFAULT_LAYOUT: LayoutHint = { rankdir: 'LR', nodesep: 26, ranksep: 80 };
 
@@ -78,7 +81,7 @@ export default function DomainClassApp({
   fitView = true,
   storagePrefix,
 }: DomainClassAppProps) {
-  const { interactive = true, autoHeight = false } = useEngineOptions();
+  const { autoHeight = false, minimap = true, legend = true } = useEngineOptions();
   const prepared = useMemo(() => prepareDiagram(diagram), [diagram]);
 
   useLayoutEffect(() => {
@@ -113,10 +116,9 @@ export default function DomainClassApp({
           edgeTypes={edgeTypes}
           storagePrefix={storagePrefix}
           fitView={fitView}
-          fitViewOptions={{ padding: 0.1, maxZoom: 1 }}
+          fitViewOptions={FIT_VIEW_OPTIONS}
           minZoom={0.12}
-          maxZoom={1.75}
-          elementsSelectable={interactive}>
+          maxZoom={1.75}>
           <Background
             className="specy-class-bg"
             variant={BackgroundVariant.Dots}
@@ -125,28 +127,32 @@ export default function DomainClassApp({
             color="#d5d9dd"
           />
           <Controls showInteractive={false} position="bottom-right" />
-          <MiniMap
-            pannable
-            position="top-right"
-            nodeColor={(n) => (n.data?.color as string | undefined) ?? '#c4c4c4'}
-            nodeStrokeWidth={0}
-            maskColor="rgba(246,247,248,.75)"
-          />
-          <Panel position="bottom-center" className="specy-legend">
-            <span className="specy-legend-item">
-              <span className="specy-legend-line strong" />
-              contains
-            </span>
-            <span className="specy-legend-item">
-              <span className="specy-legend-line solid" />
-              relation
-            </span>
-            <span className="specy-legend-item">
-              <span className="specy-legend-line quiet" />
-              attribute type
-            </span>
-            <span className="specy-legend-hint">double-click an element to open it</span>
-          </Panel>
+          {minimap && (
+            <MiniMap
+              pannable
+              position="top-right"
+              nodeColor={(n) => (n.data?.color as string | undefined) ?? '#c4c4c4'}
+              nodeStrokeWidth={0}
+              maskColor="rgba(246,247,248,.75)"
+            />
+          )}
+          {legend && (
+            <Panel position="bottom-center" className="specy-legend">
+              <span className="specy-legend-item">
+                <span className="specy-legend-line strong" />
+                contains
+              </span>
+              <span className="specy-legend-item">
+                <span className="specy-legend-line solid" />
+                relation
+              </span>
+              <span className="specy-legend-item">
+                <span className="specy-legend-line quiet" />
+                attribute type
+              </span>
+              <span className="specy-legend-hint">double-click an element to open it</span>
+            </Panel>
+          )}
         </DiagramRenderer>
       </div>
     </StoragePrefixContext.Provider>

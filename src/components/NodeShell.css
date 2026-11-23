@@ -117,12 +117,15 @@
 
 /* ReactFlow sets pointer-events:none on edge SVG wrappers via the rule
    `.react-flow .react-flow__edges svg`.  Override so clicks can reach
-   the <g> / interaction-path children inside each edge SVG. */
+   the <g> / interaction-path children inside each edge SVG. The
+   interaction path has no stroke paint, so `stroke` (its 20 px band, whatever
+   the paint) — not `all`, which also made the area between a curved edge
+   and its chord (the path's "fill") swallow clicks. */
 .react-flow .react-flow__edges svg {
   pointer-events: auto !important;
 }
 .react-flow__edge-interaction {
-  pointer-events: all !important;
+  pointer-events: stroke !important;
 }
 
 /* Raise edges (which contain control-point circles) above the edge labels so

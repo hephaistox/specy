@@ -1,5 +1,6 @@
 /* domain-class renderer — module class diagram.
-   Ported from the Navigator's ui/app.css (.specy-node / .cc-* / .specy-ghost /
+   Ported from the Navigator's app/app.css, before app commit 021b22d
+   (.specy-node / .cc-* / .specy-ghost /
    .specy-legend), expressed with the design tokens of src/styles/ds-tokens.css,
    always with a hex fallback so the bundle renders identically on hosts that
    don't load the tokens. Fonts (IBM Plex Sans, IBM Plex Sans Condensed, Fira

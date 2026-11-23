@@ -11,6 +11,8 @@ type NodeActionMenuProps = {
   align?: 'left' | 'right';
   title?: string;
   glyph?: ReactNode;
+  /** Told when the dropdown opens and closes (an operation menu asked of the host when it opens, docs §13). */
+  onOpenChange?: (_open: boolean) => void;
 };
 
 const stop = (e: SyntheticEvent) => e.stopPropagation();
@@ -31,6 +33,7 @@ export default function NodeActionMenu({
   align = 'left',
   title = 'Actions',
   glyph = '⋯',
+  onOpenChange,
 }: NodeActionMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -48,6 +51,16 @@ export default function NodeActionMenu({
 
   useEffect(() => {
     if (open) dropdownRef.current?.focus();
+  }, [open]);
+
+  // Tell the owner when it opens or closes (not on mount).
+  const onOpenChangeRef = useRef(onOpenChange);
+  useEffect(() => { onOpenChangeRef.current = onOpenChange; }, [onOpenChange]);
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (wasOpenRef.current === open) return;
+    wasOpenRef.current = open;
+    onOpenChangeRef.current?.(open);
   }, [open]);
 
   // Always hand focus back to the trigger: the dropdown unmounts on close and
@@ -112,7 +125,20 @@ export default function NodeActionMenu({
             <Fragment key={section.key}>
               {i > 0 && <div className="node-action-menu__separator" role="separator" />}
               {section.items.map((a) =>
-                a.kind === 'link' ? (
+                a.heading ? (
+                  <div key={a.id} className="node-action-menu__heading" role="presentation">
+                    {a.label}
+                  </div>
+                ) : a.note ? (
+                  <div key={a.id} className="node-action-menu__note" role="presentation" title={a.title}>
+                    {a.mark && (
+                      <span className="node-action-menu__mark" aria-hidden="true">
+                        {a.mark}
+                      </span>
+                    )}
+                    {a.label}
+                  </div>
+                ) : a.kind === 'link' ? (
                   <a
                     key={a.id}
                     role="menuitem"
@@ -130,14 +156,20 @@ export default function NodeActionMenu({
                     type="button"
                     role={a.checked === undefined ? 'menuitem' : 'menuitemradio'}
                     aria-checked={a.checked}
-                    className="node-action-menu__item"
+                    className={`node-action-menu__item${a.indent ? ' is-indented' : ''}${a.tone ? ` is-${a.tone}` : ''}${a.detail ? ' has-detail' : ''}`}
                     disabled={a.disabled}
                     title={a.title}
                     onClick={() => {
                       a.run?.();
                       close();
                     }}>
+                    {a.mark && (
+                      <span className="node-action-menu__mark" aria-hidden="true">
+                        {a.mark}
+                      </span>
+                    )}
                     {a.label}
+                    {a.detail && <span className="node-action-menu__detail">{a.detail}</span>}
                   </button>
                 ),
               )}

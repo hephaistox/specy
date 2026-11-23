@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { Node, Edge } from '@xyflow/react';
 import { orderParentsFirst } from './utils/node-order';
+import type { DiagramRun } from './running';
 
 // ---------------------------------------------------------------------------
 // Metamodel -- defines the vocabulary of element and relation types
@@ -89,7 +90,13 @@ export type DeclaredNodeAction = {
   href?: string;
   target?: '_blank' | '_self';
   navigate?: boolean;
-  /** Menu section (default `links`). */
+  /**
+   * An edit request (docs/DERIVED-DIAGRAMS.md §11): shown only when editing is
+   * on; choosing it sends `{ ...edit, source: 'action', nodeId, instance }` to
+   * the host. Nothing changes until the host answers with an update.
+   */
+  edit?: { op: string; [key: string]: unknown };
+  /** Menu section (default `links`; `edit` for edit actions). */
   group?: string;
   title?: string;
 };
@@ -154,8 +161,129 @@ export type Diagram = {
   name: string;
   /** When present, nodes may omit `position`; the engine lays them out. */
   layout?: DiagramLayoutHint;
+  /** The step of a generation's log the diagram is drawn at (docs §12). */
+  step?: DiagramStep;
+  /** Drawn at a timeline cursor (cursor 0 included): the words about steps that are not the step's own (docs §12). */
+  texts?: DiagramTexts;
+  /** Present when the host runs the model from this diagram (docs §13). */
+  run?: DiagramRun;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+};
+
+/** The step being looked at (docs/DERIVED-DIAGRAMS.md §12); node ids of this diagram. */
+export type DiagramStep = {
+  step: number;
+  of?: number;
+  at?: string;
+  kind: 'command' | 'event' | 'refresh' | 'edit';
+  outcome?: 'accepted' | 'rejected';
+  title?: string;
+  command?: string;
+  about?: string;
+  /** A refresh: the cards it created, changed or removed (node order), and the context group holding them all. */
+  cards?: string[];
+  group?: string;
+  projection?: { entity: string; context?: string; source?: { entity: string; context?: string } };
+  transition?: { machine?: string; from?: string; to?: string };
+  /** An exact step that took several transitions (docs §12): one per machine, on this or another instance (`about`, a node id). */
+  transitions?: { machine?: string; from?: string; to?: string; about?: string }[];
+  rejection?: {
+    precondition?: string;
+    condition?: string;
+    state?: string;
+    reason?: string;
+    /** Which rule refused it: read for the refusal's family (its look), never shown as a word. */
+    kind?: RejectionKind;
+    unknown?: boolean;
+    unresolved?: string[];
+    notHeld?: string[];
+    also?: { precondition: string; condition?: string; reason?: string; unknown?: boolean }[];
+    /** The error event the refusal raised. */
+    errorEvent?: string;
+  };
+  /** A refused attempt a generator made on purpose (a probe): no consequence. */
+  probe?: boolean;
+  /** How an event step's event arrived: delivered from a step elsewhere, injected from outside, come due on the clock. */
+  via?: 'delivery' | 'injection' | 'clock';
+  /** Node ids whose alert-level invariant broke at this step. */
+  alerted?: string[];
+  /** Who gave a value the model did not compute: node id → row key → `default` | `stub`. */
+  given?: Record<string, Record<string, 'default' | 'stub'>>;
+  /** One per call the step made, in order: what answered it (a written stub, the default stub, nothing). */
+  calls?: {
+    by?: 'stub' | 'default' | 'none';
+    /** With `by: "stub"`: the written stub's file as the generation records it (`orders.stubs/X.ts`), named in `texts.calls[i]`. */
+    file?: string;
+  }[];
+  events?: string[];
+  cause?: { step?: number; event?: string; from?: string };
+  changed?: Record<string, true | string[]>;
+  created?: string[];
+  removed?: string[];
+  exact?: boolean;
+  /** Every word the callout shows, in the generation's language (docs §12); the engine's English for a missing one. */
+  texts?: DiagramStepTexts;
+};
+
+/** The callout's phrases, part by part, each a full line (docs §12). */
+export type DiagramStepTexts = {
+  head?: string;
+  refused?: string;
+  why?: string;
+  reason?: string;
+  transition?: string;
+  events?: string;
+  position?: string;
+  at?: string;
+  after?: string;
+  folded?: string;
+  /** Exact steps (docs §12): each a full line, lists one line per item. */
+  unknown?: string;
+  also?: string[];
+  transitions?: string[];
+  defects?: string[];
+  alerts?: string[];
+  calls?: string[];
+  returned?: string;
+  probe?: string;
+  errorEvent?: string;
+};
+
+/** The eleven kinds of refusal of an exact step (the generation contract, Exact steps). */
+export type RejectionKind =
+  | 'malformed'
+  | 'no-target'
+  | 'not-found'
+  | 'not-in-state'
+  | 'precondition'
+  | 'transition-precondition'
+  | 'invariant'
+  | 'constraint'
+  | 'callee'
+  | 'service-failure'
+  | 'stub-error';
+
+/** The words of a diagram drawn at a timeline cursor that are not the step's own (docs §12). */
+export type DiagramTexts = {
+  inexact?: string;
+  inexactTitle?: string;
+  /** A row not known as of this step (`known: false`, after a fork): the legend line, the ◌ tooltip. */
+  notKnown?: string;
+  notKnownTitle?: string;
+  created?: string;
+  notYet?: string;
+  notYetLegend?: string;
+  gone?: string;
+  goneLegend?: string;
+  causedBy?: string;
+  /** Exact steps: the tooltips of a value given by default / by a stub, the legend line of an alert raised at the step. */
+  givenDefault?: string;
+  givenStub?: string;
+  alerted?: string;
+  /** The legend line, and its tooltip, of a rule not decided at this step (a row `val: "undecided"`). */
+  undecided?: string;
+  undecidedTitle?: string;
 };
 
 // ---------------------------------------------------------------------------

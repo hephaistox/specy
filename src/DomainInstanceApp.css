@@ -1,0 +1,924 @@
+/* domain-instance renderer — object diagram (docs/DERIVED-DIAGRAMS.md §9).
+   Shares the §3 visual language with the domain-class renderer: the
+   .specy-node / .cc-* / .specy-ghost / .specy-legend / .specy-handle rules
+   come from DomainClassApp.css (imported by DomainInstanceApp.tsx). This file
+   adds what an *instance* needs — value styles, the state chip, the quiet
+   dashed boundary box — scoped under .specy-domain-instance. Design tokens
+   always carry a hex fallback. Fonts are loaded by the host page. */
+
+.specy-domain-instance {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.specy-domain-instance .diagram-wrapper {
+  width: 100%;
+  height: 100%;
+}
+.specy-domain-instance .react-flow {
+  background: var(--bg-alt, #f6f7f8);
+}
+/* DiagramRenderer draws its own generic background; keep only ours. */
+.specy-domain-instance .react-flow__background:not(.specy-instance-bg) {
+  display: none;
+}
+
+/* ── Kind badge (same as domain-class, scoped) ── */
+.specy-domain-instance .badge {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: var(--ds-white, #ffffff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--weight-bold, 700);
+  font-size: 8px;
+  letter-spacing: 0.01em;
+  font-family: var(--font-sans, "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+}
+
+/* ── Card ── */
+/* Exact §3 geometry: a section is 1 px border + 9 px padding + rows × 18. */
+.specy-domain-instance .cc-sec {
+  padding: 4px 0 5px;
+}
+.specy-domain-instance .specy-node-head {
+  gap: 6px;
+}
+.specy-domain-instance .specy-node-kind {
+  color: var(--fg-muted, #4b5d6c);
+}
+
+/* Level-2 boundary member: head only, 30 px (the projected height). */
+.specy-domain-instance .specy-node.is-compact .specy-node-head {
+  height: 28px;
+}
+.specy-domain-instance .specy-node.kind-aggregate.is-compact .specy-node-head {
+  height: 26px;
+}
+
+/* ── State chip (current state of the class's first machine) ── */
+.specy-state-chip {
+  flex: 0 0 auto;
+  max-width: 96px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ds-blue-700, #172741);
+  color: var(--ds-white, #ffffff);
+  font-family: var(--font-sans, "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+  font-size: 8px;
+  line-height: 14px;
+  font-weight: var(--weight-bold, 700);
+  letter-spacing: var(--tracking-wide, 0.04em);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Rows: name : value ── */
+/* The slot name stays whole; a long value takes the ellipsis (and the title). */
+.specy-domain-instance .cc-row .cc-name {
+  flex: 0 0 auto;
+  max-width: 62%;
+}
+.specy-domain-instance .cc-row .cc-sep {
+  flex: 0 0 auto;
+  font-family: var(--font-mono, "Fira Code", "SF Mono", Menlo, Consolas, monospace);
+  font-size: 10px;
+  color: var(--fg-subtle, #7a8a98);
+}
+.specy-domain-instance .cc-row .cc-type {
+  color: var(--fg-default, #172741);
+}
+
+/* Value kinds (`val-<val>` on the value span) */
+.specy-domain-instance .cc-row .cc-type.val-id {
+  color: var(--ds-navy-700, #2c4252);
+  letter-spacing: 0.01em;
+}
+.specy-domain-instance .cc-row .cc-type.val-date,
+.specy-domain-instance .cc-row .cc-type.val-bool {
+  color: var(--ds-navy-700, #2c4252);
+}
+.specy-domain-instance .cc-row .cc-type.val-num {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.specy-domain-instance .cc-row .cc-type.val-enum,
+.specy-domain-instance .cc-row .cc-type.val-state {
+  flex: 0 0 auto;
+  max-width: 60%;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-alt, #f6f7f8);
+  border: 1px solid var(--border-strong, #cdd2d7);
+  color: var(--ds-navy-700, #2c4252);
+  font-size: 9px;
+  line-height: 13px;
+  letter-spacing: 0.02em;
+  align-self: center;
+}
+.specy-domain-instance .cc-row .cc-type.val-state {
+  background: var(--ds-blue-700, #172741);
+  border-color: var(--ds-blue-700, #172741);
+  color: var(--ds-white, #ffffff);
+  font-weight: var(--weight-semi, 600);
+}
+.specy-domain-instance .cc-row .cc-type.val-ref {
+  color: var(--ds-blue-400, #3573c3);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.specy-domain-instance .cc-row .cc-type.val-ref:hover {
+  color: var(--fg-accent, #f65e5e);
+  text-decoration-style: solid;
+}
+.specy-domain-instance .cc-row .cc-type.val-null {
+  color: var(--fg-subtle, #7a8a98);
+  font-style: italic;
+}
+.specy-domain-instance .cc-row .cc-type.val-owned {
+  color: var(--fg-muted, #4b5d6c);
+  font-style: italic;
+}
+.specy-domain-instance .cc-row .cc-type.val-value {
+  color: var(--fg-default, #172741);
+}
+
+/* History rows: `from → to : instant` (title = the operation) */
+.specy-domain-instance .cc-row.hist .cc-name {
+  font-family: var(--font-mono, "Fira Code", "SF Mono", Menlo, Consolas, monospace);
+  font-size: 10px;
+  color: var(--fg-muted, #4b5d6c);
+}
+.specy-domain-instance .cc-row.hist .cc-type {
+  color: var(--fg-subtle, #7a8a98);
+}
+
+/* Evaluated checks: the class's invariants / derivations on this instance */
+.specy-domain-instance .cc-row.inv::before {
+  margin-right: 5px;
+  font-style: normal;
+  font-weight: var(--weight-bold, 700);
+}
+.specy-domain-instance .cc-row.inv.val-ok {
+  color: var(--color-success, #2ea66f);
+}
+.specy-domain-instance .cc-row.inv.val-ok::before {
+  content: "✓";
+}
+.specy-domain-instance .cc-row.inv.val-ko {
+  color: var(--ds-red-500, #a13e3e);
+}
+.specy-domain-instance .cc-row.inv.val-ko::before {
+  content: "✗";
+}
+/* a rule not decided at this step (a value it reads is not held): neither ✓ nor ✗ */
+.specy-domain-instance .cc-row.inv.val-undecided {
+  color: var(--fg-subtle, #7a8a98);
+}
+.specy-domain-instance .cc-row.inv.val-undecided::before {
+  content: "?";
+}
+/* a precondition that does not hold: the operation would be refused — the refusal's ⊘ and plum,
+   never a broken invariant's ✗ or band, whatever its enforcement */
+.specy-domain-instance .cc-row.inv.val-refuses {
+  color: #5b2340;
+}
+.specy-domain-instance .cc-row.inv.val-refuses::before {
+  content: "⊘";
+}
+
+/* ── Aggregate boundary (the engine's GroupNode): a boundary, not a box ── */
+.specy-domain-instance .group-node {
+  border: 1.5px dashed var(--border-strong, #cdd2d7);
+  border-radius: 6px;
+  background: rgba(246, 247, 248, 0.55);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.specy-domain-instance .group-node--kind-aggregate {
+  border-color: var(--ds-blue-700, #172741);
+}
+.specy-domain-instance .group-node:hover,
+.specy-domain-instance .react-flow__node.selected .group-node,
+.specy-domain-instance .react-flow__node.is-highlighted .group-node {
+  border-color: var(--fg-accent, #f65e5e);
+}
+/* Header: kind · name · class on one line, exactly as tall as the band the
+   layout reserved above the members (`groupHeader` of the hint that applies
+   to this group, §2 — GroupNode sets --specy-group-header; 44 is §9's default). */
+.specy-domain-instance .group-node__header {
+  height: var(--specy-group-header, 44px);
+  min-height: 0;
+  padding: 0 10px;
+  gap: 8px;
+  background: transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.specy-domain-instance .group-node__title-block {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.specy-domain-instance .group-node__kind {
+  font-family: var(--font-sans, "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+  font-size: 8px;
+  font-weight: var(--weight-bold, 700);
+  letter-spacing: var(--tracking-wide, 0.04em);
+  text-transform: uppercase;
+  color: var(--fg-subtle, #7a8a98);
+  line-height: 1;
+}
+.specy-domain-instance .group-node__title {
+  font-family: var(--font-display-condensed, "IBM Plex Sans Condensed", "IBM Plex Sans", "Helvetica Neue", sans-serif);
+  font-size: 13px;
+  font-weight: var(--weight-bold, 700);
+  color: var(--fg-default, #172741);
+  line-height: 1.2;
+}
+.specy-domain-instance .group-node__subtitle {
+  font-family: var(--font-mono, "Fira Code", "SF Mono", Menlo, Consolas, monospace);
+  font-size: 10px;
+  color: var(--ds-navy-700, #2c4252);
+  line-height: 1.2;
+}
+/* Folded (level 1): a solid, name-only box — the "three orders" view. */
+.specy-domain-instance .group-node--l1 {
+  border-style: solid;
+  background: var(--ds-white, #ffffff);
+}
+.specy-domain-instance .group-node--l1 .group-node__header {
+  height: 100%;
+  border-radius: 6px;
+}
+.specy-domain-instance .group-node__level.is-active {
+  background: var(--ds-blue-700, #172741);
+}
+
+/* ── Context group (§9 `kind: "context"`): the bounded context around its
+   aggregate boundaries and free cards. Quieter than a boundary — a thin solid
+   line on white — with a title readable at the zoom that shows the whole
+   journey; on its one-line header the subtitle gives way (ellipsis) before
+   the title is cut. ── */
+.specy-domain-instance .group-node--kind-context {
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 10px;
+  background: var(--ds-white, #ffffff);
+}
+.specy-domain-instance .group-node--kind-context:hover,
+.specy-domain-instance .react-flow__node.selected .group-node--kind-context,
+.specy-domain-instance .react-flow__node.is-highlighted .group-node--kind-context {
+  border-color: var(--ds-blue-200, #9fb1d6);
+}
+.specy-domain-instance .group-node--kind-context > .group-node__header {
+  padding: 0 16px;
+}
+.specy-domain-instance .group-node--kind-context > .group-node__header .group-node__kind {
+  flex: none;
+}
+/* The title shrinks (ellipsis) only once the subtitle has no room left. */
+.specy-domain-instance .group-node--kind-context > .group-node__header .group-node__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 17pt;
+  font-weight: var(--weight-semi, 600);
+}
+.specy-domain-instance .group-node--kind-context > .group-node__header .group-node__subtitle {
+  flex: 1 1 0; /* basis 0: it only takes the room the title leaves */
+  min-width: 0;
+  font-size: 10.5pt;
+}
+
+/* ── React Flow chrome (as domain-class, scoped) ── */
+.specy-domain-instance .react-flow__node { cursor: grab; }
+.specy-domain-instance .react-flow__node.selected .specy-node,
+.specy-domain-instance .react-flow__node.selected .specy-ghost {
+  outline: 2px solid var(--fg-accent, #f65e5e);
+  outline-offset: 1px;
+}
+.specy-domain-instance .react-flow__controls {
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(26, 42, 54, 0.08));
+}
+.specy-domain-instance .react-flow__controls-button {
+  background: var(--ds-white, #ffffff);
+  border-bottom: 1px solid var(--border-default, #e3e6e9);
+  fill: var(--fg-muted, #4b5d6c);
+  width: 22px;
+  height: 22px;
+}
+.specy-domain-instance .react-flow__controls-button:hover { background: var(--bg-alt, #f6f7f8); }
+.specy-domain-instance .react-flow__minimap {
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(26, 42, 54, 0.06));
+  border: 1px solid var(--border-default, #e3e6e9);
+}
+.specy-domain-instance .react-flow__attribution { background: transparent; font-size: 9px; }
+
+/* Edge <svg> hit-testing: NodeShell.css (editable edges) gives the edge layer's
+   <svg> pointer events, which would swallow clicks, drags and double-clicks on
+   the cards and on the pane — restore React Flow's default (mirrors the rule
+   at the bottom of DomainClassApp.css). The edge layer keeps its z-index
+   (2000, NodeShell.css): unlike domain-class this diagram has group boxes,
+   and edges must stay above them and below the cards. */
+.specy-domain-instance .react-flow .react-flow__edges svg { pointer-events: none !important; }
+
+/* ═══ Editing (docs §11): every edit is a request; the card only shows it ═══ */
+
+.specy-domain-instance .cc-row {
+  position: relative;
+}
+/* An editable row keeps room at its right for its pen; an open row lets its
+   editor hang below it (rows clip their text otherwise). */
+.specy-domain-instance .cc-row.has-pen {
+  padding-right: 24px;
+}
+.specy-domain-instance .cc-row.is-open {
+  overflow: visible;
+}
+/* The pen of an editable row (and the + of an owned collection): over the
+   row's right end, shown while the card is hovered, selected or focused. */
+.specy-domain-instance .cc-edit {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 3px;
+  background: var(--ds-white, #ffffff);
+  color: var(--ds-navy-700, #2c4252);
+  font-size: 10px;
+  line-height: 14px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.specy-domain-instance .react-flow__node:hover .cc-edit,
+.specy-domain-instance .react-flow__node.selected .cc-edit,
+.specy-domain-instance .react-flow__node:focus-within .cc-edit,
+.specy-domain-instance .cc-row.is-open .cc-edit {
+  opacity: 1;
+}
+.specy-domain-instance .cc-edit:hover,
+.specy-domain-instance .cc-edit:focus-visible {
+  border-color: var(--fg-accent, #f65e5e);
+  color: var(--fg-accent, #f65e5e);
+  outline: none;
+}
+@media (hover: none) {
+  .specy-domain-instance .cc-edit { opacity: 0.6; }
+}
+.specy-domain-instance .cc-row.is-open {
+  background: var(--ds-blue-50, #eef2f9);
+}
+
+/* A card whose row editor is open is lifted above its neighbours. */
+.react-flow__node:has(.row-editor) {
+  z-index: 10000 !important;
+}
+.specy-domain-instance .row-editor {
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  right: -1px;
+  z-index: 30;
+  padding: 8px;
+  background: var(--ds-white, #ffffff);
+  border: 1px solid var(--ds-blue-700, #172741);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(22, 32, 44, 0.18);
+  font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 11px;
+  color: var(--fg-default, #172741);
+  cursor: default;
+  white-space: normal;
+}
+.specy-domain-instance .row-editor__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 3px;
+  font: inherit;
+  font-family: var(--font-mono, "Fira Code", monospace);
+  background: var(--ds-white, #ffffff);
+}
+.specy-domain-instance .row-editor__input:focus {
+  outline: 2px solid var(--ds-blue-400, #3573c3);
+  outline-offset: 0;
+}
+.specy-domain-instance .row-editor__form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 4px;
+}
+.specy-domain-instance .row-editor__member {
+  display: grid;
+  grid-template-columns: minmax(60px, auto) 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.specy-domain-instance .row-editor__member-name {
+  font-family: var(--font-mono, "Fira Code", monospace);
+  color: var(--fg-muted, #4b5d6c);
+}
+.specy-domain-instance .row-editor__list { display: grid; gap: 4px; }
+.specy-domain-instance .row-editor__item { display: flex; gap: 4px; align-items: center; }
+.specy-domain-instance .row-editor__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 6px;
+}
+.specy-domain-instance .row-editor__buttons--stack {
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 0;
+}
+.specy-domain-instance .row-editor button {
+  font: inherit;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 3px;
+  background: var(--ds-white, #ffffff);
+  color: inherit;
+  cursor: pointer;
+}
+.specy-domain-instance .row-editor button:hover:not(:disabled) { border-color: var(--ds-blue-400, #3573c3); }
+.specy-domain-instance .row-editor button:focus-visible { outline: 2px solid var(--ds-blue-400, #3573c3); outline-offset: 1px; }
+.specy-domain-instance .row-editor .row-editor__commit:not(:disabled) {
+  background: var(--ds-blue-700, #172741);
+  border-color: var(--ds-blue-700, #172741);
+  color: var(--ds-white, #ffffff);
+}
+.specy-domain-instance .row-editor button:disabled { opacity: 0.45; cursor: not-allowed; }
+.specy-domain-instance .row-editor__error,
+.specy-domain-instance .row-editor__refused {
+  margin-top: 4px;
+  color: var(--ds-red-500, #a13e3e);
+}
+.specy-domain-instance .row-editor__refused {
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: #fdf2f2;
+}
+.specy-domain-instance .row-editor__warning {
+  margin-top: 4px;
+  color: #8a5a00;
+}
+
+/* Waiting for the host's answer */
+.specy-domain-instance .cc-row.is-pending .cc-type {
+  opacity: 0.5;
+}
+.specy-domain-instance .cc-row.is-pending::after {
+  content: "…";
+  position: absolute;
+  right: 6px;
+  color: var(--fg-subtle, #7a8a98);
+}
+.specy-domain-instance .specy-node.is-pending {
+  opacity: 0.55;
+  cursor: progress;
+}
+/* The host refused a card-level request: its sentence on the card */
+.specy-domain-instance .card-refused {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  margin-top: 4px;
+  z-index: 30;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: #fdf2f2;
+  border: 1px solid #f5c6c6;
+  color: var(--ds-red-500, #a13e3e);
+  font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* What the last update changed: marked for a moment */
+@keyframes specy-changed {
+  from { background-color: rgba(246, 94, 94, 0.28); }
+  to { background-color: rgba(246, 94, 94, 0); }
+}
+.specy-domain-instance .cc-row.is-changed {
+  animation: specy-changed 1.6s ease-out both;
+}
+.specy-domain-instance .card-change-mark {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--fg-accent, #f65e5e);
+  border-radius: 4px;
+  pointer-events: none;
+  animation: specy-changed-card 1.6s ease-out both;
+}
+@keyframes specy-changed-card {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .specy-domain-instance .cc-row.is-changed {
+    animation: none;
+    background-color: rgba(246, 94, 94, 0.18);
+  }
+  .specy-domain-instance .card-change-mark { animation: none; }
+}
+.specy-domain-instance .specy-node { position: relative; }
+
+/* A reference's end being dragged: the cards it accepts, and the one under the pointer */
+.specy-domain-instance .react-flow__node.is-drop-target .specy-node,
+.specy-domain-instance .react-flow__node.is-drop-target .specy-ghost {
+  outline: 2px dashed var(--ds-blue-400, #3573c3);
+  outline-offset: 2px;
+}
+.specy-domain-instance .react-flow__node.is-drop-over .specy-node,
+.specy-domain-instance .react-flow__node.is-drop-over .specy-ghost {
+  outline: 3px solid var(--fg-accent, #f65e5e);
+}
+.specy-relink-knob {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--fg-accent, #f65e5e);
+  background: var(--ds-white, #ffffff);
+  box-shadow: 0 1px 3px rgba(22, 32, 44, 0.25);
+  cursor: grab;
+  pointer-events: all;
+  /* Above the edge layer (2000, whose bands would take the press) and below
+     the cards (3000): the knob sits outside the card it points at. */
+  z-index: 2600 !important;
+}
+.specy-relink-knob:active,
+.specy-relink-knob.is-dragging { cursor: grabbing; opacity: 0.4; }
+
+/* Broken rules, by what the model does about them */
+.specy-domain-instance .cc-row.inv.val-ko.enf-rejection {
+  color: var(--ds-red-500, #a13e3e);
+  font-weight: var(--weight-semi, 600);
+  background: rgba(203, 78, 78, 0.12);
+}
+.specy-domain-instance .cc-row.inv.val-ko.enf-compensation,
+.specy-domain-instance .cc-row.inv.val-ko.enf-alert {
+  color: #8a5a00;
+}
+.specy-domain-instance .cc-row.inv.val-ko.enf-compensation::before { content: "↺"; }
+.specy-domain-instance .cc-row.inv.val-ko.enf-alert::before { content: "⚠"; }
+
+/* ═══ The step being looked at (docs §12): marks that last while it is the cursor ═══ */
+
+/* the callout, over the card the step is about (viewport coordinates, no pointer events) */
+.specy-domain-instance .step-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3500;
+  box-sizing: border-box;
+  padding: 5px 8px 4px;
+  border-radius: 5px 5px 5px 0;
+  background: var(--ds-blue-700, #172741);
+  color: var(--ds-white, #ffffff);
+  font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 11px;
+  line-height: 15px;
+  box-shadow: 0 4px 12px rgba(22, 32, 44, 0.22);
+  pointer-events: none;
+  transform-origin: 0 100%;
+}
+.specy-domain-instance .step-callout::after {
+  /* the pointer down to the card */
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  border-left: 8px solid var(--ds-blue-700, #172741);
+  border-bottom: 6px solid transparent;
+}
+.specy-domain-instance .step-callout.is-refused { background: #5b2340; }
+.specy-domain-instance .step-callout.is-refused::after { border-left-color: #5b2340; }
+/* a refusal's family (docs §12, rejection.kind): a stripe on the left, the plum kept */
+.specy-domain-instance .step-callout[data-family] { border-left: 4px solid transparent; }
+.specy-domain-instance .step-callout.refused-request { border-left-color: #8fa3b8; }
+.specy-domain-instance .step-callout.refused-state { border-left-color: #c48aa4; }
+.specy-domain-instance .step-callout.refused-rule { border-left-color: #e0707c; }
+.specy-domain-instance .step-callout.refused-callee { border-left-color: #a58fd6; }
+.specy-domain-instance .step-callout.refused-service { border-left-color: #d2a85c; border-left-style: dashed; }
+/* a probe: a refusal made on purpose, without consequence — light, dashed, never the refusal's plum */
+.specy-domain-instance .step-callout.is-probe {
+  background: #f1f3f5;
+  color: var(--fg-default, #172741);
+  border: 1px dashed var(--fg-subtle, #7a8a98);
+  box-shadow: none;
+}
+.specy-domain-instance .step-callout.is-probe::after { border-left-color: var(--fg-subtle, #7a8a98); }
+.specy-domain-instance .step-callout.is-probe .step-callout__meta { color: var(--fg-subtle, #7a8a98); }
+.specy-domain-instance .step-callout.is-probe .step-callout__refused { color: var(--fg-muted, #4b5d6c); }
+.specy-domain-instance .step-callout__probe { font-style: italic; }
+.specy-domain-instance .step-callout__via { margin-left: 2px; font-size: 10px; opacity: 0.9; }
+.specy-domain-instance .step-callout__errorEvent { font-family: var(--font-mono, "Fira Code", monospace); font-size: 10px; }
+.specy-legend-undecided { color: var(--fg-subtle, #7a8a98); }
+/* an exact step's lines: a small mark before the text */
+.specy-domain-instance .step-callout__mark { display: inline-block; width: 12px; margin-right: 3px; text-align: center; opacity: 0.85; }
+.specy-domain-instance .step-callout__unknown,
+.specy-domain-instance .step-callout__also { font-family: var(--font-mono, "Fira Code", monospace); font-size: 10px; }
+.specy-domain-instance .step-callout__also { opacity: 0.85; }
+.specy-domain-instance .step-callout__call,
+.specy-domain-instance .step-callout__returned { font-family: var(--font-mono, "Fira Code", monospace); font-size: 10px; }
+.specy-domain-instance .step-callout__call.by-default .step-callout__mark { opacity: 0.5; }
+.specy-domain-instance .step-callout__call.by-none { opacity: 0.8; }
+/* a call answered by a written stub, naming its file: the line wraps so the whole name is read */
+.specy-domain-instance .step-callout__call.names-file { white-space: normal; overflow: visible; text-overflow: clip; }
+.specy-domain-instance .step-callout__file { font: inherit; color: #b8e6c8; overflow-wrap: anywhere; }
+.specy-domain-instance .step-callout__defect { color: #ffd59a; }
+.specy-domain-instance .step-callout__alert { color: #ffcf7a; }
+.specy-domain-instance .step-callout.is-probe .step-callout__defect,
+.specy-domain-instance .step-callout.is-probe .step-callout__alert { color: #8a5a00; }
+/* below the card (no room above): the tail points up; at the canvas edge: no tail */
+.specy-domain-instance .step-callout.is-below::after {
+  bottom: auto;
+  top: -6px;
+  border-bottom: 0;
+  border-top: 6px solid transparent;
+}
+.specy-domain-instance .step-callout.is-edge::after { display: none; }
+.specy-domain-instance .step-callout__head { display: flex; gap: 6px; align-items: baseline; font-weight: 600; }
+.specy-domain-instance .step-callout__title,
+.specy-domain-instance .step-callout__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.specy-domain-instance .step-callout__line { font-family: var(--font-mono, "Fira Code", monospace); font-size: 10px; }
+.specy-domain-instance .step-callout__refused { font-family: inherit; font-weight: 600; color: #ffd1df; }
+.specy-domain-instance .step-callout__reason { white-space: normal; font-family: inherit; font-style: italic; }
+.specy-domain-instance .step-callout__meta { margin-top: 2px; font-size: 9px; color: rgba(255, 255, 255, 0.7); }
+
+/* a probe's card: dashed, grey — the step had no consequence */
+.specy-domain-instance .specy-node.is-step-about.is-step-probe {
+  outline: 1.5px dashed var(--fg-subtle, #7a8a98);
+}
+/* a value the model did not compute: given by default (◇) or by a stub (⚙) */
+.specy-domain-instance .cc-given {
+  flex: 0 0 auto;
+  margin-left: 3px;
+  font-size: 9px;
+  color: var(--fg-subtle, #7a8a98);
+}
+.specy-legend-mark { margin-right: 4px; color: var(--fg-subtle, #7a8a98); }
+.specy-legend-alert { display: inline-block; width: 12px; height: 9px; margin-right: 4px; vertical-align: -1px; border: 2px solid #b86e00; border-radius: 2px; }
+
+/* the card the step is about */
+.specy-domain-instance .specy-node.is-step-about {
+  outline: 2px solid var(--ds-blue-700, #172741);
+  outline-offset: 2px;
+}
+/* what it set: the rows (or the whole card), for as long as it is the cursor */
+.specy-domain-instance .cc-row.is-step-changed {
+  background: rgba(246, 94, 94, 0.16);
+  box-shadow: inset 3px 0 0 var(--fg-accent, #f65e5e);
+}
+.specy-domain-instance .specy-node.is-step-changed { box-shadow: 0 0 0 3px rgba(246, 94, 94, 0.35); }
+/* what it created: new; what it removed: going (inert) */
+/* opacity only: a transform while React Flow measures the card would shift its handles */
+@keyframes specy-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.specy-domain-instance .specy-node.is-created {
+  box-shadow: 0 0 0 3px rgba(46, 166, 111, 0.45);
+  animation: specy-appear 0.35s ease-out both;
+}
+.specy-domain-instance .specy-node.is-created .specy-node-head::after {
+  content: attr(data-new-tag);
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-success, #2ea66f);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+/* an outline, not a border: nothing in the card's geometry (its handles) may change */
+.specy-domain-instance .specy-node.is-removed {
+  opacity: 0.45;
+  outline: 1.5px dashed var(--fg-subtle, #7a8a98);
+  outline-offset: 2px;
+}
+.specy-domain-instance .specy-node.is-removed .specy-node-name { text-decoration: line-through; }
+@media (prefers-reduced-motion: reduce) {
+  .specy-domain-instance .specy-node.is-created { animation: none; }
+}
+
+/* a ghost at a timeline step: not created yet (dotted, hollow, "not yet"), or
+   removed at or before the step (struck, "removed") — beside a ghost beyond the
+   lens (dashed). The tag lies over the corner: the card keeps its size. */
+/* (the tag's containing block is the React Flow node, the ghost's own box) */
+.specy-domain-instance .specy-ghost.is-not-yet {
+  border-style: dotted;
+  border-color: var(--fg-subtle, #7a8a98);
+  background: transparent;
+  color: var(--fg-muted, #4b5d6c);
+}
+.specy-domain-instance .specy-ghost.is-not-yet .badge { opacity: 0.45; }
+.specy-domain-instance .specy-ghost.is-gone { background: rgba(246, 247, 248, 0.7); color: var(--fg-subtle, #7a8a98); }
+.specy-domain-instance .specy-ghost.is-gone .specy-ghost-name { text-decoration: line-through; }
+.specy-domain-instance .specy-ghost.is-gone .badge { filter: grayscale(1); opacity: 0.6; }
+.specy-domain-instance .specy-ghost-when {
+  position: absolute;
+  top: -7px;
+  right: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.specy-domain-instance .specy-ghost.is-not-yet .specy-ghost-when { background: #fff; color: var(--fg-muted, #4b5d6c); border: 1px dotted var(--fg-subtle, #7a8a98); }
+.specy-domain-instance .specy-ghost.is-gone .specy-ghost-when { background: var(--fg-subtle, #7a8a98); color: #fff; }
+.specy-legend-ghost { display: inline-block; width: 16px; height: 9px; margin-right: 4px; vertical-align: -1px; border: 1px dotted var(--fg-subtle, #7a8a98); }
+.specy-legend-ghost.gone { border-style: solid; background: rgba(122, 138, 152, 0.25); }
+
+/* a value not exact at this step: a quiet ≈ */
+.specy-domain-instance .cc-approx {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  color: var(--fg-subtle, #7a8a98);
+  font-size: 10px;
+}
+.specy-domain-instance .cc-row.is-inexact .cc-type { color: var(--fg-muted, #4b5d6c); }
+.specy-legend-approx { color: var(--fg-subtle, #7a8a98); }
+
+/* a value not known as of this step (after a fork, docs §12): a quiet ◌, the value muted — never a change, never a rule */
+.specy-domain-instance .cc-not-known {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  color: var(--fg-subtle, #7a8a98);
+  font-size: 10px;
+}
+.specy-domain-instance .cc-row.is-not-known .cc-type { color: var(--fg-muted, #4b5d6c); }
+.specy-legend-not-known { color: var(--fg-subtle, #7a8a98); }
+
+/* the step's cause: amber, dashed, flowing toward the step */
+@keyframes specy-cause-flow { to { stroke-dashoffset: -24; } }
+.specy-cause-edge .react-flow__edge-path { animation: specy-cause-flow 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .specy-cause-edge .react-flow__edge-path { animation: none; }
+}
+.specy-legend-line.cause { border-top: 2px dashed #b86e00; }
+
+/* a card whose alert-level invariant broke at this step (docs §12): an amber ring, kept with the other marks */
+.specy-domain-instance .specy-node.is-step-alert { box-shadow: 0 0 0 2px #b86e00; }
+.specy-domain-instance .specy-node.is-step-alert.is-step-changed { box-shadow: 0 0 0 2px #b86e00, 0 0 0 5px rgba(246, 94, 94, 0.35); }
+.specy-domain-instance .specy-node.is-step-alert.is-created { box-shadow: 0 0 0 2px #b86e00, 0 0 0 5px rgba(46, 166, 111, 0.45); }
+
+/* ── Running the model (docs §13): the command form over a card, the run controls, a card waiting ── */
+/* above every node, a selected one (4000) and one with its menu open (10000) included: it acts on its card */
+.specy-domain-instance .command-form {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10500;
+  box-sizing: border-box;
+  pointer-events: auto;
+  cursor: default;
+}
+.specy-domain-instance .command-form__body {
+  padding: 8px 10px;
+  border: 1px solid var(--ds-blue-700, #172741);
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(22, 32, 44, 0.22);
+  font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 12px;
+  color: var(--fg-default, #172741);
+}
+.specy-domain-instance .command-form__title { font-weight: 600; margin-bottom: 6px; }
+.specy-domain-instance .command-form__mark { display: inline-block; width: 16px; }
+.specy-domain-instance .command-form__fork {
+  margin: 0 0 6px;
+  padding: 4px 6px;
+  border-left: 3px solid #b86e00;
+  background: #fff8ec;
+  font-size: 11px;
+}
+.specy-domain-instance .command-form__field {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 3px 0;
+}
+.specy-domain-instance .command-form__field.is-filled { color: var(--fg-muted, #4b5d6c); }
+.specy-domain-instance .command-form__field.is-filled .command-form__value {
+  font-family: var(--font-mono, "Fira Code", monospace);
+  font-size: 11px;
+}
+.specy-domain-instance .command-form__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.specy-domain-instance .command-form__required { color: var(--fg-accent, #f65e5e); }
+.specy-domain-instance .command-form__field .row-editor__input { width: 100%; box-sizing: border-box; }
+.specy-domain-instance .command-form__error,
+.specy-domain-instance .command-form__refused-field { grid-column: 2; font-size: 10.5px; color: #a13e3e; }
+.specy-domain-instance .command-form__refused-field { color: #5b2340; }
+.specy-domain-instance .command-form__refused {
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: #5b2340;
+  color: #ffffff;
+  font-size: 11px;
+}
+.specy-domain-instance .command-form__buttons { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.specy-domain-instance .command-form__buttons button {
+  padding: 3px 10px;
+  border: 1px solid #c8ced4;
+  border-radius: 4px;
+  background: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+.specy-domain-instance .command-form__submit { background: var(--ds-blue-700, #172741) !important; color: #ffffff; border-color: var(--ds-blue-700, #172741) !important; }
+.specy-domain-instance .command-form__buttons button:disabled { opacity: 0.5; cursor: default; }
+
+.specy-domain-instance .specy-run-controls {
+  padding: 6px 8px;
+  border: 1px solid #e0dfda;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(26, 42, 54, 0.08));
+  font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif);
+  font-size: 12px;
+  max-width: 420px;
+}
+.specy-domain-instance .specy-run-controls.is-past { border-color: #b86e00; }
+.specy-domain-instance .specy-run-controls__row { display: flex; align-items: center; gap: 6px; }
+.specy-domain-instance .specy-run-controls button {
+  padding: 3px 9px;
+  border: 1px solid #c8ced4;
+  border-radius: 4px;
+  background: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+.specy-domain-instance .specy-run-controls button:disabled { opacity: 0.5; cursor: default; }
+.specy-domain-instance .specy-run-controls__due { color: var(--fg-muted, #4b5d6c); font-size: 11px; }
+.specy-domain-instance .specy-run-controls__fork { margin-top: 5px; font-size: 11px; color: #8a5a00; }
+.specy-domain-instance .specy-run-controls__confirm { display: flex; gap: 6px; margin-top: 5px; }
+.specy-domain-instance .specy-run-controls__fork-go { background: #b86e00 !important; color: #ffffff; border-color: #b86e00 !important; }
+.specy-domain-instance .specy-run-controls__refused { margin-top: 5px; font-size: 11px; color: #5b2340; }
+
+/* a card an act was asked from, while the host runs it */
+@keyframes specy-run-pending { 50% { box-shadow: 0 0 0 3px rgba(23, 39, 65, 0.35); } }
+.specy-domain-instance .specy-node.is-run-pending { animation: specy-run-pending 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .specy-domain-instance .specy-node.is-run-pending { animation: none; box-shadow: 0 0 0 3px rgba(23, 39, 65, 0.35); }
+}
+
+/* the run controls: the external events to inject, an event's form in the panel */
+.specy-domain-instance .specy-run-controls__events { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; max-height: 220px; overflow: auto; }
+.specy-domain-instance .specy-run-controls__event { text-align: left; }
+.specy-domain-instance .specy-run-controls__context { color: var(--fg-subtle, #7a8a98); }
+.specy-domain-instance .specy-run-controls__form { margin-top: 6px; width: 340px; }
+/* a reference's candidates: a field to type into, the first matches below it */
+.specy-domain-instance .candidate-picker { position: relative; }
+.specy-domain-instance .candidate-picker__list {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid #c8ced4;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 32, 44, 0.16);
+  font-size: 12px;
+}
+.specy-domain-instance .candidate-picker__option { padding: 3px 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.specy-domain-instance .candidate-picker__option.is-lit { background: #eef2f6; }
+.specy-domain-instance .candidate-picker__option.is-chosen { font-weight: 600; }
+.specy-domain-instance .candidate-picker__more { padding: 3px 7px; color: var(--fg-subtle, #7a8a98); font-style: italic; }
+/* what a generator's history left undone: a quiet line under the controls, a small button to run them */
+.specy-domain-instance .specy-run-controls__undone { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--fg-subtle, #7a8a98); }
+.specy-domain-instance .specy-run-controls__undone button { padding: 1px 7px; font-size: 11px; }
+/* the field an undecided operation still needs (its target): first, required, marked */
+.specy-domain-instance .command-form__field.is-missing { padding-left: 5px; border-left: 3px solid var(--ds-blue-700, #172741); background: #f3f6fa; }

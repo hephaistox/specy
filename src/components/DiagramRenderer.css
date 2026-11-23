@@ -13,6 +13,29 @@
   z-index: 2500;
 }
 
+/* Edges are stacked above the group boxes, so an edge crossing a group's
+   header would take the clicks meant for its menu, its 1 | 2 | 3 control or
+   its title. An edge reacts through its invisible band (interaction path)
+   only, and that band — like the invisible reconnect anchors at its ends —
+   is clipped away over every group header and folded group box (the
+   per-instance <clipPath> DiagramRenderer writes, named by
+   --specy-edge-hit-clip on the wrapper). Elsewhere edges stay selectable.
+   Edges drawn without a band (no interaction path) keep their line. */
+.diagram-wrapper .react-flow__edge-interaction,
+.diagram-wrapper .react-flow__edgeupdater {
+  clip-path: var(--specy-edge-hit-clip, none);
+}
+.diagram-wrapper .react-flow__edge:has(.react-flow__edge-interaction) .react-flow__edge-path {
+  pointer-events: none;
+}
+.diagram-wrapper__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* Group level panel — sets every group to one level (rendered only when the
    diagram has groups) */
 

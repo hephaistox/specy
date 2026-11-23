@@ -6,11 +6,19 @@ import { edgeDirections, HAS_INCOMING, HAS_OUTGOING } from '../utils/highlight';
 import { buildBuiltinActions } from './builtinActions';
 import { useGroups } from './GroupContext';
 import { useHighlight } from './HighlightContext';
+import type { RunAct, RunContextValue } from './RunContext';
 
 export type NodeActionsContextValue = {
   /** Metamodel-specific and host-declared actions, appended after the built-ins. */
   resolveExtra: NodeActionsResolver;
   navigate: (_nodeId: string) => void;
+  /** Editing is on (docs §11): declared `edit` actions are offered and sent through `requestEdit`. */
+  editing?: boolean;
+  requestEdit?: (_nodeId: string, _edit: { op: string; [key: string]: unknown }) => void;
+  /** Running the model (docs §13): operation entries ask for their act. */
+  running?: boolean;
+  act?: (_act: RunAct) => void;
+  menus?: RunContextValue['menus'];
 };
 
 export const NodeActionsContext = createContext<NodeActionsContextValue>({
@@ -32,7 +40,9 @@ export function useNodeActions(
 ): NodeAction[] {
   const { highlight, setHighlight, clearHighlight } = useHighlight();
   const groups = useGroups();
-  const { resolveExtra, navigate } = useContext(NodeActionsContext);
+  const { resolveExtra, navigate, editing, requestEdit, running, act, menus } = useContext(NodeActionsContext);
+  // only this card's asked menu: other cards' answers do not re-resolve its actions
+  const menu = menus?.[id];
   const { getEdges } = useReactFlow();
   // A primitive selector, so the node only re-renders when its edge directions change.
   const directions = useStore((s) => edgeDirections(id, s.edges));
@@ -48,8 +58,8 @@ export function useNodeActions(
   return useMemo(
     () => [
       ...buildBuiltinActions({ nodeId: id, isGroup, groupLevel, hasHighlight, hasIncoming, hasOutgoing, getEdges, setHighlight, clearHighlight, setLevel }),
-      ...resolveExtra({ id, type, data: data ?? {} }, { navigate }),
+      ...resolveExtra({ id, type, data: data ?? {} }, { navigate, editing, requestEdit, running, act, menus: menu ? { [id]: menu } : undefined }),
     ],
-    [id, data, type, isGroup, groupLevel, hasHighlight, hasIncoming, hasOutgoing, getEdges, setHighlight, clearHighlight, setLevel, resolveExtra, navigate],
+    [id, data, type, isGroup, groupLevel, hasHighlight, hasIncoming, hasOutgoing, getEdges, setHighlight, clearHighlight, setLevel, resolveExtra, navigate, editing, requestEdit, running, act, menu],
   );
 }

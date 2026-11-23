@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import MindmapApp from './MindmapApp';
 import EntityRelationApp from './EntityRelationApp';
 import DomainClassApp from './DomainClassApp';
+import DomainInstanceApp from './DomainInstanceApp';
 import StateChartApp from './StateChartApp';
 import StateTimelineApp from './StateTimelineApp';
 import type { Diagram, Model } from './types';
@@ -37,6 +38,7 @@ export const renderers: Record<string, ComponentType<RendererProps>> = {
   'system-req': EntityRelationApp as ComponentType<RendererProps>,
   'software-architecture': EntityRelationApp as ComponentType<RendererProps>,
   'domain-class': DomainClassApp as ComponentType<RendererProps>,
+  'domain-instance': DomainInstanceApp as ComponentType<RendererProps>,
   'state-machine': StateChartApp,
   'state-timeline': StateTimelineApp as ComponentType<RendererProps>,
 };

@@ -11,6 +11,7 @@ runtime based on `model.metamodel` in the data file.
 | `mindmap`                                                               | `MindmapApp`         |
 | `entity-relation`, `product-req`, `system-req`, `software-architecture` | `EntityRelationApp`  |
 | `domain-class`                                                          | `DomainClassApp`     |
+| `domain-instance`                                                       | `DomainInstanceApp`  |
 | `state-machine`                                                         | `StateChartApp`      |
 | `state-timeline`                                                        | `StateTimelineApp`   |
 
@@ -19,6 +20,19 @@ uses **foldable groups**: a node whose id other nodes name as `parentId` is a
 group with three detail levels (1 = name only, 2 = name-only members, 3 = full
 members); edges into a folded group are aggregated, one per direction. See
 `docs/DERIVED-DIAGRAMS.md` §7 for the contract.
+
+`domain-class` draws one module of a bounded context as UML class cards
+(`docs/DERIVED-DIAGRAMS.md` §3). `domain-instance` is its object diagram: the
+same cards filled in with the values of concrete instances (an order, its
+lines, its payment, its customer), a state chip for the current state of the
+instance's machine, the walk of that machine and the invariants evaluated on
+the instance as extra compartments, references drawn as arrows to the
+instance they name, and each aggregate (or each entity owning a collection of
+value instances) as a foldable `aggregate-boundary` group. The data comes
+from a synthy dataset or is hand-written; the renderer sizes the cards and
+leaves the positions to the engine's auto layout. See §9 and the fixture
+`examples/diagrams/domain-instance-sample.json` (dev page
+`index-domain-instance.html`).
 
 ## Runtime integration
 
@@ -61,14 +75,44 @@ The bundle also exposes `window.SpecyDiagramEngine` for hosts that hold the
 type MountOptions = {
   fitView?: boolean;          // default true
   storagePrefix?: string;     // default: model.metamodel (localStorage namespace for user edits)
-  interactive?: boolean;      // default true; false = read-only embed (no drag/resize/reconnect/delete/undo/selection, nothing persisted)
+  interactive?: boolean;      // default true; false = read-only embed (no drag/resize/reconnect/delete/undo, nothing persisted)
+  selectable?: boolean;       // default: interactive; true lets a read-only embed select nodes and edges (onSelect fires) without any editing
   wheel?: 'pan' | 'page';     // default 'pan'; 'page' lets the wheel scroll the host page instead
   autoHeight?: boolean;       // default false; renderer sets container height from the layout result
+  logo?: boolean;             // default true; false hides the specy.ai corner logo
+  minimap?: boolean;          // default true; false hides the overview minimap (domain-class, domain-instance)
+  legend?: boolean;           // default true; false hides the edge legend panel (domain-class, domain-instance)
   onNavigate?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode) => void; // node double-click
   onSelect?: (ref: { modelId: string; elementId: string } | undefined, node: DiagramNode | undefined) => void; // selection change
+  onLevelsChange?: (levels: Record<string, 1 | 2 | 3>, changed: string[]) => void; // fold levels changed
+  persist?: boolean;          // default true; false: never read or write localStorage (the host keeps the view)
+  view?: DiagramView;         // initial arrangement, applied instead of what localStorage holds
+  onViewChange?: (view: DiagramView) => void; // debounced, once per gesture
+  edit?: boolean;             // default false; true: the reader edits instances — every edit a request (§11)
+  onEdit?: (request: EditRequest) => void | EditAnswer | Promise<EditAnswer | void>;
 };
 
-SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): { unmount(): void; focus(target: string | { elementId: string }): boolean };
+type DiagramView = {          // a generation's view: positions / sizes / levels
+  positions: Record<string, { x: number; y: number }>; // parent-relative for group members
+  sizes: Record<string, { width: number; height: number }>;
+  levels: Record<string, 1 | 2 | 3>;                    // the levels chosen, by group id
+};
+
+type MountHandle = {
+  unmount(): void;
+  focus(target: string | { elementId: string }): boolean;
+  setLevels(levels: Record<string, 1 | 2 | 3>): boolean;  // several groups, one re-layout
+  getLevels(): Record<string, 1 | 2 | 3>;
+  fitView(): void;
+  update(file: DiagramFile, opts?: { changed?: Record<string, true | string[]> }): void; // same model, redrawn in place
+  getView(): DiagramView;
+  answer(id: string, answer: { done: true } | { refused: string } | { cancelled: true }): boolean; // to an edit request
+  setEdit(on: boolean): void;   // editing on / off on the mounted diagram (an earlier timeline step: off)
+};
+// running the model (§13), with `diagram.run` in the file: onInvoke / onStep / onRunUntilQuiet options,
+// specy-diagram:invoke | step | run-until-quiet events, answered like edits (handle.answer)
+
+SpecyDiagramEngine.mount(container: HTMLElement | string, file: DiagramFile, opts?: MountOptions): MountHandle;
 SpecyDiagramEngine.knownMetamodels(): string[];
 ```
 
@@ -79,6 +123,39 @@ frames it, opening the groups that fold it away; `onSelect` reports the
 selected node (or `undefined` when the selection empties). Node double-click calls `onNavigate(node.data.modelRef, node)`
 and dispatches a bubbling `specy-diagram:navigate` CustomEvent
 (`detail: { modelRef, nodeId }`) on the container.
+`handle.setLevels({ [groupId]: level })` folds or unfolds groups as their
+`1 | 2 | 3` controls do, as one fold change (one re-layout); `getLevels()` reads every
+group's level; `onLevelsChange` and the `specy-diagram:levels` event
+(`detail: { levels, changed }`) report every change, whoever made it;
+`fitView()` frames the whole diagram, also after the re-layout a fold change
+just started. See `docs/DERIVED-DIAGRAMS.md` §1.
+`handle.update(file)` redraws a new version of the same diagram in place
+(nodes and edges matched by id keep their placement, selection and level; the
+viewport stays; a placed diagram re-flows just enough), and `view` /
+`getView()` / `onViewChange` / `persist: false` let a host store the reader's
+arrangement itself. See `docs/DERIVED-DIAGRAMS.md` §10.
+In `domain-instance`, `interactive: true` lets the reader arrange only (no
+local deletion, no new or reconnected edge); `edit: true` adds editors on the
+cards, a reference's end dragged onto another card, declared edit actions and
+the Delete key — each a request to `onEdit` / the `specy-diagram:edit` event,
+answered by returning `{ done }` / `{ refused }` / `{ cancelled }` or with `handle.answer`, the
+new data coming back through `update(file, { changed })`. See §11.
+A host stepping through a generation's log sets `diagram.step` in each file
+it passes to `update`: the engine draws the step on the card it is about (a
+callout: what ran, its transition and events, or why it was refused), marks
+what it changed, created and removed for as long as it is the cursor, links
+it to its cause (`⚡ <event>`, amber, across contexts, also to a folded box),
+shows `≈` on values not exact at that step, tells ghosts not created yet or
+already removed from ghosts beyond the lens, puts a refresh on the context
+group it touched, and gives each step the same view however it was reached
+(no drift across a long scrub); `setEdit(false)` for the earlier steps.
+Left / Right are the host's. See §12.
+A host that runs the model puts `diagram.run` in the file and operations on
+the cards: the engine adds the operation menu (accepted, refused with what
+would unblock it, not executable, new), a command form with the editors of
+§11, Step / Run until nothing is due, and asks the reader before an act at a
+past step forks — every act a request (`onInvoke`, `onStep`,
+`onRunUntilQuiet`). See §13.
 
 Two diagrams on one page:
 
@@ -112,7 +189,7 @@ The mouse works as on a whiteboard (Miro-style), for every metamodel:
 | --- | --- | --- |
 | Wheel / two-finger scroll | pans the board (Shift+wheel pans horizontally on Windows/Linux) | same, unless `wheel: 'page'` |
 | Ctrl/Cmd+wheel, trackpad pinch | zooms | zooms |
-| Click | selects the node or edge under the pointer; Ctrl/Cmd+click adds to the selection; a click on the empty board clears it | — |
+| Click | selects the node or edge under the pointer; Ctrl/Cmd+click adds to the selection; a click on the empty board clears it | same with `selectable: true`, otherwise — |
 | Press and drag on the empty board | rectangle selection | pans the board |
 | Press and drag on a node | moves it | pans the board |
 | Space+drag | pans the board | pans the board |

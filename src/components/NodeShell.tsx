@@ -3,7 +3,8 @@ import { Handle, NodeResizer, Position } from '@xyflow/react';
 import type { ResizeDragEvent, ResizeParams } from '@xyflow/react';
 import type { NodeAction } from '../actions';
 import NodeActionMenu from './NodeActionMenu';
-import { useEngineOptions } from './EngineOptionsContext';
+import { useEngineOptions, useViewStore } from './EngineOptionsContext';
+import { readRecord, writeRecord } from '../utils/view-store';
 import './NodeShell.css';
 
 type HandleDirection = 'top' | 'right' | 'bottom' | 'left';
@@ -39,16 +40,17 @@ export default function NodeShell({
 }: NodeShellProps) {
   // Read-only embeds (`interactive: false`) show no resizer and never persist sizes.
   const { interactive } = useEngineOptions();
+  const store = useViewStore();
   const canResize = resizable && interactive !== false;
   const hasMenu = !!actions && actions.length > 0;
   const handleResizeEnd = useCallback(
     (_: ResizeDragEvent, { width, height }: ResizeParams) => {
       const key = `${storagePrefix}-node-sizes`;
-      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      const saved = readRecord(store, key);
       saved[id] = { width, height };
-      localStorage.setItem(key, JSON.stringify(saved));
+      writeRecord(store, key, saved);
     },
-    [id, storagePrefix],
+    [id, store, storagePrefix],
   );
 
   return (

@@ -50,6 +50,9 @@ export default function ClassEdge(props: EdgeProps<Edge<ClassEdgeData>>) {
   const strong = !!data?.strong;
   const quiet = !!data?.quiet;
   const label = data?.label;
+  // Highlight (a card's ⋯ menu): the label lives outside the edge's SVG `<g>`
+  // and cannot inherit `.is-dimmed`; the projection flags it in `data.dimmed`.
+  const dimmed = data?.dimmed === true;
 
   return (
     <>
@@ -70,7 +73,7 @@ export default function ClassEdge(props: EdgeProps<Edge<ClassEdgeData>>) {
             className="nodrag nopan specy-class-edge-label"
             style={{
               ...labelStyle,
-              opacity: quiet ? 0.8 : 1,
+              opacity: dimmed ? 0.12 : quiet ? 0.8 : 1,
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
             }}>
             {label}

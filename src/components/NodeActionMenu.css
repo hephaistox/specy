@@ -41,6 +41,7 @@
 }
 
 .node-shell:hover .node-action-menu__trigger,
+.react-flow__node:hover > .node-action-menu--corner .node-action-menu__trigger,
 .node-action-menu--open .node-action-menu__trigger,
 .node-action-menu--inline .node-action-menu__trigger {
   opacity: 1;
@@ -116,3 +117,41 @@
   height: 1px;
   background: #e0dfda;
 }
+
+/* Operations (docs §13): a heading per section, a mark before each entry, a refusal's reason under it,
+   an offer indented under its refusal, a greyed entry that cannot run. */
+.node-action-menu__heading {
+  padding: 6px 12px 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7a8a98;
+}
+.node-action-menu__mark {
+  display: inline-block;
+  width: 14px;
+  margin-right: 4px;
+  text-align: center;
+}
+.node-action-menu__item.has-detail { white-space: normal; max-width: 300px; }
+.node-action-menu__detail {
+  display: block;
+  margin: 1px 0 0 18px;
+  font-size: 11px;
+  color: #6b7280;
+  white-space: normal;
+}
+.node-action-menu__item.is-refused .node-action-menu__mark,
+.node-action-menu__item.is-refused .node-action-menu__detail { color: #5b2340; }
+.node-action-menu__item.is-indented { padding-left: 30px; }
+.node-action-menu__item.is-muted,
+.node-action-menu__item.is-muted:disabled { color: #9aa3ad; }
+.node-action-menu__note {
+  padding: 6px 12px 2px;
+  font-size: 12px;
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  color: #8a5a00;
+  max-width: 300px;
+}
+.node-action-menu__item.is-quiet .node-action-menu__mark { color: #7a8a98; }

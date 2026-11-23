@@ -34,8 +34,7 @@ export default function MindmapApp({ diagram, containerId = 'mindmap', fitView =
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       storagePrefix="mindmap"
-      fitView={fitView}
-      elementsSelectable>
+      fitView={fitView}>
       <defs>
         <marker
           id="concept-edge-arrow"

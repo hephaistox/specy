@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { EdgeLabelRenderer } from '@xyflow/react';
 import type { DiagramNode } from '../types';
+import { useViewStore } from './EngineOptionsContext';
+import { readRecord, writeRecord } from '../utils/view-store';
 import './SelectionMenu.css';
 
 type SelectionMenuProps = {
@@ -15,6 +17,7 @@ type SelectionMenuProps = {
 };
 
 export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, takeSnapshot }: SelectionMenuProps) {
+  const store = useViewStore();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -48,13 +51,13 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       ),
     );
     const key = `${storagePrefix}-node-positions`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     for (const node of nodes) {
       saved[node.id] = { x: targetX, y: node.position.y };
     }
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleAlignTop = useCallback(() => {
     takeSnapshot();
@@ -66,13 +69,13 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       ),
     );
     const key = `${storagePrefix}-node-positions`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     for (const node of nodes) {
       saved[node.id] = { x: node.position.x, y: targetY };
     }
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleAlignRight = useCallback(() => {
     takeSnapshot();
@@ -88,14 +91,14 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       }),
     );
     const key = `${storagePrefix}-node-positions`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     for (const node of nodes) {
       const w = (node.style?.width as number) ?? 120;
       saved[node.id] = { x: targetRight - w, y: node.position.y };
     }
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleAlignBottom = useCallback(() => {
     takeSnapshot();
@@ -111,14 +114,14 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       }),
     );
     const key = `${storagePrefix}-node-positions`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     for (const node of nodes) {
       const h = (node.style?.height as number) ?? 40;
       saved[node.id] = { x: node.position.x, y: targetBottom - h };
     }
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleSameWidth = useCallback(() => {
     takeSnapshot();
@@ -130,14 +133,14 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       ),
     );
     const key = `${storagePrefix}-node-sizes`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     for (const node of nodes) {
       const h = (node.style?.height as number) ?? 40;
       saved[node.id] = { width: targetW, height: h };
     }
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleSameHeight = useCallback(() => {
     takeSnapshot();
@@ -149,14 +152,14 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       ),
     );
     const key = `${storagePrefix}-node-sizes`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     for (const node of nodes) {
       const w = (node.style?.width as number) ?? 120;
       saved[node.id] = { width: w, height: targetH };
     }
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleDistributeHorizontally = useCallback(() => {
     takeSnapshot();
@@ -174,11 +177,11 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       all.map((n) => (newPositions[n.id] ? { ...n, position: newPositions[n.id] } : n)),
     );
     const key = `${storagePrefix}-node-positions`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     Object.assign(saved, newPositions);
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   const handleDistributeVertically = useCallback(() => {
     takeSnapshot();
@@ -196,11 +199,11 @@ export default function SelectionMenu({ nodes, anchor, setNodes, storagePrefix, 
       all.map((n) => (newPositions[n.id] ? { ...n, position: newPositions[n.id] } : n)),
     );
     const key = `${storagePrefix}-node-positions`;
-    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    const saved = readRecord<unknown>(store, key);
     Object.assign(saved, newPositions);
-    localStorage.setItem(key, JSON.stringify(saved));
+    writeRecord(store, key, saved);
     setOpen(false);
-  }, [takeSnapshot, nodes, setNodes, storagePrefix]);
+  }, [takeSnapshot, nodes, setNodes, store, storagePrefix]);
 
   // Member positions are parent-relative, so align / distribute / same-size
   // only compare correctly within one group.

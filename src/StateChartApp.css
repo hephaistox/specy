@@ -1,7 +1,8 @@
 
 /* `state-machine` renderer (UML statechart) — ported from the Navigator's
    .specy-state / .specy-state-invs / .specy-sm-initial / .specy-handle CSS
-   (ui/app.css), expressed with the design tokens in styles/ds-tokens.css
+   (app/app.css until app commit 021b22d), expressed with the design tokens
+   in styles/ds-tokens.css
    (hex fallbacks so the bundle works without the token sheet). */
 
 .specy-statechart,

@@ -7,7 +7,7 @@ import { smLabel, type TransitionEdgeData } from '../statechart-geometry';
  * `buildStateChart` decides the routing kind and stores it in `data.route`
  * ('fan' | 'bow' | 'selfloop') with its parameters; the three path builders
  * below are ported verbatim from the Navigator's SelfLoopEdge / BowEdge /
- * FanEdge (ui/diagram.js).
+ * FanEdge (app/diagram.js, deleted in app commit 021b22d).
  */
 
 type Geometry = { sourceX: number; sourceY: number; targetX: number; targetY: number };

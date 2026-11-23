@@ -3,6 +3,8 @@ import { useReactFlow, useStore, type XYPosition, type Position } from '@xyflow/
 import { type ControlPointData } from '../edges/EditableEdge/ControlPoint';
 import { getPath, getControlPoints } from '../edges/EditableEdge/path';
 import { Algorithm } from '../edges/EditableEdge/constants';
+import { useViewStore } from '../components/EngineOptionsContext';
+import { readRecord, writeRecord } from '../utils/view-store';
 
 // -- Stable IDs for inactive (computed) control points ----------------------
 
@@ -69,6 +71,7 @@ export function useEditableBezier({
   storageKey,
 }: UseEditableBezierArgs) {
   const { setEdges } = useReactFlow();
+  const viewStore = useViewStore();
 
   const shouldShowPoints = useStore((store) => {
     const sourceNode = store.nodeLookup.get(source);
@@ -84,15 +87,15 @@ export function useEditableBezier({
           const current = (e.data?.points as ControlPointData[] | undefined) ?? [];
           const updated = update(current);
           if (storageKey) {
-            const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            const saved = readRecord(viewStore, storageKey);
             saved[id] = updated;
-            localStorage.setItem(storageKey, JSON.stringify(saved));
+            writeRecord(viewStore, storageKey, saved);
           }
           return { ...e, data: { ...e.data, points: updated } };
         }),
       );
     },
-    [setEdges, id, storageKey],
+    [setEdges, id, storageKey, viewStore],
   );
 
   const sourceOrigin: XYPosition = { x: sourceX, y: sourceY };

@@ -1,6 +1,7 @@
 import { Position, type XYPosition } from '@xyflow/react';
 import type { DiagramEdge, DiagramNode, GroupLevel } from '../types';
 import { pickSides, type Rect } from './edge-geometry';
+import { readRecord, writeRecord, type ViewStore } from './view-store';
 
 /** Element type of a node's `handles` array (`@xyflow/system`'s `NodeHandle`, not re-exported by `@xyflow/react`). */
 type NodeHandle = NonNullable<DiagramNode['handles']>[number];
@@ -56,17 +57,21 @@ export function groupLevelsKey(storagePrefix: string): string {
   return `${storagePrefix}-group-levels`;
 }
 
-export function readGroupLevels(storagePrefix: string): LevelMap {
-  const raw = JSON.parse(localStorage.getItem(groupLevelsKey(storagePrefix)) || '{}') as Record<string, unknown>;
-  const levels: LevelMap = {};
-  for (const [id, level] of Object.entries(raw)) {
-    if (level === 1 || level === 2 || level === 3) levels[id] = level;
-  }
-  return levels;
+export function readGroupLevels(store: ViewStore, storagePrefix: string): LevelMap {
+  return validLevels(readRecord<unknown>(store, groupLevelsKey(storagePrefix)));
 }
 
-export function writeGroupLevels(storagePrefix: string, levels: LevelMap): void {
-  localStorage.setItem(groupLevelsKey(storagePrefix), JSON.stringify(levels));
+export function writeGroupLevels(store: ViewStore, storagePrefix: string, levels: LevelMap): void {
+  writeRecord(store, groupLevelsKey(storagePrefix), levels);
+}
+
+/** The entries of `raw` that are fold levels (1 | 2 | 3). */
+export function validLevels(raw: Record<string, unknown> | undefined): LevelMap {
+  const levels: LevelMap = {};
+  for (const [id, level] of Object.entries(raw ?? {})) {
+    if (isGroupLevel(level)) levels[id] = level;
+  }
+  return levels;
 }
 
 // -- Structure ----------------------------------------------------------------
@@ -211,6 +216,94 @@ export function displayStateOf(nodes: DiagramNode[], levels: LevelMap): Map<stri
   return out;
 }
 
+/** The level every group is set to (user choice, else authored, else 3). */
+export function levelsOf(nodes: DiagramNode[], levels: LevelMap): LevelMap {
+  const { groupIds } = collectGroups(nodes);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out: LevelMap = {};
+  for (const id of groupIds) if (byId.has(id)) out[id] = effectiveLevel(byId.get(id), levels);
+  return out;
+}
+
+export const isGroupLevel = (v: unknown): v is GroupLevel => v === 1 || v === 2 || v === 3;
+
+/**
+ * Level changes applied as the groups' `1 | 2 | 3` controls apply them: each
+ * group takes its level, and a group set to 2 or 3 opens its enclosing groups
+ * to 3 (inside a folded or level-2 parent it would still be drawn as a folded
+ * box) — except an enclosing group whose level is among the changes: an
+ * explicit level wins over an implied opening, so applying a snapshot of the
+ * levels (`levelsOf`) restores it exactly, whatever the order. Ids that are
+ * not groups and invalid levels are ignored. Returns `prev` itself when
+ * nothing changes, so a caller can skip the re-render.
+ */
+export function applyLevelChanges(
+  nodes: DiagramNode[],
+  prev: LevelMap,
+  changes: Iterable<readonly [string, GroupLevel]>,
+): LevelMap {
+  const index = collectGroups(nodes);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const valid = [...changes].filter(([id, level]) => index.childrenOf.has(id) && byId.has(id) && isGroupLevel(level));
+  const explicit = new Set(valid.map(([id]) => id));
+  const next: LevelMap = { ...prev };
+  for (const [id, level] of valid) next[id] = level;
+  for (const [id, level] of valid) {
+    if (level === 1) continue;
+    for (const a of ancestorsOf(id, index.parentOf)) {
+      if (!explicit.has(a) && effectiveLevel(byId.get(a), next) < 3) next[a] = 3;
+    }
+  }
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
+  return [...keys].every((k) => prev[k] === next[k]) ? prev : next;
+}
+
+/** `M x y h w v h h -w Z` — one closed rectangle of an SVG path. */
+const rectPath = (r: Rect): string => `M${r.x} ${r.y}h${r.width}v${r.height}h${-r.width}Z`;
+
+/**
+ * Where the groups' headers are drawn, in flow coordinates: the header band of
+ * every group drawn open (`headerOf` gives its height, the one the layout
+ * reserves) and the whole box of every group drawn folded (its header fills
+ * it). These carry the group's own controls — its menu, its `1 | 2 | 3`
+ * control, its title (drag, double-click) — which the edge layer, stacked
+ * above the group boxes, must not cover with its hit areas.
+ */
+export function groupHeaderRects(
+  nodes: DiagramNode[],
+  levels: LevelMap,
+  headerOf: (_group: DiagramNode) => number,
+): Rect[] {
+  const index = collectGroups(nodes);
+  if (index.groupIds.length === 0) return [];
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const display = displayStateOf(nodes, levels);
+  const out: Rect[] = [];
+  for (const id of index.groupIds) {
+    const node = byId.get(id);
+    const state = display.get(id);
+    if (!node || !node.position || (state !== 'full' && state !== 'folded')) continue;
+    const at = absolutePosition(node, byId);
+    if (state === 'folded') {
+      out.push({ ...at, ...foldedSize(node) });
+      continue;
+    }
+    const size = effectiveSize(node);
+    out.push({ ...at, width: size.width, height: Math.min(headerOf(node), size.height) });
+  }
+  return out;
+}
+
+/**
+ * A clip region that is everything but `holes`: one huge rectangle and every
+ * hole, to be used with `clip-rule: evenodd`. Empty when there is no hole.
+ */
+export function clipOutPath(holes: Rect[]): string {
+  if (holes.length === 0) return '';
+  const FAR = 1e6;
+  return [rectPath({ x: -FAR, y: -FAR, width: 2 * FAR, height: 2 * FAR }), ...holes.map(rectPath)].join('');
+}
+
 /** Every ancestor group of `id`, nearest first. */
 export function ancestorsOf(id: string, parentOf: Map<string, string>): string[] {
   const out: string[] = [];
@@ -322,6 +415,12 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
       continue;
     }
     if (s === t) continue; // internal to a folded group
+    if (e.data?.overlay === true) {
+      // An overlay edge (docs §12) goes to the boxes that fold its ends away,
+      // on its own, with its style and label: never merged into an aggregate.
+      out.push({ ...e, source: s, target: t, sourceHandle: undefined, targetHandle: undefined, data: { ...e.data, folded: true } });
+      continue;
+    }
     const key = `${s}\u0000${t}`;
     const bucket = buckets.get(key);
     if (bucket) bucket.push(e);
@@ -330,7 +429,7 @@ export function projectEdges(baseEdges: DiagramEdge[], baseNodes: DiagramNode[],
   // An edge already drawn between the same (source, target) as an aggregate
   // joins it rather than running parallel to it.
   for (const e of passThrough) {
-    if (e.hidden) {
+    if (e.hidden || e.data?.overlay === true) {
       out.push(e);
       continue;
     }

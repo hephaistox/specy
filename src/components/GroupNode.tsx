@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { MouseEvent as ReactMouseEvent, SyntheticEvent } from 'react';
+import type { CSSProperties, MouseEvent as ReactMouseEvent, SyntheticEvent } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import type { DiagramNode, GroupLevel } from '../types';
 import NodeShell from './NodeShell';
@@ -29,9 +29,13 @@ const stop = (e: SyntheticEvent) => e.stopPropagation();
  */
 export default function GroupNode({ id, data, type }: NodeProps<DiagramNode>) {
   const storagePrefix = useStoragePrefix();
-  const { getLevelOf, setLevel } = useGroups();
+  const { getLevelOf, getHeaderOf, setLevel } = useGroups();
   const actions = useNodeActions(id, data, { type, isGroup: true });
   const level = getLevelOf(id);
+  // The header band the layout reserved above the members (docs §2), for the
+  // renderer's CSS to draw the header exactly that tall: `--specy-group-header`.
+  const header = level > 1 ? getHeaderOf(id) : undefined;
+  const headerStyle = header !== undefined ? ({ '--specy-group-header': `${header}px` } as CSSProperties) : undefined;
 
   const name = typeof data?.name === 'string' ? data.name : '';
   const subtitle = typeof data?.subtitle === 'string' ? data.subtitle : undefined;
@@ -58,7 +62,7 @@ export default function GroupNode({ id, data, type }: NodeProps<DiagramNode>) {
       resizable={level > 1}
       minWidth={GROUP_FOLDED_WIDTH}
       minHeight={80}>
-      <div className="group-node__header" onDoubleClick={cycle}>
+      <div className="group-node__header" style={headerStyle} onDoubleClick={cycle}>
         <NodeActionMenu actions={actions} placement="inline" title="Group actions" />
         <div className="group-node__title-block">
           {kindLabel && level > 1 && <div className="group-node__kind">{kindLabel}</div>}

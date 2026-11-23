@@ -55,6 +55,38 @@ export type LayoutResult = {
 /** Smallest width a laid-out group takes (the folded box width, see group-projection). */
 const GROUP_MIN_WIDTH = 220;
 
+/** Room reserved for a group's header above its members when the hint names none. */
+export const DEFAULT_GROUP_HEADER = 60;
+/** Inner padding of a group around its members when the hint names none. */
+export const DEFAULT_GROUP_PADDING = 16;
+
+/**
+ * The hint that applies to one group: the diagram's hint, overridden by the
+ * group's own `data.layout`. It governs that group only — how its members are
+ * arranged (`rankdir`, `nodesep`, …) and its own frame (`groupHeader`,
+ * `groupPadding`); it never cascades to the groups nested in it, which merge
+ * their own `data.layout` over the diagram's hint in turn.
+ */
+export function groupHintOf(hint: LayoutHint | undefined, group: DiagramNode | undefined): LayoutHint {
+  return { ...(hint ?? {}), ...((group?.data?.layout as Partial<LayoutHint> | undefined) ?? {}) };
+}
+
+/**
+ * Height of the header band the layout reserves above a group's members. A
+ * renderer draws the header of an open group exactly that tall (GroupNode
+ * exposes it as `--specy-group-header`), so the two never disagree.
+ */
+export function groupHeaderOf(hint: LayoutHint | undefined, group: DiagramNode | undefined): number {
+  return groupHintOf(hint, group).groupHeader ?? DEFAULT_GROUP_HEADER;
+}
+
+/**
+ * An overlay edge (`data.overlay`, e.g. a timeline step's cause, docs §12) is
+ * drawn over the arrangement: it takes no part in the layout, and folding
+ * never merges it into an aggregated edge.
+ */
+export const isOverlayEdge = (e: { data?: Record<string, unknown> }): boolean => e.data?.overlay === true;
+
 export function nodeSize(node: DiagramNode, measure?: Measure): Size {
   const w = numeric(node.width ?? node.style?.width);
   const h = numeric(node.height ?? node.style?.height);
@@ -141,6 +173,7 @@ export function layoutDiagram(
     const seen = new Set<string>();
     for (const e of diagram.edges) {
       if (e.source === e.target) continue; // self-loops don't anchor a node
+      if (isOverlayEdge(e)) continue; // drawn over the arrangement, never part of it (docs §12)
       const s = liftInto(e.source, memberIds);
       const t = liftInto(e.target, memberIds);
       if (!s || !t || s === t) continue;
@@ -272,9 +305,9 @@ export function layoutDiagram(
       sizes.set(n.id, s);
       return s;
     }
-    const groupHint: LayoutHint = { ...hint, ...((n.data?.layout as Partial<LayoutHint> | undefined) ?? {}) };
-    const pad = groupHint.groupPadding ?? 16;
-    const header = groupHint.groupHeader ?? 60;
+    const groupHint = groupHintOf(hint, n);
+    const pad = groupHint.groupPadding ?? DEFAULT_GROUP_PADDING;
+    const header = groupHeaderOf(hint, n);
     layoutLevel(members, groupHint, true, { x: pad, y: header });
     let maxX = 0;
     let maxY = 0;

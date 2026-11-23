@@ -15,7 +15,7 @@ import { pickSides, type Rect, type SidePair } from './utils/edge-geometry';
 
 // ---------------------------------------------------------------------------
 // Metamodel — software architecture (C4-inspired), see
-// skill/src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md
+// metamodels/src/metamodels/SOFTWARE-ARCHITECTURE-METAMODEL.md
 // ---------------------------------------------------------------------------
 
 const architectureMetamodel: Metamodel = {
@@ -46,7 +46,7 @@ const architectureMetamodel: Metamodel = {
 
 // ---------------------------------------------------------------------------
 // Model — the Sniplink URL shortener, transcribed from
-// skill/examples/url-shortener/url-shortener.arch
+// metamodels/examples/url-shortener/url-shortener.arch
 // ---------------------------------------------------------------------------
 
 const MODEL_ID = 'sniplink-architecture';

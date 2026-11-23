@@ -3,7 +3,8 @@ import type { Diagram, DiagramEdge, DiagramEdgeData, DiagramNode } from './types
 
 /**
  * Geometry and edge routing of the `state-machine` renderer (UML statechart),
- * ported from the Specy Navigator's `buildStateGraph` (ui/diagram.js).
+ * ported from the Specy Navigator's `buildStateGraph` (app/diagram.js,
+ * deleted in app commit 021b22d).
  * See docs/DERIVED-DIAGRAMS.md §4 and docs/STATECHART-RENDERER.md.
  *
  * Non-component module: the node/edge components import from here so they

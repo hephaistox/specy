@@ -9,6 +9,9 @@ import { buildStateChart, SM_INITIAL_NODE, SM_STATE_NODE, SM_TRANSITION_EDGE } f
 import type { RendererProps } from './renderer-registry';
 import './StateChartApp.css';
 
+/** A constant: a new object on every render would re-create the renderer's framing callbacks. */
+const FIT_VIEW_OPTIONS = { padding: 0.12, maxZoom: 1 };
+
 /**
  * `state-machine` renderer: a UML statechart (initial bullet, rounded states
  * with `{ invariant }` compartments, double-bordered final states,
@@ -53,10 +56,9 @@ export default function StateChartApp({ diagram, containerId, fitView, storagePr
           edgeTypes={edgeTypes}
           storagePrefix={storagePrefix}
           fitView={fitView}
-          fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
+          fitViewOptions={FIT_VIEW_OPTIONS}
           minZoom={0.3}
           maxZoom={1.5}
-          elementsSelectable={options.interactive !== false}
           panOnScroll={options.wheel !== 'page'}>
           <Background id="sm-dots" variant={BackgroundVariant.Dots} gap={18} size={1.1} color="#d5d9dd" />
           <Controls showInteractive={false} position="bottom-right" />

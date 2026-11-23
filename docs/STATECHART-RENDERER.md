@@ -3,7 +3,9 @@
 Implementation notes for the renderer behind `model.metamodel = "state-machine"`
 (contract: `docs/DERIVED-DIAGRAMS.md` §4). It is a port of the Specy
 Navigator's `buildStateGraph` + `StateNode` / `InitialNode` / `SelfLoopEdge` /
-`BowEdge` / `FanEdge` (`ui/diagram.js`) onto the engine's `DiagramRenderer`.
+`BowEdge` / `FanEdge` (`app/diagram.js`, deleted in app commit `021b22d`
+once the Navigator rendered through this engine) onto the engine's
+`DiagramRenderer`.
 
 The previous timeline renderer was **renamed**, not removed: it is now
 `src/StateTimelineApp.tsx` / `.css`, registered as `state-timeline`, and still

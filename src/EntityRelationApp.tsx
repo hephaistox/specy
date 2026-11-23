@@ -8,6 +8,8 @@ import NodeActionMenu from './components/NodeActionMenu';
 import Toast from './components/Toast';
 import { useBaseGraph } from './components/BaseGraphContext';
 import { groupLevelsKey } from './utils/group-projection';
+import { useViewStore } from './components/EngineOptionsContext';
+import { readRecord, writeRecord, type ViewStore } from './utils/view-store';
 import { entityRelationAppState } from './entity-relation-data';
 import type { NodeAction } from './actions';
 import type { Diagram, Model } from './types';
@@ -61,10 +63,11 @@ function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
   const baseGraph = useBaseGraph();
   const { getNodes, getEdges } = useReactFlow();
   const storagePrefix = useStoragePrefix();
+  const store = useViewStore();
   const keys = useMemo(() => buildStorageKeys(storagePrefix), [storagePrefix]);
 
   const handleExport = useCallback(() => {
-    const storedModel = localStorage.getItem(keys.modelKey);
+    const storedModel = store.getItem(keys.modelKey);
     const payload = {
       version: 1,
       exportedAt: new Date().toISOString(),
@@ -81,7 +84,7 @@ function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
     a.download = 'diagram-export.json';
     a.click();
     URL.revokeObjectURL(url);
-  }, [baseGraph, getNodes, getEdges, keys.modelKey, seedModel]);
+  }, [baseGraph, getNodes, getEdges, keys.modelKey, seedModel, store]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -90,9 +93,9 @@ function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
   }, []);
 
   const handleClearModifications = useCallback(() => {
-    [keys.modelKey, keys.diagramKey, ...keys.deltaKeys].forEach((k) => localStorage.removeItem(k));
+    [keys.modelKey, keys.diagramKey, ...keys.deltaKeys].forEach((k) => store.removeItem(k));
     window.dispatchEvent(new CustomEvent(keys.resetEvent, { detail: { success: true } }));
-  }, [keys]);
+  }, [keys, store]);
 
   const handleFileChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -108,9 +111,9 @@ function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
       ) {
         throw new Error('missing model/diagram fields');
       }
-      localStorage.setItem(keys.modelKey, JSON.stringify(model));
-      localStorage.setItem(keys.diagramKey, JSON.stringify(diagram));
-      keys.deltaKeys.forEach((k) => localStorage.removeItem(k));
+      store.setItem(keys.modelKey, JSON.stringify(model));
+      store.setItem(keys.diagramKey, JSON.stringify(diagram));
+      keys.deltaKeys.forEach((k) => store.removeItem(k));
       window.dispatchEvent(
         new CustomEvent(keys.importedEvent, { detail: { filename: file.name, success: true } }),
       );
@@ -124,7 +127,7 @@ function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  }, [keys]);
+  }, [keys, store]);
 
   const actions = useMemo<NodeAction[]>(
     () => [
@@ -152,15 +155,16 @@ function DiagramActionsMenu({ align }: { align: 'left' | 'right' }) {
 function FrameNode({ data, id }: NodeProps) {
   const name = (data?.name as string) ?? '';
   const storagePrefix = useStoragePrefix();
+  const store = useViewStore();
 
   const handleResizeEnd = useCallback(
     (_: ResizeDragEvent, { width, height }: ResizeParams) => {
       const key = `${storagePrefix}-node-sizes`;
-      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      const saved = readRecord(store, key);
       saved[id] = { width, height };
-      localStorage.setItem(key, JSON.stringify(saved));
+      writeRecord(store, key, saved);
     },
-    [id, storagePrefix],
+    [id, store, storagePrefix],
   );
 
   return (
@@ -183,8 +187,8 @@ function FrameNode({ data, id }: NodeProps) {
   );
 }
 
-function loadDiagramFromStorageOr(diagramKey: string, fallback: Diagram): Diagram {
-  const raw = localStorage.getItem(diagramKey);
+function loadDiagramFromStorageOr(store: ViewStore, diagramKey: string, fallback: Diagram): Diagram {
+  const raw = store.getItem(diagramKey);
   if (raw) {
     try {
       return JSON.parse(raw) as Diagram;
@@ -214,10 +218,18 @@ export default function EntityRelationApp({
   storagePrefix = DEFAULT_STORAGE_PREFIX,
 }: EntityRelationAppProps = {}) {
   const keys = useMemo(() => buildStorageKeys(storagePrefix), [storagePrefix]);
+  const store = useViewStore();
   const initialDiagram = diagramProp ?? entityRelationAppState.diagrams[0];
   const [diagram, setDiagram] = useState<Diagram>(() =>
-    loadDiagramFromStorageOr(keys.diagramKey, initialDiagram),
+    loadDiagramFromStorageOr(store, keys.diagramKey, initialDiagram),
   );
+  // `handle.update` (docs §10): a new version of the diagram replaces the one
+  // drawn, an imported one included; DiagramRenderer reconciles it by id.
+  const [seenProp, setSeenProp] = useState(diagramProp);
+  if (diagramProp !== seenProp) {
+    setSeenProp(diagramProp);
+    if (diagramProp) setDiagram(diagramProp);
+  }
   const [reloadKey, setReloadKey] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -229,7 +241,7 @@ export default function EntityRelationApp({
         error?: string;
       }>).detail;
       if (success) {
-        setDiagram(loadDiagramFromStorageOr(keys.diagramKey, initialDiagram));
+        setDiagram(loadDiagramFromStorageOr(store, keys.diagramKey, initialDiagram));
         setReloadKey((k) => k + 1);
         setToastMsg(`File ${filename} imported`);
       } else {
@@ -238,7 +250,7 @@ export default function EntityRelationApp({
     };
     window.addEventListener(keys.importedEvent, onImported);
     return () => window.removeEventListener(keys.importedEvent, onImported);
-  }, [initialDiagram, keys]);
+  }, [initialDiagram, keys, store]);
 
   useEffect(() => {
     const onReset = () => {
@@ -301,8 +313,7 @@ export default function EntityRelationApp({
           // Frame-less (derived) diagrams are wide and dense: fit them tighter
           // than the hand-placed ones, which carry their own frame margin.
           fitViewOptions={hasFrame ? undefined : DERIVED_FIT}
-          minZoom={0.05}
-          elementsSelectable>
+          minZoom={0.05}>
           <Controls showInteractive={false} position="bottom-right" />
           {!hasFrame && (
             <Panel position="top-left" className="er-diagram-actions">

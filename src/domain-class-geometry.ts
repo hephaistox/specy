@@ -66,6 +66,13 @@ export type GhostCardData = {
   kindTitle: string;
   color: string;
   module: string;
+  /** Tooltip of the card; default "Defined in module <module>". */
+  title?: string;
+  /** domain-instance at a timeline step (docs §12): an instance not created yet, or removed at or before the step. */
+  notYet?: boolean;
+  gone?: boolean;
+  /** Its tag, in the generation's language (from `diagram.texts`). */
+  whenTag?: string;
   [key: string]: unknown;
 };
 
