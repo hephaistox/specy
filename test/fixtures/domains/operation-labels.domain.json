@@ -1,0 +1,413 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.1.0"
+  },
+  "modules": [
+    {
+      "name": "Lending",
+      "description": "Loans of a neighbourhood tool library",
+      "definitions": {
+        "enums": [
+          {
+            "kind": "enum",
+            "name": "LoanStatus",
+            "values": [
+              {
+                "name": "requested"
+              },
+              {
+                "name": "active"
+              },
+              {
+                "name": "suspended"
+              },
+              {
+                "name": "returned"
+              },
+              {
+                "name": "closed"
+              }
+            ]
+          }
+        ],
+        "commands": [
+          {
+            "kind": "command",
+            "name": "RequestTool",
+            "identity": {
+              "name": "commandId",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "toolId",
+                "type": "uuid"
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "name": "LendTool",
+            "identity": {
+              "name": "loanId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "RenewLoan",
+            "identity": {
+              "name": "loanId",
+              "type": "uuid"
+            }
+          },
+          {
+            "kind": "command",
+            "name": "ReturnTool",
+            "identity": {
+              "name": "loanId",
+              "type": "uuid"
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "event",
+            "name": "ToolLent",
+            "about": "Loan",
+            "causedBy": "LendTool",
+            "fields": [
+              {
+                "name": "loanId",
+                "type": "uuid"
+              }
+            ]
+          }
+        ],
+        "entities": [
+          {
+            "kind": "entity",
+            "name": "Loan",
+            "description": "A tool lent to a member",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "toolId",
+                "type": "uuid"
+              },
+              {
+                "name": "status",
+                "type": "LoanStatus",
+                "constraints": [
+                  "default(requested)"
+                ]
+              },
+              {
+                "name": "dueOn",
+                "type": "date",
+                "constraints": [
+                  "optional"
+                ]
+              },
+              {
+                "name": "renewals",
+                "type": "int",
+                "constraints": [
+                  "default(0)",
+                  "min(0)"
+                ]
+              }
+            ],
+            "operations": [
+              {
+                "name": "Request a tool",
+                "on": "RequestTool",
+                "trigger": {
+                  "command": "RequestTool"
+                },
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "creates",
+                    "type": "Loan",
+                    "assignments": [
+                      {
+                        "field": "toolId",
+                        "value": {
+                          "path": "requestTool.toolId"
+                        }
+                      },
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "requested"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Lend",
+                "on": "LendTool",
+                "trigger": {
+                  "command": "LendTool"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "ToolLent"
+                ],
+                "detail": [
+                  {
+                    "kind": "precondition",
+                    "name": "Available",
+                    "description": "The tool is not lent to someone else",
+                    "exprs": [
+                      {
+                        "left": {
+                          "left": {
+                            "path": "status"
+                          },
+                          "op": "=",
+                          "right": {
+                            "path": "requested"
+                          }
+                        },
+                        "op": "or",
+                        "right": {
+                          "left": {
+                            "path": "status"
+                          },
+                          "op": "=",
+                          "right": {
+                            "path": "suspended"
+                          }
+                        }
+                      }
+                    ],
+                    "reason": "The tool is already out"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Loan",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "active"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "ToolLent",
+                    "assignments": [
+                      {
+                        "field": "loanId",
+                        "value": {
+                          "path": "id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "renew",
+                "on": "RenewLoan",
+                "trigger": {
+                  "command": "RenewLoan"
+                },
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "precondition",
+                    "name": "withinLimit",
+                    "description": "At most three renewals",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "renewals"
+                        },
+                        "op": "<",
+                        "right": {
+                          "kind": "number",
+                          "value": "3"
+                        }
+                      }
+                    ],
+                    "reason": "A loan is renewed three times at most"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Loan",
+                    "assignments": [
+                      {
+                        "field": "renewals",
+                        "value": {
+                          "left": {
+                            "path": "renewals"
+                          },
+                          "op": "+",
+                          "right": {
+                            "kind": "number",
+                            "value": "1"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Return",
+                "on": "ReturnTool",
+                "trigger": {
+                  "command": "ReturnTool"
+                },
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "sets",
+                    "type": "Loan",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "returned"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "close",
+                "description": "Close a request nobody picked up",
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "sets",
+                    "type": "Loan",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "closed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "suspend",
+                "description": "Suspend the loan of a member who owes a tool",
+                "safety": "unsafe",
+                "detail": [
+                  {
+                    "kind": "sets",
+                    "type": "Loan",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "suspended"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stateMachines": [
+              {
+                "name": "LoanLifecycle",
+                "description": "From the request to the return",
+                "states": [
+                  {
+                    "name": "requested",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "active",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "suspended",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "returned",
+                    "kind": "final"
+                  },
+                  {
+                    "name": "closed",
+                    "kind": "final"
+                  }
+                ],
+                "transitions": [
+                  {
+                    "from": "[*]",
+                    "to": "requested",
+                    "on": "Request a tool"
+                  },
+                  {
+                    "from": "requested",
+                    "to": "active",
+                    "on": "Lend"
+                  },
+                  {
+                    "from": "active",
+                    "to": "active",
+                    "on": "renew",
+                    "conditions": [
+                      {
+                        "kind": "precondition",
+                        "name": "defined",
+                        "description": "The loan has a due date",
+                        "exprs": [
+                          {
+                            "kind": "isDefined",
+                            "path": "dueOn"
+                          }
+                        ],
+                        "reason": "A loan without a due date is not renewed"
+                      }
+                    ]
+                  },
+                  {
+                    "from": "active",
+                    "to": "suspended",
+                    "on": "suspend"
+                  },
+                  {
+                    "from": "suspended",
+                    "to": "active",
+                    "on": "Lend"
+                  },
+                  {
+                    "from": "active",
+                    "to": "returned",
+                    "on": "Return"
+                  },
+                  {
+                    "from": "requested",
+                    "to": "closed",
+                    "on": "close"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

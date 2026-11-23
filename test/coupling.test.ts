@@ -19,6 +19,10 @@ import { starterScenario } from '../src/scenario/starter.js';
 import { Stn } from '../src/engine/stn.js';
 import { interleavings } from '../src/engine/joint.js';
 import { parseCron, occurrences } from '../src/engine/cron.js';
+import { addCalendar } from '../src/core/expr.js';
+import { checkProbes, replay } from '../src/interpreter/index.js';
+import { toGeneration } from '../src/emit/generation.js';
+import { parseScenario } from '../src/scenario/load.js';
 import { ordersDomain, ordersScenario, clone, cloneDataset } from './helpers.js';
 
 type Row = Record<string, unknown>;
@@ -149,7 +153,11 @@ describe('orders: a payment walked against its order', () => {
         const tr = table(broken, 'synthy_transitions');
         const confirm = tr.find(r => r.entity === 'Order' && r.on_label === 'Confirm an order after payment')!;
         const pay = table(broken, 'Payment').find(p => String(p.order_id) === confirm.entity_id)!;
-        tr.find(r => r.entity === 'Payment' && r.entity_id === String(pay.id) && r.to_state === 'captured')!.at = new Date((confirm.at as Date).getTime() + 1000);
+        // the payment captured after the order is confirmed (paymentMustBeCaptured), and created only once the order
+        // has left draft (orderMustBeDraft, which "Process payment for an order" requires as it creates it, M1)
+        // (whole seconds: the tables keep instants to the second)
+        tr.find(r => r.entity === 'Payment' && r.entity_id === String(pay.id) && r.to_state === 'captured')!.at = new Date((confirm.at as Date).getTime() + 3000);
+        tr.find(r => r.entity === 'Payment' && r.entity_id === String(pay.id) && r.from_state === '[*]')!.at = new Date((confirm.at as Date).getTime() + 2000);
         table(broken, 'Customer').find(c => c.id === table(broken, 'Order')[0].customer_id)!.status = 'closed';
         const bad = await certify(broken, engine);
         const failed = bad.hard.filter(r => !r.passed).map(r => r.description);
@@ -199,6 +207,125 @@ describe('declared figures the coupling makes impossible', () => {
     });
 });
 
+describe("a parent's precondition on its children's drawn fields (childPin)", () => {
+    // shipping requires every line of the order to hold at most five units, and one at least to be a single unit
+    const variant = (pre: unknown) => {
+        const d = ordersDomain() as unknown as { modules: { definitions: { aggregates: { operations: { name: string; detail: unknown[] }[] }[] } }[] };
+        d.modules[0].definitions.aggregates[0].operations.find(o => o.name === 'Ship a confirmed order')!.detail.unshift({ kind: 'precondition', name: 'smallLines', exprs: [pre] });
+        return d as unknown as DomainModel;
+    };
+    const every = { kind: 'every', variable: 'l', collection: { path: 'orderLines' }, body: { left: { path: 'l.quantity' }, op: '<=', right: { kind: 'number', value: '5' } } };
+    const exists = { kind: 'exists', variable: 'l', collection: { path: 'orderLines' }, predicate: { left: { path: 'l.quantity' }, op: '=', right: { kind: 'number', value: '1' } } };
+    let engine: SqlEngine;
+    beforeAll(async () => {
+        engine = await createNodeEngine();
+    });
+    afterAll(async () => {
+        await engine.close();
+    });
+
+    it('is enforced on every child, or on one for exists, announced nowhere, and certified', async () => {
+        for (const [pre, quantifier] of [[every, 'every'], [exists, 'exists']] as const) {
+            const d = variant(pre);
+            const r = check(d, ordersScenario());
+            expect(r.conflicts.filter(c => c.code === 'SYN-W007').map(c => c.message).join('\n'), quantifier).not.toMatch(/smallLines/);
+            const ds = generate(d, ordersScenario());
+            const lines = table(ds, 'OrderLine');
+            const fk = Object.keys(lines[0]).find(k => /order/i.test(k) && k !== 'id')!;
+            const shipped = new Set(table(ds, 'synthy_transitions').filter(t => t.entity === 'Order' && t.on_label === 'Ship a confirmed order').map(t => String(t.entity_id)));
+            expect(shipped.size).toBeGreaterThan(0);
+            for (const id of shipped) {
+                const mine = lines.filter(l => String(l[fk]) === id).map(l => Number(l.quantity));
+                if (quantifier === 'every') expect(mine.every(q => q <= 5), `order ${id}: ${mine}`).toBe(true);
+                else expect(mine.some(q => q === 1), `order ${id}: ${mine}`).toBe(true);
+            }
+            // the orders that never shipped keep lines drawn as before
+            expect(lines.some(l => !shipped.has(String(l[fk])) && Number(l.quantity) > 5)).toBe(true);
+            const cert = await certify(ds, engine);
+            expect(cert.hard.filter(x => !x.passed).map(x => x.description)).toEqual([]);
+            expect(cert.hard.some(x => x.description.includes('smallLines held when it fired'))).toBe(true);
+        }
+    }, 240_000);
+});
+
+describe('a precondition on the targets of a list of references (links)', () => {
+    // an order lists favourite products; shipping requires them all well rated, or one at five
+    const variant = (pre: unknown) => {
+        const d = ordersDomain() as unknown as { modules: { definitions: { aggregates: { references: unknown[]; operations: { name: string; detail: unknown[] }[] }[] } }[] };
+        const order = d.modules[0].definitions.aggregates[0];
+        order.references.push({ name: 'favourites', target: 'Product', cardinality: '0..N' });
+        order.operations.find(o => o.name === 'Ship a confirmed order')!.detail.unshift({ kind: 'precondition', name: 'wellRated', exprs: [pre] });
+        return d as unknown as DomainModel;
+    };
+    const every = { kind: 'every', variable: 'p', collection: { path: 'favourites' }, body: { left: { path: 'p.rating' }, op: '>=', right: { kind: 'number', value: '4' } } };
+    const exists = { kind: 'exists', variable: 'p', collection: { path: 'favourites' }, predicate: { left: { path: 'p.rating' }, op: '=', right: { kind: 'number', value: '5' } } };
+    let engine: SqlEngine;
+    beforeAll(async () => {
+        engine = await createNodeEngine();
+    });
+    afterAll(async () => {
+        await engine.close();
+    });
+
+    it('links only targets that satisfy it on the rows that walk the step, and certifies it', async () => {
+        for (const [pre, quantifier] of [[every, 'every'], [exists, 'exists']] as const) {
+            const d = variant(pre);
+            expect(check(d, ordersScenario()).conflicts.filter(c => c.code === 'SYN-W007').map(c => c.message).join('\n'), quantifier).not.toMatch(/wellRated/);
+            const ds = generate(d, ordersScenario());
+            expect(ds.warnings.filter(w => /wellRated/.test(w.message))).toEqual([]);
+            const rating = new Map(table(ds, 'Product').map(p => [String(p.id), Number(p.rating)]));
+            const links = table(ds, 'Order__favourites');
+            const shipped = new Set(table(ds, 'synthy_transitions').filter(t => t.entity === 'Order' && t.on_label === 'Ship a confirmed order').map(t => String(t.entity_id)));
+            expect(shipped.size).toBeGreaterThan(0);
+            for (const id of shipped) {
+                const mine = links.filter(l => String(l.owner) === id).map(l => rating.get(String(l.target)));
+                if (quantifier === 'every') expect(mine.every(r => r !== undefined && r >= 4), `order ${id}: ${mine}`).toBe(true);
+                else expect(mine.some(r => r === 5), `order ${id}: ${mine}`).toBe(true);
+            }
+            // the orders that never shipped keep links drawn among every product
+            expect(links.some(l => !shipped.has(String(l.owner)) && (rating.get(String(l.target)) ?? 0) < 4)).toBe(true);
+            const cert = await certify(ds, engine);
+            expect(cert.hard.filter(x => !x.passed).map(x => x.description)).toEqual([]);
+            expect(cert.hard.some(x => x.description.includes('wellRated held when it fired'))).toBe(true);
+        }
+    }, 240_000);
+});
+
+describe("a precondition on the child a resolves binds (the latest, D7)", () => {
+    it("pins it on every child of the rows that walk the step, so the latest holds it, and the replay agrees", () => {
+        const suite = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8')) as { models: Record<string, { parsed: DomainModel }> };
+        const d = structuredClone(suite.models.claims.parsed);
+        const scenario = parseScenario({
+            $schema: 'https://specy.ai/schemas/synth-scenario/1.json',
+            name: 'ClaimsQ1',
+            options: { rejections: 8 },
+            domain: 'claims.domain',
+            seed: 11,
+            horizon: { from: '2026-01-01', to: '2026-04-01' },
+            asOf: '2026-04-01T00:00:00Z',
+            populations: [
+                { entity: 'Claim', count: 60 },
+                { entity: 'Assessment', per: 'Claim', min: 1, max: 3 },
+            ],
+            outcomes: [{ kind: 'mix', machine: 'Claim.ClaimLifecycle', values: { open: 0.4, settled: 0.6 } }],
+        });
+        expect(check(d, scenario).conflicts.filter(c => c.code === 'SYN-W007')).toEqual([]);
+        const ds = generate(d, scenario);
+        const settled = new Set(table(ds, 'Claim').filter(c => c.status === 'settled').map(c => String(c.id)));
+        expect(settled.size).toBeGreaterThan(0);
+        const assessments = table(ds, 'Assessment');
+        const fk = Object.keys(assessments[0]).find(k => /claim/i.test(k))!;
+        expect(assessments.filter(a => settled.has(String(a[fk]))).every(a => a.verdict === 'approved')).toBe(true);
+        expect(assessments.some(a => !settled.has(String(a[fk])) && a.verdict !== 'approved')).toBe(true);
+        const g = toGeneration(ds, d, { createdAt: '2026-04-01T00:00:00Z' });
+        expect((replay(d, g).messages ?? []).map(m => m.message)).toEqual([]);
+        // and its probes break the latest assessment of an open claim: the interpreter refuses every one
+        const probes = g.log!.filter(st => st.probe && st.operation === 'Settle a claim');
+        expect(probes.length).toBeGreaterThan(0);
+        expect((checkProbes(d, g).messages ?? []).map(m => m.message)).toEqual([]);
+    });
+});
+
 describe('reactions and deadlines on one row', () => {
     it('cancels a ride for rider no-show exactly when its boarding deadline passes, never before', () => {
         const d = fixture('ride-management');
@@ -218,6 +345,67 @@ describe('reactions and deadlines on one row', () => {
             const arrival = table(ds, 'synthy_transitions').find(a => a.entity === 'Ride' && a.entity_id === t.entity_id && a.on_label === 'Driver arrives at pickup')!;
             expect((t.at as Date).getTime() - (arrival.at as Date).getTime()).toBeLessThan(300_000);
         }
+    });
+
+    it('places a calendar deadline on the calendar, as the interpreter does, and certifies it there', async () => {
+        const engine = await createNodeEngine();
+        try {
+            for (const [amount, unit, nominalDays] of [['1', 'businessDay', 1], ['1', 'months', 30]] as const) {
+                const d = fixture('payment');
+                // the example's guard never holds when its countdown ends (the release refunds the payment): dropped, so it fires
+                const v = (x: unknown): void => {
+                    if (!x || typeof x !== 'object') return;
+                    const o = x as Record<string, unknown>;
+                    if (o.name === 'PreAuthReleaseDeadline') {
+                        delete o.guard;
+                        o.anchor = { ...(o.anchor as object), offset: { kind: 'duration', amount, unit } };
+                    }
+                    Object.values(o).forEach(v);
+                };
+                v(d);
+                const ds = generate(d, starter(d));
+                const events = new Map(table(ds, 'synthy_events').map(e => [e.id, e]));
+                const deadlines = table(ds, 'synthy_events').filter(e => e.name === 'PreAuthReleaseDeadline');
+                expect(deadlines.length).toBeGreaterThan(0);
+                const gaps = deadlines.map(e => {
+                    const released = (events.get(e.caused_by)!.at as Date).getTime();
+                    expect((e.at as Date).getTime()).toBe(addCalendar(released, Number(amount), unit));
+                    return ((e.at as Date).getTime() - released) / 86_400_000;
+                });
+                // a business day from a Saturday is the Monday; a month from a January is 31 days, from a February 28
+                expect(gaps.some(g => g !== nominalDays)).toBe(true);
+                const cert = await certify(ds, engine);
+                expect(cert.hard.filter(r => !r.passed).map(r => r.description)).toEqual([]);
+                expect(cert.hard.filter(r => r.description.startsWith(`PreAuthReleaseDeadline fires exactly ${amount} ${unit} after`))).toHaveLength(1);
+                // placed at the nominal length instead, a deadline breaks the certificate
+                const broken = cloneDataset(ds);
+                const at = gaps.findIndex(g => g !== nominalDays);
+                const moved = table(broken, 'synthy_events').find(e => e.id === deadlines[at].id)!;
+                moved.at = new Date((events.get(moved.caused_by)!.at as Date).getTime() + nominalDays * 86_400_000);
+                const bad = await certify(broken, engine);
+                expect(bad.hard.filter(r => !r.passed).map(r => r.description)).toContain(`PreAuthReleaseDeadline fires exactly ${amount} ${unit} after the Payment step that starts its countdown`);
+            }
+        } finally {
+            await engine.close();
+        }
+    }, 120_000);
+
+    it('says when a calendar deadline would drive a transition the planner cannot force', () => {
+        const d = fixture('ride-management');
+        const v = (x: unknown): void => {
+            if (!x || typeof x !== 'object') return;
+            const o = x as Record<string, unknown>;
+            if (o.name === 'RiderBoardingDeadlineElapsed') o.anchor = { ...(o.anchor as object), offset: { kind: 'duration', amount: '1', unit: 'businessDay' } };
+            Object.values(o).forEach(v);
+        };
+        v(d);
+        const ds = generate(d, starter(d));
+        expect(ds.warnings.filter(w => w.code === 'SYN-W011').map(w => w.message).join('\n')).toMatch(/RiderBoardingDeadlineElapsed's offset is 1 businessDay, whose length depends on the day the countdown starts/);
+        // the deadline still fires on the calendar; no cancellation is said to follow from it (a walk may take the
+        // no-show transition as a step of its own)
+        const events = new Map(table(ds, 'synthy_events').map(e => [e.id, e]));
+        expect(table(ds, 'synthy_events').filter(e => e.name === 'RiderBoardingDeadlineElapsed').length).toBeGreaterThan(0);
+        expect(table(ds, 'synthy_commands').filter(c => c.name === 'CancelRideRiderNoShow' && events.get(c.caused_by)?.name === 'RiderBoardingDeadlineElapsed')).toHaveLength(0);
     });
 
     it('provisions SSL within the latency after a domain is verified', () => {

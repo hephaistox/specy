@@ -11,7 +11,8 @@ import type { Plan, EntityPlan } from './plan.js';
 import type { GenContext } from './values.js';
 import type { Obligation } from './causality.js';
 import { holds } from './joint.js';
-import { stateAtSql, TRANSITIONS } from './condsql.js';
+import { machineFilter, stateAtSql, TRANSITIONS } from './condsql.js';
+import { addCalendar } from '../core/expr.js';
 
 const EVENTS = 'synthy_events';
 const COMMANDS = 'synthy_commands';
@@ -22,6 +23,31 @@ function ts(d: Date): string {
 
 function seconds(n: number): string {
     return `INTERVAL '${n} seconds'`;
+}
+
+/**
+ * A deadline's instant from the step that starts its countdown, in SQL. A calendar offset is the core's calendar
+ * (`addCalendar`): months and years as DuckDB adds an interval of months (clamped to the month's end, as the core
+ * does), business days by the weekday the countdown starts on, which alone decides how many days they span.
+ */
+function deadlineAt(d: { offsetSeconds: number; calendar?: { amount: number; unit: string } }, at: string): string {
+    if (!d.calendar) return `${at} + ${seconds(d.offsetSeconds)}`;
+    const { amount, unit } = d.calendar;
+    if (unit === 'businessDay' || unit === 'businessDays') {
+        // 2024-01-01 is a Monday: isodow 1 to 7 from it
+        const cases = [1, 2, 3, 4, 5, 6, 7].map(dow => {
+            const from = Date.UTC(2024, 0, dow);
+            return `WHEN ${dow} THEN INTERVAL '${Math.round((addCalendar(from, amount, unit)! - from) / 1000)} seconds'`;
+        });
+        return `${at} + CASE isodow(${at}) ${cases.join(' ')} END`;
+    }
+    const months = /^(y|year|years)$/.test(unit) ? amount * 12 : amount;
+    return `${at} + INTERVAL '${months} months'`;
+}
+
+/** How a deadline's offset reads in a fact's description. */
+function offsetText(d: { offsetSeconds: number; calendar?: { amount: number; unit: string } }): string {
+    return d.calendar ? `${d.calendar.amount} ${d.calendar.unit}` : `${d.offsetSeconds}s`;
 }
 
 /** The states in which an obligation's guard holds, or undefined when it reads more than the state. */
@@ -45,7 +71,7 @@ export function causalFacts(plan: Plan, ctx: GenContext, facts: Fact[], logged: 
     facts.push({
         kind: 'sql',
         description: `every command a reaction issued follows its trigger within ${lat}s`,
-        sql: `SELECT COUNT(*) FROM ${q(COMMANDS)} c LEFT JOIN ${q(EVENTS)} e ON e."id" = c."caused_by" WHERE c."caused_by" IS NOT NULL AND (e."id" IS NULL OR NOT (e."at" < c."at" AND c."at" <= e."at" + ${seconds(lat)}))`,
+        sql: `SELECT COUNT(*) FROM ${q(COMMANDS)} c LEFT JOIN ${q(EVENTS)} e ON e."id" = c."caused_by" WHERE c."caused_by" IS NOT NULL AND (e."id" IS NULL OR NOT (e."at" <= c."at" AND c."at" <= e."at" + ${seconds(lat)}))`,
         expected: 0,
         tier: 'hard',
         source: `reactions: a reaction issues its command in response to an event, within the latency`,
@@ -75,7 +101,7 @@ export function causalFacts(plan: Plan, ctx: GenContext, facts: Fact[], logged: 
             join = ` JOIN ${q(target.table)} x ON CAST(x.${q(target.per!.fkColumn)} AS VARCHAR) = e."about_id"`;
             tid = `CAST(x.${q(target.identity.name)} AS VARCHAR)`;
         }
-        const state = `COALESCE((SELECT arg_max(s."to_state", s."at") FROM ${q(TRANSITIONS)} s WHERE s."entity" = ${quoteLiteral(target.name)} AND s."entity_id" = ${tid} AND s."at" <= e."at"), '[*]')`;
+        const state = `COALESCE((SELECT arg_max(s."to_state", s."at") FROM ${q(TRANSITIONS)} s WHERE s."entity" = ${quoteLiteral(target.name)}${machineFilter(target, 's')} AND s."entity_id" = ${tid} AND s."at" <= e."at"), '[*]')`;
         facts.push({
             kind: 'sql',
             description: `after ${o.event} (${sourceDesc}), ${target.name} "${o.label}" follows within ${lat}s when it applies (${o.reaction})`,
@@ -100,8 +126,8 @@ export function causalFacts(plan: Plan, ctx: GenContext, facts: Fact[], logged: 
             const labels = inList([...d.refLabels]);
             facts.push({
                 kind: 'sql',
-                description: `${d.temporal} fires exactly ${d.offsetSeconds}s after the ${ep.name} step that starts its countdown`,
-                sql: `SELECT COUNT(*) FROM ${q(EVENTS)} e WHERE e."name" = ${quoteLiteral(d.temporal)} AND e."about" = ${quoteLiteral(ep.name)} AND NOT EXISTS (SELECT 1 FROM ${q(TRANSITIONS)} s WHERE s."entity" = ${quoteLiteral(ep.name)} AND s."entity_id" = e."about_id" AND s."on_label" IN (${labels}) AND s."at" + ${seconds(d.offsetSeconds)} = e."at")`,
+                description: `${d.temporal} fires exactly ${offsetText(d)} after the ${ep.name} step that starts its countdown`,
+                sql: `SELECT COUNT(*) FROM ${q(EVENTS)} e WHERE e."name" = ${quoteLiteral(d.temporal)} AND e."about" = ${quoteLiteral(ep.name)} AND NOT EXISTS (SELECT 1 FROM ${q(TRANSITIONS)} s WHERE s."entity" = ${quoteLiteral(ep.name)}${machineFilter(ep, 's')} AND s."entity_id" = e."about_id" AND s."on_label" IN (${labels}) AND ${deadlineAt(d, 's."at"')} = e."at")`,
                 expected: 0,
                 tier: 'hard',
                 source: `temporal event ${d.temporal}`,
@@ -109,11 +135,11 @@ export function causalFacts(plan: Plan, ctx: GenContext, facts: Fact[], logged: 
             });
             const guardStatesOk = d.guard ? guardStates({ reaction: d.temporal, event: d.temporal, label: '', from: new Set(), guard: d.guard }, ep) : [...(ep.machine?.states.keys() ?? [])];
             if (guardStatesOk) {
-                const at = `s."at" + ${seconds(d.offsetSeconds)}`;
+                const at = `(${deadlineAt(d, 's."at"')})`;
                 facts.push({
                     kind: 'sql',
                     description: `${d.temporal} fires whenever its countdown ends before as-of and its guard holds then`,
-                    sql: `SELECT COUNT(*) FROM ${q(TRANSITIONS)} s WHERE s."entity" = ${quoteLiteral(ep.name)} AND s."on_label" IN (${labels}) AND ${at} < ${ts(plan.asOf)} AND ${stateAtSql(ep.name, 's."entity_id"', at)} IN (${inList(guardStatesOk)}) AND NOT EXISTS (SELECT 1 FROM ${q(EVENTS)} e WHERE e."name" = ${quoteLiteral(d.temporal)} AND e."about" = ${quoteLiteral(ep.name)} AND e."about_id" = s."entity_id" AND e."at" = ${at})`,
+                    sql: `SELECT COUNT(*) FROM ${q(TRANSITIONS)} s WHERE s."entity" = ${quoteLiteral(ep.name)}${machineFilter(ep, 's')} AND s."on_label" IN (${labels}) AND ${at} < ${ts(plan.asOf)} AND ${stateAtSql(ep, 's."entity_id"', at)} IN (${inList(guardStatesOk)}) AND NOT EXISTS (SELECT 1 FROM ${q(EVENTS)} e WHERE e."name" = ${quoteLiteral(d.temporal)} AND e."about" = ${quoteLiteral(ep.name)} AND e."about_id" = s."entity_id" AND e."at" = ${at})`,
                     expected: 0,
                     tier: 'hard',
                     source: `temporal event ${d.temporal}`,

@@ -1,0 +1,169 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.1.0"
+  },
+  "organizations": [
+    {
+      "name": "Boards",
+      "description": "Two contexts declare Board",
+      "contexts": [
+        {
+          "name": "Signage",
+          "description": "Boards by path",
+          "contextMap": [
+            {
+              "direction": "upstream",
+              "pattern": "OHS",
+              "target": "Inventory"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Display",
+              "definitions": {
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Path",
+                    "fields": [
+                      {
+                        "name": "text",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Board",
+                    "identity": {
+                      "name": "path",
+                      "type": "Path"
+                    },
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": "string"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Refresh",
+                        "on": "RefreshBoard",
+                        "trigger": {
+                          "command": "RefreshBoard"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "BoardRefreshed"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Board",
+                            "source": "refreshBoard.path"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Board",
+                            "assignments": [
+                              {
+                                "field": "title",
+                                "value": {
+                                  "path": "refreshBoard.title"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "BoardRefreshed",
+                            "assignments": [
+                              {
+                                "field": "path",
+                                "value": {
+                                  "path": "path"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "RefreshBoard",
+                    "identity": {
+                      "name": "path",
+                      "type": "Path"
+                    },
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": "string"
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "BoardRefreshed",
+                    "about": "Board",
+                    "causedBy": "RefreshBoard",
+                    "fields": [
+                      {
+                        "name": "path",
+                        "type": "Path"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inventory",
+          "description": "Boards by id",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Signage"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Stock",
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Board",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "count",
+                        "type": "int"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

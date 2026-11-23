@@ -1,0 +1,3796 @@
+{
+  "starter:all-constructs": {
+    "tables": {
+      "Order": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "customerId": "4f53cda18c2b",
+          "total_value": "4f53cda18c2b",
+          "total_currency_code": "4f53cda18c2b",
+          "total_currency_precision": "4f53cda18c2b",
+          "placedAt": "4f53cda18c2b",
+          "_state": "4f53cda18c2b"
+        }
+      },
+      "OrderLine": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "order_id": "4f53cda18c2b",
+          "sku": "4f53cda18c2b",
+          "qty": "4f53cda18c2b",
+          "amount": "4f53cda18c2b"
+        }
+      },
+      "Product": {
+        "rows": 50,
+        "columns": {
+          "sku": "f9695f0dfa3d",
+          "name": "72ad923d3e26",
+          "price_value": "deb190628064",
+          "price_currency_code": "e5ce5b31eb2b",
+          "price_currency_precision": "72c0f7e51b39"
+        }
+      },
+      "synthy_events": {
+        "rows": 126,
+        "columns": {
+          "id": "89b08604dae2",
+          "name": "90be2825f8c2",
+          "about": "df667abec1ac",
+          "about_id": "df667abec1ac",
+          "at": "4e14bd1d878c",
+          "payload": "71ca0764a68a",
+          "caused_by": "df667abec1ac"
+        }
+      },
+      "synthy_commands": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 0,
+        "columns": {
+          "entity": "4f53cda18c2b",
+          "entity_id": "4f53cda18c2b",
+          "machine": "4f53cda18c2b",
+          "from_state": "4f53cda18c2b",
+          "to_state": "4f53cda18c2b",
+          "on_label": "4f53cda18c2b",
+          "at": "4f53cda18c2b"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 126,
+      "kinds": {
+        "event": 126
+      },
+      "log": "fcdd42343014",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 50,
+      "individualsDigest": "e7c690f51b47"
+    },
+    "warnings": [
+      "SYN-W001",
+      "SYN-W006",
+      "SYN-W021"
+    ]
+  },
+  "starter:bakery": {
+    "tables": {
+      "Customer": {
+        "rows": 50,
+        "columns": {
+          "id": "1739ace1a9f7",
+          "name": "4a9995be65e0",
+          "loyaltyCode": "7aafa05b1255",
+          "referredBy_id": "e640f2d95335"
+        }
+      },
+      "Order": {
+        "rows": 100,
+        "columns": {
+          "id": "080ca1fd328d",
+          "status": "65e3e1b7660e",
+          "total_amount": "eb8ec3fe0b45",
+          "total_currency": "a5a365817026",
+          "placedAt": "d70386ccd574",
+          "paidAt": "af07d88c578b",
+          "customer_id": "67465b4b5b2a"
+        }
+      },
+      "Invoice": {
+        "rows": 100,
+        "columns": {
+          "number": "88eb1284d9d8",
+          "orderId": "68484fb0604f",
+          "amount": "ebe33f2043cf",
+          "customerName": "971492462652",
+          "note": "ff3c8a1c6d1c"
+        }
+      },
+      "OrderLine": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "order_id": "4f53cda18c2b",
+          "product": "4f53cda18c2b",
+          "quantity": "4f53cda18c2b",
+          "price_amount": "4f53cda18c2b",
+          "price_currency": "4f53cda18c2b"
+        }
+      },
+      "PaidOrder": {
+        "rows": 50,
+        "columns": {
+          "id": "91a332311e8e",
+          "total": "15e2b87aafef",
+          "paidAt": "609d3154d90b"
+        }
+      },
+      "synthy_events": {
+        "rows": 50,
+        "columns": {
+          "id": "3b060a7e6635",
+          "name": "15182fc100df",
+          "about": "c59b19c4c960",
+          "about_id": "b9ff3f2b1fb7",
+          "at": "5ba0de75e552",
+          "payload": "5de1c5a19d9d",
+          "caused_by": "d35a9225cbbc"
+        }
+      },
+      "synthy_commands": {
+        "rows": 175,
+        "columns": {
+          "id": "cddf445c4023",
+          "name": "264705b390de",
+          "about": "c8c10f91bbda",
+          "about_id": "fdce03e166af",
+          "at": "896e4ddd3148",
+          "caused_by": "e11740adbf37"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 175,
+        "columns": {
+          "entity": "c8c10f91bbda",
+          "entity_id": "fdce03e166af",
+          "machine": "e5f22fe5ebf1",
+          "from_state": "9802a971d991",
+          "to_state": "aba4b5f6bd86",
+          "on_label": "1db47cccd3fb",
+          "at": "896e4ddd3148"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 175,
+      "kinds": {
+        "command": 175
+      },
+      "log": "794495dba02b",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 300,
+      "individualsDigest": "eefc5d7de9ea"
+    },
+    "warnings": []
+  },
+  "starter:business-loan": {
+    "tables": {
+      "AutoApprovalConfiguration": {
+        "rows": 100,
+        "columns": {
+          "id": "5df5da81eb69",
+          "productType": "ef0d6136e51b",
+          "branchId": "cbd3ff34bfaf",
+          "scoreThreshold": "6978bea3870e",
+          "amountCeiling_amount": "7c1823bac3c9",
+          "amountCeiling_currency": "a5a365817026",
+          "enabled": "97cc8455fc6e",
+          "disabledAt": "c18a9401808e"
+        }
+      },
+      "Collateral": {
+        "rows": 100,
+        "columns": {
+          "id": "b673ddbb6647",
+          "type": "92dca6ff66f4",
+          "value_amount": "413ecb5fd38c",
+          "value_currency": "a5a365817026",
+          "valuationDate": "b7bc03fdae9f",
+          "ltvRatio_value": "8dc04e3207f4",
+          "ltvThreshold_value": "8dc04e3207f4",
+          "released": "25a974161a16",
+          "releasedAt": "8dc04e3207f4",
+          "registeredAt": "9b87b35f0b61"
+        }
+      },
+      "CollectionEscalation": {
+        "rows": 50,
+        "columns": {
+          "id": "5f38d65d6335",
+          "loanId": "974bb9704fc8",
+          "currentStep": "f1a857c68d2e",
+          "startedAt": "aee46f1d1d0d",
+          "lastStepAt": "510dd965b5da"
+        }
+      },
+      "ComplianceReview": {
+        "rows": 100,
+        "columns": {
+          "id": "5f01020321c0",
+          "applicationId": "37e792fd1574",
+          "reviewType": "f4476975d02e",
+          "status": "cdbc04b49f21",
+          "assignedTo": "8dc04e3207f4",
+          "resolvedAt": "8dc04e3207f4",
+          "resolution": "8dc04e3207f4"
+        }
+      },
+      "CreditAnalysis": {
+        "rows": 50,
+        "columns": {
+          "id": "748c79e3b5a2",
+          "applicationId": "c4a74fd368c0",
+          "compositeScore": "e1ddb48559ff",
+          "scoreBreakdown": "b389890be285",
+          "delegationLevel": "dc8fa636d395",
+          "overrides": "30bc636ca52d",
+          "computedAt": "3d23572bd035"
+        }
+      },
+      "Loan": {
+        "rows": 100,
+        "columns": {
+          "id": "37c68a1fc6ce",
+          "applicationId": "146e2d16b102",
+          "borrowerId": "5bb3eaa844df",
+          "status": "0d91c4257b6e",
+          "contractTerms_version": "933a69fe45f7",
+          "contractTerms_principal_amount": "e7379eda99f6",
+          "contractTerms_principal_currency": "a5a365817026",
+          "contractTerms_interestRate_value": "aeb251ac6b50",
+          "contractTerms_rateStructure": "ef81d22866f6",
+          "contractTerms_duration": "282abc21813b",
+          "contractTerms_amortizationMethod": "936b9b47907b",
+          "contractTerms_dayCountConvention": "2958e1c5bb47",
+          "contractTerms_feeSchedule": "4b1364612a99",
+          "contractTerms_gracePeriod": "a6c4fa2fa555",
+          "contractTerms_effectiveDate": "1bedfce1fcaa",
+          "contractVersion": "2a77ab3e5894",
+          "outstandingBalance_amount": "e7379eda99f6",
+          "outstandingBalance_currency": "a5a365817026",
+          "undisbursedCommitment_amount": "8dc04e3207f4",
+          "undisbursedCommitment_currency": "8dc04e3207f4",
+          "daysPastDue": "e490e712624a",
+          "productConfigurationVersion": "64485a2ce9a8",
+          "disbursedAt": "bf33058bb945",
+          "closedAt": "8dc04e3207f4",
+          "schedule_id": "8dc04e3207f4",
+          "escalation_id": "8dc04e3207f4"
+        }
+      },
+      "LoanApplication": {
+        "rows": 100,
+        "columns": {
+          "id": "87d3b42d7d97",
+          "status": "7af4c3debb9e",
+          "productType": "3ec85d0ee873",
+          "borrowerId": "3004e8244006",
+          "requestedAmount_amount": "ef53de6edfea",
+          "requestedAmount_currency": "a5a365817026",
+          "duration": "3c79150e8a7a",
+          "purpose": "e53c77d1e4fc",
+          "stateHistory": "63157b8b5d27",
+          "estimatedDecisionDate": "8dc04e3207f4",
+          "creditDecision_outcome": "8dc04e3207f4",
+          "creditDecision_decisionType": "8dc04e3207f4",
+          "creditDecision_rationale": "8dc04e3207f4",
+          "creditDecision_conditions": "8dc04e3207f4",
+          "creditDecision_approverIdentity": "8dc04e3207f4",
+          "creditDecision_scoringOutputRef": "8dc04e3207f4",
+          "creditDecision_decidedAt": "8dc04e3207f4",
+          "productConfigurationVersion": "8dc04e3207f4",
+          "createdAt": "a8fad9080c67",
+          "submittedAt": "8dc04e3207f4",
+          "decidedAt": "8dc04e3207f4",
+          "creditAnalysis_id": "8dc04e3207f4"
+        }
+      },
+      "Payment": {
+        "rows": 210,
+        "columns": {
+          "id": "463682d79ae3",
+          "loan_id": "3a71145d52d4",
+          "loanId": "928f567c8825",
+          "amount_amount": "15a13dd3e8e2",
+          "amount_currency": "3851c7454b86",
+          "reference": "5f79eb850926",
+          "receivedAt": "5ce75489c964",
+          "matched": "55305f5b8d3d",
+          "matchedInstallment": "cc9e7b516cdf",
+          "allocationOrder": "61ac0ba3c800",
+          "unmatched": "01e4d3a58ead"
+        }
+      },
+      "ProductConfiguration": {
+        "rows": 100,
+        "columns": {
+          "id": "d07cadf2645d",
+          "name": "e924bccfa16c",
+          "productType": "a90aee7028dd",
+          "rateStructure": "dbaf0c3e996a",
+          "feeSchedule": "e48c71314416",
+          "collateralRequirements": "f2cc48d33c2c",
+          "eligibilityCriteria": "5ac17fa08190",
+          "delegationMatrixOverrides": "ec126c19d7f5",
+          "version": "2a77ab3e5894",
+          "active": "f1130b464fc3",
+          "activatedAt": "98783a6bdfe0",
+          "createdAt": "e9b05a583c92"
+        }
+      },
+      "Provision": {
+        "rows": 100,
+        "columns": {
+          "id": "bbbe08a917b5",
+          "loanId": "9f062a22eb9b",
+          "stage": "7c0845d48af6",
+          "eclAmount_amount": "5e2fa230a017",
+          "eclAmount_currency": "a5a365817026",
+          "pd": "f79ecb4f3d47",
+          "lgd": "50c8d1edf9fa",
+          "ead_amount": "302700c401ca",
+          "ead_currency": "08f177f3a30b",
+          "lastComputedAt": "423959c7c1b1",
+          "transitionHistory": "1742bf8d3141"
+        }
+      },
+      "Schedule": {
+        "rows": 50,
+        "columns": {
+          "id": "78c629fac26f",
+          "loanId": "f87f4393ed47",
+          "amortizationMethod": "1f3d0e1086ee",
+          "dayCountConvention": "1af70a29ea4c",
+          "generatedAt": "aa714e6288d3",
+          "lastRecalculatedAt": "510dd965b5da"
+        }
+      },
+      "synthy_events": {
+        "rows": 400,
+        "columns": {
+          "id": "e58fb1f5aaa6",
+          "name": "74a149e0420f",
+          "about": "ceef5a0ef48b",
+          "about_id": "acd8f313bb84",
+          "at": "1219f6f0dcc3",
+          "payload": "37e7d71d781b",
+          "caused_by": "d268f595060e"
+        }
+      },
+      "synthy_commands": {
+        "rows": 500,
+        "columns": {
+          "id": "993ed6a31801",
+          "name": "8d2f7caf613e",
+          "about": "d84313076cb2",
+          "about_id": "9af1bb2ec71c",
+          "at": "37958649c8cd",
+          "caused_by": "19a9803cd903"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 200,
+        "columns": {
+          "entity": "b9f193dd5dbb",
+          "entity_id": "be1fafaed591",
+          "machine": "c5b2b5e90ac4",
+          "from_state": "ba15cacd1955",
+          "to_state": "197d7578d7a3",
+          "on_label": "8b850c9a00f5",
+          "at": "a0db19a78744"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 249,
+        "columns": {
+          "id": "1176ede50841",
+          "command": "fa2372ee7dc1",
+          "operation": "640ff0dfd211",
+          "about": "4eb71c4006f0",
+          "about_id": "b8bc36310ecd",
+          "at": "b97b763cd1a2",
+          "state": "139583ad759e",
+          "in_source_state": "231c297d2ef0",
+          "precondition": "ae5ac8c29e44",
+          "condition": "ae5ac8c29e44",
+          "reason": "257efff3e2af",
+          "error_event": "ae5ac8c29e44",
+          "payload": "4327d35519c2"
+        }
+      }
+    },
+    "generation": {
+      "steps": 749,
+      "kinds": {
+        "command": 500,
+        "command rejected": 249
+      },
+      "log": "e38ea62edd45",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 1060,
+      "individualsDigest": "42c9a53b6b1a"
+    },
+    "warnings": [
+      "SYN-W001",
+      "SYN-W008",
+      "SYN-W011"
+    ]
+  },
+  "starter:driver-management": {
+    "tables": {
+      "Driver": {
+        "rows": 100,
+        "columns": {
+          "driverId": "e2f97b789c6a",
+          "fullName_firstName": "deb67f05675f",
+          "fullName_lastName": "cb8f0112e7ff",
+          "email_value": "81cfe1ce4310",
+          "phone_countryCode": "2c1a2c54278b",
+          "phone_number": "2ea7f257045c",
+          "verificationState": "7d1b1ed4ffa9",
+          "availability": "dc805fdf97ae",
+          "selectedVehicleId": "8dc04e3207f4",
+          "averageRating_value": "8dc04e3207f4",
+          "averageRating_totalRatings": "8dc04e3207f4",
+          "averageRating_ratingSum": "8dc04e3207f4",
+          "totalRidesCompleted": "e490e712624a",
+          "cancellationCountWindow": "e490e712624a",
+          "noShowCountWindow": "e490e712624a",
+          "appeal_reason": "8dc04e3207f4",
+          "appeal_submittedAt": "8dc04e3207f4",
+          "appealResolution_outcome": "8dc04e3207f4",
+          "appealResolution_operatorId": "8dc04e3207f4",
+          "appealResolution_resolvedAt": "8dc04e3207f4",
+          "appealResolution_justification": "8dc04e3207f4",
+          "registeredAt": "dbe6e44e8df6"
+        }
+      },
+      "IdentityDocument": {
+        "rows": 100,
+        "columns": {
+          "documentId": "24f10d70d337",
+          "driverId": "251b2d8b157b",
+          "documentType": "5b8186958e9a",
+          "documentNumber": "f915ffdd9106",
+          "storageRef": "2610c6951266",
+          "uploadedAt": "6cdc85f2699d",
+          "expiresAt": "35c924ba9c6b",
+          "verified": "31a68c25da3b"
+        }
+      },
+      "Vehicle": {
+        "rows": 100,
+        "columns": {
+          "vehicleId": "ff96df83d7c5",
+          "driverId": "c7b48af1c127",
+          "details_make": "3fcbe838548f",
+          "details_model": "005e92c7926a",
+          "details_year": "4e02617927a8",
+          "details_color": "5e4caa32b95c",
+          "details_licencePlate": "874791bf6297",
+          "registrationExpiresAt": "12764b1b9e2e",
+          "insuranceExpiresAt": "e6f421ab699d",
+          "inspection_passed": "0566090f8cef",
+          "inspection_inspectedAt": "04fba7ada3c6",
+          "inspection_expiresAt": "b7232d147898",
+          "inspection_partner": "29d1cf9f3414",
+          "eligible": "db1683cf7711",
+          "registeredAt": "e66407dd7af1"
+        }
+      },
+      "synthy_events": {
+        "rows": 183,
+        "columns": {
+          "id": "7efaeb1f9914",
+          "name": "df0a5fedeb2c",
+          "about": "fb2af84bf4bd",
+          "about_id": "c3b74d7d854a",
+          "at": "c8f6401aabd3",
+          "payload": "cf2b7663a8b4",
+          "caused_by": "7cf0058acd55"
+        }
+      },
+      "synthy_commands": {
+        "rows": 183,
+        "columns": {
+          "id": "7cf0058acd55",
+          "name": "9e31183e19ac",
+          "about": "fb2af84bf4bd",
+          "about_id": "c3b74d7d854a",
+          "at": "c8f6401aabd3",
+          "caused_by": "d1419ae7b9c2"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 183,
+        "columns": {
+          "entity": "fb2af84bf4bd",
+          "entity_id": "c3b74d7d854a",
+          "machine": "2a6fa0cebb63",
+          "from_state": "ccdc44020b23",
+          "to_state": "9de0bc657836",
+          "on_label": "7bfcc7e0a14a",
+          "at": "c8f6401aabd3"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 115,
+        "columns": {
+          "id": "bf1039c1fd63",
+          "command": "2193af5eddb2",
+          "operation": "ccba12e2dece",
+          "about": "767703ee278e",
+          "about_id": "3b711b7a8bd1",
+          "at": "2f725e723a28",
+          "state": "7a2a05b63176",
+          "in_source_state": "989382927d20",
+          "precondition": "d8d24438b11d",
+          "condition": "d8d24438b11d",
+          "reason": "ef2e83091804",
+          "error_event": "d8d24438b11d",
+          "payload": "c26fab11ce4d"
+        }
+      }
+    },
+    "generation": {
+      "steps": 298,
+      "kinds": {
+        "command": 183,
+        "command rejected": 115
+      },
+      "log": "70fc2fefd556",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 300,
+      "individualsDigest": "50e0d093e352"
+    },
+    "warnings": [
+      "SYN-W011",
+      "SYN-W012"
+    ]
+  },
+  "starter:geolocation-routing": {
+    "tables": {
+      "DriverPosition": {
+        "rows": 100,
+        "columns": {
+          "driverId": "59d2351d71ff",
+          "position_latitude": "f1f0fff2c645",
+          "position_longitude": "cc322574694e",
+          "accuracy_horizontalAccuracyMeters": "4ef3851fb8f9",
+          "heading": "f6fda1e42982",
+          "speed": "350ec4824683",
+          "availability": "1f330c197fe8",
+          "recordedAt": "329afc83739f",
+          "receivedAt": "b41c4015e959"
+        }
+      },
+      "SurgeZone": {
+        "rows": 100,
+        "columns": {
+          "zoneId": "2b3bb8a4d9cc",
+          "name": "fe271a68ac38",
+          "boundary_southWest_latitude": "bd9481557c98",
+          "boundary_southWest_longitude": "99afcf5d26cb",
+          "boundary_northEast_latitude": "8e16707209b1",
+          "boundary_northEast_longitude": "7f65eafc1bba",
+          "status": "449ca2c2df0a",
+          "currentMultiplier_value": "8289b91d86e7",
+          "demandSupplyRatio": "92c52d43c909",
+          "surgeThreshold": "077811118496",
+          "activatedAt": "d479227ffb35",
+          "deactivatedAt": "85105d1de1cc",
+          "_at": "7199ec99e87a"
+        }
+      },
+      "synthy_events": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "payload": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_commands": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 0,
+        "columns": {
+          "entity": "4f53cda18c2b",
+          "entity_id": "4f53cda18c2b",
+          "machine": "4f53cda18c2b",
+          "from_state": "4f53cda18c2b",
+          "to_state": "4f53cda18c2b",
+          "on_label": "4f53cda18c2b",
+          "at": "4f53cda18c2b"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 0,
+      "kinds": {},
+      "log": "4f53cda18c2b",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 200,
+      "individualsDigest": "a0a48263325e"
+    },
+    "warnings": [
+      "SYN-W002"
+    ]
+  },
+  "starter:lending": {
+    "tables": {
+      "Book": {
+        "rows": 50,
+        "columns": {
+          "id": "6a3bebabd885",
+          "name": "370519631716",
+          "shelf": "4501af12d631",
+          "lendable": "f36f04deebcd",
+          "fee": "182cc5905c07"
+        }
+      },
+      "BookOnLoan": {
+        "rows": 50,
+        "columns": {
+          "id": "a7690c449fce",
+          "status": "6b28867301a7",
+          "dueAt": "98688e846672"
+        }
+      },
+      "ListedBook": {
+        "rows": 50,
+        "columns": {
+          "id": "6a3bebabd885",
+          "title": "370519631716",
+          "location": "4501af12d631",
+          "lendable": "f36f04deebcd"
+        }
+      },
+      "Loan": {
+        "rows": 100,
+        "columns": {
+          "id": "37c68a1fc6ce",
+          "status": "f8cd3fd05eac",
+          "readerId": "79abaf68b678",
+          "lentAt": "bf33058bb945",
+          "dueAt": "b5d74bc87a2f",
+          "returnedAt": "0c92dc22906b",
+          "lateFee": "b401659c7657",
+          "book_id": "9d392274227d"
+        }
+      },
+      "ShelfLabel": {
+        "rows": 50,
+        "columns": {
+          "id": "639a17709b9c",
+          "caption": "045ad8177d6e"
+        }
+      },
+      "synthy_events": {
+        "rows": 211,
+        "columns": {
+          "id": "b917aa0bd6eb",
+          "name": "30874eedb5fb",
+          "about": "047141784a80",
+          "about_id": "e7bef240a11f",
+          "at": "b5fc35f5cdb1",
+          "payload": "ccbaff0bad05",
+          "caused_by": "4b795bf8466b"
+        }
+      },
+      "synthy_commands": {
+        "rows": 229,
+        "columns": {
+          "id": "ea2788d1e16f",
+          "name": "79b54be9c759",
+          "about": "a42ffe94c685",
+          "about_id": "0957815ffef3",
+          "at": "4c8a373bd4f4",
+          "caused_by": "62080cfd67c7"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 181,
+        "columns": {
+          "entity": "10c4a86ba57b",
+          "entity_id": "9a51f962f06e",
+          "machine": "49ceebab75c7",
+          "from_state": "61d0a20a23fc",
+          "to_state": "80c4453a4e60",
+          "on_label": "8d2a7d9090f1",
+          "at": "4539d0db6afe"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 230,
+      "kinds": {
+        "refresh": 1,
+        "command": 229
+      },
+      "log": "db3ed5013a62",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 300,
+      "individualsDigest": "2446aafe1b79"
+    },
+    "warnings": []
+  },
+  "starter:operation-labels": {
+    "tables": {
+      "Loan": {
+        "rows": 100,
+        "columns": {
+          "id": "37c68a1fc6ce",
+          "toolId": "c8ad0a26cdfe",
+          "status": "f08dd6a3a766",
+          "dueOn": "8dc04e3207f4",
+          "renewals": "e490e712624a",
+          "_at": "bf33058bb945"
+        }
+      },
+      "synthy_events": {
+        "rows": 60,
+        "columns": {
+          "id": "96ee12dde749",
+          "name": "a44f7b4fc33f",
+          "about": "c8484bc7a4fe",
+          "about_id": "6de67ad879e0",
+          "at": "1fb21edb4bcc",
+          "payload": "9a16c657c808",
+          "caused_by": "35341b883530"
+        }
+      },
+      "synthy_commands": {
+        "rows": 180,
+        "columns": {
+          "id": "db6384485803",
+          "name": "9f1da56acd25",
+          "about": "4f62f164ca6a",
+          "about_id": "bda8ec8b8670",
+          "at": "45b53d1e6a21",
+          "caused_by": "f7410c942930"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 180,
+        "columns": {
+          "entity": "4f62f164ca6a",
+          "entity_id": "bda8ec8b8670",
+          "machine": "88d12691e73b",
+          "from_state": "fe7e0ed33dfb",
+          "to_state": "77e2b0d5ee68",
+          "on_label": "9091e95a6775",
+          "at": "45b53d1e6a21"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 5,
+        "columns": {
+          "id": "1666b74a7ed6",
+          "command": "29363485d30a",
+          "operation": "5c51d7269ca3",
+          "about": "b12dec9f9942",
+          "about_id": "c4b964d3d7b3",
+          "at": "3b739a63e5e6",
+          "state": "c0a246f55c99",
+          "in_source_state": "09f483070420",
+          "precondition": "239062f0c699",
+          "condition": "16a39fc4d28c",
+          "reason": "2e5cab03de76",
+          "error_event": "9318536c7a8f",
+          "payload": "0e8ec4e03e13"
+        }
+      }
+    },
+    "generation": {
+      "steps": 185,
+      "kinds": {
+        "command": 180,
+        "command rejected": 5
+      },
+      "log": "55fc097773c9",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 100,
+      "individualsDigest": "7e705dc37570"
+    },
+    "warnings": [
+      "SYN-W002"
+    ]
+  },
+  "starter:orders": {
+    "tables": {
+      "Customer": {
+        "rows": 50,
+        "columns": {
+          "id": "1739ace1a9f7",
+          "name": "4a9995be65e0",
+          "email_value": "b57f4bf1dcae",
+          "status": "1cc7a2c253f0",
+          "birthDate": "030815016e6e",
+          "shippingAddress_street": "c2c8ca6ed59c",
+          "shippingAddress_city": "2e217d0bd803",
+          "shippingAddress_zipCode": "9c9b98ee8981",
+          "shippingAddress_country": "195e6c1e6b73",
+          "createdAt": "de6cec78cdef"
+        }
+      },
+      "Order": {
+        "rows": 100,
+        "columns": {
+          "id": "080ca1fd328d",
+          "status": "385490e385a6",
+          "totalAmount_amount": "9d58e477213d",
+          "totalAmount_currency": "a5a365817026",
+          "shippingAddress_street": "056d803513be",
+          "shippingAddress_city": "777bd7137330",
+          "shippingAddress_zipCode": "4e5dc5927328",
+          "shippingAddress_country": "1784b10d5597",
+          "estimatedDelivery": "8dc04e3207f4",
+          "requiredDeliveryBy": "8dc04e3207f4",
+          "placedAt": "d70386ccd574",
+          "confirmedAt": "5e6aab5e86f8",
+          "shippedAt": "b1633abf7059",
+          "deliveredAt": "8cbb543d9dc0",
+          "cancelledAt": "f9887b64d41e",
+          "createdAt": "d70386ccd574",
+          "customer_id": "4e77cd098bbd"
+        }
+      },
+      "Payment": {
+        "rows": 100,
+        "columns": {
+          "id": "a326ceceafbb",
+          "order_id": "080ca1fd328d",
+          "amount_amount": "9d58e477213d",
+          "amount_currency": "a5a365817026",
+          "method": "24bb2048eae5",
+          "status": "af0f0bcf7d17",
+          "processedAt": "436c88c140bc",
+          "failureReason": "8dc04e3207f4",
+          "createdAt": "436c88c140bc"
+        }
+      },
+      "Product": {
+        "rows": 50,
+        "columns": {
+          "id": "edcb94d39857",
+          "name": "72ad923d3e26",
+          "description": "c132f1ff2601",
+          "price_amount": "fe77c901aaab",
+          "price_currency": "fc929c121598",
+          "tags": "8a04795c805c",
+          "rating": "bb374acbd250",
+          "available": "39a45ecd137d",
+          "stockQuantity": "59b81550eaa1"
+        }
+      },
+      "OrderLine": {
+        "rows": 190,
+        "columns": {
+          "id": "9ec078ba401e",
+          "order_id": "aff8aaf80495",
+          "quantity": "78933e113efc",
+          "productPrice_amount": "19779f76aa7d",
+          "productPrice_currency": "b2a48ac8e8de",
+          "total_amount": "a6f9682260e7",
+          "total_currency": "b2a48ac8e8de",
+          "product_id": "a16b6277ab84"
+        }
+      },
+      "synthy_events": {
+        "rows": 543,
+        "columns": {
+          "id": "c669c49b8b1d",
+          "name": "021a73710c99",
+          "about": "e26fdf3495d6",
+          "about_id": "e9713b92a386",
+          "at": "512aab823511",
+          "payload": "fa9e1ed5236e",
+          "caused_by": "b5eaa023036a"
+        }
+      },
+      "synthy_commands": {
+        "rows": 535,
+        "columns": {
+          "id": "6425163fa730",
+          "name": "ac5fafe05bd1",
+          "about": "3b7988e1cb69",
+          "about_id": "60c16056300c",
+          "at": "d2ae3f8ce18b",
+          "caused_by": "42527bcb6e53"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 442,
+        "columns": {
+          "entity": "2cbbae8987bf",
+          "entity_id": "fa2bac50646a",
+          "machine": "945430c260af",
+          "from_state": "6c5d4e3c1dd8",
+          "to_state": "6846989d12a1",
+          "on_label": "0aaf6d99c5a6",
+          "at": "689a621c18bb"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 10,
+        "columns": {
+          "id": "39e2aba6bebb",
+          "command": "9b55ff8d2714",
+          "operation": "6fd6b79a0524",
+          "about": "6fa8ab96771e",
+          "about_id": "6933a6333f8e",
+          "at": "680c0e917702",
+          "state": "f415b497af19",
+          "in_source_state": "c62cdcc46ec7",
+          "precondition": "0bc65ae76103",
+          "condition": "e740fc0a402c",
+          "reason": "8cfb739b2bdd",
+          "error_event": "a6f025aa56fe",
+          "payload": "18466e9f9294"
+        }
+      }
+    },
+    "generation": {
+      "steps": 553,
+      "kinds": {
+        "command": 535,
+        "event": 8,
+        "command rejected": 10
+      },
+      "log": "24ac6ca203cd",
+      "checks": 290,
+      "checksDigest": "0c7dd2ba83e1",
+      "sameValues": 100,
+      "sameValuesDigest": "025cf4723f56",
+      "individuals": 300,
+      "individualsDigest": "dc8c002f936f"
+    },
+    "warnings": []
+  },
+  "starter:payment": {
+    "tables": {
+      "DriverBalance": {
+        "rows": 100,
+        "columns": {
+          "balanceId": "a01cff6c040a",
+          "driverId": "ec273df9b146",
+          "availableBalance": "8dc04e3207f4",
+          "pendingBalance": "8dc04e3207f4",
+          "totalEarnings": "8dc04e3207f4",
+          "totalPayouts": "8dc04e3207f4",
+          "instantPayoutsTodayAmount": "8dc04e3207f4",
+          "instantPayoutsTodayDate": "cf3d7c7e85e3",
+          "lastWeeklyPayoutAt": "ccd412a705ff",
+          "createdAt": "c0f58eac6e9e"
+        }
+      },
+      "Payment": {
+        "rows": 0,
+        "columns": {
+          "paymentId": "4f53cda18c2b",
+          "rideRequestId": "4f53cda18c2b",
+          "rideId": "4f53cda18c2b",
+          "riderId": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "committedFare": "4f53cda18c2b",
+          "finalFare": "4f53cda18c2b",
+          "fareBreakdown_baseFare": "4f53cda18c2b",
+          "fareBreakdown_distanceCharge": "4f53cda18c2b",
+          "fareBreakdown_timeCharge": "4f53cda18c2b",
+          "fareBreakdown_surgeCharge": "4f53cda18c2b",
+          "fareBreakdown_tolls": "4f53cda18c2b",
+          "fareBreakdown_promotionDiscount": "4f53cda18c2b",
+          "fareBreakdown_cancellationFee": "4f53cda18c2b",
+          "fareBreakdown_fees": "4f53cda18c2b",
+          "fareBreakdown_total": "4f53cda18c2b",
+          "paymentMethodUsed_paymentMethodId": "4f53cda18c2b",
+          "paymentMethodUsed_type": "4f53cda18c2b",
+          "paymentMethodUsed_last4": "4f53cda18c2b",
+          "paymentMethodUsed_isDefault": "4f53cda18c2b",
+          "paymentMethodUsed_priority": "4f53cda18c2b",
+          "paymentMethodUsed_validationStatus": "4f53cda18c2b",
+          "paymentMethodUsed_validatedAt": "4f53cda18c2b",
+          "refundedAmount": "4f53cda18c2b",
+          "retryCount": "4f53cda18c2b",
+          "debtRecorded": "4f53cda18c2b",
+          "authorizedAt": "4f53cda18c2b",
+          "capturedAt": "4f53cda18c2b",
+          "failedAt": "4f53cda18c2b",
+          "failureReason": "4f53cda18c2b",
+          "createdAt": "4f53cda18c2b"
+        }
+      },
+      "Receipt": {
+        "rows": 0,
+        "columns": {
+          "receiptId": "4f53cda18c2b",
+          "rideId": "4f53cda18c2b",
+          "riderId": "4f53cda18c2b",
+          "driverId": "4f53cda18c2b",
+          "paymentId": "4f53cda18c2b",
+          "fareBreakdown_baseFare": "4f53cda18c2b",
+          "fareBreakdown_distanceCharge": "4f53cda18c2b",
+          "fareBreakdown_timeCharge": "4f53cda18c2b",
+          "fareBreakdown_surgeCharge": "4f53cda18c2b",
+          "fareBreakdown_tolls": "4f53cda18c2b",
+          "fareBreakdown_promotionDiscount": "4f53cda18c2b",
+          "fareBreakdown_cancellationFee": "4f53cda18c2b",
+          "fareBreakdown_fees": "4f53cda18c2b",
+          "fareBreakdown_total": "4f53cda18c2b",
+          "originalTotal": "4f53cda18c2b",
+          "adjustedTotal": "4f53cda18c2b",
+          "refundAmount": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "generatedAt": "4f53cda18c2b",
+          "correctedAt": "4f53cda18c2b"
+        }
+      },
+      "RefundRequest": {
+        "rows": 0,
+        "columns": {
+          "refundRequestId": "4f53cda18c2b",
+          "rideId": "4f53cda18c2b",
+          "riderId": "4f53cda18c2b",
+          "paymentId": "4f53cda18c2b",
+          "driverId": "4f53cda18c2b",
+          "requestedAmount": "4f53cda18c2b",
+          "approvedAmount": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "faultType": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "reviewerNotes": "4f53cda18c2b",
+          "requestedAt": "4f53cda18c2b",
+          "reviewedAt": "4f53cda18c2b",
+          "executedAt": "4f53cda18c2b"
+        }
+      },
+      "RiderAccount": {
+        "rows": 100,
+        "columns": {
+          "accountId": "c8f831d684de",
+          "riderId": "93fde7ae06bc",
+          "outstandingDebt": "8dc04e3207f4",
+          "createdAt": "b0b1a9b9fffb"
+        }
+      },
+      "synthy_events": {
+        "rows": 366,
+        "columns": {
+          "id": "6e456c37918b",
+          "name": "5cd0b6d7b205",
+          "about": "93e2e241a455",
+          "about_id": "93e2e241a455",
+          "at": "099878efa0ea",
+          "payload": "7c7f9b16805b",
+          "caused_by": "93e2e241a455"
+        }
+      },
+      "synthy_commands": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 0,
+        "columns": {
+          "entity": "4f53cda18c2b",
+          "entity_id": "4f53cda18c2b",
+          "machine": "4f53cda18c2b",
+          "from_state": "4f53cda18c2b",
+          "to_state": "4f53cda18c2b",
+          "on_label": "4f53cda18c2b",
+          "at": "4f53cda18c2b"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 631,
+        "columns": {
+          "id": "3b6c3a8708d8",
+          "command": "4685af07abca",
+          "operation": "83903875aed6",
+          "about": "b0918def048b",
+          "about_id": "b0918def048b",
+          "at": "573b91a6651f",
+          "state": "b0918def048b",
+          "in_source_state": "56954338f7b1",
+          "precondition": "b0918def048b",
+          "condition": "b0918def048b",
+          "reason": "429a37912f05",
+          "error_event": "b0918def048b",
+          "payload": "131de6d18593"
+        }
+      }
+    },
+    "generation": {
+      "steps": 997,
+      "kinds": {
+        "event": 366,
+        "command rejected": 631
+      },
+      "log": "44e517fc71c1",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 200,
+      "individualsDigest": "2b1ebb049ce0"
+    },
+    "warnings": [
+      "SYN-W001",
+      "SYN-W011"
+    ]
+  },
+  "starter:retail-media": {
+    "tables": {
+      "Account": {
+        "rows": 100,
+        "columns": {
+          "id": "08d6887e5dc7",
+          "iban_value": "b295d3b6a005",
+          "bankIdentifierCode": "b3cd6878b09b",
+          "currency": "a5a365817026",
+          "subsidiaryCode": "1320e9223bb7",
+          "active": "4e96334bdd42"
+        }
+      },
+      "AccountBalance": {
+        "rows": 100,
+        "columns": {
+          "id": "ea44b2878aa5",
+          "accountId": "a5801ff60756",
+          "closingBalance": "db617deb5e2c"
+        }
+      },
+      "AccountingPeriod": {
+        "rows": 100,
+        "columns": {
+          "id": "7c4799c82121",
+          "periodEnd": "0e2ca55440dc",
+          "closed": "a309665fbdf0"
+        }
+      },
+      "AdProduct": {
+        "rows": 50,
+        "columns": {
+          "sku": "192a4832cb5f",
+          "name": "088a61f324cf",
+          "format": "10620d38031a",
+          "pricingUnit": "aacaa8f7735e"
+        }
+      },
+      "ApprovalStep": {
+        "rows": 100,
+        "columns": {
+          "id": "77969d8e99af",
+          "approverEmployeeNumber": "680403e08478",
+          "decidedOn": "b81cbd5f087e"
+        }
+      },
+      "BankStatement": {
+        "rows": 50,
+        "columns": {
+          "statementReference": "3ce63bb7d00e",
+          "accountIban_value": "c47a4d6ec66f",
+          "statementDate": "9d6cbd91cfcd",
+          "openingBalance": "9f7910d1a86c",
+          "closingBalance": "aeedca1a728c"
+        }
+      },
+      "BillSettlement": {
+        "rows": 100,
+        "columns": {
+          "id": "ac7bc0d441fa",
+          "billNumber": "bab76aa7803e",
+          "settledAmount": "0aabac8ca2a0"
+        }
+      },
+      "BillingAddress": {
+        "rows": 100,
+        "columns": {
+          "id": "29c344107bd8",
+          "street": "a9b991c16dd3",
+          "city": "54f40e7cbc25",
+          "country": "f7fe0a7c1b46"
+        }
+      },
+      "BonusComponent": {
+        "rows": 100,
+        "columns": {
+          "id": "8eb81c7d1386",
+          "objective": "61d06b7beace",
+          "amount": "3e97e4937098"
+        }
+      },
+      "Campaign": {
+        "rows": 100,
+        "columns": {
+          "id": "a41ea800cf8e",
+          "salesOrderId": "bb636e315fc7",
+          "name": "53ee794d1b7c",
+          "flight_startDate": "30aa40f1cec6",
+          "flight_endDate": "2626af29a0be",
+          "budget": "bdf1582cab71",
+          "_state": "b84aff54da4a",
+          "_at": "b1843ced7964"
+        }
+      },
+      "CashPosition": {
+        "rows": 100,
+        "columns": {
+          "id": "bbc84ee8e458",
+          "positionDate": "77ccd4c6f1a4",
+          "currency": "a5a365817026",
+          "totalBalance": "8de0277bf2fc"
+        }
+      },
+      "Contact": {
+        "rows": 100,
+        "columns": {
+          "id": "6976707a8505",
+          "fullName": "981e5a5de470",
+          "email": "5ec46a26f785"
+        }
+      },
+      "Contract": {
+        "rows": 100,
+        "columns": {
+          "contractNumber": "87c558207f0b",
+          "accountId": "615ddba4114d",
+          "startDate": "a332f5c29bd5",
+          "endDate": "eac03febd462",
+          "volumeRebatePercent": "ebdc62d5dc59"
+        }
+      },
+      "CreditNote": {
+        "rows": 100,
+        "columns": {
+          "id": "7ba58efa94af",
+          "vendorNumber": "396bf7d4132e",
+          "creditedInvoiceId": "53254f72c5da",
+          "totalAmount": "20cfc1ca6f1c",
+          "receivedOn": "a60113faf76f"
+        }
+      },
+      "CreditNoteLine": {
+        "rows": 100,
+        "columns": {
+          "id": "ebdb8eea78ca",
+          "reason": "af7778c1b782",
+          "netAmount": "555da1a31115"
+        }
+      },
+      "Customer": {
+        "rows": 100,
+        "columns": {
+          "customerNumber": "87c558207f0b",
+          "legalName": "46c3f701a723",
+          "subsidiaryCode": "fe1cd3abfb50",
+          "paymentTermsDays": "b074ac515af4",
+          "taxRegistrationNumber": "4a0883b7116f"
+        }
+      },
+      "DeliveryReport": {
+        "rows": 100,
+        "columns": {
+          "id": "8b73a47a8f19",
+          "salesOrderId": "d16bf6ffa9d8",
+          "periodEnd": "996f0c272345",
+          "impressions": "f231df1f7f41",
+          "billableAmount": "3d7811e161f2"
+        }
+      },
+      "Employee": {
+        "rows": 100,
+        "columns": {
+          "employeeNumber": "eaec943d865b",
+          "fullName": "9b3df97d0a55",
+          "workEmail": "1cfd7f4aa8b0",
+          "hiredOn": "51dcc8aa3da0",
+          "managerEmployeeNumber": "1628bed51693",
+          "costCenter": "f6834835dc5f"
+        }
+      },
+      "ExpenseLine": {
+        "rows": 100,
+        "columns": {
+          "id": "f040f8f9a427",
+          "category": "35efe9bf8241",
+          "amount": "ad1ce240dd2d"
+        }
+      },
+      "ExpenseReport": {
+        "rows": 100,
+        "columns": {
+          "id": "6d8f8d5c30df",
+          "employeeNumber": "31c8521c6c21",
+          "submittedOn": "5b643580f0ef",
+          "totalAmount": "065e300bf200",
+          "approvedByEmployeeNumber": "9ca824fc846f"
+        }
+      },
+      "Invoice": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "invoiceNumber": "4f53cda18c2b",
+          "customerNumber": "4f53cda18c2b",
+          "salesOrderId": "4f53cda18c2b",
+          "totalAmount": "4f53cda18c2b",
+          "dueDate": "4f53cda18c2b",
+          "paidOn": "4f53cda18c2b",
+          "_state": "4f53cda18c2b",
+          "_at": "4f53cda18c2b"
+        }
+      },
+      "InvoiceLine": {
+        "rows": 100,
+        "columns": {
+          "id": "f951ec430674",
+          "itemCode": "cc0ad41fc39b",
+          "netAmount": "d5a20536a987"
+        }
+      },
+      "Item": {
+        "rows": 100,
+        "columns": {
+          "itemCode": "88eb1284d9d8",
+          "name": "169f68ee52de",
+          "revenueLedgerAccount": "d6ac0bc274d9",
+          "taxCode": "3a4dddf9815f"
+        }
+      },
+      "ItemPrice": {
+        "rows": 100,
+        "columns": {
+          "id": "692b995136cc",
+          "currency": "a5a365817026",
+          "unitPrice": "fa263393ef4a"
+        }
+      },
+      "JobAssignment": {
+        "rows": 100,
+        "columns": {
+          "id": "b53ba5007045",
+          "jobTitle": "f0bc364e379a",
+          "startDate": "34d28bc3deb6"
+        }
+      },
+      "JournalEntry": {
+        "rows": 100,
+        "columns": {
+          "entryNumber": "87855a7eb622",
+          "subsidiaryCode": "51bf0f7367d5",
+          "postingDate": "a067e8c144d9",
+          "origin": "1fa0bbdb7310",
+          "memo": "26091891b56d"
+        }
+      },
+      "JournalLine": {
+        "rows": 250,
+        "columns": {
+          "id": "d0a2bdb6f90a",
+          "journalEntry_id": "65e9973533b9",
+          "ledgerAccount": "ca24ac90a17a",
+          "debit": "658a82de808a",
+          "credit": "7169b916d73d"
+        }
+      },
+      "LineItem": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "campaign_id": "4f53cda18c2b",
+          "adProductSku": "4f53cda18c2b",
+          "flight_startDate": "4f53cda18c2b",
+          "flight_endDate": "4f53cda18c2b",
+          "budget": "4f53cda18c2b",
+          "placement": "4f53cda18c2b"
+        }
+      },
+      "DeliveryLine": {
+        "rows": 100,
+        "columns": {
+          "id": "0b06c7c62dd0",
+          "lineItemId": "fd9abfb3e6f1",
+          "billableAmount": "37a4e5617a0d"
+        }
+      },
+      "Opportunity": {
+        "rows": 100,
+        "columns": {
+          "id": "5961c20cca4c",
+          "accountId": "c218743c5a71",
+          "stage": "8290942b2990",
+          "expectedAmount": "744e9369826d",
+          "expectedCloseDate": "1be152c9c887"
+        }
+      },
+      "OpportunityLine": {
+        "rows": 100,
+        "columns": {
+          "id": "71545753f6a9",
+          "adProductSku": "b1310808d49c",
+          "proposedBudget": "2402451b38f7"
+        }
+      },
+      "OrderLine": {
+        "rows": 100,
+        "columns": {
+          "id": "6678ce509835",
+          "adProductSku": "963822f2f39b",
+          "netAmount": "08b111ff1390"
+        }
+      },
+      "Payment": {
+        "rows": 100,
+        "columns": {
+          "paymentNumber": "3aa7c06ae7df",
+          "vendorNumber": "567e52b0502c",
+          "amount": "329b8d246e48",
+          "currency": "a5a365817026",
+          "valueDate": "63106761dfb2"
+        }
+      },
+      "PaymentInstruction": {
+        "rows": 100,
+        "columns": {
+          "id": "bdb8eda3256b",
+          "beneficiaryIban_value": "32babc698176",
+          "amount": "4fec554dce2c"
+        }
+      },
+      "PaymentOrder": {
+        "rows": 100,
+        "columns": {
+          "id": "78c89d6ecb72",
+          "debitAccountId": "6ebedc459e07",
+          "scheme": "fc93528ab496",
+          "currency": "a5a365817026",
+          "totalAmount": "8737346667ef",
+          "requestedExecutionDate": "bff361ae221f"
+        }
+      },
+      "PayrollRun": {
+        "rows": 100,
+        "columns": {
+          "id": "e41f932c657e",
+          "country": "d9358580b48d",
+          "payPeriodEnd": "66a53cda240b",
+          "totalGross": "85392a656741",
+          "totalNet": "12c73f98c04a"
+        }
+      },
+      "Payslip": {
+        "rows": 100,
+        "columns": {
+          "id": "4fab9b8f4591",
+          "employeeNumber": "dc878d80e7ca",
+          "netPay": "17580c36bb7a"
+        }
+      },
+      "PlatformDelivery": {
+        "rows": 50,
+        "columns": {
+          "id": "559f5547cbd8",
+          "lineItemId": "105872cf8a1a",
+          "deliveryDate": "157dfd79d03e",
+          "impressions": "26df43a29efa",
+          "clicks": "c3a94a12795a",
+          "mediaSpend": "b858ef7e305e"
+        }
+      },
+      "RateCardPrice": {
+        "rows": 100,
+        "columns": {
+          "id": "b8d28e683acf",
+          "retailer": "ebff63afe2ca",
+          "unitPrice": "e32503cc4b7d"
+        }
+      },
+      "RemittanceDetail": {
+        "rows": 100,
+        "columns": {
+          "id": "9ea8f96600aa",
+          "iban": "08c89b747390",
+          "currency": "a5a365817026"
+        }
+      },
+      "SalesOrder": {
+        "rows": 50,
+        "columns": {
+          "id": "0d791be74388",
+          "advertiserName": "c388858b6e21",
+          "flight_startDate": "53d5a6ad46f4",
+          "flight_endDate": "79835ac8300d",
+          "budget": "96df9f9ed89f"
+        }
+      },
+      "Signatory": {
+        "rows": 100,
+        "columns": {
+          "id": "4e5d1015fc19",
+          "fullName": "75da9437ac7d",
+          "signedOn": "b7a24d89174a"
+        }
+      },
+      "SigningMandate": {
+        "rows": 100,
+        "columns": {
+          "id": "0c41b1a472f6",
+          "approverRole": "b83469cea848",
+          "approvalLimit": "0758ad8c9470"
+        }
+      },
+      "Subsidiary": {
+        "rows": 50,
+        "columns": {
+          "code": "99d712c71cae",
+          "legalName": "f98a051326a6",
+          "country": "a3b4f80fe300",
+          "baseCurrency": "c2e7c591ba6f"
+        }
+      },
+      "SupplierInvoice": {
+        "rows": 100,
+        "columns": {
+          "id": "1eabcd518085",
+          "vendorNumber": "3ec9dfb84d9c",
+          "supplierReference": "131713e1a174",
+          "totalAmount": "b39f2389a8fe",
+          "receivedOn": "7dbba65065f5",
+          "approved": "f3f5edc2b20a"
+        }
+      },
+      "TaxCode": {
+        "rows": 50,
+        "columns": {
+          "code": "93abba55a7de",
+          "label": "d6ea6a340daf",
+          "country": "b1397ed2bfda",
+          "reverseCharge": "ae0944ce27e3"
+        }
+      },
+      "TaxRate": {
+        "rows": 100,
+        "columns": {
+          "id": "6633d24ada65",
+          "percent": "ea26e2325e17",
+          "validFrom": "ae311eaf0d17"
+        }
+      },
+      "VariablePay": {
+        "rows": 100,
+        "columns": {
+          "id": "59891ffd9cc0",
+          "employeeNumber": "c0c540ccb727",
+          "periodEnd": "5b32fb230e6d",
+          "targetAmount": "7ece73fad4e1",
+          "awardedAmount": "c15b633f98fd"
+        }
+      },
+      "Vendor": {
+        "rows": 50,
+        "columns": {
+          "vendorNumber": "bff867c4efe9",
+          "legalName": "103924e68f0d",
+          "subsidiaryCode": "a144296c587f",
+          "paymentTermsDays": "26cde5668def"
+        }
+      },
+      "VendorBill": {
+        "rows": 100,
+        "columns": {
+          "billNumber": "7118e5d7456b",
+          "vendorNumber": "b2652d340b50",
+          "totalAmount": "54392b1a647a",
+          "dueDate": "5a02040a1376",
+          "approvedForPayment": "1145cefc5395"
+        }
+      },
+      "VendorBillLine": {
+        "rows": 100,
+        "columns": {
+          "id": "93af7be154a9",
+          "expenseLedgerAccount": "7db1e1c871ba",
+          "netAmount": "59a4d84cf799"
+        }
+      },
+      "VendorCredit": {
+        "rows": 100,
+        "columns": {
+          "creditNumber": "8784a8a0f2e4",
+          "vendorNumber": "2a8cbbf402dc",
+          "totalAmount": "aa66283966a6",
+          "issuedOn": "b32057fbd1ab"
+        }
+      },
+      "VendorCreditLine": {
+        "rows": 100,
+        "columns": {
+          "id": "17de08f1e520",
+          "expenseLedgerAccount": "6533b0bb77f7",
+          "netAmount": "2736c3d618ca"
+        }
+      },
+      "synthy_events": {
+        "rows": 100,
+        "columns": {
+          "id": "3fdffac44841",
+          "name": "1c601911f193",
+          "about": "5e98193c98b7",
+          "about_id": "63ea5ff67a1c",
+          "at": "91e3ac7660e7",
+          "payload": "a479fa62b9c7",
+          "caused_by": "9b4fbd83a926"
+        }
+      },
+      "synthy_commands": {
+        "rows": 100,
+        "columns": {
+          "id": "9b4fbd83a926",
+          "name": "cab58c2b9596",
+          "about": "5e98193c98b7",
+          "about_id": "63ea5ff67a1c",
+          "at": "91e3ac7660e7",
+          "caused_by": "8dc04e3207f4"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 100,
+        "columns": {
+          "entity": "5e98193c98b7",
+          "entity_id": "63ea5ff67a1c",
+          "machine": "08b51e9087ca",
+          "from_state": "025af29ed0b6",
+          "to_state": "b84aff54da4a",
+          "on_label": "d12dd4f8edb2",
+          "at": "91e3ac7660e7"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 200,
+        "columns": {
+          "id": "62a57f7cfc5c",
+          "command": "e6a72a1fff58",
+          "operation": "5a2d74b79a29",
+          "about": "2e84d65a08c4",
+          "about_id": "b0ef11f9ddc7",
+          "at": "7d963dfa2724",
+          "state": "3c027fbb9ebe",
+          "in_source_state": "b21c4b93e851",
+          "precondition": "c14d084a1a37",
+          "condition": "25662d8e6c6a",
+          "reason": "eaa7c65700dc",
+          "error_event": "1da7c157f448",
+          "payload": "01aa48f63d44"
+        }
+      }
+    },
+    "generation": {
+      "steps": 300,
+      "kinds": {
+        "command": 100,
+        "command rejected": 200
+      },
+      "log": "e6277d2188a5",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 4650,
+      "individualsDigest": "9a9b0c9bbc9e"
+    },
+    "warnings": [
+      "SYN-W002",
+      "SYN-W006",
+      "SYN-W012"
+    ]
+  },
+  "starter:ride-management": {
+    "tables": {
+      "RideRequest": {
+        "rows": 0,
+        "columns": {
+          "requestId": "4f53cda18c2b",
+          "riderId": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "scheduleType": "4f53cda18c2b",
+          "scheduledPickupTime": "4f53cda18c2b",
+          "pickupLocation_latitude": "4f53cda18c2b",
+          "pickupLocation_longitude": "4f53cda18c2b",
+          "dropoffLocation_latitude": "4f53cda18c2b",
+          "dropoffLocation_longitude": "4f53cda18c2b",
+          "committedFare_amount": "4f53cda18c2b",
+          "committedFare_surgeMultiplier": "4f53cda18c2b",
+          "committedFare_distance": "4f53cda18c2b",
+          "committedFare_duration": "4f53cda18c2b",
+          "committedFare_committedAt": "4f53cda18c2b",
+          "matchedDriverId": "4f53cda18c2b",
+          "matchedAt": "4f53cda18c2b",
+          "cancellation_reason": "4f53cda18c2b",
+          "cancellation_cancelledBy": "4f53cda18c2b",
+          "cancellation_cancelledAt": "4f53cda18c2b",
+          "cancellation_feeCharged": "4f53cda18c2b",
+          "cancellation_feeAmount": "4f53cda18c2b",
+          "createdAt": "4f53cda18c2b",
+          "updatedAt": "4f53cda18c2b"
+        }
+      },
+      "Ride": {
+        "rows": 0,
+        "columns": {
+          "rideId": "4f53cda18c2b",
+          "rideRequestId": "4f53cda18c2b",
+          "riderId": "4f53cda18c2b",
+          "driverId": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "pickupLocation_latitude": "4f53cda18c2b",
+          "pickupLocation_longitude": "4f53cda18c2b",
+          "dropoffLocation_latitude": "4f53cda18c2b",
+          "dropoffLocation_longitude": "4f53cda18c2b",
+          "committedFare_amount": "4f53cda18c2b",
+          "committedFare_surgeMultiplier": "4f53cda18c2b",
+          "committedFare_distance": "4f53cda18c2b",
+          "committedFare_duration": "4f53cda18c2b",
+          "committedFare_committedAt": "4f53cda18c2b",
+          "estimatedDriverArrivalTime": "4f53cda18c2b",
+          "actualPickupLocation_latitude": "4f53cda18c2b",
+          "actualPickupLocation_longitude": "4f53cda18c2b",
+          "actualPickupTime": "4f53cda18c2b",
+          "actualDropoffLocation_latitude": "4f53cda18c2b",
+          "actualDropoffLocation_longitude": "4f53cda18c2b",
+          "actualDropoffTime": "4f53cda18c2b",
+          "finalFare_amount": "4f53cda18c2b",
+          "finalFare_surgeMultiplier": "4f53cda18c2b",
+          "finalFare_actualDistance": "4f53cda18c2b",
+          "finalFare_actualDuration": "4f53cda18c2b",
+          "finalFare_computedAt": "4f53cda18c2b",
+          "currentRoute_distance": "4f53cda18c2b",
+          "currentRoute_duration": "4f53cda18c2b",
+          "cancellation_reason": "4f53cda18c2b",
+          "cancellation_cancelledBy": "4f53cda18c2b",
+          "cancellation_cancelledAt": "4f53cda18c2b",
+          "cancellation_feeCharged": "4f53cda18c2b",
+          "cancellation_feeAmount": "4f53cda18c2b",
+          "createdAt": "4f53cda18c2b",
+          "updatedAt": "4f53cda18c2b"
+        }
+      },
+      "EmergencyEvent": {
+        "rows": 100,
+        "columns": {
+          "emergencyId": "0fa9e976bacd",
+          "rideId": "f88334cde432",
+          "type": "d1e95f3311d7",
+          "triggeredBy": "23077a9bafa5",
+          "triggeredAt": "f5aae35eb761",
+          "location_latitude": "66988a74485e",
+          "location_longitude": "20fd7627a2c3",
+          "acknowledgedAt": "e37ef6248a94",
+          "resolvedAt": "720635884525"
+        }
+      },
+      "RideOffer": {
+        "rows": 100,
+        "columns": {
+          "offerId": "3ed3de29d28b",
+          "rideRequestId": "604e4a332129",
+          "driverId": "d99964cbb86d",
+          "status": "774a3274637f",
+          "offeredAt": "bb3862f8f012",
+          "respondedAt": "b0809441204b",
+          "timeoutSeconds": "94c408335ea9"
+        }
+      },
+      "SafetyReport": {
+        "rows": 100,
+        "columns": {
+          "reportId": "4f0b15dde82a",
+          "rideId": "bd6d19d4975b",
+          "reportedBy": "72cd0a4dbc77",
+          "severity": "f0a2356ab52f",
+          "description": "52f4bcea044b",
+          "reportedAt": "5cfe9c131d70",
+          "withinWindow": "501989ba9b5b",
+          "escalated": "a20138375c11",
+          "escalatedAt": "96784231ace0"
+        }
+      },
+      "synthy_events": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "payload": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_commands": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 0,
+        "columns": {
+          "entity": "4f53cda18c2b",
+          "entity_id": "4f53cda18c2b",
+          "machine": "4f53cda18c2b",
+          "from_state": "4f53cda18c2b",
+          "to_state": "4f53cda18c2b",
+          "on_label": "4f53cda18c2b",
+          "at": "4f53cda18c2b"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 453,
+        "columns": {
+          "id": "2e6f2f601216",
+          "command": "cd5716f7805a",
+          "operation": "49445e1c45d9",
+          "about": "2ab8cb706f17",
+          "about_id": "2ab8cb706f17",
+          "at": "8ee33fbb2cd3",
+          "state": "2ab8cb706f17",
+          "in_source_state": "124a63a89d70",
+          "precondition": "2ab8cb706f17",
+          "condition": "2ab8cb706f17",
+          "reason": "8fa561aaa4c0",
+          "error_event": "2ab8cb706f17",
+          "payload": "7721af7dc537"
+        }
+      }
+    },
+    "generation": {
+      "steps": 453,
+      "kinds": {
+        "command rejected": 453
+      },
+      "log": "34627f746c5a",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 300,
+      "individualsDigest": "134d7cc975ef"
+    },
+    "warnings": [
+      "SYN-W007",
+      "SYN-W011"
+    ]
+  },
+  "starter:rider-management": {
+    "tables": {
+      "Rider": {
+        "rows": 100,
+        "columns": {
+          "riderId": "145c0ffecf61",
+          "phoneNumber_countryCode": "a046ac7a0071",
+          "phoneNumber_number": "9c3876a62d00",
+          "phoneVerified": "25a974161a16",
+          "firstName": "8dc04e3207f4",
+          "lastName": "8dc04e3207f4",
+          "email": "8dc04e3207f4",
+          "status": "5e5f9c825d9a",
+          "verificationCode_code": "8dc04e3207f4",
+          "verificationCode_issuedAt": "8dc04e3207f4",
+          "verificationCode_expiresAt": "8dc04e3207f4",
+          "verificationAttempt_failedCount": "e490e712624a",
+          "verificationAttempt_lockedUntil": "8dc04e3207f4",
+          "accessibility_wheelchairAccessible": "324826e1be32",
+          "accessibility_quietRide": "5f6879b13238",
+          "accessibility_largerVehicle": "4fb6d9944c80",
+          "averageRating_value": "8dc04e3207f4",
+          "averageRating_totalRatings": "8dc04e3207f4",
+          "totalRides": "e490e712624a",
+          "appeal_reason": "8dc04e3207f4",
+          "appeal_submittedAt": "8dc04e3207f4",
+          "appeal_status": "8dc04e3207f4",
+          "createdAt": "b7f2ee8a18ea",
+          "updatedAt": "b7f2ee8a18ea"
+        }
+      },
+      "synthy_events": {
+        "rows": 100,
+        "columns": {
+          "id": "cd00db929c32",
+          "name": "db034c1d3bcf",
+          "about": "7f2c2af928a6",
+          "about_id": "8b210d3319bf",
+          "at": "f0f7a4ec76fd",
+          "payload": "e3e97695f6dc",
+          "caused_by": "f0e153e4efc4"
+        }
+      },
+      "synthy_commands": {
+        "rows": 100,
+        "columns": {
+          "id": "f0e153e4efc4",
+          "name": "9f100bf70104",
+          "about": "7f2c2af928a6",
+          "about_id": "8b210d3319bf",
+          "at": "f0f7a4ec76fd",
+          "caused_by": "8dc04e3207f4"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 100,
+        "columns": {
+          "entity": "7f2c2af928a6",
+          "entity_id": "8b210d3319bf",
+          "machine": "15a546e1ec1c",
+          "from_state": "025af29ed0b6",
+          "to_state": "5e5f9c825d9a",
+          "on_label": "116697f14f03",
+          "at": "f0f7a4ec76fd"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 212,
+        "columns": {
+          "id": "2aec08152222",
+          "command": "55e5e82b09bb",
+          "operation": "855fde29da5d",
+          "about": "adce4bdac77f",
+          "about_id": "1dac7eda6998",
+          "at": "71d467731f56",
+          "state": "9869614a27cb",
+          "in_source_state": "44523a27de93",
+          "precondition": "ad9e646ad7a3",
+          "condition": "a71184686e6d",
+          "reason": "5d5b4d62cef0",
+          "error_event": "9a26874fd93b",
+          "payload": "5577935bf0e5"
+        }
+      }
+    },
+    "generation": {
+      "steps": 312,
+      "kinds": {
+        "command": 100,
+        "command rejected": 212
+      },
+      "log": "efca6f506a90",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 100,
+      "individualsDigest": "d27088cb6045"
+    },
+    "warnings": [
+      "SYN-W001",
+      "SYN-W007"
+    ]
+  },
+  "starter:shared": {
+    "tables": {
+      "synthy_events": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "payload": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_commands": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 0,
+        "columns": {
+          "entity": "4f53cda18c2b",
+          "entity_id": "4f53cda18c2b",
+          "machine": "4f53cda18c2b",
+          "from_state": "4f53cda18c2b",
+          "to_state": "4f53cda18c2b",
+          "on_label": "4f53cda18c2b",
+          "at": "4f53cda18c2b"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 0,
+      "kinds": {},
+      "log": "4f53cda18c2b",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 0,
+      "individualsDigest": "4f53cda18c2b"
+    },
+    "warnings": [
+      "SYN-W009"
+    ]
+  },
+  "starter:trainings": {
+    "tables": {
+      "Admin": {
+        "rows": 100,
+        "columns": {
+          "username": "78101c8d3350",
+          "passwordHash": "c0bf32f6c478"
+        }
+      },
+      "AttendanceRecord": {
+        "rows": 100,
+        "columns": {
+          "id": "b2d2a44c446f",
+          "learnerSlug": "a2992ec24932",
+          "dayDate": "3a2d76e99345",
+          "halfDay": "a1907aad078e",
+          "signatureAt": "6e2b6420c271",
+          "signatureMethod": "e33a2bffeffc",
+          "signature_png_base64": "c9595d91756e"
+        }
+      },
+      "Client": {
+        "rows": 50,
+        "columns": {
+          "id": "1e0bd24c14cc",
+          "legalName": "f16226c1b314",
+          "registrationNumber_kind": "5d9e4d3061af",
+          "registrationNumber_value": "ee9c65684176",
+          "billingAddress": "8cde5d1c8a67",
+          "contactFirstName": "2ec2ddc034a9",
+          "contactLastName": "137da3efa5c3",
+          "contactEmail": "c95fac9bd594",
+          "contactPhone": "0702aab76006",
+          "contactTitle": "77aa0001eb90"
+        }
+      },
+      "Learner": {
+        "rows": 100,
+        "columns": {
+          "slug": "0edd97387721",
+          "firstName": "afa0e86194c2",
+          "lastName": "d32e2ae85e74",
+          "email": "8eaee2090e19",
+          "clientId": "4f9e28d422f2",
+          "matricule": "b67668513535",
+          "employer_id": "357b748deda7"
+        }
+      },
+      "Enrollment": {
+        "rows": 100,
+        "columns": {
+          "learnerSlug": "eaec943d865b",
+          "enrolledAt": "3bc69768af79",
+          "learner_id": "b51b8d3fa1a8"
+        }
+      },
+      "Manager": {
+        "rows": 100,
+        "columns": {
+          "slug": "7e58bf5ede6e",
+          "firstName": "d555d1145bcd",
+          "lastName": "c60d80a625a9",
+          "email": "6b4cd471159e",
+          "title": "f57fda7681e1",
+          "signature_image_png_base64": "48a32af2e4de",
+          "signature_storedAt": "bfd982a98c54"
+        }
+      },
+      "Program": {
+        "rows": 50,
+        "columns": {
+          "slug": "f9695f0dfa3d",
+          "title": "de582cc8fa15",
+          "shortDescription": "3bec0652bd27",
+          "longDescription": "697fee50a7de",
+          "durationHours": "2dffdc2bd8eb",
+          "learningObjectives": "494d88a8da8e",
+          "targetAudience": "b34fb5f43ae4",
+          "prerequisites": "1400b9c6f10a",
+          "evaluationMethod": "a4ac98672659",
+          "managerSlug": "d8d3766f2676"
+        }
+      },
+      "ProgressRecord": {
+        "rows": 100,
+        "columns": {
+          "id": "9f8f03654898",
+          "learnerSlug": "e1e0c5217e70",
+          "contentLinkUrl": "e745f643b8c7",
+          "completedAt": "5d1fbac48ae1"
+        }
+      },
+      "Session": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "programSlug": "4f53cda18c2b",
+          "clientId": "4f53cda18c2b",
+          "schedule_startDate": "4f53cda18c2b",
+          "schedule_endDate": "4f53cda18c2b",
+          "schedule_startTime": "4f53cda18c2b",
+          "schedule_endTime": "4f53cda18c2b",
+          "schedule_durationHours": "4f53cda18c2b",
+          "modality": "4f53cda18c2b",
+          "location": "4f53cda18c2b",
+          "meetingUrl": "4f53cda18c2b",
+          "managerSlug": "4f53cda18c2b",
+          "price_amount": "4f53cda18c2b",
+          "price_currency": "4f53cda18c2b",
+          "maxSeats": "4f53cda18c2b",
+          "completedAt": "4f53cda18c2b",
+          "program_id": "4f53cda18c2b",
+          "client_id": "4f53cda18c2b",
+          "_state": "4f53cda18c2b",
+          "_at": "4f53cda18c2b"
+        }
+      },
+      "AttestationDeFormation": {
+        "rows": 100,
+        "columns": {
+          "id": "7e8ba062458f",
+          "sessionId": "cc03db8947e8",
+          "learnerSlug": "622e37782d35",
+          "programSnapshot_slug": "8502b28517e3",
+          "programSnapshot_title": "3ce03ee80a64",
+          "programSnapshot_durationHours": "feef45479d88",
+          "programSnapshot_learningObjectives": "d98da2e6dbbc",
+          "totalHoursAttended": "9e2ad79c30ed",
+          "issuedAt": "1c791dc73b94"
+        }
+      },
+      "ConventionDeFormation": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "sessionId": "4f53cda18c2b",
+          "clientId": "4f53cda18c2b",
+          "programSnapshot_slug": "4f53cda18c2b",
+          "programSnapshot_title": "4f53cda18c2b",
+          "programSnapshot_durationHours": "4f53cda18c2b",
+          "programSnapshot_learningObjectives": "4f53cda18c2b",
+          "pricing_amount": "4f53cda18c2b",
+          "pricing_currency": "4f53cda18c2b",
+          "issuedAt": "4f53cda18c2b",
+          "signatoryManagerSlug": "4f53cda18c2b",
+          "orgSignedAt": "4f53cda18c2b",
+          "clientSignedAt": "4f53cda18c2b",
+          "pdfKey": "4f53cda18c2b",
+          "_state": "4f53cda18c2b",
+          "_at": "4f53cda18c2b"
+        }
+      },
+      "EvaluationDesBesoins": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "sessionId": "4f53cda18c2b",
+          "learnerSlug": "4f53cda18c2b",
+          "submittedAt": "4f53cda18c2b",
+          "_state": "4f53cda18c2b",
+          "_at": "4f53cda18c2b"
+        }
+      },
+      "LearnerEvaluation": {
+        "rows": 100,
+        "columns": {
+          "id": "456363b1a997",
+          "sessionId": "e2ca5877f1f5",
+          "learnerSlug": "f837283d4a36",
+          "evaluatedByTrainerSlug": "b1120b860d99",
+          "writtenAssessment": "871080ec7d8e",
+          "evaluatedAt": "af14b86a331f"
+        }
+      },
+      "PaymentRecord": {
+        "rows": 100,
+        "columns": {
+          "id": "41036778ee12",
+          "sessionId": "d13523d8ead7",
+          "clientId": "5434ba84a813",
+          "amount_amount": "e114acb92595",
+          "amount_currency": "0213d53a62ac",
+          "recordedAt": "c7737c80b164",
+          "recordedByAdminUsername": "f7b3b18a654e",
+          "pennylaneRef": "c84e18c15ed1",
+          "notes": "817d91302797"
+        }
+      },
+      "SatisfactionSurvey": {
+        "rows": 100,
+        "columns": {
+          "id": "18280fbd9fb7",
+          "sessionId": "a8eadd4bb782",
+          "learnerSlug": "8770316a6829",
+          "freeComment": "8dc04e3207f4",
+          "submittedAt": "8dc04e3207f4",
+          "_state": "cdbc04b49f21",
+          "_at": "eb294d383b0a"
+        }
+      },
+      "Trainer": {
+        "rows": 195,
+        "columns": {
+          "slug": "ec4ab1ab0dcd",
+          "session_id": "7741d057d79b",
+          "firstName": "e1d733fa44ad",
+          "lastName": "a83c632432fa",
+          "email": "bd24d719458b"
+        }
+      },
+      "synthy_events": {
+        "rows": 100,
+        "columns": {
+          "id": "a5d22c716b84",
+          "name": "9bb60741a10e",
+          "about": "e8727ff03800",
+          "about_id": "2f0ae0b98e62",
+          "at": "e75da89dcbcc",
+          "payload": "66ff02e0ee23",
+          "caused_by": "ceeca81ee32d"
+        }
+      },
+      "synthy_commands": {
+        "rows": 100,
+        "columns": {
+          "id": "ceeca81ee32d",
+          "name": "602dbcf93743",
+          "about": "e8727ff03800",
+          "about_id": "2f0ae0b98e62",
+          "at": "e75da89dcbcc",
+          "caused_by": "8dc04e3207f4"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 100,
+        "columns": {
+          "entity": "e8727ff03800",
+          "entity_id": "2f0ae0b98e62",
+          "machine": "3b97fa99e845",
+          "from_state": "025af29ed0b6",
+          "to_state": "cdbc04b49f21",
+          "on_label": "66577ac1bedc",
+          "at": "e75da89dcbcc"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 559,
+        "columns": {
+          "id": "d421df50da63",
+          "command": "ecd765f18070",
+          "operation": "d731b017a0fc",
+          "about": "b2026621cc4b",
+          "about_id": "b2026621cc4b",
+          "at": "1e0555d6058e",
+          "state": "b2026621cc4b",
+          "in_source_state": "db0ad06bea4d",
+          "precondition": "a194cdb27588",
+          "condition": "e6b4cf0dfd70",
+          "reason": "eff914ebbbfe",
+          "error_event": "b2026621cc4b",
+          "payload": "034cb6808d22"
+        }
+      }
+    },
+    "generation": {
+      "steps": 659,
+      "kinds": {
+        "command rejected": 559,
+        "command": 100
+      },
+      "log": "49bda650a31b",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 1295,
+      "individualsDigest": "04a362c1f6ea"
+    },
+    "warnings": [
+      "SYN-W001",
+      "SYN-W002",
+      "SYN-W006",
+      "SYN-W007",
+      "SYN-W011"
+    ]
+  },
+  "starter:url-shortener": {
+    "tables": {
+      "ApiClient": {
+        "rows": 100,
+        "columns": {
+          "id": "a3003ecd50d7",
+          "publisherId": "8dc04e3207f4",
+          "apiKeyHash": "349d50fe2c0e",
+          "rateLimitPerMinute": "2b14b63656a3",
+          "requestCountInWindow": "34a8ba360d25",
+          "windowStartedAt": "a85b3e614f10",
+          "createdAt": "e22164e0f61d"
+        }
+      },
+      "Bookmark": {
+        "rows": 100,
+        "columns": {
+          "id": "9cadad500fd7",
+          "shortLinkId": "8dc04e3207f4",
+          "publisherId": "8dc04e3207f4",
+          "destinationUrl": "377475180f74",
+          "shortUrl": "40777536bb6e",
+          "metadata_title": "32762f343639",
+          "metadata_description": "9823af5674e3",
+          "metadata_thumbnailUrl": "8ca9a0786e5e",
+          "folderId": "8dc04e3207f4",
+          "createdAt": "cf712816361a",
+          "updatedAt": "958260f7f349"
+        }
+      },
+      "Click": {
+        "rows": 100,
+        "columns": {
+          "id": "87c558207f0b",
+          "shortLinkId": "8dc04e3207f4",
+          "channel": "3915c4b5ccb4",
+          "clickContext_refererHeader": "91a138e77f3f",
+          "clickContext_utmSource": "6c09a4956f8d",
+          "clickContext_utmMedium": "03aab5191686",
+          "clickContext_userAgent": "9edd5e3f4516",
+          "clickContext_ipCountry": "b675e62a19c4",
+          "clickContext_clickedAt": "aa6bc060d191",
+          "outcome": "6bde5c6cde53",
+          "clickedAt": "e7a038d44804"
+        }
+      },
+      "ConsumerSafetyReport": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "shortLinkId": "4f53cda18c2b",
+          "reporterIdentifier": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "reportedAt": "4f53cda18c2b",
+          "reviewedAt": "4f53cda18c2b",
+          "_at": "4f53cda18c2b"
+        }
+      },
+      "CustomDomain": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "publisherId": "4f53cda18c2b",
+          "domainName_value": "4f53cda18c2b",
+          "requiredDnsRecord_recordType": "4f53cda18c2b",
+          "requiredDnsRecord_name": "4f53cda18c2b",
+          "requiredDnsRecord_target": "4f53cda18c2b",
+          "verificationStatus": "4f53cda18c2b",
+          "sslStatus": "4f53cda18c2b",
+          "createdAt": "4f53cda18c2b",
+          "verifiedAt": "4f53cda18c2b",
+          "sslProvisionedAt": "4f53cda18c2b",
+          "_state": "4f53cda18c2b"
+        }
+      },
+      "Folder": {
+        "rows": 100,
+        "columns": {
+          "id": "980351e3dcc6",
+          "publisherId": "8dc04e3207f4",
+          "name": "f42d518b897a",
+          "parentFolderId": "8dc04e3207f4",
+          "createdAt": "162764f0a205"
+        }
+      },
+      "LinkAnalytics": {
+        "rows": 100,
+        "columns": {
+          "id": "4f2340a031d5",
+          "shortLinkId": "8dc04e3207f4",
+          "publisherId": "8dc04e3207f4",
+          "totalClicks": "9d6b4179742e",
+          "lastUpdatedAt": "3592e581b699"
+        }
+      },
+      "SafetyScan": {
+        "rows": 100,
+        "columns": {
+          "id": "2ff74e18515d",
+          "destinationUrl": "2f4bc1dd143f",
+          "shortLinkId": "8dc04e3207f4",
+          "verdict": "bbddee28f47c",
+          "threats": "3cf014bcc864",
+          "scannedAt": "d4a6e6efda9d",
+          "scanSource": "c2ed9bb363e6",
+          "expiresAt": "16756f254c28"
+        }
+      },
+      "SharedCollection": {
+        "rows": 100,
+        "columns": {
+          "id": "667a5a8f3a01",
+          "workspaceId": "8dc04e3207f4",
+          "name": "0690bd7e6220",
+          "createdBy": "8dc04e3207f4",
+          "createdAt": "40d16732498f"
+        }
+      },
+      "SharedLink": {
+        "rows": 100,
+        "columns": {
+          "id": "82abe4ebfa61",
+          "sharedCollectionId": "8dc04e3207f4",
+          "shortLinkId": "8dc04e3207f4",
+          "contributorId": "8dc04e3207f4",
+          "sharedAt": "f9247e13e039"
+        }
+      },
+      "ShortLink": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "slug_value": "4f53cda18c2b",
+          "shortUrl_domainName": "4f53cda18c2b",
+          "shortUrl_slug_value": "4f53cda18c2b",
+          "destinationUrl_url": "4f53cda18c2b",
+          "publisherId": "4f53cda18c2b",
+          "customDomainId": "4f53cda18c2b",
+          "safetyScanResult_status": "4f53cda18c2b",
+          "safetyScanResult_scannedAt": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "createdAt": "4f53cda18c2b",
+          "deactivatedAt": "4f53cda18c2b"
+        }
+      },
+      "Workspace": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "createdBy": "4f53cda18c2b",
+          "trialStatus": "4f53cda18c2b",
+          "trialStartedAt": "4f53cda18c2b",
+          "trialEndsAt": "4f53cda18c2b",
+          "createdAt": "4f53cda18c2b",
+          "_state": "4f53cda18c2b"
+        }
+      },
+      "WorkspaceInvitation": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "workspaceId": "4f53cda18c2b",
+          "email": "4f53cda18c2b",
+          "status": "4f53cda18c2b",
+          "invitedBy": "4f53cda18c2b",
+          "sentAt": "4f53cda18c2b",
+          "acceptedAt": "4f53cda18c2b",
+          "_at": "4f53cda18c2b"
+        }
+      },
+      "WorkspaceMember": {
+        "rows": 100,
+        "columns": {
+          "id": "ba9d3fe77d43",
+          "workspaceId": "8dc04e3207f4",
+          "publisherId": "8dc04e3207f4",
+          "role": "9373dd2934dd",
+          "joinedAt": "c6d4a637fa3a",
+          "removedAt": "3e220879be15"
+        }
+      },
+      "synthy_events": {
+        "rows": 864,
+        "columns": {
+          "id": "aa442ffb1f2c",
+          "name": "57ed516552af",
+          "about": "d41b0f4ddff7",
+          "about_id": "d41b0f4ddff7",
+          "at": "1a748eca5ed1",
+          "payload": "259c0f7024b9",
+          "caused_by": "d41b0f4ddff7"
+        }
+      },
+      "synthy_commands": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "name": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "caused_by": "4f53cda18c2b"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 0,
+        "columns": {
+          "entity": "4f53cda18c2b",
+          "entity_id": "4f53cda18c2b",
+          "machine": "4f53cda18c2b",
+          "from_state": "4f53cda18c2b",
+          "to_state": "4f53cda18c2b",
+          "on_label": "4f53cda18c2b",
+          "at": "4f53cda18c2b"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 1545,
+        "columns": {
+          "id": "c70688cc8168",
+          "command": "4ee8259c9780",
+          "operation": "cb80582dc73e",
+          "about": "e8bc59130958",
+          "about_id": "e8bc59130958",
+          "at": "b49cad2142a0",
+          "state": "e8bc59130958",
+          "in_source_state": "212e400c3279",
+          "precondition": "e8bc59130958",
+          "condition": "e8bc59130958",
+          "reason": "2b5726c2add1",
+          "error_event": "e8bc59130958",
+          "payload": "ba37236e0329"
+        }
+      }
+    },
+    "generation": {
+      "steps": 2409,
+      "kinds": {
+        "event": 864,
+        "command rejected": 1545
+      },
+      "log": "fd12e44f3fc6",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 0,
+      "sameValuesDigest": "4f53cda18c2b",
+      "individuals": 900,
+      "individualsDigest": "7f7c0dde3a88"
+    },
+    "warnings": [
+      "SYN-W001",
+      "SYN-W002",
+      "SYN-W006",
+      "SYN-W011"
+    ]
+  },
+  "orders:orders": {
+    "tables": {
+      "Customer": {
+        "rows": 200,
+        "columns": {
+          "id": "4c1df4c4ddbb",
+          "name": "cd09e52555ec",
+          "email_value": "52f1736d0277",
+          "status": "b009cdf9dec0",
+          "birthDate": "b584ca69494f",
+          "shippingAddress_street": "6e1e538c781e",
+          "shippingAddress_city": "7d7126eb71be",
+          "shippingAddress_zipCode": "f459a13d7de7",
+          "shippingAddress_country": "7dedb05ecb96",
+          "createdAt": "1b36aefab0e4"
+        }
+      },
+      "Order": {
+        "rows": 1200,
+        "columns": {
+          "id": "d3b82e7f3091",
+          "status": "bf9a9149eb52",
+          "totalAmount_amount": "03926a1adf48",
+          "totalAmount_currency": "a07c7f9be9f3",
+          "shippingAddress_street": "c1f881b48613",
+          "shippingAddress_city": "50a6510304fc",
+          "shippingAddress_zipCode": "bdc31f01435a",
+          "shippingAddress_country": "53b81404ef87",
+          "estimatedDelivery": "4ad3ef38c1ca",
+          "requiredDeliveryBy": "4ad3ef38c1ca",
+          "placedAt": "5c7510daa445",
+          "confirmedAt": "ec25080583a0",
+          "shippedAt": "156142f5ee11",
+          "deliveredAt": "795bef78b418",
+          "cancelledAt": "402f4cbffb2b",
+          "createdAt": "5c7510daa445",
+          "customer_id": "6a15121e5fb9"
+        }
+      },
+      "Payment": {
+        "rows": 1200,
+        "columns": {
+          "id": "746c6a40508e",
+          "order_id": "d3b82e7f3091",
+          "amount_amount": "03926a1adf48",
+          "amount_currency": "a07c7f9be9f3",
+          "method": "661e022bb868",
+          "status": "194934549cb9",
+          "processedAt": "502e70fc45d8",
+          "failureReason": "4ad3ef38c1ca",
+          "createdAt": "502e70fc45d8"
+        }
+      },
+      "Product": {
+        "rows": 60,
+        "columns": {
+          "id": "c596c7da650e",
+          "name": "b4daf90970e7",
+          "description": "783e0d70ce35",
+          "price_amount": "1f60d5fb44c6",
+          "price_currency": "39022a7a017d",
+          "tags": "3c4187f734e0",
+          "rating": "0c0b4c3e367b",
+          "available": "6897272dd1e5",
+          "stockQuantity": "6209ff30ad4f"
+        }
+      },
+      "OrderLine": {
+        "rows": 3593,
+        "columns": {
+          "id": "bd5407f88f07",
+          "order_id": "f624606758fa",
+          "quantity": "8847433516d8",
+          "productPrice_amount": "fbc080975f68",
+          "productPrice_currency": "5916f743022a",
+          "total_amount": "d113cbace356",
+          "total_currency": "5916f743022a",
+          "product_id": "798ef99824ac"
+        }
+      },
+      "synthy_events": {
+        "rows": 8588,
+        "columns": {
+          "id": "4da10f70f074",
+          "name": "e6c77bbd5100",
+          "about": "e954c3dfb22e",
+          "about_id": "55c2fd5ac890",
+          "at": "4d38ca0d307e",
+          "payload": "1dc9a1da8c68",
+          "caused_by": "656529691d62"
+        }
+      },
+      "synthy_commands": {
+        "rows": 8530,
+        "columns": {
+          "id": "fd59098da506",
+          "name": "005a513dc196",
+          "about": "77386c5d7f35",
+          "about_id": "304c432734a8",
+          "at": "f2199b84d07e",
+          "caused_by": "c529c4f8517c"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 6573,
+        "columns": {
+          "entity": "2106ce6ecf01",
+          "entity_id": "4c0828e9fd72",
+          "machine": "559f9f749718",
+          "from_state": "03227c13326f",
+          "to_state": "6b71375e5d4d",
+          "on_label": "23e0b3114752",
+          "at": "d652ddd39e8d"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 15,
+        "columns": {
+          "id": "cc488340f7e4",
+          "command": "151520a6f7c2",
+          "operation": "9f488bd21e12",
+          "about": "c0ed064c20dd",
+          "about_id": "0c4e0f79f96d",
+          "at": "8b555a98546a",
+          "state": "49ea2e55190b",
+          "in_source_state": "7bdd4fa130e2",
+          "precondition": "cf710196d54f",
+          "condition": "6a43a7725c1c",
+          "reason": "fdece92d75c7",
+          "error_event": "f06559cc2ad0",
+          "payload": "82af498b11ec"
+        }
+      }
+    },
+    "generation": {
+      "steps": 8603,
+      "kinds": {
+        "command": 8530,
+        "event": 58,
+        "command rejected": 15
+      },
+      "log": "9320dadccbee",
+      "checks": 5993,
+      "checksDigest": "aa5d43269e6f",
+      "sameValues": 1200,
+      "sameValuesDigest": "a029e72a9e0a",
+      "individuals": 2660,
+      "individualsDigest": "dbcf71cfb12c"
+    },
+    "warnings": [
+      "SYN-W003"
+    ]
+  },
+  "orders:teaching": {
+    "tables": {
+      "Customer": {
+        "rows": 2,
+        "columns": {
+          "id": "cf0d18c88289",
+          "name": "2989c36d8c9e",
+          "email_value": "c896b7d8c1e4",
+          "status": "b06eb502f7e9",
+          "birthDate": "bb4e95695f7c",
+          "shippingAddress_street": "02d344f60d8a",
+          "shippingAddress_city": "80d2eaf6b580",
+          "shippingAddress_zipCode": "550f2800827d",
+          "shippingAddress_country": "2f40d2b77efb",
+          "createdAt": "9400a61a853a"
+        }
+      },
+      "Order": {
+        "rows": 3,
+        "columns": {
+          "id": "d9bef22d290f",
+          "status": "ee663093f37a",
+          "totalAmount_amount": "898da25099f2",
+          "totalAmount_currency": "b96ac36d3aca",
+          "shippingAddress_street": "64136393d43a",
+          "shippingAddress_city": "fee1bb74ad57",
+          "shippingAddress_zipCode": "21a252183223",
+          "shippingAddress_country": "a89d99774d82",
+          "estimatedDelivery": "fe44a8cccd89",
+          "requiredDeliveryBy": "fe44a8cccd89",
+          "placedAt": "b716f15cd0a8",
+          "confirmedAt": "f17e5a85c0d2",
+          "shippedAt": "b805e16ab440",
+          "deliveredAt": "835561693086",
+          "cancelledAt": "2d3d8737dad1",
+          "createdAt": "b716f15cd0a8",
+          "customer_id": "3889f006c916"
+        }
+      },
+      "Payment": {
+        "rows": 3,
+        "columns": {
+          "id": "9a9cf61a95db",
+          "order_id": "d9bef22d290f",
+          "amount_amount": "898da25099f2",
+          "amount_currency": "b96ac36d3aca",
+          "method": "c711935e88e8",
+          "status": "f56d2f212f9e",
+          "processedAt": "3911cdef29bf",
+          "failureReason": "fe44a8cccd89",
+          "createdAt": "3911cdef29bf"
+        }
+      },
+      "Product": {
+        "rows": 3,
+        "columns": {
+          "id": "b6375a65b72c",
+          "name": "8b3c2e3a83cf",
+          "description": "3f80bb4f0fd6",
+          "price_amount": "14d04e70568a",
+          "price_currency": "b96ac36d3aca",
+          "tags": "fea3dea2f837",
+          "rating": "0bf0dc81e3e7",
+          "available": "e0e62f8b945f",
+          "stockQuantity": "28eb211796e9"
+        }
+      },
+      "OrderLine": {
+        "rows": 5,
+        "columns": {
+          "id": "53873697710a",
+          "order_id": "2413c3b762a6",
+          "quantity": "89588f05b533",
+          "productPrice_amount": "36555f308fef",
+          "productPrice_currency": "6e101cb3cfad",
+          "total_amount": "b4794ba5e0bd",
+          "total_currency": "6e101cb3cfad",
+          "product_id": "3af1a2e19285"
+        }
+      },
+      "synthy_events": {
+        "rows": 19,
+        "columns": {
+          "id": "983668b1f712",
+          "name": "58e0c147805f",
+          "about": "b816b01ed402",
+          "about_id": "ee21da6a835e",
+          "at": "36a761c3d2a0",
+          "payload": "e649a2f8e80a",
+          "caused_by": "1a68a55a7a69"
+        }
+      },
+      "synthy_commands": {
+        "rows": 19,
+        "columns": {
+          "id": "1a68a55a7a69",
+          "name": "097441b8e080",
+          "about": "b816b01ed402",
+          "about_id": "ee21da6a835e",
+          "at": "36a761c3d2a0",
+          "caused_by": "b030062f7f53"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 15,
+        "columns": {
+          "entity": "ad9acc8107d3",
+          "entity_id": "2a4bd79b5178",
+          "machine": "275cc8075164",
+          "from_state": "224cb2f5ce5d",
+          "to_state": "6350bbe15951",
+          "on_label": "2fa4f327196c",
+          "at": "e8ce0db04f94"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 6,
+        "columns": {
+          "id": "5f2b131fe5f7",
+          "command": "fe94c320ada8",
+          "operation": "b2e792506b1c",
+          "about": "d662919b6d64",
+          "about_id": "f6948a29e6b1",
+          "at": "5c7ead841882",
+          "state": "fb20c1de979d",
+          "in_source_state": "c18126723e74",
+          "precondition": "e9486433f01b",
+          "condition": "714244a4d5bb",
+          "reason": "12d5715ac3c1",
+          "error_event": "abc223721d7e",
+          "payload": "29057dc1aed0"
+        }
+      }
+    },
+    "generation": {
+      "steps": 25,
+      "kinds": {
+        "command": 19,
+        "command rejected": 6
+      },
+      "log": "e196041648ce",
+      "checks": 11,
+      "checksDigest": "3c8be63df131",
+      "sameValues": 3,
+      "sameValuesDigest": "0cbc7dcef526",
+      "individuals": 11,
+      "individualsDigest": "8a9e9a17d412"
+    },
+    "warnings": []
+  },
+  "orders:rules": {
+    "tables": {
+      "Customer": {
+        "rows": 200,
+        "columns": {
+          "id": "4c1df4c4ddbb",
+          "name": "95aa43429629",
+          "email_value": "15664b7a14e6",
+          "status": "b009cdf9dec0",
+          "birthDate": "b584ca69494f",
+          "shippingAddress_street": "f06f98d05ac1",
+          "shippingAddress_city": "b74d26e9e005",
+          "shippingAddress_zipCode": "48bfcbb9f38d",
+          "shippingAddress_country": "f0259251c424",
+          "createdAt": "1b36aefab0e4"
+        }
+      },
+      "Order": {
+        "rows": 1200,
+        "columns": {
+          "id": "d3b82e7f3091",
+          "status": "bf9a9149eb52",
+          "totalAmount_amount": "03926a1adf48",
+          "totalAmount_currency": "a07c7f9be9f3",
+          "shippingAddress_street": "e312cb819cb3",
+          "shippingAddress_city": "8e9aa0e25a46",
+          "shippingAddress_zipCode": "85f48cb82c1b",
+          "shippingAddress_country": "1fe0133ab91f",
+          "estimatedDelivery": "4ad3ef38c1ca",
+          "requiredDeliveryBy": "4ad3ef38c1ca",
+          "placedAt": "5c7510daa445",
+          "confirmedAt": "ec25080583a0",
+          "shippedAt": "156142f5ee11",
+          "deliveredAt": "795bef78b418",
+          "cancelledAt": "402f4cbffb2b",
+          "createdAt": "5c7510daa445",
+          "customer_id": "6a15121e5fb9"
+        }
+      },
+      "Payment": {
+        "rows": 1200,
+        "columns": {
+          "id": "746c6a40508e",
+          "order_id": "d3b82e7f3091",
+          "amount_amount": "03926a1adf48",
+          "amount_currency": "a07c7f9be9f3",
+          "method": "cf2792442949",
+          "status": "194934549cb9",
+          "processedAt": "502e70fc45d8",
+          "failureReason": "4ad3ef38c1ca",
+          "createdAt": "502e70fc45d8"
+        }
+      },
+      "Product": {
+        "rows": 60,
+        "columns": {
+          "id": "c596c7da650e",
+          "name": "7829fd29d846",
+          "description": "4c8d0f40eea3",
+          "price_amount": "b8646b684739",
+          "price_currency": "39022a7a017d",
+          "tags": "3c4187f734e0",
+          "rating": "0c0b4c3e367b",
+          "available": "6897272dd1e5",
+          "stockQuantity": "8b0f476dd55a"
+        }
+      },
+      "OrderLine": {
+        "rows": 3593,
+        "columns": {
+          "id": "bd5407f88f07",
+          "order_id": "f624606758fa",
+          "quantity": "8847433516d8",
+          "productPrice_amount": "fbc080975f68",
+          "productPrice_currency": "5916f743022a",
+          "total_amount": "d113cbace356",
+          "total_currency": "5916f743022a",
+          "product_id": "798ef99824ac"
+        }
+      },
+      "synthy_events": {
+        "rows": 8588,
+        "columns": {
+          "id": "4da10f70f074",
+          "name": "e6c77bbd5100",
+          "about": "e954c3dfb22e",
+          "about_id": "55c2fd5ac890",
+          "at": "4d38ca0d307e",
+          "payload": "6185b62868a1",
+          "caused_by": "656529691d62"
+        }
+      },
+      "synthy_commands": {
+        "rows": 8530,
+        "columns": {
+          "id": "fd59098da506",
+          "name": "005a513dc196",
+          "about": "77386c5d7f35",
+          "about_id": "304c432734a8",
+          "at": "f2199b84d07e",
+          "caused_by": "c529c4f8517c"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 6573,
+        "columns": {
+          "entity": "2106ce6ecf01",
+          "entity_id": "4c0828e9fd72",
+          "machine": "559f9f749718",
+          "from_state": "03227c13326f",
+          "to_state": "6b71375e5d4d",
+          "on_label": "23e0b3114752",
+          "at": "d652ddd39e8d"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 15,
+        "columns": {
+          "id": "cc488340f7e4",
+          "command": "151520a6f7c2",
+          "operation": "9f488bd21e12",
+          "about": "c0ed064c20dd",
+          "about_id": "0c4e0f79f96d",
+          "at": "8b555a98546a",
+          "state": "49ea2e55190b",
+          "in_source_state": "7bdd4fa130e2",
+          "precondition": "cf710196d54f",
+          "condition": "6a43a7725c1c",
+          "reason": "fdece92d75c7",
+          "error_event": "f06559cc2ad0",
+          "payload": "82af498b11ec"
+        }
+      }
+    },
+    "generation": {
+      "steps": 8603,
+      "kinds": {
+        "command": 8530,
+        "event": 58,
+        "command rejected": 15
+      },
+      "log": "8add932e6f75",
+      "checks": 5993,
+      "checksDigest": "5b040df8166a",
+      "sameValues": 1200,
+      "sameValuesDigest": "a029e72a9e0a",
+      "individuals": 2660,
+      "individualsDigest": "dba74ad998a1"
+    },
+    "warnings": [
+      "SYN-W003"
+    ]
+  },
+  "orders:links": {
+    "tables": {
+      "Customer": {
+        "rows": 200,
+        "columns": {
+          "id": "4c1df4c4ddbb",
+          "name": "cd09e52555ec",
+          "email_value": "52f1736d0277",
+          "status": "b009cdf9dec0",
+          "birthDate": "b584ca69494f",
+          "shippingAddress_street": "6e1e538c781e",
+          "shippingAddress_city": "7d7126eb71be",
+          "shippingAddress_zipCode": "f459a13d7de7",
+          "shippingAddress_country": "7dedb05ecb96",
+          "createdAt": "1b36aefab0e4"
+        }
+      },
+      "Order": {
+        "rows": 1200,
+        "columns": {
+          "id": "d3b82e7f3091",
+          "status": "bf9a9149eb52",
+          "totalAmount_amount": "03926a1adf48",
+          "totalAmount_currency": "a07c7f9be9f3",
+          "shippingAddress_street": "41466c0150e4",
+          "shippingAddress_city": "37d11243f721",
+          "shippingAddress_zipCode": "1c3991afbff7",
+          "shippingAddress_country": "d04e8e7d75bb",
+          "estimatedDelivery": "4ad3ef38c1ca",
+          "requiredDeliveryBy": "4ad3ef38c1ca",
+          "placedAt": "5c7510daa445",
+          "confirmedAt": "ec25080583a0",
+          "shippedAt": "156142f5ee11",
+          "deliveredAt": "795bef78b418",
+          "cancelledAt": "402f4cbffb2b",
+          "createdAt": "5c7510daa445",
+          "customer_id": "6a15121e5fb9"
+        }
+      },
+      "Payment": {
+        "rows": 1200,
+        "columns": {
+          "id": "746c6a40508e",
+          "order_id": "d3b82e7f3091",
+          "amount_amount": "03926a1adf48",
+          "amount_currency": "a07c7f9be9f3",
+          "method": "a206181d0d53",
+          "status": "194934549cb9",
+          "processedAt": "502e70fc45d8",
+          "failureReason": "ff56011b3d7d",
+          "createdAt": "502e70fc45d8"
+        }
+      },
+      "Product": {
+        "rows": 60,
+        "columns": {
+          "id": "c596c7da650e",
+          "name": "b4daf90970e7",
+          "description": "783e0d70ce35",
+          "price_amount": "1f60d5fb44c6",
+          "price_currency": "39022a7a017d",
+          "tags": "3c4187f734e0",
+          "rating": "0c0b4c3e367b",
+          "available": "3b8de4808aab",
+          "stockQuantity": "fd75bec11c4a"
+        }
+      },
+      "OrderLine": {
+        "rows": 3593,
+        "columns": {
+          "id": "bd5407f88f07",
+          "order_id": "f624606758fa",
+          "quantity": "8847433516d8",
+          "productPrice_amount": "fbc080975f68",
+          "productPrice_currency": "5916f743022a",
+          "total_amount": "d113cbace356",
+          "total_currency": "5916f743022a",
+          "product_id": "9d858b66a370"
+        }
+      },
+      "synthy_events": {
+        "rows": 8588,
+        "columns": {
+          "id": "4da10f70f074",
+          "name": "e6c77bbd5100",
+          "about": "e954c3dfb22e",
+          "about_id": "55c2fd5ac890",
+          "at": "4d38ca0d307e",
+          "payload": "9e2c4443d1ea",
+          "caused_by": "656529691d62"
+        }
+      },
+      "synthy_commands": {
+        "rows": 8530,
+        "columns": {
+          "id": "fd59098da506",
+          "name": "005a513dc196",
+          "about": "77386c5d7f35",
+          "about_id": "304c432734a8",
+          "at": "f2199b84d07e",
+          "caused_by": "c529c4f8517c"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 6573,
+        "columns": {
+          "entity": "2106ce6ecf01",
+          "entity_id": "4c0828e9fd72",
+          "machine": "559f9f749718",
+          "from_state": "03227c13326f",
+          "to_state": "6b71375e5d4d",
+          "on_label": "23e0b3114752",
+          "at": "d652ddd39e8d"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 15,
+        "columns": {
+          "id": "cc488340f7e4",
+          "command": "151520a6f7c2",
+          "operation": "9f488bd21e12",
+          "about": "c0ed064c20dd",
+          "about_id": "0c4e0f79f96d",
+          "at": "8b555a98546a",
+          "state": "49ea2e55190b",
+          "in_source_state": "7bdd4fa130e2",
+          "precondition": "cf710196d54f",
+          "condition": "6a43a7725c1c",
+          "reason": "fdece92d75c7",
+          "error_event": "f06559cc2ad0",
+          "payload": "82af498b11ec"
+        }
+      }
+    },
+    "generation": {
+      "steps": 8603,
+      "kinds": {
+        "command": 8530,
+        "event": 58,
+        "command rejected": 15
+      },
+      "log": "10147a6d1986",
+      "checks": 5993,
+      "checksDigest": "5b040df8166a",
+      "sameValues": 1200,
+      "sameValuesDigest": "a029e72a9e0a",
+      "individuals": 2660,
+      "individualsDigest": "6966fdba481f"
+    },
+    "warnings": [
+      "SYN-W003"
+    ]
+  },
+  "shop:story": {
+    "tables": {
+      "Bundle": {
+        "rows": 3,
+        "columns": {
+          "id": "339d30d4c943",
+          "name": "b11769e4d739"
+        }
+      },
+      "PriceTag": {
+        "rows": 3,
+        "columns": {
+          "id": "8fdfeaea5a54",
+          "label": "139069788ec0",
+          "amount": "6a73e12df1b3",
+          "catalogueRef": "ae563b26639b",
+          "printedAt": "3c698d0cbfc5"
+        }
+      },
+      "Product": {
+        "rows": 20,
+        "columns": {
+          "id": "70bb534f9f2b",
+          "name": "9a9b3ef960b1",
+          "price_amount": "210be75432b6",
+          "price_currency": "82e19d6dac3f",
+          "available": "44e6ee337634",
+          "stock": "b8d9943193e6",
+          "status": "a003deb6db59",
+          "createdAt": "18dc8afc34c5"
+        }
+      },
+      "BundleItem": {
+        "rows": 5,
+        "columns": {
+          "id": "d950ff5a25cd",
+          "bundle_id": "5600ef27ef19",
+          "quantity": "24cb33143d5f",
+          "product_id": "0b183fa0f5cf"
+        }
+      },
+      "ListedProduct": {
+        "rows": 9,
+        "columns": {
+          "sku": "9ecc2f8cc264",
+          "title": "5b51cea2c834",
+          "price": "1afc72155930",
+          "listedSince": "9270ef289a5f"
+        }
+      },
+      "Shelf": {
+        "rows": 4,
+        "columns": {
+          "code": "6ea5b018dd6b",
+          "label": "7df28dbf674f",
+          "entry_id": "16fa6cfaf065"
+        }
+      },
+      "synthy_events": {
+        "rows": 82,
+        "columns": {
+          "id": "a2e59b512f33",
+          "name": "caac92062239",
+          "about": "b492276b9ac0",
+          "about_id": "41a4bc462c3e",
+          "at": "604b29dd4360",
+          "payload": "44ac3899caa4",
+          "caused_by": "a5c5948b3f86"
+        }
+      },
+      "synthy_commands": {
+        "rows": 47,
+        "columns": {
+          "id": "c3fa2ab942c0",
+          "name": "0d5776e4a8a2",
+          "about": "fc2c67438160",
+          "about_id": "75eb1940ef7c",
+          "at": "e36e08b06cca",
+          "caused_by": "ec313147fb1a"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 42,
+        "columns": {
+          "entity": "f3dfbff2da8e",
+          "entity_id": "945d7b259a26",
+          "machine": "b30698bd32a7",
+          "from_state": "a78157b51ec2",
+          "to_state": "e957b2b1ef6f",
+          "on_label": "236be2d21a4c",
+          "at": "c90b95236046"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 94,
+      "kinds": {
+        "event": 35,
+        "command": 47,
+        "refresh": 12
+      },
+      "log": "cb88735f777d",
+      "checks": 2,
+      "checksDigest": "d73cb847148f",
+      "sameValues": 10,
+      "sameValuesDigest": "96bedd84e3a3",
+      "individuals": 39,
+      "individualsDigest": "a3ec5ef19b2b"
+    },
+    "warnings": []
+  },
+  "shop:feed": {
+    "tables": {
+      "Product": {
+        "rows": 30,
+        "columns": {
+          "id": "f1e3d1fcb2f8",
+          "name": "b55c08c66925",
+          "price_amount": "1df260d325de",
+          "price_currency": "09a77b1c8100",
+          "available": "f108567c144f",
+          "stock": "f528ca32da28",
+          "status": "f89d9efb802c",
+          "createdAt": "de02aeb68d0d"
+        }
+      },
+      "ListedProduct": {
+        "rows": 10,
+        "columns": {
+          "sku": "43ab48185e35",
+          "title": "9cb7c6439059",
+          "price": "01d3a96c9a38",
+          "listedSince": "e3a2fa24fc52"
+        }
+      },
+      "Shelf": {
+        "rows": 5,
+        "columns": {
+          "code": "78ad4b188e8b",
+          "label": "7994d440f1ef",
+          "entry_id": "fe4de0ee2b64"
+        }
+      },
+      "synthy_events": {
+        "rows": 100,
+        "columns": {
+          "id": "b03cd03d9116",
+          "name": "076fc9bbe20b",
+          "about": "4613be46ae47",
+          "about_id": "d70c1907e88c",
+          "at": "26ba7a9cd550",
+          "payload": "98e80bd7e454",
+          "caused_by": "ac0bace40949"
+        }
+      },
+      "synthy_commands": {
+        "rows": 65,
+        "columns": {
+          "id": "205fbc93f3aa",
+          "name": "73b366b9549f",
+          "about": "2fdf209c113d",
+          "about_id": "17b2082ca291",
+          "at": "bd8f8526b568",
+          "caused_by": "1aded7434a59"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 60,
+        "columns": {
+          "entity": "36d2bf2fd5c6",
+          "entity_id": "6281d9c9410b",
+          "machine": "88991617fac1",
+          "from_state": "fa623a7d546b",
+          "to_state": "3aec5e31326b",
+          "on_label": "807126d58584",
+          "at": "2c27815d027f"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 114,
+      "kinds": {
+        "event": 35,
+        "command": 65,
+        "refresh": 14
+      },
+      "log": "e32a7be74384",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 10,
+      "sameValuesDigest": "34dff94f2711",
+      "individuals": 45,
+      "individualsDigest": "c1da2a305ab5"
+    },
+    "warnings": [
+      "SYN-W001"
+    ]
+  },
+  "shop:tags": {
+    "tables": {
+      "Product": {
+        "rows": 40,
+        "columns": {
+          "id": "d4e00412a009",
+          "name": "0f30a5e5248a",
+          "price_amount": "3cd78d3fd013",
+          "price_currency": "0db22ff205ba",
+          "available": "a30d55629f8e",
+          "stock": "a7dfa50579b6",
+          "status": "7c32cf6062b3",
+          "createdAt": "243c0330a805"
+        }
+      },
+      "PriceTag": {
+        "rows": 21,
+        "columns": {
+          "id": "cab2d4d98a77",
+          "label": "d56667b93f41",
+          "amount": "ac4a28c296e4",
+          "catalogueRef": "acca36422b7f",
+          "printedAt": "8e772a92e6ca"
+        }
+      },
+      "StockCard": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "productName": "4f53cda18c2b",
+          "count": "4f53cda18c2b",
+          "openedAt": "4f53cda18c2b",
+          "status": "4f53cda18c2b"
+        }
+      },
+      "synthy_events": {
+        "rows": 119,
+        "columns": {
+          "id": "09831512c6b0",
+          "name": "0cdb8028a81d",
+          "about": "e4750a43f473",
+          "about_id": "3e46a431a639",
+          "at": "afd8d1fbb7d9",
+          "payload": "e7588e092bc2",
+          "caused_by": "48f52ae2bc98"
+        }
+      },
+      "synthy_commands": {
+        "rows": 84,
+        "columns": {
+          "id": "f477bf0bb074",
+          "name": "1fa2fc6301d9",
+          "about": "d0198e014c7e",
+          "about_id": "5e4a27ed82c1",
+          "at": "d9f12930a533",
+          "caused_by": "368506a65b19"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 79,
+        "columns": {
+          "entity": "15e40ac97d13",
+          "entity_id": "9101afb48088",
+          "machine": "16eb0a5034a7",
+          "from_state": "a3079935b032",
+          "to_state": "fafb807c3707",
+          "on_label": "5409963d1109",
+          "at": "1225005c5081"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 17,
+        "columns": {
+          "id": "ed718ac8fcec",
+          "command": "a3911754d586",
+          "operation": "8a69e280db50",
+          "about": "d5c26fe4843e",
+          "about_id": "d5c26fe4843e",
+          "at": "8becf32b1c90",
+          "state": "d5c26fe4843e",
+          "in_source_state": "50f38e66d615",
+          "precondition": "d5c26fe4843e",
+          "condition": "d5c26fe4843e",
+          "reason": "a439d054ffc7",
+          "error_event": "d5c26fe4843e",
+          "payload": "3e7688d08778"
+        }
+      }
+    },
+    "generation": {
+      "steps": 136,
+      "kinds": {
+        "event": 35,
+        "command": 84,
+        "command rejected": 17
+      },
+      "log": "4d71dba492ee",
+      "checks": 0,
+      "checksDigest": "4f53cda18c2b",
+      "sameValues": 21,
+      "sameValuesDigest": "7e7e8d645431",
+      "individuals": 61,
+      "individualsDigest": "1f51ea2da7ba"
+    },
+    "warnings": []
+  },
+  "bakery:story": {
+    "tables": {
+      "Customer": {
+        "rows": 20,
+        "columns": {
+          "id": "b17903937bb0",
+          "name": "220ce4dc970b",
+          "loyaltyCode": "d8a984367cf8",
+          "referredBy_id": "245cded5aa8c"
+        }
+      },
+      "Order": {
+        "rows": 60,
+        "columns": {
+          "id": "220dc4dac37b",
+          "status": "b2f4c1f575c0",
+          "total_amount": "a0faba6dbce3",
+          "total_currency": "39022a7a017d",
+          "placedAt": "fb5fff53d6e0",
+          "paidAt": "56385ea54619",
+          "customer_id": "14c010d65730"
+        }
+      },
+      "Invoice": {
+        "rows": 25,
+        "columns": {
+          "number": "18a189a86669",
+          "orderId": "6f576c079e3a",
+          "amount": "4be510343153",
+          "customerName": "db08217d5076",
+          "note": "1681b99e2415"
+        }
+      },
+      "OrderLine": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "order_id": "4f53cda18c2b",
+          "product": "4f53cda18c2b",
+          "quantity": "4f53cda18c2b",
+          "price_amount": "4f53cda18c2b",
+          "price_currency": "4f53cda18c2b"
+        }
+      },
+      "PaidOrder": {
+        "rows": 27,
+        "columns": {
+          "id": "aa48f58cc2da",
+          "total": "104057f9b94f",
+          "paidAt": "790325bad160"
+        }
+      },
+      "synthy_events": {
+        "rows": 30,
+        "columns": {
+          "id": "31a9da24d46e",
+          "name": "9aa5c2ce2fc7",
+          "about": "66dfb828fb3c",
+          "about_id": "c014d6017f8e",
+          "at": "8e3d3e05db0c",
+          "payload": "e6f99e186e11",
+          "caused_by": "510b7e3f04cd"
+        }
+      },
+      "synthy_commands": {
+        "rows": 106,
+        "columns": {
+          "id": "e6d5563101c3",
+          "name": "fea128e024f3",
+          "about": "94d98f08fad8",
+          "about_id": "b9ca122aa28d",
+          "at": "f42eec935b40",
+          "caused_by": "dbaca9487326"
+        }
+      },
+      "synthy_transitions": {
+        "rows": 106,
+        "columns": {
+          "entity": "94d98f08fad8",
+          "entity_id": "b9ca122aa28d",
+          "machine": "ce16150ed11f",
+          "from_state": "3eaed7a7a261",
+          "to_state": "03f71a74a91c",
+          "on_label": "ec88168d229f",
+          "at": "f42eec935b40"
+        }
+      },
+      "synthy_rejections": {
+        "rows": 0,
+        "columns": {
+          "id": "4f53cda18c2b",
+          "command": "4f53cda18c2b",
+          "operation": "4f53cda18c2b",
+          "about": "4f53cda18c2b",
+          "about_id": "4f53cda18c2b",
+          "at": "4f53cda18c2b",
+          "state": "4f53cda18c2b",
+          "in_source_state": "4f53cda18c2b",
+          "precondition": "4f53cda18c2b",
+          "condition": "4f53cda18c2b",
+          "reason": "4f53cda18c2b",
+          "error_event": "4f53cda18c2b",
+          "payload": "4f53cda18c2b"
+        }
+      }
+    },
+    "generation": {
+      "steps": 123,
+      "kinds": {
+        "command": 106,
+        "refresh": 17
+      },
+      "log": "9850a8914a8a",
+      "checks": 3,
+      "checksDigest": "90c2540c1a8a",
+      "sameValues": 66,
+      "sameValuesDigest": "b855731db834",
+      "individuals": 132,
+      "individualsDigest": "d8442a8cdfee"
+    },
+    "warnings": []
+  }
+}

@@ -93,7 +93,8 @@ describe('output folders and fixtures', () => {
         tmp = mkdtempSync(join(tmpdir(), 'synthy-export-'));
         csvOut = join(tmp, 'csv');
         await runGenerate({ domain: ordersDomain(), scenario: ordersScenario() }, { out: csvOut });
-    });
+        // the exact history runs the orders' 8 600 steps through the interpreter: time a loaded machine may stretch
+    }, 600_000);
     afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
     for (const format of ['csv', 'json'] as const) {

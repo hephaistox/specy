@@ -15,7 +15,7 @@
 import type { TransitionModel } from '../domain/model.js';
 import { DomainIndex } from '../domain/index.js';
 import type { Conflicts } from '../check/conflicts.js';
-import { pathsTo, reachableStates } from './walk.js';
+import { pathsTo, reachableStates, threadOthers } from './walk.js';
 import type { EntityPlan } from './plan.js';
 import { entityRules, rulesFor, type Conjunct, type EntityRules, type Pin } from './conditions.js';
 import { CREATING, enumerateOptions, holds, interleavingHolds, interleavings, needsChild, pathKey, pathSnaps, type Option, type PairRules, type Snap } from './joint.js';
@@ -99,6 +99,12 @@ export function planCoupling(index: DomainIndex, byName: Map<string, EntityPlan>
             if (all.length) walkable.add(ep.name);
             let any = false;
             for (const path of all) {
+                // a step another machine of the entity has no candidate for is refused (R4.8): not a walk
+                const refused = (ep.construct.stateMachines ?? []).length > 1 ? threadOthers(ep.construct, index, path, ep.machineModel).broken : undefined;
+                if (refused) {
+                    firstWhy ??= refused;
+                    continue;
+                }
                 const snaps = pathSnaps(ep, index, path);
                 const broken = brokenOnWalk(er, path, snaps);
                 if (broken) {

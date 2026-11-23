@@ -10,8 +10,8 @@ import { DomainIndex } from '../domain/index.js';
 import type { Node } from '../domain/expr.js';
 import { quoteIdent as q, quoteLiteral } from '../emit/dataset.js';
 import type { EntityPlan } from './plan.js';
-import type { Binding, Conjunct, StepRule } from './conditions.js';
-import { assignmentOf } from './walk.js';
+import { managedInitialOf, type Binding, type Conjunct, type StepRule } from './conditions.js';
+import { assignmentOf, stepEffect } from './walk.js';
 
 export const TRANSITIONS = 'synthy_transitions';
 
@@ -62,18 +62,28 @@ function stateLiteralSql(ep: EntityPlan, expr: string): string {
     return `(CASE ${expr} ${Object.entries(map).map(([s, l]) => `WHEN ${quoteLiteral(s)} THEN ${quoteLiteral(l)}`).join(' ')} ELSE NULL END)`;
 }
 
-/** The state name a row was in strictly before `at`, or NULL when it did not exist yet. */
-export function stateAtSql(entity: string, idExpr: string, atExpr: string): string {
-    return `(SELECT arg_max(h."to_state", h."at") FROM ${q(TRANSITIONS)} h WHERE h."entity" = ${quoteLiteral(entity)} AND h."entity_id" = CAST(${idExpr} AS VARCHAR) AND h."at" < ${atExpr})`;
+/**
+ * ` AND alias."machine" = '…'`: the walked machine's transitions only, for an entity with several machines, whose
+ * other machines log theirs in the same table (R4.8); nothing for an entity with one.
+ */
+export function machineFilter(ep: { construct: { stateMachines?: unknown[] }; machine?: { name: string } }, alias: string): string {
+    return ep.machine && (ep.construct.stateMachines ?? []).length > 1 ? ` AND ${alias}."machine" = ${quoteLiteral(ep.machine.name)}` : '';
 }
 
-/** The value a walk-set field held strictly before `at`: the last step that set it. */
+/** The state name a row was in strictly before `at` in its walked machine, or NULL when it did not exist yet. */
+export function stateAtSql(ep: EntityPlan, idExpr: string, atExpr: string): string {
+    return `(SELECT arg_max(h."to_state", h."at") FROM ${q(TRANSITIONS)} h WHERE h."entity" = ${quoteLiteral(ep.name)}${machineFilter(ep, 'h')} AND h."entity_id" = CAST(${idExpr} AS VARCHAR) AND h."at" < ${atExpr})`;
+}
+
+/** The value a walk-set field held strictly before `at`: the last step that set it, else its declared default (else NULL). */
 function managedAtSql(ep: EntityPlan, ctx: SqlCtx, field: string, idExpr: string, atExpr: string): string | undefined {
     const cases: string[] = [];
     const labels = new Set<string>();
     for (const t of ep.machine?.transitions ?? []) {
         if (labels.has(t.on)) continue;
         const a = assignmentOf(ep.construct, ctx.index, t.on, field);
+        // a step that assigns it what SQL cannot rebuild from the log (a command argument, arithmetic): no question
+        if (!a && stepEffect(ep.construct, ctx.index, t.on).assigns.some(x => x.field === field)) return undefined;
         if (!a) continue;
         labels.add(t.on);
         if (a.kind === 'now') cases.push(`WHEN ${quoteLiteral(t.on)} THEN m."at"`);
@@ -83,7 +93,9 @@ function managedAtSql(ep: EntityPlan, ctx: SqlCtx, field: string, idExpr: string
     if (!labels.size) return undefined;
     const mixed = cases.some(c => c.includes('m."at"')) && cases.some(c => !c.includes('m."at"'));
     if (mixed) return undefined;
-    return `(SELECT arg_max(CASE m."on_label" ${cases.join(' ')} END, m."at") FROM ${q(TRANSITIONS)} m WHERE m."entity" = ${quoteLiteral(ep.name)} AND m."entity_id" = CAST(${idExpr} AS VARCHAR) AND m."at" < ${atExpr} AND m."on_label" IN (${[...labels].map(l => quoteLiteral(l)).join(', ')}))`;
+    const last = `(SELECT arg_max(CASE m."on_label" ${cases.join(' ')} END, m."at") FROM ${q(TRANSITIONS)} m WHERE m."entity" = ${quoteLiteral(ep.name)}${machineFilter(ep, 'm')} AND m."entity_id" = CAST(${idExpr} AS VARCHAR) AND m."at" < ${atExpr} AND m."on_label" IN (${[...labels].map(l => quoteLiteral(l)).join(', ')}))`;
+    const initial = managedInitialOf(ep, ctx.index).get(field);
+    return initial === undefined ? last : `COALESCE(${last}, ${lit(initial)})`;
 }
 
 /** Translate a condition to a non-null SQL boolean, resolving each path with `col`. */
@@ -164,6 +176,12 @@ export function predicateSql(n: Node, col: (path: string) => string | undefined,
                     const r = bool(x.right);
                     return l && r ? `(${l} ${x.op.toUpperCase()} ${r})` : undefined;
                 }
+                // `x = null`, `x != null`: a null test (OPERATION_SEMANTICS.md R3.4, Q18), never SQL's unknown
+                const nullLit = (y: Node) => (y.k === 'lit' && y.value === null) || (y.k === 'path' && y.path === 'null');
+                if ((x.op === '=' || x.op === '!=') && (nullLit(x.left) || nullLit(x.right))) {
+                    const v = val(nullLit(x.left) ? x.right : x.left);
+                    return v ? `(${v} IS ${x.op === '=' ? '' : 'NOT '}NULL)` : undefined;
+                }
                 const l = val(x.left);
                 const r = val(x.right);
                 if (!l || !r) return undefined;
@@ -218,7 +236,7 @@ const transitionSite = (owner: EntityPlan): Site => ({
 const probeSite = (owner: EntityPlan): Site => ({
     join: `JOIN ${q(owner.table)} e ON CAST(e.${q(owner.identity.name)} AS VARCHAR) = r."about_id"`,
     at: 'r."at"',
-    state: stateAtSql(owner.name, 'r."about_id"', 'r."at"'),
+    state: stateAtSql(owner, 'r."about_id"', 'r."at"'),
     payload: 'r."payload"',
 });
 
@@ -252,7 +270,7 @@ export function holdsSql(rule: StepRule, c: Conjunct, ctx: SqlCtx, site: Site): 
         a = `p${parentAlias.size + 1}`;
         parentAlias.set(key, a);
         joins.push(`LEFT JOIN ${q(pp.table)} ${a} ON ${a}.${q(pp.identity.name)} = e.${q(b.fkColumn!)}`);
-        exists.push(pp.machine ? `${stateAtSql(pp.name, `${a}.${q(pp.identity.name)}`, site.at)} IS NOT NULL` : `${a}.${q(pp.identity.name)} IS NOT NULL`);
+        exists.push(pp.machine ? `${stateAtSql(pp, `${a}.${q(pp.identity.name)}`, site.at)} IS NOT NULL` : `${a}.${q(pp.identity.name)} IS NOT NULL`);
         return a;
     };
     const argKind = (path: string): 'number' | 'boolean' | 'string' => {
@@ -284,13 +302,13 @@ export function holdsSql(rule: StepRule, c: Conjunct, ctx: SqlCtx, site: Site): 
             const a = aliasFor(b);
             if (!pp || !a) return undefined;
             const id = `${a}.${q(pp.identity.name)}`;
-            if (b.column === 'state') return pp.machine ? stateLiteralSql(pp, stateAtSql(pp.name, id, site.at)) : `${a}.${q(columnOf(ctx.index, pp, b.segments!))}`;
+            if (b.column === 'state') return pp.machine ? stateLiteralSql(pp, stateAtSql(pp, id, site.at)) : `${a}.${q(columnOf(ctx.index, pp, b.segments!))}`;
             if (b.column === 'managed') return managedAtSql(pp, ctx, b.segments![0], id, site.at);
             return `${a}.${q(columnOf(ctx.index, pp, b.segments!))}`;
         }
         if (b.role === 'child' && childPlan) {
             const id = `c.${q(childPlan.identity.name)}`;
-            if (b.column === 'state') return childPlan.machine ? stateLiteralSql(childPlan, stateAtSql(childPlan.name, id, site.at)) : `c.${q(b.segments!.join('_'))}`;
+            if (b.column === 'state') return childPlan.machine ? stateLiteralSql(childPlan, stateAtSql(childPlan, id, site.at)) : `c.${q(b.segments!.join('_'))}`;
             if (b.column === 'managed') return managedAtSql(childPlan, ctx, b.segments![0], id, site.at);
             return undefined;
         }
@@ -300,7 +318,7 @@ export function holdsSql(rule: StepRule, c: Conjunct, ctx: SqlCtx, site: Site): 
     const pred = predicateSql(c.expr, col);
     if (!pred) return undefined;
     if (childPlan?.per) {
-        const childExists = childPlan.machine ? `${stateAtSql(childPlan.name, `c.${q(childPlan.identity.name)}`, site.at)} IS NOT NULL` : 'TRUE';
+        const childExists = childPlan.machine ? `${stateAtSql(childPlan, `c.${q(childPlan.identity.name)}`, site.at)} IS NOT NULL` : 'TRUE';
         const children = `FROM ${q(childPlan.table)} c WHERE c.${q(childPlan.per.fkColumn)} = ${ownerId}`;
         return { holds: `(EXISTS (SELECT 1 ${children}) AND NOT EXISTS (SELECT 1 ${children} AND NOT (${childExists} AND ${pred})))`, joins };
     }
@@ -311,14 +329,69 @@ export function holdsSql(rule: StepRule, c: Conjunct, ctx: SqlCtx, site: Site): 
  * SQL counting the transitions guarded by `rule` at which conjunct `c` did not
  * hold, or undefined when the conjunct has a form SQL cannot state.
  */
+/** A pin as a SQL condition on a column: the values it allows. */
+function pinSql(pin: NonNullable<Conjunct['pins']>[number], col: string): string | undefined {
+    const vals = (pin.values ?? []).map(v => lit(v));
+    switch (pin.kind) {
+        case 'equal':
+            return vals.length ? `${col} = ${vals[0]}` : undefined;
+        case 'oneOf':
+            return vals.length ? `${col} IN (${vals.join(', ')})` : undefined;
+        case 'notOneOf':
+            return vals.length ? `(${col} IS NOT NULL AND ${col} NOT IN (${vals.join(', ')}))` : `${col} IS NOT NULL`;
+        case 'bounds': {
+            const parts = [`${col} IS NOT NULL`];
+            if (pin.min !== undefined) parts.push(`${col} ${pin.minStrict ? '>' : '>='} ${lit(pin.min)}`);
+            if (pin.max !== undefined) parts.push(`${col} ${pin.maxStrict ? '<' : '<='} ${lit(pin.max)}`);
+            return `(${parts.join(' AND ')})`;
+        }
+        case 'defined':
+            return `${col} IS NOT NULL`;
+        case 'null':
+            return `${col} IS NULL`;
+    }
+    return undefined;
+}
+
+/** A precondition on the children's fields (childPin): at every transition it guards, every child holds it, or one does. */
+function childPinSql(rule: StepRule, c: Conjunct, ctx: SqlCtx): string | undefined {
+    const owner = ctx.byName.get(rule.entity);
+    const child = c.child ? ctx.byName.get(c.child) : undefined;
+    if (!owner || !child?.per) return undefined;
+    const preds = (c.pins ?? []).map(pin => pinSql(pin, `k.${q(columnOf(ctx.index, child, pin.segments))}`));
+    if (!preds.length || preds.some(x => !x)) return undefined;
+    const pred = preds.join(' AND ');
+    const kids = `FROM ${q(child.table)} k WHERE CAST(k.${q(child.per.fkColumn)} AS VARCHAR) = t."entity_id"`;
+    const holds = c.quantifier === 'exists' ? `EXISTS (SELECT 1 ${kids} AND ${pred})` : `NOT EXISTS (SELECT 1 ${kids} AND NOT (${pred}))`;
+    const scope = rule.scope === 'transition' && rule.transition ? ` AND t."from_state" = ${quoteLiteral(rule.transition.from)} AND t."to_state" = ${quoteLiteral(rule.transition.to)}` : '';
+    return `SELECT COUNT(*) FROM ${q(TRANSITIONS)} t WHERE t."entity" = ${quoteLiteral(owner.name)}${machineFilter(owner, 't')} AND t."on_label" = ${quoteLiteral(rule.label)}${scope} AND NOT ${holds}`;
+}
+
+/** A precondition on the targets a list of references links (links): at every transition it guards, every target holds it, or one does. */
+function linksSql(rule: StepRule, c: Conjunct, ctx: SqlCtx): string | undefined {
+    const owner = ctx.byName.get(rule.entity);
+    const target = c.association ? ctx.byName.get(c.association.target) : undefined;
+    const a = owner?.associations?.find(x => x.name === c.association?.name);
+    if (!owner || !target || !a) return undefined;
+    const preds = (c.pins ?? []).map(pin => pinSql(pin, `x.${q(columnOf(ctx.index, target, pin.segments))}`));
+    if (!preds.length || preds.some(p => !p)) return undefined;
+    const pred = preds.join(' AND ');
+    const links = `FROM ${q(a.table)} l JOIN ${q(target.table)} x ON CAST(x.${q(target.identity.name)} AS VARCHAR) = CAST(l."target" AS VARCHAR) WHERE CAST(l."owner" AS VARCHAR) = t."entity_id"`;
+    const holds = c.quantifier === 'exists' ? `EXISTS (SELECT 1 ${links} AND ${pred})` : `NOT EXISTS (SELECT 1 ${links} AND NOT (${pred}))`;
+    const scope = rule.scope === 'transition' && rule.transition ? ` AND t."from_state" = ${quoteLiteral(rule.transition.from)} AND t."to_state" = ${quoteLiteral(rule.transition.to)}` : '';
+    return `SELECT COUNT(*) FROM ${q(TRANSITIONS)} t WHERE t."entity" = ${quoteLiteral(owner.name)}${machineFilter(owner, 't')} AND t."on_label" = ${quoteLiteral(rule.label)}${scope} AND NOT ${holds}`;
+}
+
 export function violationsSql(rule: StepRule, c: Conjunct, ctx: SqlCtx): string | undefined {
+    if (c.support === 'childPin') return childPinSql(rule, c, ctx);
+    if (c.support === 'links') return linksSql(rule, c, ctx);
     const owner = ctx.byName.get(rule.entity);
     if (!owner) return undefined;
     const site = transitionSite(owner);
     const h = holdsSql(rule, c, ctx, site);
     if (!h) return undefined;
     const scope = rule.scope === 'transition' && rule.transition ? ` AND t."from_state" = ${quoteLiteral(rule.transition.from)} AND t."to_state" = ${quoteLiteral(rule.transition.to)}` : '';
-    return `SELECT COUNT(*) FROM ${q(TRANSITIONS)} t ${site.join}${h.joins.length ? ' ' + h.joins.join(' ') : ''} WHERE t."entity" = ${quoteLiteral(owner.name)} AND t."on_label" = ${quoteLiteral(rule.label)}${scope} AND NOT ${h.holds}`;
+    return `SELECT COUNT(*) FROM ${q(TRANSITIONS)} t ${site.join}${h.joins.length ? ' ' + h.joins.join(' ') : ''} WHERE t."entity" = ${quoteLiteral(owner.name)}${machineFilter(owner, 't')} AND t."on_label" = ${quoteLiteral(rule.label)}${scope} AND NOT ${h.holds}`;
 }
 
 export const REJECTIONS = 'synthy_rejections';

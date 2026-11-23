@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "organizations": [
     {
@@ -543,11 +543,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "failedCount"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "failedCount",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
@@ -701,13 +699,15 @@
                           {
                             "field": "phoneVerified",
                             "value": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           },
                           {
                             "field": "verificationCode",
                             "value": {
-                              "path": "null"
+                              "kind": "null",
+                              "value": "null"
                             }
                           },
                           {
@@ -720,11 +720,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "failedCount"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "failedCount",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
@@ -786,11 +784,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "failedCount"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "failedCount",
+                                    "value": {
                                       "left": {
                                         "path": "Rider.verificationAttempt.failedCount"
                                       },
@@ -802,13 +798,11 @@
                                     }
                                   },
                                   {
-                                    "kind": "conditional",
-                                    "condition": {
-                                      "left": {
-                                        "path": "lockedUntil"
-                                      },
-                                      "op": "=",
-                                      "right": {
+                                    "kind": "named",
+                                    "name": "lockedUntil",
+                                    "value": {
+                                      "kind": "conditional",
+                                      "condition": {
                                         "kind": "paren",
                                         "expr": {
                                           "left": {
@@ -827,24 +821,25 @@
                                             "value": "3"
                                           }
                                         }
-                                      }
-                                    },
-                                    "whenTrue": {
-                                      "left": {
-                                        "kind": "call",
-                                        "path": {
-                                          "path": "now"
+                                      },
+                                      "whenTrue": {
+                                        "left": {
+                                          "kind": "call",
+                                          "path": {
+                                            "path": "now"
+                                          }
+                                        },
+                                        "op": "+",
+                                        "right": {
+                                          "kind": "duration",
+                                          "amount": "15",
+                                          "unit": "min"
                                         }
                                       },
-                                      "op": "+",
-                                      "right": {
-                                        "kind": "duration",
-                                        "amount": "15",
-                                        "unit": "min"
+                                      "whenFalse": {
+                                        "kind": "null",
+                                        "value": "null"
                                       }
-                                    },
-                                    "whenFalse": {
-                                      "path": "null"
                                     }
                                   }
                                 ]
@@ -912,7 +907,8 @@
                             },
                             "op": "=",
                             "right": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           }
                         ],
@@ -1555,20 +1551,16 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "submitBanAppeal.reason"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "submittedAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "submittedAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -1576,11 +1568,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "status"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "status",
+                                    "value": {
                                       "path": "pending"
                                     }
                                   }
@@ -1772,31 +1762,25 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "Rider.appeal.reason"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "submittedAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "submittedAt",
+                                    "value": {
                                       "path": "Rider.appeal.submittedAt"
                                     }
                                   },
                                   {
-                                    "kind": "conditional",
-                                    "condition": {
-                                      "left": {
-                                        "path": "status"
-                                      },
-                                      "op": "=",
-                                      "right": {
+                                    "kind": "named",
+                                    "name": "status",
+                                    "value": {
+                                      "kind": "conditional",
+                                      "condition": {
                                         "kind": "paren",
                                         "expr": {
                                           "left": {
@@ -1807,13 +1791,13 @@
                                             "path": "approved"
                                           }
                                         }
+                                      },
+                                      "whenTrue": {
+                                        "path": "approved"
+                                      },
+                                      "whenFalse": {
+                                        "path": "rejected"
                                       }
-                                    },
-                                    "whenTrue": {
-                                      "path": "approved"
-                                    },
-                                    "whenFalse": {
-                                      "path": "rejected"
                                     }
                                   }
                                 ]
@@ -1879,7 +1863,8 @@
                               },
                               "op": "=",
                               "right": {
-                                "path": "true"
+                                "kind": "boolean",
+                                "value": "true"
                               }
                             },
                             "enforcement": "rejection"
@@ -1955,7 +1940,8 @@
                           },
                           "op": "=",
                           "right": {
-                            "path": "true"
+                            "kind": "boolean",
+                            "value": "true"
                           }
                         },
                         "op": "and",
@@ -1969,7 +1955,8 @@
                             },
                             "op": "=",
                             "right": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           }
                         }

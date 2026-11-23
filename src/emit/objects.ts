@@ -175,21 +175,26 @@ class Reader {
         return !!t.entity && !!this.index?.values.has(t.entity);
     }
 
-    /** The tables of value types owned by `entity`, with the foreign key that owns them. */
+    /** A child entity of `owner`'s aggregate (`entities { OrderLine }`): its rows live inside their owner, by the index. */
+    private isChildEntity(t: Table, owner: string): boolean {
+        return !!t.entity && !!this.index?.rowSource(owner)?.entities?.includes(t.entity) && this.index.entities.has(t.entity);
+    }
+
+    /** The tables of value types and child entities owned by `entity`, with the foreign key that owns them. */
     private owned(entity: string): { table: Table; fk: Column }[] {
         const out: { table: Table; fk: Column }[] = [];
         for (const t of this.dataset.tables) {
-            if (!t.entity || t.entity === entity || !this.isOwnedCollection(t)) continue;
+            if (!t.entity || t.entity === entity || (!this.isOwnedCollection(t) && !this.isChildEntity(t, entity))) continue;
             for (const fk of t.columns) if (fk.role === 'fk' && fk.target === entity) out.push({ table: t, fk });
         }
         return out;
     }
 
-    /** The entity tables holding a foreign key to `entity`. */
+    /** The entity tables holding a foreign key to `entity`, its own child entities aside. */
     private referencers(entity: string): { table: Table; fk: Column }[] {
         const out: { table: Table; fk: Column }[] = [];
         for (const t of this.dataset.tables) {
-            if (!t.entity || this.isOwnedCollection(t)) continue;
+            if (!t.entity || this.isOwnedCollection(t) || this.isChildEntity(t, entity)) continue;
             for (const fk of t.columns) if (fk.role === 'fk' && fk.target === entity) out.push({ table: t, fk });
         }
         return out;

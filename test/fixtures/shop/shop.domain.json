@@ -1,0 +1,1385 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "1.10.0"
+  },
+  "organizations": [
+    {
+      "name": "Shop",
+      "description": "A fictional shop",
+      "contexts": [
+        {
+          "name": "Catalogue",
+          "shortname": "cat",
+          "description": "The products the shop sells, and their lifecycle",
+          "modules": [
+            {
+              "name": "Products",
+              "description": "Products",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "ProductStatus",
+                    "values": [
+                      {
+                        "name": "draft"
+                      },
+                      {
+                        "name": "published"
+                      },
+                      {
+                        "name": "withdrawn"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "enum",
+                    "name": "ReviewStatus",
+                    "values": [
+                      {
+                        "name": "written"
+                      },
+                      {
+                        "name": "shown"
+                      }
+                    ]
+                  }
+                ],
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Money",
+                    "fields": [
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string",
+                        "constraints": [
+                          "default(EUR)",
+                          "maxLength(3)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "value",
+                    "name": "PromoCode",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "string",
+                        "constraints": [
+                          "required",
+                          "maxLength(12)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Product",
+                    "description": "An article of the catalogue",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "maxLength(80)"
+                        ]
+                      },
+                      {
+                        "name": "price",
+                        "type": "Money"
+                      },
+                      {
+                        "name": "available",
+                        "type": "boolean"
+                      },
+                      {
+                        "name": "stock",
+                        "type": "int",
+                        "constraints": [
+                          "min(0)",
+                          "max(500)"
+                        ]
+                      },
+                      {
+                        "name": "status",
+                        "type": "ProductStatus",
+                        "constraints": [
+                          "default(draft)"
+                        ]
+                      },
+                      {
+                        "name": "createdAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "immutable"
+                        ]
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Create a product",
+                        "on": "CreateProduct",
+                        "trigger": {
+                          "command": "CreateProduct"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ProductCreated"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "creates",
+                            "type": "Product",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "draft"
+                                }
+                              },
+                              {
+                                "field": "createdAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ProductCreated",
+                            "assignments": [
+                              {
+                                "field": "productId",
+                                "value": {
+                                  "path": "Product.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Publish a product",
+                        "on": "PublishProduct",
+                        "trigger": {
+                          "command": "PublishProduct"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ProductPublished"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "priced",
+                            "exprs": [
+                              {
+                                "kind": "isDefined",
+                                "path": "price"
+                              }
+                            ],
+                            "reason": "A product is published with its price"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Product",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "published"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ProductPublished",
+                            "assignments": [
+                              {
+                                "field": "productId",
+                                "value": {
+                                  "path": "Product.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Withdraw a product",
+                        "on": "WithdrawProduct",
+                        "trigger": {
+                          "command": "WithdrawProduct"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ProductWithdrawn"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "Product",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "withdrawn"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ProductWithdrawn",
+                            "assignments": [
+                              {
+                                "field": "productId",
+                                "value": {
+                                  "path": "Product.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "ProductLifecycle",
+                        "states": [
+                          {
+                            "name": "draft",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "published",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "withdrawn",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "draft",
+                            "on": "Create a product"
+                          },
+                          {
+                            "from": "draft",
+                            "to": "published",
+                            "on": "Publish a product"
+                          },
+                          {
+                            "from": "published",
+                            "to": "withdrawn",
+                            "on": "Withdraw a product"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "BundleItem",
+                    "description": "One product of a bundle",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "quantity",
+                        "type": "int",
+                        "constraints": [
+                          "min(1)",
+                          "max(5)"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "product",
+                        "target": "Product",
+                        "cardinality": "1..1"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Review",
+                    "description": "A customer's review of a product, shown only while the product is published",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "stars",
+                        "type": "int",
+                        "constraints": [
+                          "min(1)",
+                          "max(5)"
+                        ]
+                      },
+                      {
+                        "name": "writtenAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "immutable"
+                        ]
+                      },
+                      {
+                        "name": "status",
+                        "type": "ReviewStatus",
+                        "constraints": [
+                          "default(written)"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "product",
+                        "target": "Product",
+                        "cardinality": "1..1"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Write a review",
+                        "on": "WriteReview",
+                        "trigger": {
+                          "command": "WriteReview"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "creates",
+                            "type": "Review",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "written"
+                                }
+                              },
+                              {
+                                "field": "writtenAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Show a review",
+                        "on": "ShowReview",
+                        "trigger": {
+                          "command": "ShowReview"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "productPublished",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "path": "product.status"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "path": "published"
+                                }
+                              }
+                            ],
+                            "reason": "A review is shown only for a published product"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Review",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "shown"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "ReviewLifecycle",
+                        "states": [
+                          {
+                            "name": "written",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "shown",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "written",
+                            "on": "Write a review"
+                          },
+                          {
+                            "from": "written",
+                            "to": "shown",
+                            "on": "Show a review"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Promotion",
+                    "description": "A selection of products sold at a discount for a while",
+                    "identity": {
+                      "name": "code",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "discount",
+                        "type": "int",
+                        "constraints": [
+                          "min(5)",
+                          "max(50)",
+                          "default(10)"
+                        ]
+                      },
+                      {
+                        "name": "startsOn",
+                        "type": "date",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "codes",
+                        "type": "list<PromoCode>",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "products",
+                        "target": "Product",
+                        "cardinality": "0..3",
+                        "description": "The products it discounts, three at most"
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Bundle",
+                    "description": "Products sold together",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "BundleItem"
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "WriteReview",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "stars",
+                        "type": "int",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "ShowReview",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "reviewId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "CreateProduct",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "PublishProduct",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "productId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "WithdrawProduct",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "productId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "ProductCreated",
+                    "about": "Product",
+                    "causedBy": "CreateProduct",
+                    "fields": [
+                      {
+                        "name": "productId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "ProductPublished",
+                    "about": "Product",
+                    "causedBy": "PublishProduct",
+                    "fields": [
+                      {
+                        "name": "productId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "ProductWithdrawn",
+                    "about": "Product",
+                    "causedBy": "WithdrawProduct",
+                    "fields": [
+                      {
+                        "name": "productId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Storefront",
+          "shortname": "sto",
+          "description": "The shop's site and its shelves, which copy the catalogue",
+          "modules": [
+            {
+              "name": "Shelves",
+              "description": "What the storefront shows",
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "ListedProduct",
+                    "description": "The storefront's copy of the published catalogue, refreshed by the nightly feed",
+                    "sourcedFrom": "Catalogue",
+                    "syncedVia": "asynchronous-projection",
+                    "projectedBy": "CatalogueFeed",
+                    "identity": {
+                      "name": "sku",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "price",
+                        "type": "decimal",
+                        "constraints": [
+                          "required",
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "listedSince",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "CatalogueEntry",
+                    "description": "A product as a shelf looks it up in the catalogue, at each read",
+                    "sourcedFrom": "Catalogue",
+                    "syncedVia": "synchronous-query",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Shelf",
+                    "description": "A shelf of the shop, showing one product",
+                    "identity": {
+                      "name": "code",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "label",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "entry",
+                        "target": "CatalogueEntry",
+                        "cardinality": "1..1"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "ShelfCard",
+                    "description": "A card the storefront puts up for a product its feed lists: it can only point at what the storefront holds",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "headline",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "shownAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "immutable"
+                        ]
+                      },
+                      {
+                        "name": "status",
+                        "type": "CardState",
+                        "constraints": [
+                          "default(shown)"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "listing",
+                        "target": "ListedProduct",
+                        "cardinality": "1..1"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Put up a card",
+                        "on": "PutUpCard",
+                        "trigger": {
+                          "command": "PutUpCard"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "creates",
+                            "type": "ShelfCard",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "shown"
+                                }
+                              },
+                              {
+                                "field": "shownAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Take down a card",
+                        "on": "TakeDownCard",
+                        "trigger": {
+                          "command": "TakeDownCard"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "ShelfCard",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "takenDown"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "ShelfCardLifecycle",
+                        "states": [
+                          {
+                            "name": "shown",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "takenDown",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "shown",
+                            "on": "Put up a card"
+                          },
+                          {
+                            "from": "shown",
+                            "to": "takenDown",
+                            "on": "Take down a card"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "PriceTag",
+                    "description": "A price tag the staff type in from the catalogue",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "label",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "required",
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "catalogueRef",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "printedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "required",
+                          "immutable"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "CardState",
+                    "values": [
+                      {
+                        "name": "shown"
+                      },
+                      {
+                        "name": "takenDown"
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "PutUpCard",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "headline",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "TakeDownCard",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "cardId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "ReprintTag",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "tagId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "agreements": [
+                  {
+                    "kind": "agreement",
+                    "name": "TagsMatchTheCatalogue",
+                    "description": "Every price tag names a product of the catalogue, by its name and at its price",
+                    "participants": [
+                      "PriceTag",
+                      "Product"
+                    ],
+                    "predicate": {
+                      "kind": "every",
+                      "variable": "t",
+                      "collection": "PriceTags",
+                      "body": {
+                        "kind": "exists",
+                        "variable": "p",
+                        "collection": "Products",
+                        "predicate": {
+                          "left": {
+                            "left": {
+                              "path": "p.name"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "t.label"
+                            }
+                          },
+                          "op": "and",
+                          "right": {
+                            "left": {
+                              "path": "p.price.amount"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "t.amount"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "reconciliation": {
+                      "name": "ReprintWrongTags",
+                      "description": "The staff reprint a tag that does not match the catalogue",
+                      "trigger": {
+                        "schedule": "every morning"
+                      },
+                      "detection": "query",
+                      "compensation": [
+                        "ReprintTag"
+                      ]
+                    }
+                  }
+                ],
+                "interfaces": [
+                  {
+                    "kind": "interface",
+                    "role": "spi",
+                    "name": "CatalogueFeedPort",
+                    "describes": "CatalogueFeed",
+                    "operations": [
+                      {
+                        "name": "readPublished",
+                        "returns": "list<ListedProduct>"
+                      }
+                    ]
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "CatalogueFeed",
+                    "description": "The nightly feed from the catalogue",
+                    "describedBy": "CatalogueFeedPort",
+                    "operations": [
+                      {
+                        "name": "readPublished",
+                        "returns": "list<ListedProduct>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Warehouse",
+          "shortname": "wh",
+          "description": "The stock room, which keeps its own cards",
+          "modules": [
+            {
+              "name": "Cards",
+              "description": "Stock cards",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "CardStatus",
+                    "values": [
+                      {
+                        "name": "open"
+                      },
+                      {
+                        "name": "closed"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "StockCard",
+                    "description": "A card the stock room fills in by hand for each new product",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "productName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "count",
+                        "type": "int",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "openedAt",
+                        "type": "datetime"
+                      },
+                      {
+                        "name": "status",
+                        "type": "CardStatus",
+                        "constraints": [
+                          "default(open)"
+                        ]
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Open a stock card",
+                        "on": "OpenStockCard",
+                        "trigger": {
+                          "command": "OpenStockCard"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "creates",
+                            "type": "StockCard",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "open"
+                                }
+                              },
+                              {
+                                "field": "openedAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Close a stock card",
+                        "on": "CloseStockCard",
+                        "trigger": {
+                          "command": "CloseStockCard"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "StockCard",
+                            "assignments": [
+                              {
+                                "field": "status",
+                                "value": {
+                                  "path": "closed"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "StockCardLifecycle",
+                        "states": [
+                          {
+                            "name": "open",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "closed",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "open",
+                            "on": "Open a stock card"
+                          },
+                          {
+                            "from": "open",
+                            "to": "closed",
+                            "on": "Close a stock card"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "temporal-event",
+                    "name": "NightlyCount",
+                    "description": "Every night the stock room counts what is on the shelves",
+                    "anchor": {
+                      "kind": "recurring",
+                      "schedule": "0 3 * * *"
+                    },
+                    "fields": [
+                      {
+                        "name": "countedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "temporal-event",
+                    "name": "WeeklyReport",
+                    "description": "Every Monday morning the stock room reports the week",
+                    "anchor": {
+                      "kind": "recurring",
+                      "schedule": "0 7 * * 1"
+                    },
+                    "fields": [
+                      {
+                        "name": "reportedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "WeekReported",
+                    "causedBy": "ReportWeek",
+                    "fields": [
+                      {
+                        "name": "reportedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "reactions": [
+                  {
+                    "kind": "reaction",
+                    "name": "ReportTheWeek",
+                    "triggeredBy": [
+                      "WeeklyReport"
+                    ],
+                    "effects": "ReportWeek"
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "ReportWeek",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "reportedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "OpenStockCard",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "productName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "CloseStockCard",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "cardId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "domain-service",
+                    "name": "StockRoom",
+                    "operations": [
+                      {
+                        "name": "Report the week",
+                        "on": "ReportWeek",
+                        "trigger": {
+                          "command": "ReportWeek"
+                        },
+                        "safety": "unsafe",
+                        "idempotent": true,
+                        "emits": [
+                          "WeekReported"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "emits",
+                            "event": "WeekReported",
+                            "assignments": [
+                              {
+                                "field": "reportedAt",
+                                "value": {
+                                  "path": "command.reportedAt"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

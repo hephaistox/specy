@@ -1,0 +1,74 @@
+{
+  "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+  "name": "ShopTags",
+  "description": "Price tags the staff type in by hand from the published catalogue, and the stock room's cards for each new product",
+  "domain": "shop.domain",
+  "seed": 5,
+  "horizon": {
+    "from": "2025-06-01",
+    "to": "2025-07-01"
+  },
+  "populations": [
+    {
+      "entity": "Product",
+      "count": 40
+    }
+  ],
+  "copies": [
+    {
+      "target": "PriceTag",
+      "source": "Product",
+      "where": "status = published",
+      "after": {
+        "min": "1h",
+        "max": "3d"
+      },
+      "fields": [
+        {
+          "field": "label",
+          "from": "name",
+          "drift": {
+            "kind": "retyped",
+            "rate": 0.25
+          }
+        },
+        {
+          "field": "amount",
+          "from": "price.amount",
+          "drift": {
+            "kind": "mistyped",
+            "rate": 0.1
+          }
+        },
+        {
+          "field": "catalogueRef",
+          "drift": {
+            "kind": "omitted"
+          }
+        }
+      ]
+    },
+    {
+      "target": "StockCard",
+      "source": "Product",
+      "after": {
+        "min": "1d",
+        "max": "2d"
+      },
+      "fields": [
+        {
+          "field": "productName",
+          "from": "name",
+          "drift": {
+            "kind": "retyped",
+            "rate": 0.1
+          }
+        },
+        {
+          "field": "count",
+          "from": "stock"
+        }
+      ]
+    }
+  ]
+}

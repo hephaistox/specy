@@ -1085,6 +1085,36 @@ the three orders examples stay byte-identical; the benchmark stays under 18 s.
 
 ---
 
+## Generations: instances as one document · done (2026-11-10, unreleased)
+
+Phase 1 of the Specy app's model-to-instances plan (`../app/MODEL_TO_INSTANCES.md`), synthy's part.
+The format is the metamodels repo's `GENERATION-METAMODEL.md` and `generation.schema.json`.
+
+**Delivered.**
+- `toGeneration(dataset, domain, options)` (`src/emit/generation.ts`, exported, in the browser bundle):
+  a dataset as a generation document. `individuals`: every entity row once, value types nested,
+  references as `{ $ref, id }`, owned collections inside their owner (value-type elements as plain
+  objects, an aggregate's child entities as individuals), `$context` when two contexts declare a name.
+  `log`: one step per operation run (operation, command, transition, created instance, changes, events,
+  `causedBy`), per rejected command (precondition, condition, state, reason), per event no command raised; numbered from 1,
+  in time, causes first; `exact: false` on every accepted step. `checks`: rollups, products and
+  equalities through a reference on each instance, and `sameValues` for the equalities that hold.
+  `individuals: none` keeps the recipe alone. Byte-identical for the same dataset and options.
+- `synthesis generation [<domain>] [<scenario>]`: from a scenario, or from the model's starter scenario
+  (kept inline in the recipe); `--model-id`, `--model-file`, `--model-sha256`, `--scenario-file` record
+  what the caller gave (`specy instances` in metamodels delegates here).
+- `synthesis show <generation.json> <Entity> <id>`, formerly in the backlog below: one individual of a
+  written generation, nested ones included, with its checks and its history from the log.
+- `schema/generation.schema.json`, synced from metamodels by `npm run sync:fixtures`;
+  `test/generation.test.ts` validates the documents of the orders example, the teaching example and
+  every example domain with metamodels' Ajv options, and the rules the schema cannot state.
+
+**Left for later.** Commands with their arguments (phase 9 of the plan), so a step can be exact; a
+creation step for the rows of entities without a machine; checks beyond the three fact kinds (bounds,
+patterns, row invariants, preconditions per instance).
+
+---
+
 ## Later / backlog
 
 - Streaming generation for 10M+ rows with per-batch anchoring.
@@ -1095,10 +1125,35 @@ the three orders examples stay byte-identical; the benchmark stays under 18 s.
 - Diff two certificates / two datasets across schema versions.
 - Individuals beyond the library: `individual(dataset, entity, id)` and `toObjects(table)` read the flat
   tables back as nested instances (unreleased, with `examples/orders/teaching.synth`, the three-order
-  example the Specy app's `domain-instance` diagrams are drawn from); left for later are a
-  `synthesis show <out-dir> <Entity> <id>` command printing one individual from a written folder, and
-  naming owned collections as the model does without a `DomainIndex` (the manifest would carry the
-  reference name next to the `per` key).
+  example the Specy app's `domain-instance` diagrams are drawn from). The `synthesis show` command is done
+  (2026-11-10, on a generation document rather than an output folder: see "Generations" above); left
+  for later is naming owned collections as the model does without a `DomainIndex` (the manifest would
+  carry the reference name next to the `per` key).
+- Types a model imports from another file. A field typed by a type the `.domain` does not declare (a
+  shared kernel's value type or identity type) resolves to `unknown`, and its column is null on every row,
+  though the field is neither `optional` nor `required`. Found with the starter scenarios (2026-11-10):
+  payment `Amount` (`Payment.committedFare`, `Payment.refundedAmount`, `DriverBalance.availableBalance`,
+  `.pendingBalance`, `.totalEarnings`, `.totalPayouts`, `.instantPayoutsTodayAmount`, `Receipt.originalTotal`,
+  `Receipt.refundAmount`, `RefundRequest.requestedAmount`, `RiderAccount.outstandingDebt`); url-shortener
+  `PublisherId` and `ShortLinkId` (`ShortLink.publisherId`, `Click.shortLinkId`, `Bookmark.shortLinkId` and
+  `.publisherId`, `SharedCollection.createdBy`, `WorkspaceMember.publisherId`, and about a dozen more `*Id`
+  fields); ride-management `FareEstimate`, whose members are typed `Amount`, `Distance`, `Duration`
+  (`RideRequest.committedFare`, `Ride.committedFare`). Needs the imported model read with the scenario's
+  domain (or the types inlined by the parser), then the usual generators.
+- A deferred back-reference through an inferred key leaves rows unfilled. business-loan
+  `CollectionEscalation.loanId : uuid` (an inferred key back to `Loan`, whose `escalation` is 0..1) is filled
+  after both tables exist from the loan that points at the escalation; the 21 escalations of 50 no loan points
+  at keep it null, where a declared deferred reference takes a random target (SYN-W008). Give the inferred key
+  the same fallback, or say why it stays null.
+- Rules the generator breaks without saying so, found by `evaluateChecks` on the starter generations
+  (2026-11-10). Invariants of a value type held as a field are neither enforced nor checked, with no warning:
+  driver-management `AverageRating.consistentAggregate` (`value = ratingSum / totalRatings`, 82 of 100) and
+  `InspectionResult.expiryAfterInspection` (`expiresAt > inspectedAt`, 1), retail-media
+  `Flight.startsBeforeItEnds` (2). A state invariant on a field the lifecycle owns is not repaired: a large
+  private model's `paidAt is defined or amount = 0` (33). An enum whose members declare a value
+  (`decreasingPoints = 2`) is written by member name, where the format and the certificate's allowed values expect
+  the literal: the same model's ranking type (100). Enforce them, or warn and ask the
+  certificate as `SYN-W012` does.
 
 ---
 

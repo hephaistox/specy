@@ -19,8 +19,9 @@ describe('starter scenario', () => {
         expect(byEntity.Payment).toMatchObject({ per: 'Order', exactly: 1 });
         expect(byEntity.Order).toMatchObject({ count: 100 });
         expect(byEntity.Customer).toMatchObject({ count: 50 }); // reference data: pointed at, no lifecycle
-        expect(byEntity.Product).toMatchObject({ count: 100 }); // nothing in this model points at Product
-        expect(sc.populations[sc.populations.length - 1].entity).toBe('OrderLine'); // value types after the entities
+        expect(byEntity.Product).toMatchObject({ count: 50 }); // reference data too: a line points at its product (M3)
+        // the model's order: after M3 OrderLine is an entity of the Order aggregate, no longer a value type listed last
+        expect(sc.populations.map(p => p.entity)).toEqual(['Customer', 'Product', 'OrderLine', 'Payment', 'Order']);
         expect(sc.horizon).toEqual({ from: '2025-01-01', to: '2025-07-01' });
     });
 
@@ -34,8 +35,8 @@ describe('starter scenario', () => {
     it('estimates rows from the plan summary and caps the browser', () => {
         const report = check(domain, sc);
         const est = estimateRows(report.summary!);
-        expect(est.byEntity).toMatchObject({ Order: 100, Payment: 100, OrderLine: 300, Customer: 50, Product: 100 });
-        expect(est.total).toBe(650);
+        expect(est.byEntity).toMatchObject({ Order: 100, Payment: 100, OrderLine: 300, Customer: 50, Product: 50 });
+        expect(est.total).toBe(600);
         expect(capsConflict(report.summary!)).toBeUndefined();
         const big = check(domain, { ...sc, populations: sc.populations.map(p => (p.entity === 'Order' ? { entity: 'Order', count: 20_000 } : p)) });
         const conflict = capsConflict(big.summary!);

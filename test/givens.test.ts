@@ -69,7 +69,8 @@ describe('a given catalogue', () => {
         expect(new Set(product.rows.map(r => r.price_currency))).toEqual(new Set(['EUR']));
         const ids = new Set(product.rows.map(r => r.id));
         const lines = ds.tables.find(t => t.name === 'OrderLine')!.rows;
-        expect(lines.every(l => ids.has(l.productId))).toBe(true);
+        // a line's product is a reference (orders after M3): its foreign key names a given row
+        expect(lines.every(l => ids.has(l.product_id))).toBe(true);
     });
 
     it('certifies it, with a hard question that the supplied values are unchanged', async () => {
@@ -134,10 +135,10 @@ describe('reading a given against the model (SYN-E023, SYN-W014)', () => {
     });
 
     it('ranks a given by the file order under a Zipf hint: the first row sells most', () => {
-        const ds = generate(ordersDomain(), shop({ distributions: [{ field: 'OrderLine.productId', shape: 'zipf', exponent: 1.2 }] }));
+        const ds = generate(ordersDomain(), shop({ distributions: [{ field: 'OrderLine.product', shape: 'zipf', exponent: 1.2 }] }));
         const products = ds.tables.find(t => t.name === 'Product')!.rows.map(r => r.id);
         const lines = ds.tables.find(t => t.name === 'OrderLine')!.rows;
-        const count = (id: unknown) => lines.filter(l => l.productId === id).length;
+        const count = (id: unknown) => lines.filter(l => l.product_id === id).length;
         expect(count(products[0])).toBe(Math.max(...products.map(count)));
         expect(count(products[0])).toBeGreaterThan(count(products[1]));
     });
@@ -176,7 +177,7 @@ describe('reading a given against the model (SYN-E023, SYN-W014)', () => {
     it('fails generation when a supplied key names no row', () => {
         const s = parseScenario({
             ...JSON.parse(JSON.stringify(shop())),
-            populations: [{ entity: 'Customer', count: 3 }, { entity: 'OrderLine', per: 'Order', min: 1, max: 2 }],
+            populations: [{ entity: 'Customer', count: 3 }, { entity: 'Product', count: 3 }, { entity: 'OrderLine', per: 'Order', min: 1, max: 2 }],
             outcomes: [],
             givens: [{ entity: 'Order', rows: [{ status: 'draft', customer: '00000000-0000-4000-8000-00000000dead', placedAt: '2026-07-04T10:00:00Z' }] }],
         });

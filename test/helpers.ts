@@ -24,3 +24,12 @@ export function cloneDataset<T extends { tables: { rows: Record<string, unknown>
     for (const t of copy.tables) for (const r of t.rows) for (const [k, v] of Object.entries(r)) if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(v)) r[k] = new Date(v);
     return copy;
 }
+
+/**
+ * The orders example before M3 (its lines a collection of values, `OrderLine` a value type): the fixture of the
+ * tests that edit an owned collection of values, which the orders example no longer has
+ * (test/fixtures/orders-values, frozen from synthesis's own copy before the sync of 2026-11-22).
+ */
+export function valueLinesDomain(): DomainModel {
+    return JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/orders-values/orders.domain.json', import.meta.url)), 'utf8')) as DomainModel;
+}

@@ -17,10 +17,10 @@
 import type { ConstructModel, InvariantModel } from '../domain/model.js';
 import { DomainIndex, lowerFirst, parseCardinality } from '../domain/index.js';
 import { asBound, asEquality, parseExpr, render, type Node } from '../domain/expr.js';
-import type { EntityPlan } from './plan.js';
+import type { EntityPlan, SingleRef } from './plan.js';
 import { classify, type Binding } from './conditions.js';
 
-export type InvariantKind = 'derived' | 'repair' | 'every' | 'checked' | 'unreadable';
+export type InvariantKind = 'derived' | 'repair' | 'every' | 'checked' | 'unreadable' | 'reference';
 
 export interface RowInvariant {
     entity: string;
@@ -39,6 +39,16 @@ export interface RowInvariant {
     every?: { child: string; ref: string; variable: string; body: Node };
     /** Requirement ids the invariant declares. */
     satisfies?: string[];
+    /** `reference`: the row's single reference whose target the rule reads alone; the generator chooses the target so that it holds. */
+    ref?: SingleRef;
+}
+
+/** The one single reference of the row through which every non-literal path of the rule reads its target, if any. */
+function throughOneReference(ep: EntityPlan, bindings: Map<string, Binding>): SingleRef | undefined {
+    const read = [...bindings.values()].filter(b => b.role !== 'literal');
+    if (!read.length || !read.every(b => b.role === 'parent' && b.via === 'ref' && b.fkColumn)) return undefined;
+    const columns = new Set(read.map(b => b.fkColumn));
+    return columns.size === 1 ? ep.singleRefs.find(r => r.column === [...columns][0]) : undefined;
 }
 
 export interface AgreementInfo {
@@ -199,19 +209,58 @@ function repairable(n: Node, bindings: Map<string, Binding>): boolean {
     }
 }
 
+/** Is the expression a condition (a truth value), not a value? */
+function isCondition(x: Node): boolean {
+    switch (x.k) {
+        case 'isDefined':
+        case 'isNotDefined':
+        case 'isNull':
+        case 'isNotNull':
+        case 'in':
+        case 'notIn':
+        case 'not':
+        case 'matches':
+        case 'contains':
+        case 'every':
+        case 'exists':
+        case 'forall':
+            return true;
+        case 'bin':
+            return ['=', '!=', '<', '>', '<=', '>=', 'and', 'or'].includes(x.op);
+        default:
+            return false;
+    }
+}
+
+/**
+ * `(P) = (Q)` between two conditions is an equivalence: `if P { Q } and if Q { P }`, which the repair knows;
+ * `(P) != (Q)` is exactly one of them. The core reads both as written (a truth value equal to another).
+ */
+function equivalences(n: Node): Node {
+    if (n.k === 'bin' && (n.op === 'and' || n.op === 'or')) return { ...n, left: equivalences(n.left), right: equivalences(n.right) };
+    if (n.k !== 'bin' || (n.op !== '=' && n.op !== '!=') || !isCondition(n.left) || !isCondition(n.right)) return n;
+    const not = (x: Node): Node => ({ k: 'not', operand: x });
+    return n.op === '='
+        ? { k: 'bin', op: 'and', left: { k: 'if', condition: n.left, body: n.right }, right: { k: 'if', condition: n.right, body: n.left } }
+        : { k: 'bin', op: 'and', left: { k: 'if', condition: n.left, body: not(n.right) }, right: { k: 'if', condition: not(n.left), body: n.right } };
+}
+
 export function planInvariants(index: DomainIndex, byName: Map<string, EntityPlan>): { rows: Map<string, RowInvariant[]>; agreements: AgreementInfo[]; unreadableAgreements: { name: string; why: string }[] } {
     const rows = new Map<string, RowInvariant[]>();
     const ctx = { index, byName };
     const add = (inv: RowInvariant) => rows.set(inv.entity, [...(rows.get(inv.entity) ?? []), inv]);
 
     const read = (ep: EntityPlan, model: InvariantModel, source: string, state?: string, raw?: Node): RowInvariant => {
-        const expr0 = rebind(raw ?? parseExpr(model.expression), model.params ?? [], ep, index);
+        const expr0 = equivalences(rebind(raw ?? parseExpr(model.expression), model.params ?? [], ep, index));
         const base = { entity: ep.name, name: model.name, source, enforcement: model.enforcement, state, text: render(raw ?? parseExpr(model.expression)), satisfies: model.satisfies };
         if (expr0.k === 'lit' ? expr0.value === true : expr0.k === 'path' && expr0.path === 'true') return { ...base, expr: expr0, bindings: new Map(), kind: 'derived', why: 'written as true: nothing to enforce' };
         // forms the generator already derives: bounds, sums over children, products, equalities
         if (!state && (asBound(expr0) || isBoundConjunction(expr0))) return { ...base, expr: expr0, bindings: new Map(), kind: 'derived', why: 'bounds' };
         const eq = asEquality(expr0);
-        if (!state && eq) return { ...base, expr: expr0, bindings: new Map(), kind: 'derived', why: 'equality' };
+        // an equality whose left side lies on another row (`product.available = true`) derives nothing on this one
+        const lhs = eq ? eq.lhs.split('.') : [];
+        const onAnotherRow = eq ? !!index.resolve((lhs[0] === ep.name || lhs[0] === lowerFirst(ep.name) ? lhs.slice(1) : lhs).join('.'), ep.construct)?.viaReference : false;
+        if (!state && eq && !onAnotherRow) return { ...base, expr: expr0, bindings: new Map(), kind: 'derived', why: 'equality' };
         if (expr0.k === 'call' && (expr0.fn === 'isNotEmpty' || expr0.fn === 'isEmpty') && expr0.args.length === 1 && expr0.args[0].k === 'path') {
             const ref = index.referenceOf(ep.construct, expr0.args[0].path.split('.').pop()!);
             if (ref && !parseCardinality(ref.cardinality).single && expr0.fn === 'isNotEmpty' && (byName.get(ref.target)?.per?.min ?? 0) >= 1) return { ...base, expr: expr0, bindings: new Map(), kind: 'derived', why: 'cardinality' };
@@ -223,7 +272,9 @@ export function planInvariants(index: DomainIndex, byName: Map<string, EntityPla
             if (!ref || !child || child.per?.parent !== ep.name) return { ...base, expr: expr0, bindings: new Map(), kind: 'unreadable', why: `${expr0.collection} is not a collection of rows generated per ${ep.name}` };
             const body = unquantify(expr0.body, expr0.variable);
             const c = classify(body, child, ctx);
-            const bad = [...c.bindings.values()].find(b => b.role !== 'self' && b.role !== 'literal');
+            // a body that reads the child's target through one of its references (`line.product.available`) is
+            // enforced by the choice of that target (kind `reference` on the child)
+            const bad = [...c.bindings.values()].find(b => b.role !== 'self' && b.role !== 'literal') && !throughOneReference(child, c.bindings) ? [...c.bindings.values()].find(b => b.role !== 'self' && b.role !== 'literal') : undefined;
             if (bad) return { ...base, expr: expr0, bindings: c.bindings, kind: 'unreadable', why: bad.why ?? `its body reads more than the ${child.name} row` };
             if (model.enforcement === 'alert') return { ...base, expr: expr0, bindings: c.bindings, kind: 'checked', why: 'alert: checked, the data may break it by design', every: { child: child.name, ref: ref.name, variable: expr0.variable, body: c.expr } };
             return { ...base, expr: expr0, bindings: c.bindings, kind: 'every', every: { child: child.name, ref: ref.name, variable: expr0.variable, body: c.expr } };
@@ -244,6 +295,9 @@ export function planInvariants(index: DomainIndex, byName: Map<string, EntityPla
         const crossRow = [...c.bindings.values()].some(b => b.role === 'child' || b.role === 'aggregate' || (b.role === 'self' && b.column === 'children'));
         if (model.enforcement === 'alert') return { ...base, expr: c.expr, bindings: c.bindings, kind: 'checked', why: 'alert: checked, the data may break it by design' };
         if (crossRow) return { ...base, expr: c.expr, bindings: c.bindings, kind: 'checked', why: 'reads the rows generated per this one: checked, not enforced' };
+        // what the row's target alone must satisfy: the target is chosen among those that do
+        const through = throughOneReference(ep, c.bindings);
+        if (through) return { ...base, expr: c.expr, bindings: c.bindings, kind: 'reference', ref: through, why: `${through.reference?.name ?? through.fieldName} is chosen among the ${through.target} rows that satisfy it` };
         if (!repairable(c.expr, c.bindings)) return { ...base, expr: c.expr, bindings: c.bindings, kind: 'checked', why: 'a form a row repair does not solve: checked, not enforced' };
         return { ...base, expr: c.expr, bindings: c.bindings, kind: 'repair' };
     };

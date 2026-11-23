@@ -10,7 +10,7 @@
  * Every random draw comes from an anchored stream named after its site, so
  * adding an outcome or a column leaves unrelated columns byte-identical.
  */
-import type { DomainModel, ConstructModel, FieldModel } from '../domain/model.js';
+import type { DomainModel, ConstructModel, FieldModel, StateMachineModel } from '../domain/model.js';
 import { DomainIndex, lowerFirst, type TypeInfo } from '../domain/index.js';
 import { asEquality, parseExpr, type Node } from '../domain/expr.js';
 import type { Distribution, Scenario } from '../scenario/model.js';
@@ -22,20 +22,21 @@ import type { Conflict } from '../check/conflicts.js';
 import { assignCategories, assignWithin, exactSplit, fitWithinBounds, fromUnits, largestRemainder, toUnits, GenerationInfeasible, type SplitShape } from './apportion.js';
 import { periodKey, periodRange, clampDate, sqlPeriodExpr } from './periods.js';
 import { evalPredicate, renderPredicate, type Predicate } from '../scenario/predicate.js';
-import { evaluate, getPath, rowScope, setPath, type RowScopeOptions } from './eval.js';
+import { getPath, setPath } from './eval.js';
+import { evaluateIn, RowWorld, type Bound } from './world.js';
 import { genField, genValue, applyValueInvariants, ruleAt, type FieldSite, type GenContext } from './values.js';
 import { Vocabulary, type Persona } from '../vocab/index.js';
-import { applyPath, managedFields, stepEffect, walk, type WalkResult } from './walk.js';
+import { applyPath, certainSets, managedFields, namesOperation, ownPath, ownTransitions, START, stepEffect, walk, type WalkResult } from './walk.js';
 import type { EntityPlan, PeriodPlan, Plan } from './plan.js';
 import type { WalkSpec } from './coupling.js';
-import { managedOf, rulesFor, type Conjunct } from './conditions.js';
+import { managedInitialOf, managedOf, rulesFor, type Conjunct } from './conditions.js';
 import { parseCron, occurrences as cronOccurrences } from './cron.js';
 import { causalFacts } from './causalfacts.js';
-import type { Scope } from './eval.js';
 import { CREATING, enumerateOptions, holds, interleavingHolds, pathKey, rowSnaps, type Option, type Snap } from './joint.js';
 import { Stn, naturalPick } from './stn.js';
-import { REJECTIONS, violationsSql } from './condsql.js';
-import { REJECTION_COLUMNS, rejectionProbes } from './rejections.js';
+import { machineFilter, REJECTIONS, violationsSql } from './condsql.js';
+import { createsOwner } from '../interpreter/model.js';
+import { pinHolds, REJECTION_COLUMNS, rejectionProbes } from './rejections.js';
 import { invariantHolds, pinValue, repairRow } from './repair.js';
 import { invariantFacts } from './invfacts.js';
 import { FollowTarget, Precedence } from './precedence.js';
@@ -50,7 +51,9 @@ import { coerceCell } from '../emit/csv.js';
 import { manifestColumn, quoteIdent, quoteLiteral as lit, type ManifestColumn } from '../emit/dataset.js';
 import { MANIFEST_SCHEMA_ID } from '../emit/formats.js';
 import { columnsFor } from './columns.js';
+import { finishCopy, finishReentry, prepareCopy, prepareReentry, projectionPins, type CopyData, type CopyLink, type RefreshRun } from './copies.js';
 import { VERSION } from '../version.js';
+import { addCalendar } from '../core/expr.js';
 
 export interface GenerateOptions {
     seed?: string | number;
@@ -70,6 +73,8 @@ interface EntityData {
     pinned: Set<string>[]; // per row: top-level field names pinned by outcomes / walks
     /** Given rows: the columns the given supplied. */
     supplied?: Set<string>;
+    /** The row of each pin of the row source, in the order of its pins. */
+    pinRows?: number[];
 }
 
 const EVENTS = 'synthy_events';
@@ -93,28 +98,63 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
     const streamFor = (ep: EntityPlan, ...labels: (string | number)[]) => anchor.stream(ep.name, ...labels);
     ctx.instances = enumInstances(plan, ctx, anchor);
 
+    const refreshes: RefreshRun[] = [];
+    const copies: CopyLink[] = [];
+    const copyPinned: NonNullable<Dataset['pins']> = [];
     for (const ep of plan.order) {
+        // a projection: its rows are its source's, copied at each run of its schedule
+        if (ep.copy) prepareCopy(ep, plan, index, store as Map<string, CopyData>, plan.asOf, (field, row) => streamFor(ep, 'drift', field, row));
+        // a re-entry: its rows are typed again from its source's, once, after a delay
+        if (ep.reentry) prepareReentry(ep, plan, index, store as Map<string, CopyData>, streamFor(ep, 'reentry'), field => streamFor(ep, 'drift', field));
         const data = generateEntity(ep, plan, ctx, store, streamFor, facts);
+        if (ep.copy) {
+            finishCopy(ep, data as CopyData, index, refreshes, facts as { kind: string; table?: string; count?: number }[], copies, store.get(ep.copy.source) as CopyData);
+            const named = projectionPins(ep, copies, store.get(ep.copy.source) as CopyData);
+            copyPinned.push(...named);
+            if (named.length) {
+                const m = copyPinIds.get(plan) ?? new Map<string, string | number>();
+                for (const x of named) m.set(x.key, x.id);
+                copyPinIds.set(plan, m);
+            }
+        }
+        if (ep.reentry) finishReentry(ep, data as CopyData, copies, store.get(ep.reentry.source) as CopyData);
         store.set(ep.name, data);
     }
+    const pinned = [...pinsAfter(plan, store), ...copyPinned];
+    const linkTables = associationPass(plan, store, anchor, facts, warnings);
     for (const ep of plan.order) if (ep.supplied) givenFacts(ep, index, store.get(ep.name)!.rows, facts);
     deferredReferences(plan, ctx, store, anchor, facts);
     derivationPass(plan, ctx, store, facts);
     materializeLogs(plan, ctx, store, anchor, eventRows, commandRows, transitionRows, facts);
+    otherMachinesPass(plan, ctx, store, commandRows, transitionRows, warnings, anchor, facts);
     structuralFacts(plan, ctx, store, facts);
     conditionFacts(plan, ctx, store, facts);
     invariantFacts(plan, ctx, facts);
-    const rejectionRows = rejectionProbes(plan, ctx, store, anchor, plan.rejections, facts);
+    const rejectionRows = rejectionProbes(plan, ctx, store, anchor, plan.rejections, facts, new Set(pinned.map(p => `${p.entity}\u0000${String(p.id)}`)));
     const stepsOf = new Map<string, number>();
     for (const t of transitionRows) if (t.from_state !== '[*]') stepsOf.set(t.entity as string, (stepsOf.get(t.entity as string) ?? 0) + 1);
     plausibilityFacts(plan, index, new Map([...store].map(([name, d]) => [name, { plan: d.plan, rows: d.rows.length }])), stepsOf, facts, ctx.expected);
 
     const tables: Table[] = [];
     for (const ep of plan.order) tables.push(buildTable(ep, ctx, store.get(ep.name)!));
+    tables.push(...linkTables);
     tables.push(logTable(EVENTS, ['id:uuid', 'name:string', 'about:string?', 'about_id:string?', 'at:datetime', 'payload:json', 'caused_by:uuid?'], eventRows));
     tables.push(logTable(COMMANDS, ['id:uuid', 'name:string', 'about:string?', 'about_id:string?', 'at:datetime', 'caused_by:uuid?'], commandRows));
     tables.push(logTable(TRANSITIONS, ['entity:string', 'entity_id:string', 'machine:string', 'from_state:string', 'to_state:string', 'on_label:string', 'at:datetime'], transitionRows));
     tables.push(logTable(REJECTIONS, REJECTION_COLUMNS, rejectionRows));
+
+    // invariants of value types the generator could not make hold on every value: said, so a reader knows why a check fails
+    if (ctx.unmet?.size) {
+        const items = [...ctx.unmet.values()];
+        const text = items.slice(0, 6).map(u => `${u.valueType}.${u.invariant} (${u.text}; false on ${u.count} value${u.count === 1 ? '' : 's'} of ${[...u.heldBy].sort().join(', ')})`);
+        warnings.push({
+            code: 'SYN-W012',
+            severity: 'warning',
+            message: `Invariants of value types the generator could not make hold on every value: ${text.join('; ')}${items.length > 6 ? `; … (${items.length} in all)` : ''}.`,
+            declarations: items.map(u => `${u.valueType}.invariants.${u.invariant}`),
+            remedy: 'Pinned parts of the value (an outcome, a given, a step) leave nothing to change, or the form is one the generator does not solve; the data breaks these on the values counted.',
+        });
+    }
 
     const summary = summarize(plan, scenario);
     summary.seed = String(seed);
@@ -125,6 +165,9 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
         tables,
         facts,
         warnings,
+        ...(refreshes.length ? { refreshes } : {}),
+        ...(copies.length ? { copies } : {}),
+        ...(pinned.length ? { pins: pinned } : {}),
         plan: summary,
         manifest: {
             $schema: MANIFEST_SCHEMA_ID,
@@ -180,13 +223,24 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
     const parentIds: (string | number | undefined)[] = [];
     const childrenOf = new Map<string | number, number[]>();
     let n = 0;
+    // the row of each pin: the first rows of a counted row source, a pinned owner's first children of a `per` one
+    const pinRowOf: number[] = (ep.pins ?? []).map((_, j) => j);
     if (ep.mode === 'per' && ep.per) {
         const parent = store.get(ep.per.parent)!;
         const perRng = streamFor(ep, 'per');
         const rollup = ep.rollupAsChild;
         const childBounds = rollup ? unitBounds(ctx, construct, rollup.childPath.join('.')) : undefined;
+        // the pins placed in a pinned owner: that owner has room for them, and they are its first children
+        const pinsIn = new Map<number, number[]>();
+        (ep.pins ?? []).forEach((p, j) => {
+            if (!p.owner) return;
+            const k = (parent.plan.pins ?? []).findIndex(x => x.key === p.owner);
+            const row = k >= 0 ? parent.pinRows?.[k] : undefined;
+            if (row === undefined) throw new GenerationInfeasible(`Pin ${p.key} is in ${p.owner}, which is not a pin of ${ep.per!.parent}.`, { pin: p.key });
+            pinsIn.set(row, [...(pinsIn.get(row) ?? []), j]);
+        });
         parent.rows.forEach((prow, pi) => {
-            let kMin = ep.per!.min;
+            let kMin = Math.max(ep.per!.min, pinsIn.get(pi)?.length ?? 0);
             let kMax = ep.per!.max;
             if (rollup && childBounds) {
                 const T = toUnits(Number(getPath(prow, rollup.parentPath) ?? 0), ctx.decimals);
@@ -215,6 +269,7 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 idxs.push(n++);
             }
             childrenOf.set(parent.ids[pi], idxs);
+            (pinsIn.get(pi) ?? []).forEach((j, m) => (pinRowOf[j] = idxs[m]));
         });
         facts.push({ kind: 'cardinality', parentTable: ep.per.parent, parentId: parent.plan.identity.name, childTable: ep.table, fkColumn: ep.per.fkColumn, min: ep.per.min, max: ep.per.max, source: `populations: ${ep.name} per ${ep.per.parent}` });
     } else {
@@ -235,10 +290,44 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         else if (idType.kind === 'primitive' && idType.primitive === 'uuid') ids.push(idRng.uuid());
         else ids.push(`${construct.name.replace(/[a-z]/g, '').slice(0, 3) || construct.name.slice(0, 3).toUpperCase()}-${String(i + 1).padStart(6, '0')}`);
     }
+    // pins: the first rows, with the identity they state; a drawn identity never takes one a pin states
+    const pins = ep.pins ?? [];
+    if (pins.length) {
+        const stated = new Set<string>();
+        const pinRowSet = new Set(pinRowOf);
+        pins.forEach((p, j) => {
+            const i = pinRowOf[j];
+            if (p.id !== undefined && i < n) {
+                ids[i] = p.id;
+                stated.add(String(p.id));
+            }
+        });
+        let next = Math.max(0, ...ids.map(Number).filter(Number.isFinite)) + 1;
+        for (let i = 0; i < n; i++) {
+            if (pinRowSet.has(i) || !stated.has(String(ids[i]))) continue;
+            if (typeof ids[i] === 'number') ids[i] = next++;
+            else if (idType.kind === 'primitive' && idType.primitive === 'uuid') ids[i] = idRng.uuid();
+            else ids[i] = `${String(ids[i])}-${i + 1}`;
+        }
+    }
     const rows: Row[] = ids.map(id => ({ [ep.identity.name]: id }));
     const byId = new Map<string | number, Row>();
     ids.forEach((id, i) => byId.set(id, rows[i]));
     for (let i = 0; i < n; i++) pinned.push(new Set([ep.identity.name]));
+    // a pin's values and links are fixed, as a given row's are
+    pins.forEach((p, j) => {
+        const i = pinRowOf[j];
+        if (i >= n) return;
+        for (const [k, v] of Object.entries(p.values)) {
+            rows[i][k] = v && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v) ? structuredClone(v) : v;
+            pinned[i].add(k);
+        }
+        for (const f of p.fixed) pinned[i].add(f);
+        for (const l of p.links) {
+            rows[i][l.column] = l.key === null ? null : pinIdOf(plan, store, l.key, ep, ids, pinRowOf);
+            pinned[i].add(l.column);
+        }
+    });
     // given rows: what the file supplies is fixed; the rest is generated around it
     if (given) {
         for (let i = 0; i < n; i++) {
@@ -349,6 +438,55 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
             pinned[i].add(ep.clock);
         }
     };
+    // a pin with a history starts at its first instant
+    (ep.pins ?? []).forEach((p, j) => {
+        if (pinRowOf[j] >= n) return;
+        if (p.history) startAt[pinRowOf[j]] = p.history.at[0];
+        else if (p.startAt) startAt[pinRowOf[j]] = p.startAt;
+    });
+    // a reference to an asynchronous projection points at a copy its context holds: the row exists only once that copy does
+    for (const ref of ep.singleRefs) {
+        const target = store.get(ref.target);
+        if (!target?.plan.copy || (ep.per && ref.column === ep.per.fkColumn)) continue;
+        const created = target.startAt.map(d => d?.getTime() ?? Number.NEGATIVE_INFINITY);
+        const order = created.map((_, k) => k).sort((a, b) => created[a] - created[b]);
+        const rng = streamFor(ep, 'copy-ref', ref.column);
+        const hi = Math.min(plan.horizon.to.getTime(), plan.asOf.getTime() - 60_000);
+        const isPin = new Set(pinRowOf.slice(0, Math.min(pins.length, n)));
+        for (let i = 0; i < n; i++) {
+            const known = rows[i][ref.column];
+            if (known !== undefined) {
+                // a pin's link: its copy must be there before the row begins
+                const k = known === null ? -1 : target.ids.indexOf(known as string | number);
+                if (k >= 0 && startAt[i] && created[k] > startAt[i]!.getTime()) {
+                    const pin = pins[pinRowOf.indexOf(i)];
+                    throw new GenerationInfeasible(`${pin ? `Pin ${pin.key}` : `${ep.name} row ${i + 1}`} begins at ${startAt[i]!.toISOString()}, before the copy of ${ref.target} it references exists (${new Date(created[k]).toISOString()}): a row of ${ep.name} exists only once that copy does.`, { entity: ep.name });
+                }
+                continue;
+            }
+            if (!target.ids.length) continue;
+            if (!ref.required && rng.boolean(ctx.nullRate)) {
+                rows[i][ref.column] = null;
+                continue;
+            }
+            const t = startAt[i]?.getTime();
+            let fit = t === undefined ? order.length : order.findIndex(k => created[k] > t);
+            if (fit < 0) fit = order.length;
+            if (fit === 0) {
+                // no copy yet when the row begins: the row begins later, after a copy it then references
+                const free = !isPin.has(i) && !ep.periods && !ep.per && !given;
+                const k = order[rng.int(0, order.length - 1)];
+                if (free && created[k] < hi) {
+                    startAt[i] = new Date(Math.floor((created[k] + rng.uniform() * (hi - created[k])) / 1000) * 1000);
+                    rows[i][ref.column] = target.ids[k];
+                    continue;
+                }
+                rows[i][ref.column] = target.ids[order[0]];
+                continue;
+            }
+            rows[i][ref.column] = target.ids[order[rng.int(0, fit - 1)]];
+        }
+    }
     placeClock();
 
     // --- state machine walks ----------------------------------------------------
@@ -360,8 +498,27 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         const stateCol = ep.stateField!;
         const literal = (state: string) => ep.stateLiteral?.[state] ?? state;
         const walkRng = streamFor(ep, 'walk');
+        const stateOnly = (ep.pins ?? []).some(p => !p.history && p.state);
+        if (stateOnly && (spec.asChild || spec.options)) {
+            throw new GenerationInfeasible(`${ep.name}: a pin's state without a history is not generated when the walks of ${machine.name} follow a parent or reactions (this version of synthy): give it a history.`, { entity: ep.name });
+        }
         if (spec.asChild || spec.options) {
             const { counts } = walkConstrained(ep, spec, plan, ctx, store, { rows, ids, parentIds, startAt, walks }, streamFor, walkRng);
+            // a pin's history is its walk, at its instants, whatever its parent or the reactions drew: the author states it
+            (ep.pins ?? []).forEach((p, j) => {
+                const i = pinRowOf[j];
+                if (!p.history || i >= n) return;
+                const before = walks[i]?.finalState;
+                walks[i] = applyPath(construct, index, p.history.path, p.history.at);
+                startAt[i] = p.history.at[0];
+                const after = walks[i]!.finalState;
+                if (before === after) return;
+                if (before !== undefined && counts[before]) {
+                    counts[before]--;
+                    if (!counts[before]) delete counts[before];
+                }
+                counts[after] = (counts[after] ?? 0) + 1;
+            });
             const why = spec.asChild ? `walks of ${ep.name}.${machine.name}, each following its ${ep.per!.parent}` : `walks of ${ep.name}.${machine.name} under the reactions and deadlines that drive it`;
             for (const [state, count] of Object.entries(counts)) {
                 facts.push({ kind: 'category_count', table: ep.table, column: stateCol, value: literal(state), count, source: ep.mix ? `outcomes: mix ${ep.name}.${machine.name}` : why, satisfies: ep.mix?.satisfies });
@@ -372,6 +529,16 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
             const reach = [...machine.states.keys()].filter(s => (spec.paths.get(s) ?? []).length > 0);
             const mixValues = ep.mix?.values ?? Object.fromEntries(reach.map(s => [s, 1 / reach.length]));
             const { assignment, counts } = assignCategories(n, mixValues, streamFor(ep, 'mix'));
+            // a pin ends where it says: its history's last state, or the state it states (the planner refuses a mix with pins)
+            (ep.pins ?? []).forEach((p, j) => {
+                const i = pinRowOf[j];
+                const end = p.history ? p.history.path[p.history.path.length - 1].to : p.state;
+                if (!end || i >= n || assignment[i] === end) return;
+                counts[assignment[i]] = (counts[assignment[i]] ?? 1) - 1;
+                if (!counts[assignment[i]]) delete counts[assignment[i]];
+                counts[end] = (counts[end] ?? 0) + 1;
+                assignment[i] = end;
+            });
             for (const [state, count] of Object.entries(counts)) {
                 facts.push({ kind: 'category_count', table: ep.table, column: stateCol, value: literal(state), count, source: ep.mix ? `outcomes: mix ${ep.name}.${machine.name}` : `uniform mix over reachable states of ${ep.name}.${machine.name}`, satisfies: ep.mix?.satisfies });
             }
@@ -388,13 +555,23 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 const start = startAt[i] ?? plan.horizon.from;
                 walks[i] = walk(construct, index, path, start, plan.asOf, walkRng, { dwellMs: t => plan.dwellMs(ep.name, t.from, t.to), gapSeconds: spec.gap, tailSeconds: spec.tail });
             }
+            // a pin's history is its walk, at its instants
+            (ep.pins ?? []).forEach((p, j) => {
+                if (p.history && pinRowOf[j] < n) walks[pinRowOf[j]] = applyPath(construct, index, p.history.path, p.history.at);
+            });
         }
         const tsFields = new Set<string>();
+        // what a pin states stays as it states it, whatever its steps assign (`visa = command.visa`)
+        const statedBy: (Set<string> | undefined)[] = new Array(n).fill(undefined);
+        (ep.pins ?? []).forEach((p, j) => {
+            if (pinRowOf[j] < n) statedBy[pinRowOf[j]] = p.fixed;
+        });
         for (let i = 0; i < n; i++) {
             const res = walks[i];
             if (!res) continue;
             for (const [field, value] of Object.entries(res.assignments)) {
                 if (field === ep.clock) continue; // the clock is the start instant, already placed
+                if (statedBy[i]?.has(field)) continue;
                 rows[i][field] = value;
                 pinned[i].add(field);
             }
@@ -419,6 +596,8 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                     for (const c of rule.conjuncts) {
                         if (c.support !== 'pin') continue;
                         for (const pin of c.pins ?? []) {
+                            // a value the scenario's pin states is the author's, even where a precondition reads it
+                            if (statedBy[i]?.has(pin.segments[0])) continue;
                             const key = pin.segments.join('.');
                             let rng = pinStreams.get(key);
                             if (!rng) pinStreams.set(key, (rng = pinRng(key)));
@@ -426,6 +605,49 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                             setPath(rows[i], pin.segments, v);
                             pinned[i].add(pin.segments[0]);
                             (walkPinned[i] ??= new Map()).set(key, v);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // the parent's preconditions on these rows' fields (childPin): the children of a parent row that walks the
+    // transition get values that satisfy them, every child, or the first for `exists`
+    if (ep.per && !ep.machine && !given) {
+        const parentData = store.get(ep.per.parent);
+        const pspec = plan.coupling.walks.get(ep.per.parent);
+        // what a pin of the story states is the author's
+        const statedBy: (Set<string> | undefined)[] = new Array(n).fill(undefined);
+        (ep.pins ?? []).forEach((p, j) => {
+            if (pinRowOf[j] < n) statedBy[pinRowOf[j]] = p.fixed;
+        });
+        if (parentData && pspec?.rules) {
+            const parentRow = new Map(parentData.ids.map((id, k) => [String(id), k]));
+            const kids = new Map<number, number[]>();
+            for (let i = 0; i < n; i++) {
+                const k = parentRow.get(String(parentIds[i]));
+                if (k !== undefined) kids.set(k, [...(kids.get(k) ?? []), i]);
+            }
+            const childPinRng = new Map<string, Stream>();
+            for (const [k, list] of kids) {
+                const w = parentData.walks[k];
+                if (!w) continue;
+                for (const step of w.steps) {
+                    for (const rule of rulesFor(pspec.rules, step.transition)) {
+                        for (const c of rule.conjuncts) {
+                            if (c.support !== 'childPin' || c.child !== ep.name) continue;
+                            for (const i of c.quantifier === 'exists' ? list.slice(0, 1) : list) {
+                                for (const pin of c.pins ?? []) {
+                                    if (statedBy[i]?.has(pin.segments[0])) continue;
+                                    const key = pin.segments.join('.');
+                                    let rng = childPinRng.get(key);
+                                    if (!rng) childPinRng.set(key, (rng = streamFor(ep, 'childPin', key)));
+                                    const v = pinValue(ep, pin, rng, ctx, walkPinned[i]?.get(key));
+                                    setPath(rows[i], pin.segments, v);
+                                    pinned[i].add(pin.segments[0]);
+                                    (walkPinned[i] ??= new Map()).set(key, v);
+                                }
+                            }
                         }
                     }
                 }
@@ -445,7 +667,7 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         let totalUnits = 0;
         for (const key of Object.keys(curve.outcome.values)) {
             const idxs = byKey.get(key) ?? [];
-            const T = toUnits(curve.outcome.values[key], ctx.decimals);
+            const T = toUnits(curve.outcome.values[key], curve.decimals);
             totalUnits += T;
             const split = exactSplit(T, idxs.length, rng, curve.alpha, shapeOf(ep, curve.path));
             const fitted = fitWithinBounds(split, curve.minUnits, curve.maxUnits);
@@ -453,33 +675,33 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 throw new GenerationInfeasible(`Curve ${curve.outcome.measure} period ${key}: ${idxs.length} rows cannot carry ${curve.outcome.values[key]} within bounds.`, { key, rows: idxs.length, value: curve.outcome.values[key] });
             }
             idxs.forEach((ri, j) => {
-                setPath(rows[ri], curve.path, fromUnits(fitted.units[j], ctx.decimals));
+                setPath(rows[ri], curve.path, fromUnits(fitted.units[j], curve.decimals));
                 pinned[ri].add(curve.path[0]);
             });
             const source = `outcomes: curve ${curve.outcome.measure} by ${curve.outcome.by} [${key}] = ${curve.outcome.values[key]}`;
-            if (curve.axis.source === 'own') facts.push({ kind: 'curve_period', table: ep.table, column: curve.column, byColumn: curve.axis.byColumn, period: curve.axis.period, key, units: T, decimals: ctx.decimals, source, satisfies: curve.outcome.satisfies });
-            else facts.push({ kind: 'sql', description: `SUM(${ep.table}.${curve.column}) for ${curve.axis.period} ${key} of ${curve.axis.parent}.${curve.axis.by} = ${curve.outcome.values[key]}`, sql: `SELECT COALESCE(CAST(ROUND(SUM(c.${quoteIdent(curve.column)}) * POWER(10, ${ctx.decimals})) AS BIGINT), 0) FROM ${quoteIdent(ep.table)} c ${parentJoin(ep, parentId)} WHERE ${sqlPeriodExpr(`p.${quoteIdent(curve.axis.byColumn)}`, curve.axis.period)} = ${lit(key)}`, expected: T, tier: 'hard', source, satisfies: curve.outcome.satisfies });
+            if (curve.axis.source === 'own') facts.push({ kind: 'curve_period', table: ep.table, column: curve.column, byColumn: curve.axis.byColumn, period: curve.axis.period, key, units: T, decimals: curve.decimals, source, satisfies: curve.outcome.satisfies });
+            else facts.push({ kind: 'sql', description: `SUM(${ep.table}.${curve.column}) for ${curve.axis.period} ${key} of ${curve.axis.parent}.${curve.axis.by} = ${curve.outcome.values[key]}`, sql: `SELECT COALESCE(CAST(ROUND(SUM(c.${quoteIdent(curve.column)}) * POWER(10, ${curve.decimals})) AS BIGINT), 0) FROM ${quoteIdent(ep.table)} c ${parentJoin(ep, parentId)} WHERE ${sqlPeriodExpr(`p.${quoteIdent(curve.axis.byColumn)}`, curve.axis.period)} = ${lit(key)}`, expected: T, tier: 'hard', source, satisfies: curve.outcome.satisfies });
             // `over n rows`: the period holds exactly the rows declared
             const declared = curve.outcome.counts?.[key];
             if (declared !== undefined && curve.axis.source === 'own') {
                 facts.push({ kind: 'sql', description: `${ep.table} has ${declared} rows in ${curve.axis.period} ${key} of ${curve.axis.byColumn}`, sql: `SELECT COUNT(*) FROM ${quoteIdent(ep.table)} WHERE ${sqlPeriodExpr(quoteIdent(curve.axis.byColumn), curve.axis.period)} = ${lit(key)}`, expected: declared, tier: 'hard', source: `outcomes: curve ${curve.outcome.measure} by ${curve.outcome.by} [${key}] over ${declared} rows`, satisfies: curve.outcome.satisfies });
             }
         }
-        if (curve.axis.source === 'own') facts.push({ kind: 'curve_total', table: ep.table, column: curve.column, units: totalUnits, decimals: ctx.decimals, source: `outcomes: curve ${curve.outcome.measure} (sum of periods)`, satisfies: curve.outcome.satisfies });
+        if (curve.axis.source === 'own') facts.push({ kind: 'curve_total', table: ep.table, column: curve.column, units: totalUnits, decimals: curve.decimals, source: `outcomes: curve ${curve.outcome.measure} (sum of periods)`, satisfies: curve.outcome.satisfies });
     }
     for (const total of ep.totals) {
         const rng = streamFor(ep, 'total', total.column);
-        const T = toUnits(total.outcome.value, ctx.decimals);
+        const T = toUnits(total.outcome.value, total.decimals);
         const fitted = fitWithinBounds(exactSplit(T, n, rng, total.alpha, shapeOf(ep, total.path)), total.minUnits, total.maxUnits);
         if (!fitted.feasible) throw new GenerationInfeasible(`Total ${total.outcome.measure}: ${n} rows cannot carry ${total.outcome.value} within bounds.`, {});
         rows.forEach((r, i) => {
-            setPath(r, total.path, fromUnits(fitted.units[i], ctx.decimals));
+            setPath(r, total.path, fromUnits(fitted.units[i], total.decimals));
             pinned[i].add(total.path[0]);
         });
-        facts.push({ kind: 'curve_total', table: ep.table, column: total.column, units: T, decimals: ctx.decimals, source: `outcomes: total ${total.outcome.measure} = ${total.outcome.value}`, satisfies: total.outcome.satisfies });
+        facts.push({ kind: 'curve_total', table: ep.table, column: total.column, units: T, decimals: total.decimals, source: `outcomes: total ${total.outcome.measure} = ${total.outcome.value}`, satisfies: total.outcome.satisfies });
     }
 
-    const data: EntityData = { plan: ep, rows, ids, byId, parentIds, childrenOf, startAt, walks, pinned, supplied: ep.supplied ? new Set(ep.supplied.keys()) : undefined };
+    const data: EntityData = { plan: ep, rows, ids, byId, parentIds, childrenOf, startAt, walks, pinned, supplied: ep.supplied ? new Set(ep.supplied.keys()) : undefined, ...(pins.length ? { pinRows: pinRowOf } : {}) };
     store.set(ep.name, data); // visible to scopes below
 
     // shares given another column come after the shares that set it
@@ -572,9 +794,11 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
     const refFieldNames = new Set(ep.singleRefs.filter(r => r.fieldName).map(r => r.fieldName!));
     const inferred = new Map(ep.inferredFks.map(f => [f.column, f.parent]));
     const uniqueSeen = new Map<string, Set<string>>();
-    // Fields the lifecycle owns stay null when a row's walk never set them:
-    // informative missingness, derived from the spec rather than declared.
+    // Fields the lifecycle owns stay null when a row's walk never set them (informative
+    // missingness, derived from the spec rather than declared)...
     const walkManaged = ep.machine ? managedFields(construct, index, ep.machine) : new Set<string>();
+    // ... except those with a declared default: they hold it from the row's creation until a step sets them
+    const managedInitial = managedInitialOf(ep, index);
     // one person and place per row, drawn from its own stream the first time a field needs it
     const vocabulary = ctx.vocabulary!;
     const personas = new Map<number, Persona>();
@@ -617,9 +841,29 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
     for (const f of ruleFields) overridden.set(f.path, walkPinned.filter(m => m?.has(f.key)).length);
     // the fields in the order the scenario's rules need: a field after the ones its rules read (declaration order otherwise)
     const order = plan.fieldOrder.get(ep.name);
-    const fields = order ? order.map(name => (construct.fields ?? []).find(f => f.name === name)!).filter(Boolean) : construct.fields ?? [];
+    // a field the model also declares as the identity (`identity username` and `fields { username … }`) is the identity
+    const fields = (order ? order.map(name => (construct.fields ?? []).find(f => f.name === name)!).filter(Boolean) : construct.fields ?? []).filter(f => f.name !== ep.identity.name);
     // late fields read through a reference, or are copied through one: drawn after the references are chosen
     const late = plan.lateFields.get(ep.name);
+    /** The rows that are the scenario's pins (a re-entry's own rows are not). */
+    const pinRows = new Set((ep.pins ?? []).flatMap((p, j) => (p.order !== undefined && pinRowOf[j] < n ? [pinRowOf[j]] : [])));
+    /** The members of a value a pin states in part: the default, else null when optional; nested values alike. */
+    const unstatedMembers = (vt: ConstructModel, value: Record<string, unknown>): void => {
+        for (const m of vt.fields ?? []) {
+            const mt = index.typeOf(m.type);
+            const v = value[m.name];
+            if (v !== undefined) {
+                if (mt.kind === 'value' && v && typeof v === 'object' && !Array.isArray(v)) {
+                    const inner = index.values.get(mt.name);
+                    if (inner) unstatedMembers(inner, v as Record<string, unknown>);
+                }
+                continue;
+            }
+            const d = index.defaultOf(m);
+            if (d !== undefined) value[m.name] = d;
+            else if (index.constraintsOf(m).optional) value[m.name] = null;
+        }
+    };
     const drawnHere = (field: FieldModel): boolean => {
         if (refFieldNames.has(field.name) || inferred.has(field.name)) return false;
         const t = index.typeOf(field.type);
@@ -647,6 +891,8 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
             if (t.kind === 'value' && existing !== null && typeof existing === 'object') {
                 // An outcome pinned part of this value type (e.g. Money.amount); fill the rest around it.
                 const vt = index.values.get(t.name);
+                // a value a pin states in part: the members it leaves out take their default, else stay empty when optional
+                if (vt && pinRows.has(i)) unstatedMembers(vt, existing as Record<string, unknown>);
                 if (vt) rows[i][field.name] = genValue(vt, rng, ctx, existing as Record<string, unknown>, siteOf(i, [field.name]));
                 keepsModel(i);
                 continue;
@@ -655,10 +901,38 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
                 keepsModel(i);
                 continue;
             }
-            if (walkManaged.has(field.name) && walks[i] && field.name !== ep.clock) {
+            if (walkManaged.has(field.name) && walks[i] && field.name !== ep.clock && !walks[i]!.opaque.includes(field.name)) {
+                // the walk did not set it: the row still holds what it was created with, its declared default (null without one)
+                const initial = managedInitial.get(field.name);
+                if (initial !== undefined) {
+                    rows[i][field.name] = initial;
+                    pinned[i].add(field.name);
+                } else {
+                    // null, not undefined: an invariant read before the row is written must see it absent
+                    // (undefined reads as "not known yet" and lets `paidAt is defined or amount = 0` pass unrepaired)
+                    rows[i][field.name] = null;
+                }
                 keepsModel(i);
                 continue;
             }
+            // a slot a pin does not state takes the model's default, else stays empty when optional (no null rate):
+            // what the author leaves out of a story is what the model gives it (SYNTH-METAMODEL.md, Pin, Not stated)
+            if (pinRows.has(i) && !walks[i]?.opaque.includes(field.name) && !(c.immutable && startAt[i] && t.kind === 'primitive' && (t.primitive === 'datetime' || t.primitive === 'date'))) {
+                const d = index.defaultOf(field);
+                if (d !== undefined) {
+                    rows[i][field.name] = d;
+                    pinned[i].add(field.name);
+                    keepsModel(i);
+                    continue;
+                }
+                if (c.optional) {
+                    rows[i][field.name] = null;
+                    keepsModel(i);
+                    continue;
+                }
+            }
+            // a field the walk last assigned from what it cannot evaluate (`amount = command.amount`) is drawn as an
+            // ordinary field of its type and constraints: the step gave it a value, synthy does not know which
             if (c.immutable && t.kind === 'primitive' && (t.primitive === 'datetime' || t.primitive === 'date') && startAt[i]) {
                 rows[i][field.name] = t.primitive === 'date' ? new Date(Date.UTC(startAt[i]!.getUTCFullYear(), startAt[i]!.getUTCMonth(), startAt[i]!.getUTCDate())) : startAt[i];
                 continue;
@@ -690,6 +964,38 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         }
     };
     for (const field of fields) if (drawnHere(field) && !late?.has(field.name)) drawColumn(field);
+
+    // --- a path a copy takes as its target's identity is unique, as an identity is: a repeat drawn again ------
+    for (const path of ep.uniquePaths ?? []) {
+        const segs = path.split('.');
+        const seen = new Set<string>();
+        const repeats: number[] = [];
+        // the pinned rows keep theirs, and are seen first
+        const order = [...rows.keys()].sort((a, b) => Number(pinned[b].has(segs[0])) - Number(pinned[a].has(segs[0])));
+        for (const i of order) {
+            const v = getPath(rows[i], segs);
+            if (v === undefined || v === null) continue;
+            if (seen.has(String(v))) repeats.push(i);
+            else seen.add(String(v));
+        }
+        // a number takes the first free one from the smallest drawn (the gaps first, so its bounds mostly hold)
+        let next = Math.min(...[...seen].map(Number).filter(Number.isFinite), Number.POSITIVE_INFINITY);
+        if (!Number.isFinite(next)) next = 1;
+        for (const i of repeats) {
+            const v = getPath(rows[i], segs);
+            let fresh: unknown;
+            if (typeof v === 'number') {
+                while (seen.has(String(next))) next++;
+                fresh = next++;
+            } else {
+                let k = 2;
+                while (seen.has(`${String(v)}-${k}`)) k++;
+                fresh = `${String(v)}-${k}`;
+            }
+            seen.add(String(fresh));
+            setPath(rows[i], segs, fresh);
+        }
+    }
 
     // --- references --------------------------------------------------------------
     // a row that had to reference a later row moves after it, when its own clock is free
@@ -811,7 +1117,7 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
         };
         for (let i = 0; i < n; i++) {
             const final = stateOfRow(i);
-            const free = (field: string) => !fixed.has(field) && !pinned[i].has(field) && !(managedHere.has(field) && walks[i]);
+            const free = (field: string) => !fixed.has(field) && !pinned[i].has(field) && !(managedHere.has(field) && walks[i] && !walks[i]!.opaque.includes(field));
             const before = ruleFields.map(f => JSON.stringify(getPath(rows[i], f.segments)));
             repairRowPasses(i, final, free);
             ruleFields.forEach((f, k) => {
@@ -884,62 +1190,15 @@ function eligibilityFor(ep: EntityPlan, path: string[], ctx: GenContext, store: 
     }
     if (rules.length === 0) return undefined;
     const data = store.get(ep.name)!;
+    const world = new RowWorld(ctx.index, store);
     return (i, category) => {
         for (const r of rules) {
             if (r.category !== category) continue;
-            const v = evaluate(r.body, scopeFor(ep, data, i, ctx, store, r.params), ctx.asOf);
+            const v = evaluateIn(ctx.index, r.body, ep.construct, world.view(data, data.rows[i]), ctx.asOf, { params: r.params, world });
             if (v === false) return false;
         }
         return true;
     };
-}
-
-/** A row scope that sees parents through single references, children through per-populations, and invariant params. */
-function scopeFor(ep: EntityPlan, data: EntityData, i: number, ctx: GenContext, store: Map<string, EntityData>, params: string[] = []) {
-    const row = data.rows[i];
-    const parents: Record<string, Row | undefined> = {};
-    for (const ref of ep.singleRefs) {
-        const p = store.get(ref.target);
-        const id = row[ref.column] as string | number | null | undefined;
-        if (p && id !== null && id !== undefined) {
-            const prow = p.byId.get(id);
-            parents[ref.reference?.name ?? ref.fieldName!] = prow;
-            if (!(ref.target in parents)) parents[ref.target] = prow;
-        }
-    }
-    if (ep.per) {
-        const p = store.get(ep.per.parent);
-        const id = row[ep.per.fkColumn] as string | number | undefined;
-        if (p && id !== undefined) {
-            const prow = p.byId.get(id);
-            parents[ep.per.backReference?.name ?? lowerFirst(ep.per.parent)] = prow;
-            if (!(ep.per.parent in parents)) parents[ep.per.parent] = prow;
-        }
-    }
-    const children: Record<string, Row[]> = {};
-    for (const cr of ctx.index.collectionReferences(ep.construct)) {
-        const c = store.get(cr.target);
-        if (!c) continue;
-        const idxs = c.childrenOf.get(data.ids[i]) ?? [];
-        children[cr.name] = idxs.map(k => c.rows[k]);
-    }
-    const roots: Record<string, unknown> = {};
-    for (const p of params) {
-        const [name, type] = p.split(':').map(s => s.trim());
-        if (!type) continue;
-        if (type === ep.name) roots[name] = row;
-        else {
-            const viaRef = ep.singleRefs.find(r => r.target === type);
-            if (viaRef) roots[name] = parents[viaRef.reference?.name ?? viaRef.fieldName!];
-            else if (ep.per?.parent === type) roots[name] = parents[ep.per.backReference?.name ?? lowerFirst(ep.per.parent)];
-            else {
-                const cr = ctx.index.collectionReferences(ep.construct).find(r => r.target === type);
-                if (cr) roots[name] = children[cr.name];
-            }
-        }
-    }
-    const opts: RowScopeOptions = { entity: ep.name, parents, children, roots };
-    return rowScope(row, opts);
 }
 
 // ---------------------------------------------------------------------------
@@ -956,7 +1215,7 @@ function childrenNeeded(plan: Plan, child: EntityPlan, parent: EntityData, pi: n
     for (const step of pw?.steps ?? []) {
         for (const r of rulesFor(spec?.rules, step.transition)) {
             for (const c of r.conjuncts) {
-                if (c.support === 'children' && c.minChildren && c.minChildren.entity === child.name && !c.minChildren.implied) min = Math.max(min, c.minChildren.min);
+                if ((c.support === 'children' || c.support === 'childPin') && c.minChildren && c.minChildren.entity === child.name && !c.minChildren.implied) min = Math.max(min, c.minChildren.min);
             }
         }
     }
@@ -1027,7 +1286,7 @@ function walkConstrained(
                 staticOptions.set(sk, options);
             }
         } else if (options && cs!.readsParentFields) {
-            const snaps = pw ? rowSnaps(p.plan, p.rows[pi], pw.steps, managedParent) : [{ exists: true, row: p.rows[pi] }];
+            const snaps = pw ? rowSnaps(p.plan, p.rows[pi], pw.steps, managedParent, managedInitialOf(p.plan, ctx.index)) : [{ exists: true, row: p.rows[pi] }];
             options = options.filter(o => interleavingHolds(cs!.pair, path, snaps, spec.all[o.path].path, spec.all[o.path].snaps, o.il));
         }
         const start = p.startAt[pi];
@@ -1156,11 +1415,11 @@ function precedenceOf(target: EntityData, plan: Plan, ctx: GenContext): Preceden
 const caused = new WeakMap<WalkResult, Option>();
 
 /** A row as it stood at instant `at` (ms): absent before its walk began, its walk's fields as set by then. */
-function snapshotAt(data: EntityData, ti: number, at: number, cache: Map<number, Snap[]>, managed: Set<string>): Snap {
+function snapshotAt(data: EntityData, ti: number, at: number, cache: Map<number, Snap[]>, managed: Set<string>, initial: ReadonlyMap<string, unknown>): Snap {
     const w = data.walks[ti];
     if (!w) return { exists: true, row: data.rows[ti] };
     let snaps = cache.get(ti);
-    if (!snaps) cache.set(ti, (snaps = rowSnaps(data.plan, data.rows[ti], w.steps, managed)));
+    if (!snaps) cache.set(ti, (snaps = rowSnaps(data.plan, data.rows[ti], w.steps, managed, initial)));
     let c = 0;
     while (c < w.steps.length && w.steps[c].at.getTime() < at) c++;
     return snaps[c];
@@ -1174,7 +1433,10 @@ function snapshotAt(data: EntityData, ti: number, at: number, cache: Map<number,
 function referenceChooser(ep: EntityPlan, ref: EntityPlan['singleRefs'][number], plan: Plan, ctx: GenContext, store: Map<string, EntityData>, own: { rows: Row[]; walks: (WalkResult | undefined)[]; parentIds: (string | number | undefined)[]; startAt: (Date | undefined)[]; before?: Precedence; popular?: Distribution; ranking: () => Stream }) {
     const rules = plan.coupling.walks.get(ep.name)?.rules;
     const reads = (c: Conjunct) => c.support === 'eligibility' && c.ref?.column === ref.column;
-    if (!rules?.rules.some(r => r.conjuncts.some(reads))) return undefined;
+    // the invariants the row's target alone must satisfy (`every line in lines { line.product.available = true }`):
+    // read on the target as it ends, they narrow the candidates for every row, walked or not
+    const invariantNeeds: Conjunct[] = (plan.invariants.rows.get(ep.name) ?? []).filter(x => x.kind === 'reference' && x.ref?.column === ref.column).map(x => ({ expr: x.expr, text: x.text, bindings: x.bindings, support: 'eligibility' as const, ref }));
+    if (!rules?.rules.some(r => r.conjuncts.some(reads)) && !invariantNeeds.length) return undefined;
     const target = store.get(ref.target)!;
     const targetIndex = new Map<string | number, number>();
     target.ids.forEach((id, ti) => targetIndex.set(id, ti));
@@ -1199,8 +1461,8 @@ function referenceChooser(ep: EntityPlan, ref: EntityPlan['singleRefs'][number],
     return {
         needs(i: number): { at: number; k: number; c: Conjunct }[] {
             const w = own.walks[i];
-            if (!w) return [];
-            const out: { at: number; k: number; c: Conjunct }[] = [];
+            const out: { at: number; k: number; c: Conjunct }[] = invariantNeeds.map(c => ({ at: own.startAt[i]?.getTime() ?? 0, k: -1, c }));
+            if (!w || !rules) return out;
             w.steps.forEach((s, k) => {
                 for (const r of rulesFor(rules, s.transition)) for (const c of r.conjuncts) if (reads(c)) out.push({ at: s.at.getTime(), k, c });
             });
@@ -1210,7 +1472,8 @@ function referenceChooser(ep: EntityPlan, ref: EntityPlan['singleRefs'][number],
             const statics: Conjunct[] = [];
             const dynamic: typeof needs = [];
             for (const nd of needs) {
-                if (!isStatic(nd.c)) dynamic.push(nd);
+                // an invariant's need is read on the target's final row, as the invariant is about the end
+                if (nd.k >= 0 && !isStatic(nd.c)) dynamic.push(nd);
                 else if (!statics.includes(nd.c)) statics.push(nd.c);
             }
             // the targets every static condition admits, computed once per set of conditions
@@ -1237,20 +1500,21 @@ function referenceChooser(ep: EntityPlan, ref: EntityPlan['singleRefs'][number],
                 }
                 candidates = list;
             }
-            const fail = () => new GenerationInfeasible(`${ep.name} ${String(own.rows[i][ep.identity.name])}: no ${ref.target} satisfies ${needs.map(nd => nd.c.text).join(' and ')} when it takes "${own.walks[i]!.steps[needs[0].k].on}".`, { entity: ep.name, target: ref.target });
+            const step = needs.find(nd => nd.k >= 0);
+            const fail = () => new GenerationInfeasible(`${ep.name} ${String(own.rows[i][ep.identity.name])}: no ${ref.target} satisfies ${needs.map(nd => nd.c.text).join(' and ')}${step ? ` when it takes "${own.walks[i]!.steps[step.k].on}"` : ''}.`, { entity: ep.name, target: ref.target });
             const t = own.startAt[i]?.getTime();
             if (!dynamic.length) {
                 if (!candidates.length) throw fail();
                 if (own.before && own.popular) return own.before.chooseZipf(t, rng, own.popular.exponent ?? 1, own.ranking, candidates, key);
                 return own.before ? own.before.choose(t, rng, candidates, key) : rng.pick(candidates);
             }
-            const selfSnaps = rowSnaps(ep, own.rows[i], own.walks[i]!.steps, ownManaged);
+            const selfSnaps = rowSnaps(ep, own.rows[i], own.walks[i]!.steps, ownManaged, managedInitialOf(ep, ctx.index));
             const pi = perParent ? perIndex.get(own.parentIds[i]!) : undefined;
             const ok = (id: string | number) => {
                 const ti = targetIndex.get(id)!;
                 return dynamic.every(nd => {
-                    const parents = new Map<string, Snap>([[ref.target, snapshotAt(target, ti, nd.at, targetSnaps, targetManaged)]]);
-                    if (perParent && pi !== undefined) parents.set(perParent.plan.name, snapshotAt(perParent, pi, nd.at, perSnaps, perManaged));
+                    const parents = new Map<string, Snap>([[ref.target, snapshotAt(target, ti, nd.at, targetSnaps, targetManaged, managedInitialOf(target.plan, ctx.index))]]);
+                    if (perParent && pi !== undefined) parents.set(perParent.plan.name, snapshotAt(perParent, pi, nd.at, perSnaps, perManaged, managedInitialOf(perParent.plan, ctx.index)));
                     return holds(nd.c, { self: nd.k === 0 ? CREATING : selfSnaps[nd.k], parents });
                 });
             };
@@ -1279,7 +1543,7 @@ function conditionFacts(plan: Plan, ctx: GenContext, store: Map<string, EntityDa
                 const sql = violationsSql(rule, c, { index: ctx.index, byName: plan.byName });
                 if (!sql) continue;
                 const where = rule.scope === 'transition' && rule.transition ? ` on ${rule.transition.from} → ${rule.transition.to}` : '';
-                facts.push({ kind: 'sql', description: `${ep.name} "${rule.label}"${where}: ${rule.name} held when it fired (${c.text})`, sql, expected: 0, tier: 'hard', source: `precondition ${ep.name}.${rule.name}${rule.reason ? ` rejects "${rule.reason}"` : ''}`, satisfies: rule.satisfies });
+                facts.push({ kind: 'sql', description: `${ep.name} "${rule.label}"${where}: ${rule.name} held when it fired (${c.text})`, sql, expected: 0, tier: unmetLinks.get(c) ? 'advisory' : 'hard', source: `precondition ${ep.name}.${rule.name}${rule.reason ? ` rejects "${rule.reason}"` : ''}`, satisfies: rule.satisfies });
             }
         }
     }
@@ -1467,9 +1731,10 @@ function derivationPass(plan: Plan, ctx: GenContext, store: Map<string, EntityDa
             // Skip if an outcome pinned the left-hand side for every row.
             if (data.pinned.length && data.pinned.every(p => p.has(lhsRel[0]))) continue;
             let derived = 0;
+            const world = new RowWorld(ctx.index, store);
             for (let i = 0; i < data.rows.length; i++) {
                 if (data.pinned[i].has(lhsRel[0])) continue;
-                const v = evaluate(eq.rhs, scopeFor(ep, data, i, ctx, store, inv.params ?? []), ctx.asOf);
+                const v = evaluateIn(ctx.index, eq.rhs, ep.construct, world.view(data, data.rows[i]), ctx.asOf, { params: inv.params ?? [], world });
                 if (v === undefined) continue;
                 setPath(data.rows[i], lhsRel, typeof v === 'number' ? Number(v.toFixed(ctx.decimals + 2)) : v);
                 derived++;
@@ -1519,11 +1784,127 @@ interface Occurrence {
     depth: number;
 }
 
+/**
+ * The other machines of an entity with several (OPERATION_SEMANTICS.md R4.3, R4.8): carried through every step the
+ * log holds on each row, in time order, the walked machine's and the commands that take part in another machine
+ * only (a reaction's `NotifyOrderConfirmation` on a notification machine). Each takes that machine's transition from
+ * the state it is in, the first in declaration order; the row's state field ends in the state it leaves. A step the
+ * machine has no candidate for is one the interpreter refuses: the rows where the generator logged one are said
+ * (SYN-W022), as the walk could not see a command a reaction adds.
+ */
+function otherMachinesPass(plan: Plan, ctx: GenContext, store: Map<string, EntityData>, commands: Row[], transitions: Row[], warnings: Conflict[], anchor?: Anchor, facts: Fact[] = []): void {
+    const index = ctx.index;
+    const asOfMs = plan.asOf.getTime();
+    // a command the pass adds counts in the certificate's question on the commands' names
+    const counted = (name: string) => {
+        const f = facts.find(x => x.kind === 'category_count' && (x as { table?: string }).table === COMMANDS && (x as { value?: unknown }).value === name) as { count: number } | undefined;
+        if (f) f.count++;
+        else facts.push({ kind: 'category_count', table: COMMANDS, column: 'name', value: name, count: 1, source: `command ${name}: an own operation of a second machine, walked (SYN-W022)` } as Fact);
+    };
+    for (const ep of plan.order) {
+        const c = ep.construct;
+        const machines = c.stateMachines ?? [];
+        if (!ep.machine || machines.length < 2) continue;
+        const data = store.get(ep.name)!;
+        const walked = ep.machine.transitions;
+        const inWalked = (label: string) => walked.some(t => namesOperation(c, index, t.on, label));
+        const others = machines.filter(sm => sm.name !== ep.machine!.name).map(sm => ({ sm, binding: index.stateBinding(c, sm) }));
+        const takesPart = (sm: StateMachineModel, label: string) => (sm.transitions ?? []).some(t => namesOperation(c, index, t.on, label));
+        // the steps of each row: the walked machine's transitions, and the commands of operations outside it
+        const timeline = new Map<string, { label: string; at: number; walked: boolean }[]>();
+        const push = (id: string, x: { label: string; at: number; walked: boolean }) => {
+            const list = timeline.get(id);
+            if (list) list.push(x);
+            else timeline.set(id, [x]);
+        };
+        for (const t of transitions) if (t.entity === ep.name && t.machine === ep.machine.name) push(String(t.entity_id), { label: String(t.on_label), at: (t.at as Date).getTime(), walked: true });
+        for (const cmd of commands) {
+            if (cmd.about !== ep.name || cmd.about_id === null || cmd.about_id === undefined) continue;
+            const op = (c.operations ?? []).find(o => o.on === cmd.name);
+            if (!op || inWalked(op.name) || !others.some(o => takesPart(o.sm, op.name))) continue;
+            push(String(cmd.about_id), { label: op.name, at: (cmd.at as Date).getTime(), walked: false });
+        }
+        const refused = new Map<string, number>();
+        data.rows.forEach((row, i) => {
+            const id = String(data.ids[i]);
+            const steps = (timeline.get(id) ?? []).sort((a, b) => a.at - b.at || Number(b.walked) - Number(a.walked));
+            if (!steps.length) return;
+            for (const { sm, binding } of others) {
+                const stateOf = (literal: unknown) => (sm.states ?? []).map(s => s.name).find(s => (binding?.literalOf[s] ?? s) === literal);
+                let state = START;
+                const own = ownTransitions(c, index, sm, ep.machineModel ?? index.machine(c));
+                const rng = anchor?.stream(ep.name, 'own', sm.name, id);
+                // an own operation of the machine, as a step of the row at `at`: its command and its transition (SYN-W022)
+                const takeOwn = (x: TransitionModel, at: number) => {
+                    transitions.push({ entity: ep.name, entity_id: id, machine: sm.name, from_state: state, to_state: x.to, on_label: x.on, at: new Date(at) });
+                    const op = index.operationByLabel(c, x.on);
+                    if (op?.on && rng) {
+                        commands.push({ id: rng.uuid(), name: op.on, about: ep.name, about_id: id, at: new Date(at), caused_by: null });
+                        counted(op.on);
+                    }
+                    state = x.to;
+                };
+                // instants for n steps strictly between two, whole seconds apart; none when there is no room
+                const between = (lo: number, hi: number, n: number): number[] | undefined => {
+                    const out: number[] = [];
+                    for (let j = 1; j <= n; j++) out.push(Math.floor((lo + (j * (hi - lo)) / (n + 1)) / 1000) * 1000);
+                    return out.every((x, j) => x > lo && x < hi && (j === 0 || x > out[j - 1])) ? out : undefined;
+                };
+                let prevAt = steps[0].at;
+                steps.forEach((s, k) => {
+                    if (takesPart(sm, s.label)) {
+                        // the machine's own operations it needs to take this step, between the row's step before and this one
+                        if (state !== START && rng) {
+                            const run = ownPath(own, state, st => (sm.transitions ?? []).some(x => x.from === st && namesOperation(c, index, x.on, s.label)));
+                            const at = run?.length ? between(prevAt, s.at, run.length) : undefined;
+                            if (run?.length && at) run.forEach((x, j) => takeOwn(x, at[j]));
+                        }
+                        const t = (sm.transitions ?? []).find(x => x.from === state && namesOperation(c, index, x.on, s.label));
+                        if (!t) {
+                            refused.set(sm.name, (refused.get(sm.name) ?? 0) + 1);
+                            return;
+                        }
+                        transitions.push({ entity: ep.name, entity_id: id, machine: sm.name, from_state: state, to_state: t.to, on_label: t.on, at: new Date(s.at) });
+                        state = t.to;
+                    } else if (k === 0 && state === START && binding) {
+                        // a creation that names no start transition of this machine: the state its field is created with (R4.3)
+                        state = stateOf(certainSets(c, index, s.label, new Date(s.at))[binding.field.name] ?? index.defaultOf(binding.field)) ?? START;
+                    }
+                    prevAt = s.at;
+                });
+                // then a few of its own operations after the row's last step, so that the states they alone reach appear
+                if (rng && state !== START && own.length) {
+                    const n = rng.int(0, 2);
+                    const at = n ? between(prevAt, asOfMs, n) : undefined;
+                    for (let j = 0; at && j < n; j++) {
+                        const can = own.filter(x => x.from === state);
+                        if (!can.length) break;
+                        takeOwn(can[rng.int(0, can.length - 1)], at[j]);
+                    }
+                }
+                if (binding && state !== START) row[binding.field.name] = binding.literalOf[state] ?? state;
+            }
+        });
+        for (const [name, n] of refused) {
+            warnings.push({
+                code: 'SYN-W022',
+                severity: 'warning',
+                message: `${c.name}.${name}: ${n} step${n === 1 ? '' : 's'} the log holds on ${c.name} rows ${n === 1 ? 'takes' : 'take'} part in ${name} where it has no transition for ${n === 1 ? 'it' : 'them'}: the interpreter refuses ${n === 1 ? 'that step' : 'those steps'} (R4.8); a command a reaction adds is not seen by the walk.`,
+                declarations: [`${c.name}.stateMachines.${name}`],
+            });
+        }
+    }
+}
+
 function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityData>, anchor: Anchor, events: Row[], commands: Row[], transitions: Row[], facts: Fact[]): void {
     const causality = plan.coupling.causality;
+    // the rows as the semantic core reads them, for payloads and guards
+    const logWorld = new RowWorld(ctx.index, store);
     const latencyMs = causality.latencySeconds * 1000;
     const asOfMs = plan.asOf.getTime();
     const eventCounts = new Map<string, number>();
+    /** The occurrences of recurring temporal events, by id. */
+    const recurring = new Set<string>();
     const commandCounts = new Map<string, number>();
     const occurrences: Occurrence[] = [];
     const byRow = new Map<string, Occurrence[]>();
@@ -1562,7 +1943,7 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
             const w = data.walks[i];
             if (!w) continue;
             const id = data.ids[i];
-            const scope = w.events.length ? scopeFor(ep, data, i, ctx, store) : undefined;
+            const self = w.events.length ? logWorld.view(data, data.rows[i]) : undefined;
             const emittedAt: Occurrence[][] = w.steps.map(() => []);
             const byDeadline = new Set((caused.get(w)?.deadlineSteps ?? []).map(d => d.k - 1));
             w.steps.forEach((s, k) => {
@@ -1581,10 +1962,7 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
                 for (const e of w.events) {
                     if (e.step !== k) continue;
                     const payload: Row = {};
-                    for (const [field, node] of Object.entries(e.assignments)) {
-                        const v = evaluate(node, scope!, e.at);
-                        payload[field] = v === undefined ? null : v instanceof Date ? v.toISOString() : v;
-                    }
+                    for (const [field, node] of Object.entries(e.assignments)) payload[field] = payloadValue(evaluateIn(ctx.index, node, ep.construct, self, e.at, { world: logWorld, bound: commandBound(ctx, s.command) }));
                     emittedAt[k].push(addEvent({ id: idRng.uuid(), name: e.name, about: ep.name, aboutId: id, data, row: i, at: e.at, payload, depth: 0 }, (cmd?.id as string | undefined) ?? null));
                 }
             });
@@ -1594,10 +1972,11 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
                 const refEvent = (temporal?.anchor as { reference?: string } | undefined)?.reference;
                 w.steps.forEach((s, j) => {
                     if (!d.refLabels.has(s.on)) return;
-                    const at = s.at.getTime() + d.offsetSeconds * 1000;
+                    // a month, a year, a business day: on the calendar, as the interpreter's agenda places it (R7.2)
+                    const at = d.calendar ? addCalendar(s.at.getTime(), d.calendar.amount, d.calendar.unit)! : s.at.getTime() + d.offsetSeconds * 1000;
                     if (at >= asOfMs) return;
                     if (d.guard) {
-                        const snaps = rowSnaps(ep, data.rows[i], w.steps, managed);
+                        const snaps = rowSnaps(ep, data.rows[i], w.steps, managed, managedInitialOf(ep, ctx.index));
                         let c = 0;
                         while (c < w.steps.length && w.steps[c].at.getTime() < at) c++;
                         if (!holds(d.guard, { self: snaps[c] })) return;
@@ -1614,7 +1993,7 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
                 ? `JOIN (VALUES ${Object.entries(ep.stateLiteral!).map(([st, l]) => `(${lit(st)}, ${lit(l)})`).join(', ')}) m("state", "literal") ON m."state" = s.last_state WHERE CAST(t."${ep.stateField}" AS VARCHAR) <> m."literal"`
                 : `WHERE CAST(t."${ep.stateField}" AS VARCHAR) <> s.last_state`;
             facts.push({ kind: 'sql', description: `every ${EVENTS} row about ${ep.name} points at an existing row`, sql: `SELECT COUNT(*) FROM "${EVENTS}" e LEFT JOIN "${ep.table}" t ON e."about" = '${ep.name}' AND e."about_id" = CAST(t."${ep.identity.name}" AS VARCHAR) WHERE e."about" = '${ep.name}' AND t."${ep.identity.name}" IS NULL`, expected: 0, tier: 'hard', source: `walk of ${ep.name}.${ep.machine.name}` });
-            facts.push({ kind: 'sql', description: `${TRANSITIONS} of ${ep.name} end in the state its row carries`, sql: `SELECT COUNT(*) FROM "${ep.table}" t JOIN (SELECT entity_id, arg_max("to_state", "at") AS last_state FROM "${TRANSITIONS}" WHERE "entity" = '${ep.name}' GROUP BY "entity_id") s ON CAST(t."${ep.identity.name}" AS VARCHAR) = s."entity_id" ${stateTail}`, expected: 0, tier: 'hard', source: `walk of ${ep.name}.${ep.machine.name}` });
+            facts.push({ kind: 'sql', description: `${TRANSITIONS} of ${ep.name} end in the state its row carries`, sql: `SELECT COUNT(*) FROM "${ep.table}" t JOIN (SELECT entity_id, arg_max("to_state", "at") AS last_state FROM "${TRANSITIONS}" WHERE "entity" = '${ep.name}'${machineFilter(ep, quoteIdent(TRANSITIONS))} GROUP BY "entity_id") s ON CAST(t."${ep.identity.name}" AS VARCHAR) = s."entity_id" ${stateTail}`, expected: 0, tier: 'hard', source: `walk of ${ep.name}.${ep.machine.name}` });
         }
     }
 
@@ -1625,8 +2004,39 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
         const cron = parseCron(anchorSpec.schedule);
         if (!cron) continue;
         const rng = anchor.stream('temporal', name);
+        // at a tick, an event about E is raised once for each instance of E whose guard holds, in creation order; one
+        // without `about` once, when its guard holds (OPERATION_SEMANTICS.md R7.4, R7.5; Q11). The guard reads the
+        // instance as it stands at the tick: a walked row as its walk left it by then (its state, the fields its steps
+        // set), the steps at that very instant not yet taken, as a deadline's guard reads it
+        const about = typeof ev.about === 'string' ? ev.about : undefined;
+        const of = about ? store.get(about) : undefined;
+        const guard = ev.guard ? parseExpr(ev.guard) : undefined;
+        const order = of ? of.rows.map((_r, i) => i).sort((a, b) => (of.startAt[a]?.getTime() ?? 0) - (of.startAt[b]?.getTime() ?? 0) || a - b) : [];
+        const managedAbout = of?.plan.machine ? managedOf(of.plan, ctx.index) : undefined;
+        const initialAbout = of?.plan.machine ? managedInitialOf(of.plan, ctx.index) : undefined;
+        const snapsOf = new Map<number, Snap[]>();
+        const rowAt = (i: number, at: Date): Row | undefined => {
+            const w = of!.walks[i];
+            if (!guard || !w || !managedAbout) return of!.rows[i];
+            let snaps = snapsOf.get(i);
+            if (!snaps) snapsOf.set(i, (snaps = rowSnaps(of!.plan, of!.rows[i], w.steps, managedAbout, initialAbout)));
+            let c = 0;
+            while (c < w.steps.length && w.steps[c].at.getTime() < at.getTime()) c++;
+            return snaps[c].exists ? snaps[c].row : undefined;
+        };
         for (const at of cronOccurrences(cron, plan.horizon.from, new Date(Math.min(plan.horizon.to.getTime(), asOfMs)), 20_000)) {
-            addEvent({ id: rng.uuid(), name, at, payload: {}, depth: 0 }, null);
+            if (of) {
+                for (const i of order) {
+                    if ((of.startAt[i]?.getTime() ?? 0) > at.getTime()) continue;
+                    const row = rowAt(i, at);
+                    if (!row) continue;
+                    if (guard && evaluateIn(ctx.index, guard, of.plan.construct, logWorld.view(of, row), at, { world: logWorld }) !== true) continue;
+                    recurring.add(addEvent({ id: rng.uuid(), name, about, aboutId: of.ids[i], data: of, row: i, at, payload: declaredPayload(ctx, name, of.plan, of, i, at), depth: 0 }, null).id);
+                }
+                continue;
+            }
+            if (guard && evaluateIn(ctx.index, guard, ev, {}, at, { world: logWorld }) !== true) continue;
+            recurring.add(addEvent({ id: rng.uuid(), name, at, payload: {}, depth: 0 }, null).id);
         }
     }
 
@@ -1660,37 +2070,25 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
     const queue = occurrences.filter(o => causality.byTrigger.has(o.name)).sort((a, b) => a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id));
     const logged = new Map<string, number>();
     const positions = new Map<EntityData, Map<string, number>>();
-    const scopes = new Map<EntityData, Map<number, Scope>>();
     for (let head = 0; head < queue.length; head++) {
         const occ = queue[head];
         for (const r of causality.byTrigger.get(occ.name) ?? []) {
             if (r.drivesTransition) continue;
             // a command no operation of this model handles goes to another context: it is issued, its effects are elsewhere
-            const targets = r.owner ? reactionTargets(plan, ctx, store, r.owner, occ, positions) : [{ about: undefined as unknown as string }];
+            const creating = !!r.operation && !!r.owner && createsOwner(r.operation, ctx.index.construct(r.owner)!);
+            const targets = r.owner ? reactionTargets(plan, ctx, store, r.owner, occ, positions, creating) : [{ about: undefined as unknown as string }];
             for (const target of targets) {
-                if (r.guard) {
-                    const v = evaluate(r.guard, guardScope(ctx, store, target, occ), occ.at);
-                    if (v !== true) continue;
-                }
+                if (r.guard && guardValue(ctx, logWorld, r.guard, r.owner, target, occ) !== true) continue;
                 const at = new Date(occ.at.getTime() + 1000 * reactionRng.int(1, Math.max(1, causality.latencySeconds)));
                 if (at.getTime() >= asOfMs) continue;
                 const cmd = addCommand({ id: reactionRng.uuid(), name: r.command, about: target.about ?? null, about_id: target.id === undefined ? null : String(target.id), at, caused_by: occ.id });
                 logged.set(r.name, (logged.get(r.name) ?? 0) + 1);
                 if (target.id === undefined || occ.depth >= 4 || !r.operation || !r.owner) continue;
                 const owner = ctx.index.construct(r.owner)!;
-                let scope: Scope | undefined;
-                if (target.data) {
-                    let rowsScopes = scopes.get(target.data);
-                    if (!rowsScopes) scopes.set(target.data, (rowsScopes = new Map()));
-                    scope = rowsScopes.get(target.row!);
-                    if (!scope) rowsScopes.set(target.row!, (scope = scopeFor(target.data.plan, target.data, target.row!, ctx, store)));
-                }
+                const self = target.data ? logWorld.view(target.data, target.data.rows[target.row!]) : undefined;
                 for (const e of stepEffect(owner, ctx.index, r.operation.name).emits) {
                     const payload: Row = {};
-                    for (const [field, node] of Object.entries(e.payload)) {
-                        const v = scope ? evaluate(node, scope, at) : undefined;
-                        payload[field] = v === undefined ? null : v instanceof Date ? v.toISOString() : v;
-                    }
+                    for (const [field, node] of Object.entries(e.payload)) payload[field] = self ? payloadValue(evaluateIn(ctx.index, node, owner, self, at, { world: logWorld, bound: commandBound(ctx, r.command) })) : null;
                     const next = addEvent({ id: reactionRng.uuid(), name: e.event, about: target.about, aboutId: target.id, data: target.data, row: target.row, at, payload, depth: occ.depth + 1 }, cmd.id as string);
                     queue.push(next);
                 }
@@ -1698,6 +2096,21 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
         }
     }
 
+    // `recurring-events with-effects`: an occurrence that causes no step the document holds (no command a reaction
+    // issues, no event it counts from) is left out, so that a story is not crowded with occurrences that change nothing
+    if (plan.recurringEvents === 'with-effects' && recurring.size) {
+        const causes = new Set<string>();
+        for (const c of commands) if (c.caused_by) causes.add(String(c.caused_by));
+        for (const e of events) if (e.caused_by) causes.add(String(e.caused_by));
+        for (let i = events.length - 1; i >= 0; i--) {
+            const e = events[i];
+            if (!recurring.has(String(e.id)) || causes.has(String(e.id))) continue;
+            events.splice(i, 1);
+            const left = (eventCounts.get(String(e.name)) ?? 1) - 1;
+            if (left) eventCounts.set(String(e.name), left);
+            else eventCounts.delete(String(e.name));
+        }
+    }
     const byTime = (a: Row, b: Row) => (a.at as Date).getTime() - (b.at as Date).getTime() || String(a.about_id ?? a.entity_id ?? '').localeCompare(String(b.about_id ?? b.entity_id ?? '')) || String(a.id ?? '').localeCompare(String(b.id ?? ''));
     events.sort(byTime);
     commands.sort(byTime);
@@ -1708,10 +2121,12 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
 }
 
 /** The rows a reaction's command reaches from an event: the same row, the row it belongs to or references, its children, or a service. */
-function reactionTargets(plan: Plan, ctx: GenContext, store: Map<string, EntityData>, owner: string, occ: Occurrence, positions: Map<EntityData, Map<string, number>>): { about: string; id?: string | number; data?: EntityData; row?: number }[] {
+function reactionTargets(plan: Plan, ctx: GenContext, store: Map<string, EntityData>, owner: string, occ: Occurrence, positions: Map<EntityData, Map<string, number>>, creating = false): { about: string; id?: string | number; data?: EntityData; row?: number }[] {
     const target = plan.byName.get(owner);
     if (!target) return ctx.index.services.has(owner) ? [{ about: owner }] : [];
-    if (!occ.data || occ.row === undefined) return [{ about: owner }];
+    // an event about no instance names no instance of the owner: a command that creates one needs none, any other
+    // would name none and is not run (SYN-W011)
+    if (!occ.data || occ.row === undefined) return creating ? [{ about: owner }] : [];
     const src = occ.data;
     const own = store.get(owner)!;
     let pos = positions.get(own);
@@ -1734,25 +2149,42 @@ function reactionTargets(plan: Plan, ctx: GenContext, store: Map<string, EntityD
 }
 
 /** A reaction guard reads the event's payload (`event.x`, `EventName.x`), the target row and the source row. */
-function guardScope(ctx: GenContext, store: Map<string, EntityData>, target: { about: string; data?: EntityData; row?: number }, occ: Occurrence): Scope {
-    const base = target.data && target.row !== undefined ? scopeFor(target.data.plan, target.data, target.row, ctx, store) : undefined;
-    const source = occ.data && occ.row !== undefined ? occ.data.rows[occ.row] : undefined;
-    const roots: Record<string, unknown> = { event: occ.payload, [occ.name]: occ.payload };
-    if (occ.about && source) {
-        roots[occ.about] = source;
-        roots[lowerFirst(occ.about)] = source;
+/**
+ * A reaction's guard, on the state after the step that raised the event (R6.5): the target as the instance, the
+ * event by `event` and by its name, the instance it is about by its class's name.
+ */
+function guardValue(ctx: GenContext, world: RowWorld, guard: Node, owner: string | undefined, target: { about: string; data?: EntityData; row?: number }, occ: Occurrence): unknown {
+    const eventType = { k: 'record' as const, name: occ.name };
+    const bound: Bound[] = [{ name: 'event', type: eventType, value: occ.payload }];
+    if (occ.name !== 'event') bound.push({ name: occ.name, type: eventType, value: occ.payload }, { name: lowerFirst(occ.name), type: eventType, value: occ.payload });
+    const source = occ.data && occ.row !== undefined ? world.view(occ.data, occ.data.rows[occ.row]) : undefined;
+    const c = (owner ? ctx.index.construct(owner) : undefined) ?? ctx.index.events.get(occ.name);
+    if (occ.about && source && occ.about !== c?.name) bound.push({ name: occ.about, type: { k: 'entity', name: occ.about }, value: source }, { name: lowerFirst(occ.about), type: { k: 'entity', name: occ.about }, value: source });
+    if (!c) return undefined;
+    const self = target.data && target.row !== undefined ? world.view(target.data, target.data.rows[target.row]) : c === ctx.index.events.get(occ.name) ? occ.payload : undefined;
+    return evaluateIn(ctx.index, guard, c, self, occ.at, { world, bound });
+}
+
+/** A step's command, by `command` and by its name with a lower-case initial: the generator draws no arguments, so its fields read null. */
+function commandBound(ctx: GenContext, command: string | undefined): Bound[] {
+    if (!command || !ctx.index.commands.has(command)) return [];
+    const type = { k: 'record' as const, name: command };
+    return [{ name: 'command', type, value: {} }, { name: lowerFirst(command), type, value: {} }];
+}
+
+/** A value as an event's payload holds it: an instant in ISO 8601, a reference or an instance by its identity, a list item by item. */
+function payloadValue(v: unknown): Row[string] {
+    if (v === undefined || v === null) return null;
+    if (v instanceof Date) return v.toISOString();
+    if (Array.isArray(v)) return v.map(payloadValue) as Row[string];
+    if (typeof v === 'object') {
+        const o = v as Record<string, unknown>;
+        if ('$entity' in o) return o.$id as Row[string];
+        if ('$ref' in o) return o.id as Row[string];
+        // a value, member by member
+        return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, payloadValue(x)])) as Row[string];
     }
-    const self: Scope = {
-        get(path: string): unknown {
-            const segs = path.split('.');
-            if (segs[0] in roots) return getPath(roots[segs[0]], segs.slice(1));
-            return base ? base.get(path) : undefined;
-        },
-        bind(variable: string, value: unknown): Scope {
-            return { get: (p: string) => (p.split('.')[0] === variable ? getPath(value, p.split('.').slice(1)) : self.get(p)), bind: self.bind };
-        },
-    };
-    return self;
+    return v as Row[string];
 }
 
 /** The payload of an event no operation assigns: its declared fields that name the row, its references, or the instant. */
@@ -1799,7 +2231,8 @@ function structuralFacts(plan: Plan, ctx: GenContext, store: Map<string, EntityD
                 facts.push({ kind: 'allowed_values', table: ep.table, column: col.name, values: ctx.index.enumMembers(r.leaf.name).map(m => ctx.index.enumLiteral(r.leaf.name, m)), source: `enum ${r.leaf.name}` });
             }
             const last = r?.hops[r.hops.length - 1];
-            if (last?.field && !last.field.optional && ctx.index.constraintsOf(last.field).required) {
+            // a member of an optional value is empty whenever the value is (the column says so)
+            if (last?.field && !last.field.optional && ctx.index.constraintsOf(last.field).required && !col.nullable) {
                 facts.push({ kind: 'not_null', table: ep.table, column: col.name, source: `${ep.name}.${rel} required` });
             }
             if (col.type === 'string' && last?.field && r && !r.viaReference) textFacts(ep, col.name, rel, last.owner.name, last.field, ctx, facts);
@@ -1832,6 +2265,192 @@ function textFacts(ep: EntityPlan, column: string, rel: string, owner: string, f
 // ---------------------------------------------------------------------------
 // Tables
 // ---------------------------------------------------------------------------
+
+/** The identity of a pin, by its key: in the row source being generated, or in one generated before it. */
+/** A projection's pins (`copy of`), by key: the copy each names, once the projection is generated. */
+const copyPinIds = new WeakMap<Plan, Map<string, string | number>>();
+
+function pinIdOf(plan: Plan, store: Map<string, EntityData>, key: string, current: EntityPlan, currentIds: (string | number)[], currentRows: number[]): string | number | null {
+    const copied = copyPinIds.get(plan)?.get(key);
+    if (copied !== undefined) return copied;
+    for (const ep of plan.order) {
+        const k = (ep.pins ?? []).findIndex(p => p.key === key);
+        if (k < 0) continue;
+        if (ep === current) return currentIds[currentRows[k]] ?? null;
+        const data = store.get(ep.name);
+        if (!data) throw new GenerationInfeasible(`Pin ${key} of ${ep.name} is linked before ${ep.name} is generated.`, { pin: key });
+        return data.ids[data.pinRows?.[k] ?? k] ?? null;
+    }
+    return null;
+}
+
+/**
+ * References that take several targets generated on their own (AssociationPlan): one link table per reference,
+ * `<table>__<reference>` (owner, target, position). A pin's rows hold the pins it links, in the order written; a drawn
+ * row a number of distinct targets drawn within the cardinality (at most three beyond its minimum).
+ */
+/** The `links` preconditions some walked rows could not be linked to satisfy (said in SYN-W007): their question is advisory. */
+const unmetLinks = new WeakMap<Conjunct, number>();
+
+function associationPass(plan: Plan, store: Map<string, EntityData>, anchor: Anchor, facts: Fact[], warnings: Conflict[] = []): Table[] {
+    const tables: Table[] = [];
+    const where = new Map<string, { ep: EntityPlan; k: number }>();
+    for (const ep of plan.order) (ep.pins ?? []).forEach((p, j) => where.set(p.key, { ep, k: store.get(ep.name)?.pinRows?.[j] ?? j }));
+    const columnType = (ep: EntityPlan): ColumnType => {
+        const t = ep.identity.type;
+        return t === 'uuid' ? 'uuid' : t === 'int' || t === 'long' ? 'int' : 'string';
+    };
+    for (const ep of plan.order) {
+        const data = store.get(ep.name);
+        if (!data || !ep.associations?.length) continue;
+        for (const a of ep.associations) {
+            const target = store.get(a.target);
+            if (!target) continue;
+            const rng = anchor.stream(ep.name, 'association', a.name);
+            const stated = new Map<number, string[]>();
+            (ep.pins ?? []).forEach((p, j) => {
+                const m = p.many?.find(x => x.slot === a.name);
+                if (m) stated.set(data.pinRows?.[j] ?? j, m.keys);
+            });
+            const rows: Row[] = [];
+            const upper = Math.min(a.max, Math.max(a.min, 3));
+            // a quantifier over the list in a walked transition's precondition (links): the targets it may link
+            const rules = plan.coupling.walks.get(ep.name)?.rules;
+            const demands = (i: number): Conjunct[] => {
+                const w = data.walks[i];
+                if (!w || !rules) return [];
+                const out = new Set<Conjunct>();
+                for (const s of w.steps) for (const r of rulesFor(rules, s.transition)) for (const c of r.conjuncts) if (c.support === 'links' && c.association?.name === a.name) out.add(c);
+                return [...out];
+            };
+            const pools = new Map<Conjunct, Set<number>>();
+            const eligible = (c: Conjunct) => {
+                let pool = pools.get(c);
+                if (!pool) {
+                    pool = new Set(target.rows.map((_, x) => x).filter(x => (c.pins ?? []).every(pin => pinHolds(pin, pin.segments.reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), target.rows[x])))));
+                    pools.set(c, pool);
+                }
+                return pool;
+            };
+            const unmet = new Map<Conjunct, number>();
+            for (let i = 0; i < data.rows.length; i++) {
+                let ids: (string | number)[];
+                const keys = stated.get(i);
+                const needs = keys ? [] : demands(i);
+                if (keys) {
+                    ids = keys.map(k => {
+                        const w = where.get(k);
+                        const id = w ? store.get(w.ep.name)?.ids[w.k] : copyPinIds.get(plan)?.get(k);
+                        if (id === undefined) throw new GenerationInfeasible(`${ep.name}.${a.name} links ${k}, which has no row.`, { pin: k });
+                        return id;
+                    });
+                } else if (needs.length) {
+                    // every target satisfies each `every`; one at least each `exists`
+                    let pool = target.ids.map((_, x) => x);
+                    for (const c of needs) if (c.quantifier !== 'exists') pool = pool.filter(x => eligible(c).has(x));
+                    const exists = needs.filter(c => c.quantifier === 'exists');
+                    const lo = Math.max(a.min, exists.length ? 1 : 0);
+                    if (pool.length < lo) {
+                        for (const c of needs) unmet.set(c, (unmet.get(c) ?? 0) + 1);
+                        pool = target.ids.map((_, x) => x);
+                    }
+                    const n = Math.min(pool.length, Math.max(lo, a.min + Math.floor(rng.uniform() * (upper - a.min + 1))));
+                    const picked = rng.shuffle(pool).slice(0, n);
+                    for (const c of exists) {
+                        if (picked.some(x => eligible(c).has(x))) continue;
+                        const can = pool.filter(x => eligible(c).has(x) && !picked.includes(x));
+                        if (can.length && picked.length) picked[0] = can[rng.int(0, can.length - 1)];
+                        else if (can.length) picked.push(can[0]);
+                        else unmet.set(c, (unmet.get(c) ?? 0) + 1);
+                    }
+                    ids = picked.map(x => target.ids[x]);
+                } else {
+                    const n = Math.min(target.ids.length, a.min + Math.floor(rng.uniform() * (upper - a.min + 1)));
+                    if (n < a.min) throw new GenerationInfeasible(`${ep.name}.${a.name} takes at least ${a.min} ${a.target}, and ${target.ids.length} are generated.`, {});
+                    ids = rng.shuffle(target.ids.map((_, x) => x)).slice(0, n).map(x => target.ids[x]);
+                }
+                ids.forEach((id, pos) => rows.push({ owner: data.ids[i], target: id, position: pos + 1 }));
+            }
+            for (const [c, n] of unmet) {
+                unmetLinks.set(c, n);
+                warnings.push({ code: 'SYN-W007', severity: 'warning', message: `${ep.name}: ${n} row${n === 1 ? '' : 's'} walking a transition whose precondition ${c.text} reads ${a.name} could not link ${a.target} that satisfy it: too few of them do.`, declarations: [`${ep.name}.${a.name}`] });
+            }
+            const ownerType = columnType(ep);
+            const targetType = columnType(target.plan);
+            tables.push({
+                name: a.table,
+                columns: [
+                    { name: 'owner', type: ownerType, path: ['owner'], nullable: false, role: 'fk', target: ep.name },
+                    { name: 'target', type: targetType, path: ['target'], nullable: false, role: 'fk', target: a.target },
+                    { name: 'position', type: 'int', path: ['position'], nullable: false },
+                ],
+                rows,
+            });
+            facts.push({ kind: 'fk_integrity', table: a.table, column: 'owner', parentTable: ep.table, parentColumn: ep.identity.name, tier: 'hard', source: a.decl });
+            facts.push({ kind: 'fk_integrity', table: a.table, column: 'target', parentTable: target.plan.table, parentColumn: target.plan.identity.name, tier: 'hard', source: a.decl });
+            const outside = [a.min > 0 ? `COALESCE(l.n, 0) < ${a.min}` : '', Number.isFinite(a.max) ? `COALESCE(l.n, 0) > ${a.max}` : ''].filter(Boolean).join(' OR ');
+            if (outside) facts.push({ kind: 'sql', description: `every ${ep.table} holds ${a.min}..${Number.isFinite(a.max) ? a.max : 'n'} ${a.target} in ${a.name}`, sql: `SELECT COUNT(*) FROM ${quoteIdent(ep.table)} o LEFT JOIN (SELECT "owner", COUNT(*) AS n FROM ${quoteIdent(a.table)} GROUP BY "owner") l ON l."owner" = o.${quoteIdent(ep.identity.name)} WHERE ${outside}`, expected: 0, tier: 'hard', source: a.decl });
+        }
+    }
+    return tables;
+}
+
+/** Values a pin takes from another pin (`{ "$pin": "key.path" }`), once both exist; and the pins as the generation writes them. */
+function pinsAfter(plan: Plan, store: Map<string, EntityData>): NonNullable<Dataset['pins']> {
+    const out: NonNullable<Dataset['pins']> = [];
+    const where = new Map<string, { ep: EntityPlan; k: number }>();
+    for (const ep of plan.order) (ep.pins ?? []).forEach((p, j) => where.set(p.key, { ep, k: store.get(ep.name)?.pinRows?.[j] ?? j }));
+    // values taken from another pin, until none moves: a value may be taken from one taken in turn (a race number
+    // copied to the timing's competitor, then to the classification line)
+    const takes: { row: Row; path: string[]; from: () => unknown }[] = [];
+    for (const ep of plan.order) {
+        const data = store.get(ep.name);
+        (ep.pins ?? []).forEach((p, j) => {
+            const k = data?.pinRows?.[j] ?? j;
+            if (!data || k >= data.rows.length) return;
+            for (const t of p.taken) {
+                // the pin's own identity was taken when it was planned (an identity never moves once rows reference it)
+                if (t.path === ep.identity.name) continue;
+                const from = where.get(t.key);
+                const src = from ? store.get(from.ep.name)?.rows[from.k] : undefined;
+                // the source's identity is its row's identity column, under the identity's name
+                if (src) takes.push({ row: data.rows[k], path: t.path.split('.'), from: () => getPath(src, t.fromPath.split('.')) });
+            }
+        });
+    }
+    for (let pass = 0; pass <= takes.length; pass++) {
+        let moved = false;
+        for (const t of takes) {
+            const v = t.from();
+            if (v === undefined || JSON.stringify(getPath(t.row, t.path)) === JSON.stringify(v)) continue;
+            setPath(t.row, t.path, v && typeof v === 'object' && !(v instanceof Date) ? structuredClone(v) : v);
+            moved = true;
+        }
+        if (!moved) break;
+    }
+    for (const ep of plan.order) {
+        const data = store.get(ep.name);
+        (ep.pins ?? []).forEach((p, j) => {
+            const k = data?.pinRows?.[j] ?? j;
+            if (!data || k >= data.rows.length) return;
+            // a re-entry's own rows stand as pins to be placed, and say nothing: only a pin of the scenario is reported
+            if (p.key.includes('#') && p.label === undefined && p.description === undefined && !p.notes.length && !p.taken.length) return;
+            out.push({
+                key: p.key,
+                ...(p.order !== undefined ? { order: p.order } : {}),
+                entity: ep.name,
+                id: data.ids[k],
+                ...(p.label !== undefined ? { label: p.label } : {}),
+                ...(p.description !== undefined ? { description: p.description } : {}),
+                notes: p.notes,
+                taken: p.taken.map(t => ({ path: t.path, key: t.key, entity: where.get(t.key)!.ep.name, id: store.get(where.get(t.key)!.ep.name)!.ids[where.get(t.key)!.k], fromPath: t.fromPath, ...(t.description !== undefined ? { description: t.description } : {}) })),
+                // what the pin states of a slot no table holds (a list of values: a track's sectors)
+                ...(p.lists ? { stated: p.lists } : {}),
+            });
+        });
+    }
+    return out;
+}
 
 function buildTable(ep: EntityPlan, ctx: GenContext, data: EntityData): Table {
     const columns = columnsFor(ep, ctx.index);

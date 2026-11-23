@@ -22,6 +22,9 @@ import type { ConstructModel, OperationModel } from '../domain/model.js';
 import { DomainIndex } from '../domain/index.js';
 import { parseExpr, render, type Node } from '../domain/expr.js';
 import { durationMs } from './eval.js';
+import { isCalendarUnit } from '../core/expr.js';
+// the interpreter's one rule of which field names an instance (R2.5): the generator judges designation as it does
+import { createsOwner, designates } from '../interpreter/model.js';
 import { stepEffect } from './walk.js';
 import type { EntityPlan } from './plan.js';
 import { classify, type Conjunct } from './conditions.js';
@@ -42,6 +45,8 @@ export interface Deadline {
     /** Labels whose step starts the countdown (they emit the reference event, or set the anchoring field). */
     refLabels: Set<string>;
     offsetSeconds: number;
+    /** A calendar offset (months, years, business days): placed on the calendar from the countdown's start (R7.2). */
+    calendar?: { amount: number; unit: string };
     /** The temporal event's own guard on the row, when the walk can decide it. */
     guard?: Conjunct;
     obligations: Obligation[];
@@ -138,6 +143,21 @@ export function planCausality(index: DomainIndex, byName: Map<string, EntityPlan
     for (const [name, ev] of index.events) if (ev.kind === 'temporal-event') temporal.set(name, ev);
 
     const unenforced: { reaction: string; why: string }[] = [];
+    // a reaction to an event about no instance, whose command must name an instance of an entity: the event cannot
+    // give it (neither `about` nor a field that designates the owner, R6.6), so the interpreter refuses the command
+    // (no-target, R2.5); the generator does not log it as run
+    for (const r of reactions) {
+        if (r.drivesTransition || !r.ownerIsEntity || !r.owner || !byName.has(r.owner)) continue;
+        const owner = byName.get(r.owner)!.construct;
+        // a command that creates its owner names no instance: it needs none (R2.6)
+        if (r.operation && createsOwner(r.operation, owner)) continue;
+        for (const t of r.triggers) {
+            const ev = index.events.get(t);
+            if (!ev || typeof (ev as { about?: unknown }).about === 'string') continue;
+            if ((ev.fields ?? []).some(f => designates(index, f, owner))) continue;
+            unenforced.push({ reaction: r.name, why: `${t} is about no instance and names no ${r.owner}: its ${r.command} would name none, and the interpreter refuses it (no-target)` });
+        }
+    }
     const behaviors = new Map<string, Behavior>();
     const labelOf = (ep: EntityPlan, op: OperationModel | undefined) => (ep.machine?.transitions ?? []).find(t => index.operationByLabel(ep.construct, t.on) === op)?.on;
     const fromStates = (ep: EntityPlan, label: string) => new Set((ep.machine?.transitions ?? []).filter(t => t.on === label).map(t => t.from));
@@ -257,12 +277,16 @@ export function planCausality(index: DomainIndex, byName: Map<string, EntityPlan
         }
         let refLabels: Set<string> | undefined;
         let offsetSeconds: number | undefined;
+        let calendar: { amount: number; unit: string } | undefined;
         let why: string | undefined;
         if (anchor.kind === 'relative') {
             const ref = String(anchor.reference ?? '');
             const off = parseExpr(anchor.offset);
-            if (off.k === 'duration') offsetSeconds = Math.round(durationMs(off.amount, off.unit) / 1000);
-            else why = `its offset ${render(off)} depends on a field`;
+            if (off.k === 'duration') {
+                offsetSeconds = Math.round(durationMs(off.amount, off.unit) / 1000);
+                // a month, a year, a business day: its length depends on when the countdown starts
+                if (isCalendarUnit(off.unit)) calendar = { amount: off.amount, unit: off.unit };
+            } else why = `its offset ${render(off)} depends on a field`;
             refLabels = new Set([...b.emits].filter(([, evs]) => evs.includes(ref)).map(([l]) => l));
             if (!refLabels.size && !why) why = `its reference event ${ref} is not emitted by ${about}'s transitions`;
         } else if (anchor.kind === 'absolute') {
@@ -282,6 +306,11 @@ export function planCausality(index: DomainIndex, byName: Map<string, EntityPlan
         const obligations: Obligation[] = [];
         const logged: string[] = [];
         for (const r of listeners) {
+            // the planner places time by differences of fixed length: a calendar offset's driven transition is not forced
+            if (r.drivesTransition && calendar) {
+                unenforced.push({ reaction: r.name, why: `${name}'s offset is ${calendar.amount} ${calendar.unit}, whose length depends on the day the countdown starts: the deadline is placed on the calendar, the transition it would drive is not forced` });
+                continue;
+            }
             if (r.drivesTransition && r.owner === about) {
                 const o = obligation(r, name, target);
                 if (o) obligations.push(o);
@@ -293,7 +322,7 @@ export function planCausality(index: DomainIndex, byName: Map<string, EntityPlan
             for (const r of listeners) unenforced.push({ reaction: r.name, why: `${name} is not placed in time: ${why}` });
             continue;
         }
-        b.deadlines.push({ temporal: name, refLabels: refLabels!, offsetSeconds: offsetSeconds!, guard, obligations, logged });
+        b.deadlines.push({ temporal: name, refLabels: refLabels!, offsetSeconds: offsetSeconds!, ...(calendar ? { calendar } : {}), guard, obligations, logged });
     }
     return { latencySeconds, reactions, byTrigger, emitters, behaviors, unenforced, temporal };
 }

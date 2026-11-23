@@ -13,6 +13,9 @@ import { buildPlan, type Plan } from '../engine/plan.js';
 import { agreementReadable } from '../engine/invfacts.js';
 import { Conflicts, InfeasibleScenario, type Conflict } from './conflicts.js';
 import { parserCompatibility } from '../domain/parser-version.js';
+import { certainSets, namesOperation, ownTransitions, START } from '../engine/walk.js';
+import { evaluateIn } from '../engine/world.js';
+import { parseExpr } from '../domain/expr.js';
 
 export interface CheckReport {
     ok: boolean;
@@ -31,6 +34,8 @@ export function check(domain: DomainModel | DomainIndex, scenario: Scenario): Ch
     }
     const plan = buildPlan(index, scenario, conflicts);
     if (plan) coverageWarnings(index, plan, conflicts);
+    if (plan) walkStateWarnings(index, plan, conflicts);
+    if (plan) machinesWarnings(index, plan, conflicts);
     return {
         ok: conflicts.ok,
         conflicts: conflicts.items,
@@ -63,6 +68,87 @@ export function summarize(plan: Plan, scenario: Scenario): PlanSummary {
         asOf: plan.asOf.toISOString(),
         seed: String(scenario.seed ?? '0'),
     };
+}
+
+/**
+ * A transition whose operation sets, for certain, what the state it enters forbids by a rejection-level invariant
+ * (all-constructs' "Place the order" sets `placedAt` on entering `draft`, whose `noPlacedAt` says it is empty): the
+ * model refuses that step (OPERATION_SEMANTICS.md R5.6), and the generator's walk, which takes it, writes rows that
+ * break the invariant. Said, so that a generation does not carry it silently (SYN-W021).
+ */
+function walkStateWarnings(index: DomainIndex, plan: Plan, conflicts: Conflicts): void {
+    const at = plan.asOf;
+    for (const ep of plan.order) {
+        if (!ep.machine) continue;
+        const c = ep.construct;
+        const sm = (c.stateMachines ?? []).find(m => m.name === ep.machine!.name);
+        for (const t of ep.machine.transitions) {
+            const sets = certainSets(c, index, t.on, at);
+            if (!Object.keys(sets).length) continue;
+            const state = (sm?.states ?? []).find(s => s.name === t.to);
+            const invariants = [
+                ...(state?.invariants ?? []).map(inv => ({ name: inv.name, expression: inv.expression, enforcement: inv.enforcement })),
+                ...index.invariantsOf(c).filter(x => x.scope === t.to).map(x => ({ name: x.inv.name, expression: x.inv.expression, enforcement: x.inv.enforcement })),
+            ];
+            for (const inv of invariants) {
+                if (inv.enforcement && inv.enforcement !== 'rejection') continue;
+                let v: unknown;
+                try {
+                    v = evaluateIn(index, parseExpr(inv.expression), c, sets, at);
+                } catch {
+                    continue;
+                }
+                if (v !== false) continue;
+                const fields = Object.keys(sets).filter(f => JSON.stringify(inv.expression).includes(`"${f}"`) || JSON.stringify(inv.expression).includes(`.${f}"`));
+                conflicts.warning('SYN-W021', `${c.name}: "${t.on}" takes ${t.from} → ${t.to} and sets ${fields.join(', ') || Object.keys(sets).join(', ')}, which ${t.to}'s invariant ${inv.name} forbids: the model refuses that step, and the ${c.name} rows the walk takes through it break the invariant.`, [`${c.name}.stateMachines.${ep.machine.name}: ${t.from} --> ${t.to} on "${t.on}"`, `${c.name}.${t.to}.invariants.${inv.name}`], {
+                    remedy: `Make the model agree with itself: drop the assignment from "${t.on}" on that transition, or the invariant from ${t.to}.`,
+                });
+            }
+        }
+    }
+}
+
+/**
+ * An entity with several state machines: the walk of the first carries the others along, each step taking its
+ * transition in every machine its operation takes part in (OPERATION_SEMANTICS.md R4.8, `threadOthers`), and so does
+ * a command a reaction issues (`otherMachinesPass`). An operation that takes part in another machine only, and that
+ * no reaction issues, is not walked: the states it alone reaches are never reached. Said (SYN-W022).
+ */
+function machinesWarnings(index: DomainIndex, plan: Plan, conflicts: Conflicts): void {
+    for (const ep of plan.order) {
+        const c = ep.construct;
+        const machines = index.machinesOf(c);
+        if (!ep.machine || machines.length < 2) continue;
+        const walked = ep.machine.transitions;
+        const issued = new Set(index.reactions.map(r => (r as { effects?: unknown }).effects).filter((e): e is string => typeof e === 'string'));
+        // what moves the machine: an operation of the walked machine, or one a reaction issues
+        const shared = (label: string) => walked.some(t => namesOperation(c, index, t.on, label)) || issued.has(index.operationByLabel(c, label)?.on ?? '');
+        for (const sm of machines) {
+            if (sm.name === ep.machine.name) continue;
+            // its own operations without a precondition are walked too; those with one are not (the generator cannot check it)
+            const walkable = new Set(ownTransitions(c, index, sm, ep.machineModel ?? index.machine(c)));
+            const own = [...new Set((sm.transitions ?? []).filter(t => !shared(t.on) && !walkable.has(t)).map(t => t.on))];
+            if (!own.length) continue;
+            // the states the shared operations reach, from [*] (or the state a creation leaves it in, R4.3)
+            const reached = new Set<string>();
+            const queue = (sm.transitions ?? []).filter(t => t.from === START && shared(t.on)).map(t => t.to);
+            const binding = index.stateBinding(c, sm);
+            const initial = binding ? index.defaultOf(binding.field) : undefined;
+            for (const s of sm.states ?? []) if ((binding?.literalOf[s.name] ?? s.name) === initial) queue.push(s.name);
+            while (queue.length) {
+                const s = queue.shift()!;
+                if (reached.has(s)) continue;
+                reached.add(s);
+                for (const t of sm.transitions ?? []) if (t.from === s && (shared(t.on) || walkable.has(t))) queue.push(t.to);
+            }
+            const unreached = (sm.states ?? []).map(s => s.name).filter(s => !reached.has(s));
+            // why each is not walked: it names no operation, or a precondition the walk cannot check
+            const why = (label: string) => (index.operationByLabel(c, label) ? 'it has a precondition the walk cannot check' : 'it names no operation');
+            conflicts.warning('SYN-W022', `${c.name}.${sm.name} is walked along ${ep.machine.name}, by the operations they share, those reactions issue and its own without a precondition; its own ${own.length > 1 ? 'operations' : 'operation'} ${own.map(o => `"${o}" (${why(o)})`).join(', ')} ${own.length > 1 ? 'are' : 'is'} not walked${unreached.length ? `, so ${unreached.join(', ')} ${unreached.length > 1 ? 'are' : 'is'} never reached` : ''}.`, [`${c.name}.stateMachines.${sm.name}`], {
+                remedy: `Run ${own.length > 1 ? 'them' : 'it'} with the interpreter to see ${sm.name} move on its own; the generated history holds the shared steps only.`,
+            });
+        }
+    }
 }
 
 /** Which invariants the generator derives, which it only checks, which it cannot read. */

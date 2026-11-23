@@ -10,7 +10,7 @@ import { DomainIndex } from '../src/domain/index.js';
 import type { Dataset, Table } from '../src/emit/dataset.js';
 import { fromJsonRows, toJsonRows } from '../src/emit/json.js';
 import { individual, toObject, toObjects, type Individual, type Stub } from '../src/emit/objects.js';
-import { cents, ordersDomain, ordersScenario } from './helpers.js';
+import { cents, ordersDomain, ordersScenario, valueLinesDomain } from './helpers.js';
 
 let ds: Dataset;
 let index: DomainIndex;
@@ -27,9 +27,11 @@ function at(o: unknown, path: string[]): unknown {
     return v === undefined ? null : v;
 }
 
+// the orders example before M3 (test/fixtures/orders-values): its lines a collection of values `per` the order, in
+// `position` order, which these tests are about; the orders example's child entities come at the end
 describe('toObject / toObjects', () => {
     beforeAll(() => {
-        const domain = ordersDomain();
+        const domain = valueLinesDomain();
         index = new DomainIndex(domain);
         ds = generate(index, ordersScenario());
     });
@@ -193,5 +195,25 @@ describe('individual', () => {
         expect(individual(ds, 'Order', 'no-such-id')).toBeUndefined();
         expect(individual(ds, 'Nope', pay.id as string)).toBeUndefined();
         expect(individual(ds, 'synthy_events', pay.id as string)).toBeUndefined();
+    });
+});
+
+describe('individual, with child entities (the orders example after M3)', () => {
+    it("embeds an aggregate's child entities as individuals inside their owner, without the owner key, its other references as references", () => {
+        const domain = ordersDomain();
+        const idx = new DomainIndex(domain);
+        const data = generate(idx, ordersScenario());
+        const order = data.tables.find(t => t.name === 'Order')!.rows.find(r => r.status === 'delivered')!;
+        const one = individual(data, 'Order', order.id as string, { index: idx })!;
+        const lines = one.lines as Individual[];
+        expect(lines.length).toBeGreaterThanOrEqual(1);
+        for (const l of lines) {
+            expect(l).toMatchObject({ $entity: 'OrderLine', $id: expect.any(String) });
+            expect(l).not.toHaveProperty('order_id');
+            expect((l.product as Individual).$entity ?? (l.product as Stub).$ref).toBe('Product');
+        }
+        // a child entity is owned, not a row that points at its owner
+        expect(Object.keys(one.$referencedBy ?? {})).not.toContain('OrderLine');
+        expect(lines.reduce((sum, l) => sum + cents((l.total as Obj).amount), 0)).toBe(cents((one.totalAmount as Obj).amount));
     });
 });

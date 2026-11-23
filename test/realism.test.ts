@@ -147,12 +147,14 @@ describe('distribution hints', () => {
     });
 
     it('make some referenced rows far more popular', () => {
-        const ds = generate(ordersDomain(), withVocabulary(undefined, [{ field: 'OrderLine.productId', shape: 'zipf', exponent: 1.2 }]));
+        // a line's product is a reference (orders after M3): the hint names it, the foreign key holds it; the ranking is
+        // among the products a line may name (productMustBeAvailable: the available ones)
+        const ds = generate(ordersDomain(), withVocabulary(undefined, [{ field: 'OrderLine.product', shape: 'zipf', exponent: 1.2 }]));
         const lines = table(ds, 'OrderLine').rows;
         const byProduct = new Map<unknown, number>();
-        for (const l of lines) byProduct.set(l.productId, (byProduct.get(l.productId) ?? 0) + 1);
+        for (const l of lines) byProduct.set(l.product_id, (byProduct.get(l.product_id) ?? 0) + 1);
         const top = Math.max(...byProduct.values()) / lines.length;
-        const expected = zipfCdf(table(ds, 'Product').rows.length, 1.2)[0];
+        const expected = zipfCdf(table(ds, 'Product').rows.filter(p => p.available === true).length, 1.2)[0];
         expect(top).toBeGreaterThan(expected * 0.7);
         expect(top).toBeLessThan(expected * 1.3);
     });

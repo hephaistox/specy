@@ -1,0 +1,132 @@
+/**
+ * Producing a generation again from its recipe and replaying its patches (GENERATION-METAMODEL.md,
+ * Provenance and Patch, Replay), and the recipe form a generation is stored in.
+ *
+ *   produceAgain(generation, domain, { scenario })  → the generation with its individuals, every patch
+ *                                                     tried in order: applied, or marked `skipped`
+ *   toRecipeForm(generation)                         → the same without individuals, log, checks, same values
+ *   canProduceAgain(generation)                      → undefined, or why the recipe cannot give it again
+ *
+ * The model may be the one the generation was made with or a newer one: a patch that no longer fits the
+ * structure is kept, with the reason in `skipped`, and the later ones are tried all the same.
+ */
+import { DomainIndex } from '../domain/index.js';
+import type { DomainModel } from '../domain/model.js';
+import { generate } from '../engine/generate.js';
+import { GenerationInfeasible } from '../engine/apportion.js';
+import { InfeasibleScenario, type Conflict } from '../check/conflicts.js';
+import type { Generation } from '../emit/generation.js';
+import { toGeneration } from '../emit/generation.js';
+import { parseScenario } from '../scenario/load.js';
+import type { Scenario } from '../scenario/model.js';
+import { applyToIndividuals, finishEdit, order, type Patch } from './apply.js';
+
+export interface ProduceOptions {
+    /** The scenario the recipe names: required when it is a file (`recipe.scenario.file`); the inline one otherwise. */
+    scenario?: Scenario | Record<string, unknown>;
+    /** The produced document's `createdAt`. Default: the stored one. */
+    createdAt?: string | Date;
+    /** What the caller knows of the model now: its id, its file (relative to the generation file), the SHA-256 of that file. Default: the stored ones. */
+    model?: { id?: string; file?: string; sha256?: string };
+    /** The checks written before the patches: `facts`, `rules`, or false. Default: those `recipe.options.checks` names, else `facts`. */
+    checks?: boolean | 'facts' | 'rules';
+    /** Evaluate the checks of what each patch touched again (default true), as `applyPatch` does. */
+    evaluate?: boolean;
+}
+
+export type ProduceResult =
+    | { ok: true; generation: Generation; skipped: { patch: number; reason: string }[] }
+    /** `conflicts`: what `check` reports when the scenario no longer fits the model; `details`: what the generator says when it finds no rows that fit. */
+    | { ok: false; reason: string; conflicts?: Conflict[]; details?: Record<string, unknown> };
+
+/** The checks a recipe's options say it wrote; `facts` when they say nothing. */
+function checksOfRecipe(v: unknown): boolean | 'facts' | 'rules' {
+    return v === 'none' ? false : v === 'rules' ? 'rules' : 'facts';
+}
+
+/** Why the recipe cannot give this generation again, or undefined when it can (Replay). */
+export function canProduceAgain(generation: Generation): string | undefined {
+    if (generation.recipe?.tool !== 'specy-synthy') return `its recipe names the tool ${JSON.stringify(generation.recipe?.tool)}, not specy-synthy: synthy cannot run it`;
+    if (generation.parent) return `it is a fork of ${generation.parent.name}: its recipe gives the whole of the parent's log, not the log up to step ${generation.parent.step ?? '?'}`;
+    if (generation.stubs?.length) return 'code stood in for operations in its log (stubs): the recipe does not produce those steps';
+    const log = generation.log ?? [];
+    // read from the steps' origin (GENERATION-METAMODEL.md, Who added a step): a reader's invocation, run or injection
+    const added = log.find(s => s.origin === 'invocation' || s.origin === 'agenda' || s.origin === 'injection');
+    if (added) return `step ${added.step} (${added.origin}${added.operation ? ` "${added.operation}"` : ''}) was added by a reader, not by the recipe or the patches: an operation invoked by hand; the generation is extended again by replaying it`;
+    // a document written before steps carried their origin: a step after the first edit that is not one
+    const firstEdit = log.findIndex(s => s.kind === 'edit');
+    const invoked = log.find((s, i) => s.origin === undefined && firstEdit >= 0 && i > firstEdit && s.kind !== 'edit');
+    if (invoked) return `step ${invoked.step} (${invoked.kind}${invoked.operation ? ` "${invoked.operation}"` : ''}) is not one the recipe or the patches produce: an operation invoked by hand`;
+    return undefined;
+}
+
+/** The generation produced again from its recipe, its patches replayed in order (see the module comment). */
+export function produceAgain(generation: Generation, domain: DomainModel | DomainIndex, options: ProduceOptions = {}): ProduceResult {
+    const index = domain instanceof DomainIndex ? domain : new DomainIndex(domain);
+    const why = canProduceAgain(generation);
+    if (why) return { ok: false, reason: `the generation cannot be produced again: ${why}` };
+    const recipe = generation.recipe;
+    const raw = options.scenario ?? recipe.scenario?.inline;
+    if (!raw) return { ok: false, reason: `its scenario is the file ${recipe.scenario?.file ?? '(unnamed)'}: pass the scenario to produce it again` };
+    let scenario: Scenario;
+    try {
+        scenario = parseScenario(raw);
+    } catch (e) {
+        return { ok: false, reason: `its scenario cannot be read: ${(e as Error).message}` };
+    }
+    let base: Generation;
+    try {
+        const dataset = generate(index, scenario, { seed: recipe.seed });
+        base = toGeneration(dataset, index, {
+            name: generation.name,
+            ...(generation.title !== undefined ? { title: generation.title } : {}),
+            ...(generation.description !== undefined ? { description: generation.description } : {}),
+            createdAt: options.createdAt ?? generation.createdAt,
+            ...(generation.createdBy !== undefined ? { createdBy: generation.createdBy } : {}),
+            model: { id: options.model?.id ?? generation.model.id, file: options.model?.file ?? generation.model.file, sha256: options.model?.sha256 ?? generation.model.sha256 },
+            scenario: { file: recipe.scenario?.file, sha256: recipe.scenario?.sha256, inline: recipe.scenario?.inline },
+            checks: options.checks ?? checksOfRecipe(recipe.options?.checks),
+        });
+    } catch (e) {
+        const reason = `the recipe no longer gives instances of this model: ${(e as Error).message.split('\n')[0]}`;
+        if (e instanceof InfeasibleScenario) return { ok: false, reason, conflicts: e.conflicts };
+        if (e instanceof GenerationInfeasible) return { ok: false, reason, details: e.details };
+        return { ok: false, reason };
+    }
+    // the stored document's own parts: its kind, its view; the patches replayed below
+    let cur: Generation = { ...base, kind: generation.kind };
+    if (!cur.model.file) delete cur.model.file;
+    if (!cur.model.sha256) delete cur.model.sha256;
+    const patches: Patch[] = ((generation.patches ?? []) as Patch[]).map(p => {
+        const { skipped, ...rest } = p;
+        void skipped;
+        return { ...rest };
+    });
+    const skipped: { patch: number; reason: string }[] = [];
+    patches.forEach((p, i) => {
+        const edit = applyToIndividuals(cur.individuals ?? [], index, p);
+        if (!edit.ok) {
+            p.skipped = edit.reason;
+            skipped.push({ patch: i, reason: edit.reason });
+            return;
+        }
+        cur = finishEdit(cur, index, edit, patches, i, options.evaluate !== false).generation;
+    });
+    if (patches.length) cur.patches = patches as Generation['patches'];
+    if (generation.view) cur.view = generation.view;
+    else delete cur.view;
+    return { ok: true, generation: order(cur), skipped };
+}
+
+/** The recipe form a generation is stored in: no individuals, log, checks or same values; patches and view kept. */
+export function toRecipeForm(generation: Generation): { ok: true; generation: Generation } | { ok: false; reason: string } {
+    const why = canProduceAgain(generation);
+    if (why) return { ok: false, reason: `the generation cannot be stored as a recipe: ${why}` };
+    const { individuals, log, checks, sameValues, ...rest } = generation;
+    void individuals;
+    void log;
+    void checks;
+    void sameValues;
+    return { ok: true, generation: order(rest as Generation) };
+}
+

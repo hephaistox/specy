@@ -1,0 +1,73 @@
+organization Depot :: "Test fixture: the four kinds of stub (OPERATION_SEMANTICS.md §11)" {
+    context Stock :: "Items in store" {
+        map {
+            upstream Shop : OHS
+        }
+        module Items {
+            enum ItemStatus {
+                open
+                closed
+            }
+
+            entity Item {
+                identity id : uuid
+                fields {
+                    title : string
+                    weight : int default(0)
+                    label : string optional
+                    status : ItemStatus default("open")
+                }
+                operations {
+                    "Weigh an item" on WeighItem {
+                        unsafe
+                        resolves Item from weighItem.itemId
+                        sets Item { weight = weight(Item.title) }
+                        emits ItemWeighed { itemId = Item.id }
+                    }
+                    "Label an item" on LabelItem {
+                        unsafe
+                        resolves Item from labelItem.itemId
+                        sets Item { label = labelItem.label }
+                        emits ItemLabelled { itemId = Item.id }
+                    }
+                    "Check an item" on CheckItem {
+                        unsafe
+                        resolves Item from checkItem.itemId
+                        precondition reachable { Scale.ready(Item.title) } rejects "The scale is not ready"
+                        emits ItemChecked { itemId = Item.id }
+                    }
+                }
+            }
+
+            infrastructure service Scale {
+                operations {
+                    ready(title: string) : boolean
+                }
+            }
+
+            command WeighItem { identity itemId : uuid fields { } }
+            command LabelItem { identity itemId : uuid fields { label : string } }
+            command CheckItem { identity itemId : uuid fields { } }
+            event ItemWeighed { about Item caused-by WeighItem fields { itemId : uuid } }
+            event ItemLabelled { about Item caused-by LabelItem fields { itemId : uuid } }
+            event ItemChecked { about Item caused-by CheckItem fields { itemId : uuid } }
+        }
+    }
+
+    context Shop :: "What buyers see" {
+        map {
+            downstream Stock : Conformist
+        }
+        module Listings {
+            read-only entity Listing :: "An item as the shop lists it" {
+                sourced-from Stock.Item { heading = title }
+                synced-via asynchronous-projection on change
+                identity id : uuid
+                fields {
+                    heading : string
+                    weight : int
+                }
+            }
+        }
+    }
+}

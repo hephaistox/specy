@@ -22,7 +22,8 @@ import { parseExpr, pathsOf } from '../domain/expr.js';
 import type { Conflicts } from '../check/conflicts.js';
 import type { Column } from '../emit/dataset.js';
 import { givenOrigin, type Given } from '../scenario/model.js';
-import { evaluate, getPath, rowScope, setPath } from './eval.js';
+import { getPath, setPath } from './eval.js';
+import { evaluateIn } from './world.js';
 import { columnsFor } from './columns.js';
 import type { EntityPlan } from './plan.js';
 import type { TypedFields } from './typed.js';
@@ -157,11 +158,31 @@ export function coerceGiven(v: unknown, type: Column['type']): { value: unknown 
  * Read a given against the entity's table. Sets nothing on `ep`; the caller keeps
  * the result. Returns undefined when the given has problems (reported).
  */
-export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conflicts: Conflicts, asOf: Date, typed?: TypedFields): GivenTable | undefined {
+/**
+ * How a given is read. `partial`: the rows are pins (SYNTH-METAMODEL.md, Pin): a cell a row does not state is not
+ * supplied (it is drawn), and the state need not be given. `rules`: what breaks a rule of the model (a bound, a length,
+ * a pattern, a temporal constraint, uniqueness, required, an invariant) is reported there and the value kept, instead
+ * of refusing the row; what does not fit the structure (a value of another kind, not a member, not a state) still is.
+ */
+export interface GivenReading {
+    partial?: boolean;
+    rules?: (problem: string) => void;
+}
+
+export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conflicts: Conflicts, asOf: Date, typed?: TypedFields, reading: GivenReading = {}): GivenTable | undefined {
     const origin = originOf(given);
     const decl = `givens: ${ep.name} ${given.csv !== undefined ? `csv "${given.csv}"` : given.json !== undefined ? `json "${given.json}"` : origin === 'rows' ? 'rows [...]' : `(${origin})`}`;
     const problems: string[] = [];
     const problem = (p: string) => void problems.push(p);
+    /** A rule broken: refused, or reported and the value kept (true when the cell is refused). */
+    const broken = (p: string): boolean => {
+        if (reading.rules) {
+            reading.rules(p);
+            return false;
+        }
+        problems.push(p);
+        return true;
+    };
     // a problem of a whole column (a format the file uses throughout) is one conflict, not one per row
     const cellProblems = new Map<string, { at: string[]; first: string; count: number }>();
     const cellProblem = (key: string, at: string, message: string) => {
@@ -233,7 +254,7 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
     }
 
     // a machine's state is history: given rows bring it, they are not walked
-    if (ep.machine && ep.stateField && !ep.stateSynthetic && !source.has(ep.stateField)) {
+    if (!reading.partial && ep.machine && ep.stateField && !ep.stateSynthetic && !source.has(ep.stateField)) {
         problem(`${ep.name} has the state machine ${ep.machine.name}; given rows must supply its state column ${ep.stateField}`);
     }
 
@@ -268,13 +289,15 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
         const unique = col.role === 'identity' || !!c?.unique;
         raw.forEach((rr, i) => {
             const v = src.nested ? getPath(rr, col.path) : rr[src.header];
+            // a pin that does not state a slot leaves it to the generator
+            if (reading.partial && v === undefined) return;
             const at = `${row1(i)}: ${p}${src.header !== p ? ` ("${src.header}")` : ''}`;
             const cell = coerceGiven(v, col.type);
             if ('error' in cell) return cellProblem(`${col.name}|${cell.error}`, row1(i), `${at} = ${JSON.stringify(v)} ${cell.error}`);
             let value = cell.value;
             if (value === null) {
                 if (col.role === 'identity') problem(`${row1(i)}: the identity ${p} is empty`);
-                else if (c?.required) problem(`${at} is required but empty`);
+                else if (c?.required) broken(`${at} is required but empty`);
                 else if (col.role === 'state') problem(`${at}: the state is empty`);
                 else if (!col.nullable && col.role !== 'fk') problem(`${at} is empty, and the field is not optional`);
                 setPath(rows[i], col.path, null);
@@ -286,8 +309,10 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
                 if (!name) return problem(`${at} = "${s}" is not a state of ${ep.machine!.name} (${states.join(', ')})`);
                 value = ep.stateLiteral?.[name] ?? name;
             } else if (members && literals) {
+                // a member by its name, or by the value the model declares for it (a code in a given file): stored by its name
                 const s = String(value);
-                const k = literals.indexOf(s) >= 0 ? literals.indexOf(s) : members.indexOf(s);
+                const declared = members.findIndex(m => index.enumDeclaredValue(enumName!, m) !== undefined && String(index.enumDeclaredValue(enumName!, m)) === s);
+                const k = literals.indexOf(s) >= 0 ? literals.indexOf(s) : members.indexOf(s) >= 0 ? members.indexOf(s) : declared;
                 if (k < 0) {
                     const near = closest(s, members);
                     return cellProblem(`${col.name}|member|${s}`, row1(i), `${at} = "${s}" is not a member of ${enumName} (${members.join(', ')})${near ? `; did you mean ${near}?` : ''}`);
@@ -295,15 +320,15 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
                 value = literals[k];
             }
             if (typeof value === 'number' && bounds) {
-                if (bounds.min !== undefined && value < bounds.min) return problem(`${at} = ${value} is below ${bounds.min} (${bounds.sources.join('; ')})`);
-                if (bounds.max !== undefined && value > bounds.max) return problem(`${at} = ${value} is above ${bounds.max} (${bounds.sources.join('; ')})`);
+                if (bounds.min !== undefined && value < bounds.min && broken(`${at} = ${value} is below ${bounds.min} (${bounds.sources.join('; ')})`)) return;
+                if (bounds.max !== undefined && value > bounds.max && broken(`${at} = ${value} is above ${bounds.max} (${bounds.sources.join('; ')})`)) return;
             }
             if (typeof value === 'string' && c) {
-                if (c.maxLength !== undefined && value.length > c.maxLength) return problem(`${at} is ${value.length} characters long, more than maxLength(${c.maxLength})`);
-                if (c.minLength !== undefined && value.length < c.minLength) return problem(`${at} is ${value.length} characters long, less than minLength(${c.minLength})`);
-                if (re && !re.test(value)) return problem(`${at} = "${value}" does not match pattern(${c.pattern})`);
+                if (c.maxLength !== undefined && value.length > c.maxLength && broken(`${at} is ${value.length} characters long, more than maxLength(${c.maxLength})`)) return;
+                if (c.minLength !== undefined && value.length < c.minLength && broken(`${at} is ${value.length} characters long, less than minLength(${c.minLength})`)) return;
+                if (re && !re.test(value) && broken(`${at} = "${value}" does not match pattern(${c.pattern})`)) return;
             }
-            if (typeof value === 'string' && kind?.problem) {
+            if (typeof value === 'string' && kind?.problem && !reading.rules) {
                 const why = kind.problem(value);
                 if (why) {
                     const where = `${owner!.name}.${field!.name}`;
@@ -317,12 +342,12 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
                 const t = value.getTime();
                 const now = asOf.getTime();
                 const ok = c.temporal === 'past' ? t < now : c.temporal === 'pastOrPresent' ? t <= now : c.temporal === 'future' ? t > now : t >= now;
-                if (!ok) return problem(`${at} = ${value.toISOString()} is not ${c.temporal} at as-of ${asOf.toISOString()}`);
+                if (!ok && broken(`${at} = ${value.toISOString()} is not ${c.temporal} at as-of ${asOf.toISOString()}`)) return;
             }
             if (unique) {
                 const key = JSON.stringify(value instanceof Date ? value.toISOString() : value);
                 const prev = seen.get(key);
-                if (prev !== undefined) return problem(`${at} = ${key} repeats ${row1(prev)}; ${col.role === 'identity' ? 'an identity' : `${p} is unique`}`);
+                if (prev !== undefined && (col.role === 'identity' ? (problem(`${at} = ${key} repeats ${row1(prev)}; an identity`), true) : broken(`${at} = ${key} repeats ${row1(prev)}; ${p} is unique`))) return;
                 seen.set(key, i);
             }
             setPath(rows[i], col.path, value);
@@ -352,16 +377,15 @@ export function planGiven(index: DomainIndex, ep: EntityPlan, given: Given, conf
             const head = own(x);
             return head !== undefined && suppliedTop.has(head);
         })) continue;
-        const roots: Record<string, unknown> = {};
         rows.forEach((row, i) => {
-            for (const [name, type] of params) if (type === ep.name) roots[name] = row;
+            // the semantic core reads the given row (src/engine/world.ts)
             let ok: unknown;
             try {
-                ok = evaluate(node, rowScope(row, { entity: ep.name, roots }), asOf);
+                ok = evaluateIn(index, node, ep.construct, row, asOf, { params: inv.params ?? [] });
             } catch {
                 return;
             }
-            if (ok === false) problem(`${row1(i)} breaks the invariant ${ep.name}.${inv.name}`);
+            if (ok === false) broken(`${row1(i)} breaks the invariant ${ep.name}.${inv.name}`);
         });
     }
 
@@ -409,7 +433,7 @@ export function planInstances(index: DomainIndex, enumName: string, given: Given
     const problems: string[] = [];
     table.rows.forEach((row, i) => {
         const code = String(row[codeField] ?? '');
-        const member = members.find(m => m === code || m.toLowerCase() === code.toLowerCase() || index.enumLiteral(enumName, m) === code);
+        const member = members.find(m => m === code || m.toLowerCase() === code.toLowerCase() || String(index.enumDeclaredValue(enumName, m) ?? '') === code);
         if (!member) problems.push(`row ${i + 1}: ${codeField} = "${code}" names no member of ${enumName} (${members.join(', ')})`);
         else if (byMember.has(member)) problems.push(`row ${i + 1}: a second instance of ${member}`);
         else {

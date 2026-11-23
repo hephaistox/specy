@@ -13,6 +13,7 @@ import type { GenContext } from './values.js';
 import type { Binding } from './conditions.js';
 import type { AgreementInfo, RowInvariant } from './invariants.js';
 import { columnOf, predicateSql } from './condsql.js';
+import { columnsFor } from './columns.js';
 
 function lit(v: unknown): string {
     if (v === null || v === undefined) return 'NULL';
@@ -41,7 +42,10 @@ function rowPredicate(ep: EntityPlan, plan: Plan, index: DomainIndex, expr: Node
                 const child = ref ? plan.byName.get(ref.target) : undefined;
                 return child?.per ? `(SELECT COUNT(*) FROM ${q(child.table)} k WHERE k.${q(child.per.fkColumn)} = ${alias}.${q(ep.identity.name)})` : undefined;
             }
-            return `${alias}.${q(columnOf(index, ep, b.segments!))}`;
+            // a slot the table stores in no column (a collection of values) is read by no SQL
+            const name = columnOf(index, ep, b.segments!);
+            if (!columnsFor(ep, index).some(c => c.name === name)) return undefined;
+            return `${alias}.${q(name)}`;
         }
         if (b.role === 'parent') {
             const pp = plan.byName.get(b.entity!);
@@ -83,7 +87,7 @@ export function invariantFacts(plan: Plan, ctx: GenContext, facts: Fact[]): void
 }
 
 function invariantFact(ep: EntityPlan, inv: RowInvariant, plan: Plan, index: DomainIndex): Fact | undefined {
-    const tier: Tier = inv.kind === 'repair' || inv.kind === 'every' ? 'hard' : 'advisory';
+    const tier: Tier = inv.kind === 'repair' || inv.kind === 'every' || inv.kind === 'reference' ? 'hard' : 'advisory';
     if (inv.kind === 'derived' || inv.kind === 'unreadable') return undefined;
     const joins: string[] = [];
     let sql: string | undefined;

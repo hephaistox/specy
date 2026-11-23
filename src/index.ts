@@ -47,6 +47,37 @@ export { toCsv, parseCsv, formatCell, coerceCell } from './emit/csv.js';
 export { toJson, toJsonRows, fromJsonRows, jsonCell } from './emit/json.js';
 export { toObject, toObjects, individual } from './emit/objects.js';
 export type { Individual, IndividualOptions, Stub, HistoryEntry } from './emit/objects.js';
+export { toGeneration, mergeView, modelDigest, generationName, instantText, allIndividuals, findIndividuals, historyOf, checksOf, GENERATION_SCHEMA_ID } from './emit/generation.js';
+export { evaluateChecks, evaluateNextPreconditions, evaluateStepPreconditions } from './rules/checks.js';
+/**
+ * The interpreter of OPERATION_SEMANTICS.md 1.0, generation in, generation out: `applyCommand`, `next`,
+ * `runUntilQuiet`, `runUntil`, `runUntilNothingDue`, `inject`, `applyEdit`, `undo`, `fork`, `replay`,
+ * `checkProbes`, `evaluate`, `agenda`, `offers`, `readView`, and the executability report (`report`, §10).
+ */
+export * as interpreter from './interpreter/index.js';
+// the stripper of stub sources both hosts use (Node's and the browser's Web Worker): erasable TypeScript only
+export { stripTypes } from './interpreter/strip.js';
+export { executabilityReport } from './interpreter/report.js';
+export type { ReportEntry, ReportClass } from './interpreter/report.js';
+export type { AgendaItem } from './interpreter/agenda.js';
+export type { StubHost, StubOutcome, StubCallContext } from './interpreter/stubs.js';
+export { describeSlots, describePath, fits, parseSlotPath, elementOf, ownedCollectionName, childCollections, acceptsOf } from './edits/slots.js';
+export type { SlotDescription, SlotKind, SlotEdit, PathSegment } from './edits/slots.js';
+export { applyPatch, applyToIndividuals, readPath, clockOf } from './edits/apply.js';
+export type { Patch, ApplyResult, ApplyOptions, Dangling } from './edits/apply.js';
+export { undoStep, undoLastPatch, removePatch } from './edits/undo.js';
+export type { UndoResult } from './edits/undo.js';
+export { produceAgain, toRecipeForm, canProduceAgain } from './edits/replay.js';
+export { duplicatePatch } from './edits/duplicate.js';
+export { proposeIndividual } from './edits/propose.js';
+export { timeline, Timeline, describeStep, markOf } from './edits/timeline.js';
+export type { TimelineOptions, StepDescription } from './edits/timeline.js';
+export { sameValue, namesInstance, InstanceLookup } from './emit/instances.js';
+export type { ProposeOptions, ProposeResult } from './edits/propose.js';
+export type { DuplicateOptions } from './edits/duplicate.js';
+export type { ProduceOptions, ProduceResult } from './edits/replay.js';
+export type { EvaluateOptions, EvaluatedChecks, UnreadableRule, CheckSource } from './rules/checks.js';
+export type { Generation, GenerationOptions, GenerationIndividual, GenerationRef, GenerationStep, GenerationChange, GenerationEvent, GenerationCheck, GenerationSameValue, FoundIndividual } from './emit/generation.js';
 export { questionsFromFacts } from './verify/questions.js';
 export type { Question, Ask } from './verify/questions.js';
 export { certify } from './verify/certificate.js';

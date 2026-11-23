@@ -18,7 +18,7 @@ import type { Node } from '../domain/expr.js';
 import { getPath, setPath } from './eval.js';
 import { applyPath, stepEffect, START } from './walk.js';
 import type { EntityPlan } from './plan.js';
-import { rulesFor, type Conjunct, type EntityRules } from './conditions.js';
+import { managedInitialOf, rulesFor, type Conjunct, type EntityRules } from './conditions.js';
 
 export interface Snap {
     exists: boolean;
@@ -117,10 +117,20 @@ function ev(n: Node, get: (p: string) => V, now?: Date, nullUnknown = false): V 
                 if (l === true || r === true) return true;
                 return l === false && r === false ? false : UNKNOWN;
             }
+            // `x = null`, `x != null`: a null test (OPERATION_SEMANTICS.md R3.4, Q18), as the semantic core reads it
+            const nullLit = (y: Node) => (y.k === 'lit' && y.value === null) || (y.k === 'path' && y.path === 'null');
+            if ((n.op === '=' || n.op === '!=') && (nullLit(n.left) || nullLit(n.right))) {
+                const v = ev(nullLit(n.left) ? n.right : n.left, get, now, nullUnknown);
+                if (v === UNKNOWN) return UNKNOWN;
+                return (v === null || v === undefined) === (n.op === '=');
+            }
             const l = cmpValue(ev(n.left, get, now, nullUnknown));
             const r = cmpValue(ev(n.right, get, now, nullUnknown));
             if (l === UNKNOWN || r === UNKNOWN) return UNKNOWN;
             if (nullUnknown && (l === null || l === undefined || r === null || r === undefined)) return UNKNOWN;
+            // a number and a text, a boolean and a text, are never equal: unknown (R3.4, Q21)
+            const scalarKind = (v: V) => (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' ? typeof v : undefined);
+            if (scalarKind(l) && scalarKind(r) && scalarKind(l) !== scalarKind(r)) return UNKNOWN;
             switch (n.op) {
                 case '=':
                     return eq(l, r);
@@ -183,9 +193,12 @@ const PLACEHOLDER = new Date(0);
 export function pathSnaps(ep: EntityPlan, index: DomainIndex, path: TransitionModel[]): Snap[] {
     const res = applyPath(ep.construct, index, path, path.map(() => PLACEHOLDER));
     const out: Snap[] = [ABSENT];
-    const row: Record<string, unknown> = {};
+    // the fields the lifecycle owns hold their declared default until a step sets them
+    const row: Record<string, unknown> = Object.fromEntries(managedInitialOf(ep, index));
     res.steps.forEach(s => {
         for (const [f, v] of Object.entries(s.sets)) row[f] = v;
+        // assigned from what the walk cannot evaluate: unknown from here on, until a later step sets it
+        for (const f of s.opaque ?? []) delete row[f];
         if (ep.stateField) row[ep.stateField] = ep.stateLiteral?.[s.to] ?? s.to;
         out.push({ exists: true, row: { ...row } });
     });
@@ -196,13 +209,21 @@ export function pathSnaps(ep: EntityPlan, index: DomainIndex, path: TransitionMo
  * A generated row's history: its snapshots before its first step and after
  * each, built from the finished row with the walk's fields as they stood then.
  */
-export function rowSnaps(ep: EntityPlan, row: Record<string, unknown>, steps: { to: string; sets: Record<string, unknown> }[], managed: Set<string>): Snap[] {
+export function rowSnaps(ep: EntityPlan, row: Record<string, unknown>, steps: { to: string; sets: Record<string, unknown>; opaque?: string[] }[], managed: Set<string>, initial?: ReadonlyMap<string, unknown>): Snap[] {
     const base: Record<string, unknown> = structuredCloneRow(row);
-    for (const f of managed) if (f in base) base[f] = null;
+    // before a step sets it, a field the lifecycle owns holds its declared default, else nothing
+    for (const f of managed) if (f in base) base[f] = initial?.get(f) ?? null;
+    // a field a step assigns from what the walk cannot evaluate: the row's own value when no later step sets it, unknown otherwise
+    const lastSet = new Map<string, number>();
+    steps.forEach((s, k) => {
+        for (const f of Object.keys(s.sets)) lastSet.set(f, k);
+        for (const f of s.opaque ?? []) lastSet.set(f, k);
+    });
     const out: Snap[] = [ABSENT];
     const cur = base;
-    for (const s of steps) {
+    for (const [k, s] of steps.entries()) {
         for (const [f, v] of Object.entries(s.sets)) cur[f] = v;
+        for (const f of s.opaque ?? []) cur[f] = lastSet.get(f) === k ? (row[f] ?? null) : null;
         if (ep.stateField) setPath(cur, [ep.stateField], ep.stateLiteral?.[s.to] ?? s.to);
         out.push({ exists: true, row: structuredCloneRow(cur) });
     }
@@ -432,7 +453,8 @@ export function enumerateOptions(input: OptionInput): Option[] {
         if (!ok) continue;
         // deadlines: branch on how many own steps fall before each one
         const starts: { d: NonNullable<Behavior['deadlines']>[number]; j: number }[] = [];
-        for (const d of own.behavior?.deadlines ?? []) for (let j = 1; j <= n; j++) if (d.refLabels.has(own.path[j - 1].on)) starts.push({ d, j });
+        // a calendar offset has no fixed length to bound differences with: it obliges nothing (causality.ts) and is placed after
+        for (const d of own.behavior?.deadlines ?? []) if (!d.calendar) for (let j = 1; j <= n; j++) if (d.refLabels.has(own.path[j - 1].on)) starts.push({ d, j });
         const branch = (idx: number, opt: Option) => {
             if (idx === starts.length) {
                 out.push(opt);

@@ -1,0 +1,155 @@
+// A fictional sports club: a registration owns the rules applied to it (child entities), and the command that
+// registers carries the rule set asked for under the same name (a value). The command's field is not the slot.
+// Renewing carries a date the registration keeps in a slot that must be in the past: a date drawn for the command
+// fits the slot it is assigned to. Assigning a locker sets its holder only: its seat, required, is what the generator
+// drew, and a seat the invariant refuses is a refusal the log keeps no trace of. A registration lapses two days after
+// it is made, by a deadline's reaction: a lapse the plan makes later repeats what the agenda already did.
+organization Club :: "Test fixture: a command field and a slot of one name and two kinds" {
+    context Members :: "Registrations" {
+        module Registrations {
+            enum RegistrationStatus {
+                open
+                lapsed
+            }
+
+            command Lapse {
+                identity registrationId : uuid
+                fields { }
+            }
+
+            temporal event RegistrationLapsed :: "A registration lapses two days after it is made" {
+                about Registration
+                reference Registered
+                offset 2 days
+                guard { Registration.status = open }
+                fields {
+                    registrationId : uuid
+                }
+            }
+
+            reaction LapseRegistration :: "Lapse a registration when its deadline passes" {
+                triggered-by RegistrationLapsed
+                effects Lapse {
+                    registrationId = event.registrationId
+                }
+            }
+
+            enum LockerStatus {
+                assigned
+            }
+
+            command AssignLocker {
+                identity commandId : uuid
+                fields {
+                    holder : string
+                }
+            }
+
+            entity Locker :: "A member's locker" {
+                identity id : uuid
+                fields {
+                    holder : string
+                    seat : int
+                    status : LockerStatus default("assigned")
+                }
+                operations {
+                    "Assign a locker" on AssignLocker {
+                        unsafe
+                        sets Locker {
+                            holder = assignLocker.holder
+                        }
+                    }
+                }
+                states {
+                    machine LockerLifecycle {
+                        final assigned
+                        [*] --> assigned on "Assign a locker"
+                    }
+                }
+                invariants {
+                    seatInRange :: "A locker's seat is under 10" {
+                        seat < 10
+                        enforcement rejection
+                    }
+                }
+            }
+
+            value RuleSet {
+                fields {
+                    level : int min(1) max(5)
+                }
+            }
+
+            command Register {
+                identity commandId : uuid
+                fields {
+                    memberName : string minLength(1)
+                    rules : RuleSet
+                }
+            }
+
+            command Renew {
+                identity registrationId : uuid
+                fields {
+                    on : date
+                }
+            }
+
+            event Registered {
+                about Registration
+                caused-by Register
+                fields {
+                    registrationId : uuid
+                }
+            }
+
+            entity AppliedRule :: "A rule applied to a registration" {
+                identity id : uuid
+                fields {
+                    level : int min(1) max(5)
+                }
+            }
+
+            aggregate Registration :: "A member's registration, with the rules applied" {
+                identity registrationId : uuid
+                fields {
+                    memberName : string
+                    status : RegistrationStatus default("open")
+                    renewedOn : date optional past
+                }
+                entities { AppliedRule }
+                references {
+                    rules : AppliedRule 0..N
+                }
+                operations {
+                    "Register a member" on Register {
+                        unsafe
+                        sets Registration {
+                            memberName = register.memberName
+                        }
+                        emits Registered { registrationId = Registration.registrationId }
+                    }
+                    "Lapse a registration" on Lapse {
+                        unsafe
+                        resolves Registration from lapse.registrationId
+                    }
+                    "Renew a registration" on Renew {
+                        unsafe
+                        resolves Registration from renew.registrationId
+                        sets Registration {
+                            renewedOn = renew.on
+                        }
+                    }
+                }
+                states {
+                    machine RegistrationLifecycle {
+                        state open
+                        final lapsed
+                        [*] --> open on "Register a member"
+                        open --> lapsed on "Lapse a registration"
+                    }
+                }
+            }
+        }
+    }
+}

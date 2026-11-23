@@ -1,0 +1,172 @@
+{
+  "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+  "name": "ShopStory",
+  "description": "The brass desk lamp, its shelf and its price tag, among a month of a fictional catalogue",
+  "domain": "shop.domain",
+  "seed": 11,
+  "horizon": {
+    "from": "2025-06-01",
+    "to": "2025-07-01"
+  },
+  "populations": [
+    {
+      "entity": "Product",
+      "count": 20
+    },
+    {
+      "entity": "Shelf",
+      "count": 4
+    },
+    {
+      "entity": "PriceTag",
+      "count": 3
+    },
+    {
+      "entity": "Bundle",
+      "count": 3
+    },
+    {
+      "entity": "BundleItem",
+      "per": "Bundle",
+      "min": 1,
+      "max": 3
+    }
+  ],
+  "pins": [
+    {
+      "key": "lamp",
+      "entity": "Product",
+      "id": "b6f0c1e2-2f0d-4c55-9d9e-6a1f3f5b7c11",
+      "label": "Brass desk lamp",
+      "description": "the product the story follows",
+      "values": {
+        "name": "Brass desk lamp",
+        "price": {
+          "amount": 49.9,
+          "currency": "EUR"
+        },
+        "available": true,
+        "stock": 12
+      },
+      "notes": [
+        {
+          "path": "stock",
+          "label": "counted by hand",
+          "detail": "the shop counted the lamps on 2 June"
+        }
+      ],
+      "history": [
+        {
+          "state": "draft",
+          "at": "2025-06-02T10:00:00Z"
+        },
+        {
+          "state": "published",
+          "at": "2025-06-05T09:30:00Z"
+        }
+      ]
+    },
+    {
+      "key": "chair",
+      "entity": "Product",
+      "label": "Oak chair",
+      "values": {
+        "name": "Oak chair",
+        "status": "withdrawn"
+      }
+    },
+    {
+      "key": "window",
+      "entity": "Shelf",
+      "id": "W-01",
+      "label": "The window shelf",
+      "values": {
+        "label": "Window"
+      },
+      "links": {
+        "entry": "lamp"
+      }
+    },
+    {
+      "key": "tag",
+      "entity": "PriceTag",
+      "label": "The lamp's tag",
+      "values": {
+        "label": {
+          "$pin": "lamp.name"
+        },
+        "amount": 49.9,
+        "catalogueRef": null
+      }
+    },
+    {
+      "key": "deskSet",
+      "entity": "Bundle",
+      "label": "The desk set",
+      "values": {
+        "name": "Desk set"
+      }
+    },
+    {
+      "key": "deskLamp",
+      "entity": "BundleItem",
+      "in": "deskSet.bundleItem",
+      "values": {
+        "quantity": 1
+      },
+      "links": {
+        "product": "lamp"
+      }
+    },
+    {
+      "key": "deskChair",
+      "entity": "BundleItem",
+      "in": "deskSet.bundleItem",
+      "values": {
+        "quantity": 2
+      },
+      "links": {
+        "product": "chair"
+      }
+    }
+  ],
+  "copies": [
+    {
+      "target": "ListedProduct",
+      "source": "Product",
+      "where": "status = published",
+      "refresh": {
+        "every": "1d",
+        "at": "02:00"
+      },
+      "fields": [
+        {
+          "field": "sku",
+          "from": "id"
+        },
+        {
+          "field": "title",
+          "from": "name"
+        },
+        {
+          "field": "price",
+          "from": "price.amount"
+        }
+      ]
+    },
+    {
+      "target": "CatalogueEntry",
+      "source": "Product",
+      "fields": [
+        {
+          "field": "id",
+          "from": "id"
+        },
+        {
+          "field": "name",
+          "from": "name"
+        }
+      ]
+    }
+  ]
+}

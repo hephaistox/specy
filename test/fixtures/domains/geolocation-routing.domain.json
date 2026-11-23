@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "organizations": [
     {
@@ -875,7 +875,8 @@
                           {
                             "field": "currentMultiplier",
                             "value": {
-                              "path": "null"
+                              "kind": "null",
+                              "value": "null"
                             }
                           },
                           {

@@ -98,6 +98,16 @@ export interface Dataset {
     manifest: Manifest;
     warnings: Conflict[];
     plan: PlanSummary;
+    /**
+     * The runs of the projections' adapters (SYNTH-METAMODEL.md, Copy): each run's instant, the projection, its
+     * source, the adapter, and the projection's rows after the run as table rows. In memory only: the generation's
+     * log reads them as `refresh` steps; the folder's tables hold the projection's rows after the last run.
+     */
+    refreshes?: { at: Date; projection: string; source: string; operation?: string; rows: Record<string, unknown>[] }[];
+    /** Which source row each copy is a copy of, and the fields it copies (in memory only): the generation's same values. */
+    copies?: { target: string; source: string; fields: { field: string; from?: string }[]; operation?: string; label?: string; pairs: [string | number, string | number][]; instants?: { copied: Date; selected: Date }[] }[];
+    /** The pins (SYNTH-METAMODEL.md, Pin), by row: their label, description, notes and the values taken from another pin (in memory only). */
+    pins?: { key: string; order?: number; entity: string; id: string | number; label?: string; description?: string; notes: { path?: string; label: string; detail?: string; holds?: boolean }[]; taken: { path: string; key: string; entity: string; id: string | number; fromPath: string; description?: string }[]; stated?: Record<string, unknown> }[];
 }
 
 /** The file a table is stored in, relative to its folder. */

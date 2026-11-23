@@ -41,8 +41,10 @@ describe('rejected commands', () => {
         // ShipOrder's paymentMustBeCaptured always holds where shipping applies (a confirmed order's payment
         // is captured): from draft the machine would refuse it first, so it gets no rejected command
         expect(by('paymentMustBeCaptured').map(r => r.command).sort()).toEqual(['ConfirmOrder', 'ConfirmOrder', 'ConfirmOrder']);
-        expect(by('orderMustBeDraft')).toHaveLength(3);
-        expect(by('orderMustBeDraft').every(r => r.error_event === 'PaymentFailed')).toBe(true);
+        // "Process payment for an order" only creates its payment (M1): a creation has no row to send a probe to, so
+        // orderMustBeDraft gets none; and the model declares no error event any more (PaymentFailed is external)
+        expect(by('orderMustBeDraft')).toHaveLength(0);
+        expect(rej.every(r => r.error_event === null)).toBe(true);
         expect(by('orderCancelledForRefund')).toHaveLength(3);
         const payments = new Map(table(ds, 'Payment').map(p => [String(p.id), p]));
         const paymentOf = new Map(table(ds, 'Payment').map(p => [String(p.order_id), p]));
@@ -64,7 +66,7 @@ describe('rejected commands', () => {
     it('certifies each set, and a rejected command moved to where its condition holds fails the certificate', async () => {
         const cert = await certify(ds, engine);
         expect(cert.passed).toBe(true);
-        expect(cert.hard.filter(q => /is false at every rejected command/.test(q.description)).length).toBe(3);
+        expect(cert.hard.filter(q => /is false at every rejected command/.test(q.description)).length).toBe(2);
 
         const broken = cloneDataset(ds);
         const probe = table(broken, 'synthy_rejections').find(r => r.precondition === 'orderCancelledForRefund')!;

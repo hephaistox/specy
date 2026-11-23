@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "modules": [
     {
@@ -324,29 +324,23 @@
                     "args": {
                       "args": [
                         {
-                          "left": {
-                            "path": "applicationId"
-                          },
-                          "op": "=",
-                          "right": {
+                          "kind": "named",
+                          "name": "applicationId",
+                          "value": {
                             "path": "notifyApplicationStatusChange.applicationId"
                           }
                         },
                         {
-                          "left": {
-                            "path": "recipientId"
-                          },
-                          "op": "=",
-                          "right": {
+                          "kind": "named",
+                          "name": "recipientId",
+                          "value": {
                             "path": "notifyApplicationStatusChange.borrowerId"
                           }
                         },
                         {
-                          "left": {
-                            "path": "status"
-                          },
-                          "op": "=",
-                          "right": {
+                          "kind": "named",
+                          "name": "status",
+                          "value": {
                             "path": "notifyApplicationStatusChange.status"
                           }
                         }
@@ -466,7 +460,8 @@
                       {
                         "field": "active",
                         "value": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         }
                       },
                       {
@@ -527,7 +522,8 @@
                     },
                     "op": "=",
                     "right": {
-                      "path": "false"
+                      "kind": "boolean",
+                      "value": "false"
                     }
                   },
                   "op": "or",
@@ -627,7 +623,8 @@
                       {
                         "field": "enabled",
                         "value": {
-                          "path": "false"
+                          "kind": "boolean",
+                          "value": "false"
                         }
                       },
                       {
@@ -1150,7 +1147,8 @@
                   "REQ-SCO-003"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -1161,7 +1159,8 @@
                   "REQ-SCO-007"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               }
@@ -1523,7 +1522,8 @@
                                 "path": "stateHistory"
                               },
                               {
-                                "path": "submitted"
+                                "kind": "string",
+                                "value": "submitted"
                               }
                             ]
                           }
@@ -1771,7 +1771,8 @@
                                 "path": "stateHistory"
                               },
                               {
-                                "path": "approved"
+                                "kind": "string",
+                                "value": "approved"
                               }
                             ]
                           }
@@ -1886,7 +1887,8 @@
                   "REQ-ORI-006"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -1933,7 +1935,8 @@
                   "REQ-ORI-005"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -1944,7 +1947,8 @@
                   "REQ-AUT-001"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               }
@@ -3626,7 +3630,8 @@
                       {
                         "field": "matched",
                         "value": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         }
                       },
                       {
@@ -3716,7 +3721,8 @@
                       {
                         "field": "matched",
                         "value": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         }
                       },
                       {
@@ -3786,7 +3792,8 @@
                       {
                         "field": "unmatched",
                         "value": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         }
                       }
                     ]
@@ -5021,7 +5028,8 @@
                   "REQ-DIS-001"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -5032,7 +5040,8 @@
                   "REQ-DIS-002"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -5043,7 +5052,8 @@
                   "REQ-PAY-004"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -5054,7 +5064,8 @@
                   "REQ-DEL-001"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               },
@@ -5095,7 +5106,8 @@
                   "REQ-DEL-004"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               }
@@ -6472,7 +6484,8 @@
                       {
                         "field": "released",
                         "value": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         }
                       },
                       {
@@ -6539,7 +6552,8 @@
                       {
                         "field": "reason",
                         "value": {
-                          "path": "Collateral is allocated to another active loan"
+                          "kind": "string",
+                          "value": "Collateral is allocated to another active loan"
                         }
                       },
                       {
@@ -6601,7 +6615,8 @@
                   "REQ-COL-006"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               }
@@ -7718,7 +7733,8 @@
                     },
                     "exprs": [
                       {
-                        "path": "true"
+                        "kind": "boolean",
+                        "value": "true"
                       }
                     ],
                     "reason": "The AnaCredit submission file cannot be produced until the loan data passes the regulatory data-quality checks"
@@ -7763,7 +7779,8 @@
             ],
             "on": "Provision",
             "must": {
-              "path": "true"
+              "kind": "boolean",
+              "value": "true"
             },
             "enforcement": "alert"
           }
@@ -8226,13 +8243,15 @@
                       {
                         "field": "reviewType",
                         "value": {
-                          "path": "sanctionsMatch"
+                          "kind": "string",
+                          "value": "sanctionsMatch"
                         }
                       },
                       {
                         "field": "status",
                         "value": {
-                          "path": "pending"
+                          "kind": "string",
+                          "value": "pending"
                         }
                       }
                     ]
@@ -8248,7 +8267,8 @@
                   "REQ-AML-003"
                 ],
                 "expression": {
-                  "path": "true"
+                  "kind": "boolean",
+                  "value": "true"
                 },
                 "enforcement": "rejection"
               }
@@ -8307,17 +8327,21 @@
                         "field": "listsChecked",
                         "value": {
                           "first": {
-                            "path": "OFAC"
+                            "kind": "string",
+                            "value": "OFAC"
                           },
                           "more": [
                             {
-                              "path": "EU_CONSOLIDATED"
+                              "kind": "string",
+                              "value": "EU_CONSOLIDATED"
                             },
                             {
-                              "path": "UN_SECURITY_COUNCIL"
+                              "kind": "string",
+                              "value": "UN_SECURITY_COUNCIL"
                             },
                             {
-                              "path": "TRACFIN"
+                              "kind": "string",
+                              "value": "TRACFIN"
                             }
                           ]
                         }
@@ -8428,7 +8452,8 @@
             ],
             "on": "ComplianceReview",
             "must": {
-              "path": "true"
+              "kind": "boolean",
+              "value": "true"
             },
             "enforcement": "alert"
           }
@@ -8673,7 +8698,8 @@
               },
               "op": "=",
               "right": {
-                "path": "MATCH"
+                "kind": "string",
+                "value": "MATCH"
               }
             },
             "effects": "HandleSanctionsMatch"
@@ -8801,7 +8827,8 @@
         ],
         "on": "ComplianceReview",
         "must": {
-          "path": "true"
+          "kind": "boolean",
+          "value": "true"
         },
         "enforcement": "alert"
       }

@@ -131,7 +131,9 @@ DuckDB-wasm and downloads the same files the CLI writes.
 The generator now honours most of what a `.domain` says about behaviour, and states
 the rest ([What synthy enforces](#what-synthy-enforces)):
 - a transition fires only when its preconditions hold, including those that read another
-  row (a payment is captured before its order is confirmed);
+  row (a payment is captured before its order is confirmed) and those on the fields of the rows
+  generated per it (`every l in orderLines { l.quantity <= 5 }`, `exists c in certificates where
+  c.valid`, the latest assessment a `resolves` binds): its children get values that satisfy them;
 - a reaction's command follows the event that triggers it;
 - a temporal event fires when its deadline passes;
 - rejection-level invariants are repaired row by row.
@@ -207,6 +209,8 @@ node dist/cli.js verify   out                                                   
 python out/verify.py                                                                     # the same with Python and duckdb, no synthy
 node dist/cli.js export   out --to dbt --dest my-dbt-project                           # seeds + one dbt test per question
 node dist/cli.js explain  SYN-E017                                                     # the rule behind a code, with an example
+node dist/cli.js generation examples/orders/teaching.synth --out teaching.generation.json  # the instances as one generation document
+node dist/cli.js show     teaching.generation.json Order a903                            # one individual, its checks, its history
 ```
 
 | Command | Does | Flags |
@@ -221,6 +225,8 @@ node dist/cli.js explain  SYN-E017                                              
 | `mcp` | a Model Context Protocol server on stdio | `--parser PATH` |
 | `convert <scenario>` | the scenario in another encoding, canonical | `--to synth\|json\|yaml` `--out FILE` `--schema URI` `--no-schema` `--modeline PATH` |
 | `starter <domain>` | a feasible scenario derived from the model: one population per entity, children per parent | `--format synth\|json\|yaml` `--schema URI` `--modeline PATH` `--seed S` `--count N` `--reference-count N` `--months N` |
+| `generation [<domain>] [<scenario>]` | the instances as one generation document: individuals, their log, checks ([Generations](#generations)); without a scenario, from the starter scenario | `--out FILE` `--name N` `--seed S` `--individuals all\|none` `--created-at ISO` `--model-id ID` `--model-file PATH` `--model-sha256 HEX` `--scenario-file PATH` `--checks facts\|rules\|none` `--view FILE` `--count N` `--reference-count N` `--months N` `--json` |
+| `show <generation.json> <Entity> <id>` | one individual of a generation (its identity or the start of it), with its checks and its history | `--context C` `--json` |
 
 `<scenario>` is one document in three encodings: `.synth`, JSON (`.synth.json`) or YAML
 (`.synth.yaml`). Each names its model (`domain-source` in `.synth`, the `domain` key in
@@ -295,6 +301,404 @@ to place an order, which "Place a new order" requires: with two customers and no
 seed could draw neither active and leave the orders nowhere to go. `individual(dataset, 'Order', id)`
 ([Library use](#library-use)) returns each order with its lines, its customer, its payment and
 its walk as one nested object.
+
+## Generations
+
+A **generation** is the document every Specy tool that deals with instances reads and writes: the
+instances of one model, what reproduces them, what happened to them and the rules checked on them. Its
+format is the metamodels repo's (`src/metamodels/GENERATION-METAMODEL.md`, `$schema`
+`https://specy.ai/schemas/generation/1.json`); synthy ships a copy of the schema in
+`schema/generation.schema.json`. `synthesis generation` writes one from a scenario, or from the model alone
+through its starter scenario; `specy instances`, in the metamodels repo, reads a model in any encoding and
+delegates here.
+
+```bash
+node dist/cli.js generation examples/orders/teaching.synth --out teaching.generation.json
+node dist/cli.js generation examples/orders/orders.domain.json --count 20 --seed 7 --out shop.generation.json   # the starter scenario, kept inline
+node dist/cli.js generation examples/orders/orders.synth --individuals none                                       # the recipe alone, on stdout
+node dist/cli.js show teaching.generation.json Order a903                                                         # one order, its checks, its history
+node dist/cli.js generation story.synth --view story.view.json --out story.generation.json                        # with how it reads: time zone, formats, titles
+```
+
+What a generation holds, all of it read off the dataset and the model:
+- **`model`, `recipe`, `warnings`**: the model's digest (the SHA-256 of its canonical JSON: keys sorted,
+  without `$schema` and `parser`, the same for every encoding of the model and for every Specy tool), the
+  file read and its SHA-256, the parser that read it; the tool, its version, the seed, the scenario (a file with its
+  SHA-256, or the derived starter inline), as-of and horizon; the warnings of the run. The recipe alone
+  makes the rest again, which is what `--individuals none` writes. `--model-id`, `--model-file`,
+  `--model-sha256` and `--scenario-file` record the files the caller was given instead of the ones synthy
+  read (a converted copy of a Markdown model, say).
+- **`individuals`**: every entity row once, its slots under the model's names: a value type as an object
+  (`totalAmount: { amount, currency }`), an absent optional value `null`, an instant in ISO 8601 with its
+  offset, a date `YYYY-MM-DD`, a reference `{ "$ref": "Customer", "id": "7a7cd291-…" }`, never embedded.
+  An owned collection lives inside its owner and nowhere else: an order's `lines` as plain objects, an
+  aggregate's child entities (retail-media's `JournalEntry.lines`) as individuals; child entities the model
+  lists without naming a collection go under the name the owner's expressions use for them (a rule's
+  `exists c in certificates where c.valid`), else the child's name with a lower-case initial. `$context` names the
+  bounded context when two contexts declare the entity's name. What synthy adds to its tables (a line's
+  `order_id` and `position`, a synthetic `_state` or `_at`) is not a slot.
+- **`log`**: steps numbered from 1, in time, and at one instant causes before effects. A step per operation
+  run, naming the `operation` and the `command` that triggered it, with the transition it took, the instance
+  a start transition `created`, its `changes`, the `events` it emitted, and `causedBy` the step and event a
+  reaction answered; an operation the model gives no command (a transition `on "trial expired"`) is a step
+  with its `operation` alone. A `rejected` step per rejected command, with its precondition, condition, the
+  state the instance stood in, the reason the model gives and the error event; an `event` step per event no
+  command raised (a deadline falling due, an external or error event recorded as the cause of a transition).
+- **`checks`** and **`sameValues`**: the rollups, products and equalities through a reference the facts
+  declare, evaluated on each instance, with the values that make them hold (`totalAmount = Σ lines.total`
+  `47.80 = 24.45 + 23.35`; `amount = order.totalAmount`). An element of an owned value collection has no
+  identity: its check is about the owner, narrowed by `path` (`lines[2]`, `total = productPrice ×
+  quantity`). An equality that holds is also a same value (`Payment.amount.amount` copies
+  `Order.totalAmount.amount`).
+
+**An exact history** (the default, `--history exact`; MODEL_TO_INSTANCES.md phase 9). The generator plans a
+history, then the interpreter runs it (`exactHistory`): each planned command, edit and event at its instant, and
+between them what the agenda brings due. The generation keeps what that run gives:
+- **an exact log.** Every command step carries its `arguments`, derived from what the plan has the operation do,
+  or drawn within the model's constraints.
+- **the draws, recorded.** The identities it created, the events' ids, a default value (`by: "default"`), a default
+  stub's result.
+- **its read set** (`reads`). The instances the step read, and the classes it read whole (`{ "all": "Payment" }`).
+- **the individuals.** What a system running the model would hold after the last step, not the rows the generator
+  drew.
+
+`reexecute(model, generation)` runs that log again and gives it back, step for step and slot for slot
+(OPERATION_SEMANTICS.md R12.9); `test/reexecute.test.ts` checks it on every example.
+
+Where the plan and the model part, the model wins. A command it refuses is a rejected step. A total or a stock is
+what the operations compute. A slot no operation sets keeps its creation's value: SYN-W023 names each such slot,
+and a scenario that names one to draw keeps it drawn. Each divergence from the plan has a cause (`refused`,
+`creation`, `arguments`, `cascade`, `unhandled`, `no-command`, `drawn`, `computed`). The CSV, Parquet and SQL tables
+are still the generator's rows. `--history planned` writes the plan as before.
+
+**`exact: false`** (`--history planned`). Commands carry no arguments, and synthy's log does not record every field a step set,
+so every accepted step says `exact: false`. Its `changes` list what the model lets synthy know: the state
+field, as stored (the enum literal), and the fields the transition's operation sets to `now()`, `today()`
+or a literal, as long as they agree with the row's final values. A clock set again by a later step that
+the row does not keep is left out. Undoing the steps from the end gives the state and those fields exactly
+at every step; every other slot shows its final value, as decision 17 of the app's plan says. An instance
+of an entity without a state machine (a customer, a product) is created by no step: it exists from step 0. The
+exception is an instance that an operation creates, outside its owner's own creation:
+- a show's category, through "Define a category";
+- an entity that its own operation creates.
+
+Each such instance gets a step of that operation. The step comes after the first step of the instance it goes
+after, which is the instance the operation acts on, else the entity's owner, else the first instance it
+references; and before that instance's next step.
+
+**`view`: how the document reads.** A generation keeps its view with it (decision 18 of the app's plan): a
+story's lens and contexts are written by synthy (Pins, below); how its values read is the author's, given
+with `--view <file.json>`, a view object (`{ "timeZone": "Europe/Paris", "formats": { "Money": "{amount}
+{currency}" }, "contexts": [{ "context": "Storefront", "name": "The storefront" }], "hide": { … } }`) or a
+document holding one under `view`. It is laid over what synthy writes member by member: a member the file
+gives wins (`timeZone`, `formats`, `locale`, `hide`, `explode`, the layouts); `lens` is the file's when it
+gives one, else synthy's; `contexts` is the file's list in its order, each entry laid over synthy's entry for
+the same `context` (its `name`, `subtitle`), then the contexts synthy lists and the file does not name. The
+recipe records nothing of it: a view reproduces no instance, and `--from` keeps the stored view unless
+`--view` is given again.
+
+The orders teaching example is 41 KB; the orders example (1 200 orders, 8 597 steps, 5 993 checks) is
+15 MB as written (pretty JSON, 9.7 MB compact, 1.5 MB gzipped), two thirds of it the log; the retail-media
+starter (53 entities, 5 204 individuals) is 1.3 MB.
+
+### The model's rules on a generation
+
+`evaluateChecks(generation, domain, { about, now, scenario })` evaluates the model's rules on the
+individuals of a generation, without a dataset: what an instance page shows ✓ or ✗ after a hand edit.
+Pure and browser-safe (`Synthy.evaluateChecks` in the bundle). It returns `{ checks, unreadable }`:
+checks in the generation's shape (`about`, `path` for a slot or an element of an owned collection,
+`lines[2]`, a `label` of at most 26 characters for a card, `holds`, the `detail` with the values, `source`,
+and `enforcement` for what gates: `rejection` for a constraint or a precondition, an invariant's declared
+level, `rejection` when it declares none; none on an agreement or a derivation), and the rules that yield
+none, each with its reason. A scenario rollup is a `derivation`.
+
+```ts
+import { evaluateChecks } from 'specy-synthy';
+
+const { checks, unreadable } = evaluateChecks(generation, domainJson, { about: [{ $ref: 'Order', id }] });
+// { about: { $ref: 'Order', id }, path: 'lines[1].quantity', label: 'quantity in 1..1000', holds: false,
+//   detail: 'lines[1].quantity = 0; min(1) max(1000)', source: { kind: 'constraint', name: 'OrderLine.quantity min(1) max(1000)' } }
+```
+
+What it evaluates, on each instance (all, or those of `about`), as `app/OPERATION_SEMANTICS.md` (draft 1)
+§3 and §5 read the language:
+- field constraints: required (a field not declared `optional`), `min`, `max`, `range`, `minLength`,
+  `maxLength`, `pattern`, enum membership, `unique` among the instances of the generation; on the members of
+  the values the instance holds and on the elements of its owned value collections; the cardinality of its
+  references, and that each one names an instance (a reference pointing beyond the generation is allowed by
+  the contract's rule 2 and decides nothing: no check, an `unreadable` entry counted by instance, none for a
+  full dataset). Temporal constraints (`past`, `future`) are not: they hold when a value is assigned, and the
+  passage of time breaks nothing;
+- invariants: the entity's, those declared `on` it, those of the state it is in (read from its state field,
+  else from the last transition of the log), those of the value types it holds; `every x in c { … }` on each
+  element of `c`; derivations are invariants of the forms `x = sum(c.y)`, `a = b × c`, `x = ref.y`; the
+  scenario's rollups when the scenario is known (inline in the recipe, or `options.scenario`);
+- agreements, advisory: `every x in Participants { … }` on each instance of that participant, any other
+  predicate once, on every participant instance; a participant's name stands for all its instances
+  (`ShortLinks`, `AllShortLinks`, `shortLinks`), and `count(RideRequest.matched)` counts those in a state.
+
+A rule no check comes of is an `unreadable` entry: its `reason` for people, and for a program its `cause`,
+one of `unreadable-rule` (the rule itself cannot be read), `inexact-at-step` (at a past step, a slot it reads
+shows its final value, not the one it had then: not decided at that step), `not-held` (the document does not
+hold a slot, a state or all of a collection it reads), `partial` (it reads an instance known only by identity),
+`beyond` (it reads an instance a reference names and the document does not hold) and `command-value` (a
+precondition that reads a value of the command, which no document holds: `slot` names it), with the `slot` and the
+instances it is `about` when there are. An instance known only by identity is the subject of no rule.
+`test/fixtures/inexact` is a generation where a rule reads a slot an operation sets from its command
+(`scripts/inexact-fixture.mjs` writes it).
+
+Three-valued logic: a comparison with null is unknown, `false and unknown` is false, an unknown invariant
+holds (the detail says so). `exists x in C where P` selects as SQL's `WHERE` does: an element on which `P` is
+unknown is not selected, so when none is selected it is false, not unknown ("no order carries this
+number" breaks an agreement), as the certificate's SQL reads it; `every` reads such an element as no
+counterexample. A slot or an element the document does not hold still decides nothing. A measure (a value type with exactly one numeric member, `Money`) compares, adds
+and sums on that member when its other members agree, on either side of the operator (`100000 - total > 0`,
+`0 < total`). `count` leaves the nulls of a list out, as the other aggregates and the certificate's SQL do.
+Decimals compare as they are written, with six decimals at most: two numbers that differ by no more than half
+a millionth are equal (43 / 15 written 2.866667 equals 43 / 15). A collection a story holds only part of
+(`$count`) counts `$count` elements; a rule that reads its elements is not decided for that instance. A rule that names nothing the model declares (a bare name
+that is no slot, member, parameter, participant or enum member: only a quoted text is a text), calls an
+operation or a function synthy does not know, or compares a list with a single value is listed in
+`unreadable` once; a rule some instances cannot decide (a slot the generation leaves out, an instance beyond
+it) is listed with the number of such instances, and yields no check for them. `now` (default the recipe's
+`asOf`) is what `now()` and `today()` read. On a large private model (6 779 individuals) the full run gives 45 958 checks in
+about 200 ms; five instances through `about` take under 20 ms. `toGeneration(dataset, domain, { checks:
+'rules' })` (`synthesis generation --checks rules`) writes these checks into the generation instead of the facts'.
+
+### Hand edits
+
+A hand edit is a **patch** (`GENERATION-METAMODEL.md`, Patch): `{ op, target, path, value, by, at }`, one of
+`set` (a slot, a member of a value, an element of a list, `$label`, `$description`), `relink` (a reference),
+`add` (an instance of its own, without path; an element of an owned collection or a list, with path) and
+`remove` (an instance with what it owns, without path; an element of a list by its position, `tags[2]`).
+Everything here is pure and browser-safe, exported and in the bundle (`Synthy.applyPatch`, …).
+
+```ts
+import { applyPatch, describeSlots, undoLastPatch, produceAgain, toRecipeForm } from 'specy-synthy';
+
+const r = applyPatch(generation, domain, { op: 'set', target: { $ref: 'Order', id }, path: 'lines[1].quantity', value: 0, by: 'ana' });
+// { ok: true, generation, step, touched, dangling } | { ok: false, reason }
+const slots = describeSlots(domain, 'Order');      // what an editor offers for each slot, and what it must refuse
+const back = undoLastPatch(r.generation, domain);   // the generation before the patch
+const again = produceAgain(toRecipeForm(r.generation).generation, newerDomain);   // the recipe, the patches replayed
+```
+
+- **`applyPatch(generation, domain, patch, { at, evaluate })`** applies one patch to a generation that holds its
+  individuals, or refuses it with the reason when it does not fit the structure (a slot the class does not
+  declare, a value of another kind, an enum value that is not a member, a reference to a class it does not
+  accept, the identity, an instance that is not there, an identity taken, a path through a reference…). A
+  refusal makes no patch; the input is never changed. Breaking a rule is not refused: the patch applies and
+  the check fails. What the edit leaves behind is done: the patch appended (its `at` the editor's clock), an
+  `edit` step at the generation's clock with what undoes it (each change's `from`, what it `created`, the
+  individuals it `removed`), the `$text` entries and same values it made untrue removed, `$count` kept, the
+  checks about the instances it touched, their owners and the instances that refer to them evaluated again
+  with `evaluateChecks` (and an agreement's checks on every instance of its participants), each new verdict in
+  place of the old check of the same rule whatever its label, the cursor that stood on the last step moved to
+  the new one. An edit removes a check only when it may have changed what the check says: one synthy cannot
+  evaluate (a note, a precondition, a rule it cannot read) stays unless the edit changed its instance, and then
+  only when its `path` names a slot the edit left alone; without a `path` it is about the instance as a whole
+  and goes (`survivingChecks`; undo follows the same rule). `touched` lists the
+  instances whose checks were evaluated; `dangling`, after a deletion, the references left pointing at what it
+  deleted (`{ from, path, to }`), in lists of references, owned individuals and values too. A same-value pair
+  stays while its two values are the same: equal as JSON values, decimals at their written precision, and
+  two scalars of different kinds written the same (`214` and `"214"`; not `110` and `"110.00"`). A `$count` grows
+  with an add, shrinks with a remove and goes when the whole list is set or relinked; the step records it
+  (`$count.<slot>`, from and to), so undo puts it back. A reference and an individual name the same instance
+  when their entity and identity are equal and their `$context` equal or left out on either side: the rule
+  every comparison follows (targets, dangling references, duplicates, the evaluator, `synthesis show`).
+- **`describeSlots(domain, class, individual?)`** and **`describePath(domain, class, path, individual?)`**
+  describe each slot for an editor: its `path` (`[]` for any position), `kind` (`text`, `integer`, `decimal`,
+  `boolean`, `date`, `instant`, `time`, `duration`, `enum` with its members by name, `value` with its
+  `members`, `reference` with the classes it accepts and one-or-several, `owned` with what it holds, `list`
+  with its element and whether it is a set), `optional`, `identity` (never edited), the `edit` operations that
+  reach it, and the `rules` an editor may show while typing (bounds, lengths, pattern, unique).
+  **`fits(description, value)`** is the structural test `applyPatch` makes: a value applies exactly when it
+  fits. A reference to a read-only entity also accepts every class of the bounded context it is sourced from
+  (`reference.sourcedFrom`): `EventFile.host` (a `HostClub`) takes a `Club`. Given the
+  individual, a collection of child entities a story names its own way is recognised by what it holds
+  (`childCollections`; an empty one by the one child no other slot holds, else the child its name starts with).
+  An element of a list of references (`championnats[1]`) and an owned individual (`designations[1]`) are
+  described with `editedBy`: a `relink` of the whole list, or the element as a target of its own.
+- **`undoLastPatch(generation, domain)`** removes the last patch: a skipped one simply, an applied one by
+  undoing its step, while that step is the last of the log (after an operation invoked since, undo says to
+  fork instead). **`removePatch(generation, domain, k)`** removes a skipped patch anywhere. **`undoStep(individuals,
+  step, domain)`** is the primitive under both: the individuals as they were before a step, any step (a
+  timeline walks back with it).
+- **`produceAgain(generation, domain, { scenario, createdAt, model, checks })`** makes the generation again from
+  its recipe (the inline scenario, or the one given for a scenario file) with the model given, the stored one
+  or a newer one, and replays its patches in order: a patch that no longer fits is kept with the reason in
+  `skipped`, the later ones are tried all the same, and a patch that applies again loses its `skipped`. When
+  the recipe no longer fits the model, the refusal carries the generator's `conflicts` (as `check` reports
+  them) or, when no rows fit, its `details`.
+  **`toRecipeForm(generation)`** is the form it is stored in (no individuals, log, checks or same values;
+  patches and view kept). **`canProduceAgain(generation)`** says why a generation cannot be made again from its
+  recipe: a fork, stubs, another tool, an operation invoked by hand. `duplicatePatch(generation, ref)` writes
+  the `add` that copies an instance under new identities; the copies keep the original's `$text` and lose its
+  `$label` (a label that tells the copy apart is the caller's to give). The checks a generation was written with are in
+  `recipe.options.checks` (`facts`, `rules`, `none`): producing it again writes the same ones unless told
+  otherwise.
+- **`proposeIndividual(generation, domain, class, { owner, context, seed })`** → `{ ok, individual, patch }`: a
+  plausible new individual for an editor's "add an instance", holding every slot its class declares (a value
+  or null), its values every member and its owned individuals likewise: a fresh identity of the identity's type, its
+  required slots drawn as the generator draws them (kinds, patterns, bounds, defaults, value types with their
+  invariants, the recipe's scenario), the initial state of its machine, its optional slots null, the elements
+  an owned collection requires, the scenario's rollups and the equalities through its references, and no
+  reference beyond those the model requires (an instance the generation holds, drawn). A draw that breaks a rule
+  is drawn again, up to twelve times; agreements, which need other instances, are not counted. `patch` is the
+  `add`, into the owner's collection for a child entity. On every class of the orders model and of a large private story,
+  the add applies and breaks no constraint or invariant.
+
+```bash
+node dist/cli.js generation --from edited.generation.json --out again.generation.json             # the model from model.file
+node dist/cli.js generation newer.domain --from edited.generation.json --individuals none         # a newer model, stored as a recipe
+```
+
+`synthesis generation --from <file.generation.json> [<domain>]` does the same from the command line: the model
+given, or the one `model.file` names (relative to the generation file); `--individuals none` writes the recipe
+form. Each skipped patch is reported on stderr; a generation that cannot be produced again is an input error
+(exit 2).
+
+### The timeline
+
+`timeline(generation, domain, { every })` gives the generation as of any step, for a stepper and a scrubber,
+pure and browser-safe (`Synthy.timeline`). The cursor runs from 0 (before the first step) to `length` (the
+generation itself).
+
+```ts
+const t = timeline(generation, domain);
+t.at(k);                          // the individuals as of step k
+t.asAtEnd(k, ref);                // the slots of an instance that show their final value at k, not exact
+t.checksAt(k, { about });         // the rules evaluated on the state at k, now = the step's instant
+t.sameValuesAt(k);                // the same values that hold at k
+t.describe(k);                    // what step k did
+t.inexactAt(k);                   // every instance's slots showing their final value at k, by key
+t.absentAt(k);                    // { notYet, gone }: the instances that do not exist at k
+t.generationAt(k);                // the generation as of k, one document: the whole log, view.cursor = k
+```
+
+- **The state at k** is the generation's individuals with the steps after k undone, last first (State as of a
+  step): it does not depend on how the reader got there, which a test checks on every example by stepping back,
+  stepping forward and jumping, against `undoStep` repeated from the end. The timeline keeps a checkpoint every
+  `every` steps (32), made in one sweep from the end the first time a state is asked for; a state shares the
+  individuals that did not change with its checkpoint and copies those a step touches. Stepping back undoes one
+  step; stepping forward or jumping starts from the nearest checkpoint after the target. On a large private model's starter
+  (6 779 individuals, 4 685 steps), measured by a probe (not a test: that model is not one of synthy's fixtures): the
+  sweep 70 ms, a jump 0.3 ms, a step back 0.1 ms, a step forward 0.2 ms; the test bounds them on url-shortener.
+- **Exactness** (decision 17): a generator's step (`exact: false`) records the state field and what its
+  operation sets to what synthy knows (`now()`, a literal, an enum member); a field it sets from what synthy
+  cannot know (`visa = command.visa`) shows its final value at the steps before. `asAtEnd(k, ref)` names those
+  slots; every other slot is exact at k.
+- **Checks**: the document's checks are about the state after the last step, whether a tool or an author wrote
+  them, and `checksAt` gives them only at the last step (`final: true`); at an earlier step it evaluates the
+  model's rules on the state at k (`final: false`).
+- **What a step did** (`describe`, or `describeStep(generation, domain, k)`): the instance it is about and its key
+  (`Entity:id`), the operation and the command, accepted or refused with the precondition, condition, state and
+  reason, the transition, each change with its value before (from the log, else from the state at k − 1) and
+  after, the instances created and removed, the events, what caused it (the earlier step, its event, what that
+  step was about) and the steps it caused, whether it is exact, and for an edit the patch.
+
+### Running the model's operations
+
+The interpreter (`src/interpreter/`, `interpreter` in the package and in the browser bundle) runs the model's
+operations on a generation, as OPERATION_SEMANTICS.md 1.0 states them: a command applied to the state gives a step,
+accepted or refused with the kind of its rejection; the agenda (reactions, deadlines, recurring ticks, deliveries
+between bounded contexts, projection refreshes, compensations, injections) is derived from the log; the clock only
+moves forward. Every function takes the parsed model and a generation, and returns the generation with its new steps.
+
+`synthesis stub-types <domain>` writes `<model>.stub-types.ts` next to the model (OPERATION_SEMANTICS.md §11,
+R11.2): the types a stub is written against, generated and edited by nobody, so that a stub in `<model>.stubs/`
+type-checks against the model (`import type { NotificationService_notifyCustomer } from '../orders.stub-types.ts'`).
+`run` and `report` read the stubs of `<model>.stubs/`, next to the generation or the model (R11.9): a service
+operation without a body (`NotificationService.notifyCustomer.ts`), a function the model does not declare
+(`weight.ts`), an operation's effects (`Payment.ProcessPayment.ts`), a projection's copy (`Listing.projection.ts`).
+Each runs with its types stripped, confined, within the stub time budget; the generation lists every stub that
+acted with its file, digest and author, and the report names each file it does not use (OPS-W15). A host that runs
+stubs itself (a browser's Web Worker) gives `env.stubs` and `env.stubSources`; it may suspend a call by a throw of
+its own, which leaves the action untouched, and run the action again once it has the answer. `stripTypes(source)`
+is the stripper both hosts use: what is not erasable TypeScript is refused.
+
+`interpreter.agenda(model, g, { cursor })` lists what is due as of a step (the agenda of the generation forked
+there, item for item), and `interpreter.dueNow(model, g, { cursor, limit })` what a run's controls show: how many
+items are due at the clock, the first of them, the next one after. The log is swept once per generation and the
+sweep kept with it, so asking at every step of a timeline costs one sweep (0.6 s on a private dataset of 8 548 steps),
+then about 10 ms a step. A run executes an overdue item at its clock, never before the log's last step.
+
+```bash
+# one command at the generation's clock, then what it makes due
+node dist/cli.js run orders.domain.json story.generation.json --out story.generation.json \
+  --command '{ "command": "ConfirmOrder", "arguments": { "orderId": "…" } }'
+node dist/cli.js run orders.domain.json story.generation.json --out story.generation.json --until-idle
+# move the clock to an instant, executing what falls due up to it
+node dist/cli.js run orders.domain.json story.generation.json --out story.generation.json --at 2026-03-03T00:00:00Z --steps 1
+```
+
+`synthesis report <domain>` prints the executability report (§10): each operation, reaction, event, projection,
+invariant and machine, executable, executable with a stub, or not, with the codes that say why (OPS-N…, OPS-S…) and
+the advisories and defects (OPS-W…, OPS-D…). A call to an operation without a body of an infrastructure service is
+answered by a stub: the one written in `<model>.stubs/<Operation>.ts` next to the generation, else the default one
+the declared return type gives.
+
+```ts
+import { interpreter } from 'specy-synthy';
+const r = interpreter.applyCommand(model, generation, { command: 'CancelOrder', arguments: { orderId } });
+const quiet = interpreter.runUntilQuiet(model, r.generation);
+interpreter.replay(model, quiet.generation).messages; // [] when every step comes out as the log says
+interpreter.reexecute(model, quiet.generation).messages; // [] when its exact log gives it back, slot for slot (R12.9)
+```
+
+`interpreter.runAcceptance(model, document, env)` runs a document of acceptance tests (`acceptance/1.json`, the one
+`specy tests` exports from a generation's exact steps; R12.10). Each test starts from its given: the individuals, the
+clock and the run options. Each step's when then runs: a command, an event, or a run to an instant.
+`runUntilQuiet` also runs what the step made due at its instant.
+
+A port's call is answered from the given's `answers`, by target and arguments, and no stub runs. A call that returns
+nothing needs no answer. Each then is matched closed, every list whole. The placeholders bind a drawn identity
+(`$bind`), read an instant or a date against the step's clock (`$now`, `$today`), or stand for a value the test
+does not assert (`$any`). `causes` are matched only when the when ran the agenda, refresh steps left out. The result
+is one entry per test: `{ test, passed }`, or the first `step` and `member` that differ, with what was `expected`
+and the `actual`.
+
+### What an instance can do now
+
+`interpreter.operationsOn(model, generation, ref, env)` gives a card its menu (OPERATION_SEMANTICS.md R2.17), each
+operation **tried without being applied** (the generation is not changed). An instance's card lists, in order:
+
+1. the command operations of its entity that act on an existing instance, invoked from the card (`from`);
+2. the command operations of other entities and of services whose command has a field designating the entity in
+   the command's own context, that field filled (`"Process payment for an order"` on an Order, `from: null`);
+3. the entity's safe operations that handle no command and have no effects, with their `value` when they take no
+   parameter;
+4. the creating command operations of its entity (`on: 'new'`).
+
+A class (`{ $ref, $context? }` without an identity) lists its "new" actions alone. A command with several handlers is
+listed in each place, not executable, its `handlers` named; one the model also issues says so (`issuedBy`: a
+reaction, a compensation, a call); a read-only entity's card never lists an operation that writes it.
+
+Each entry gives its `outcome` of a try: `accepted`, with its `effect` (the transition, the instances created, the
+changes, the events); `rejected`, with the `rejection` the step would record and, on a precondition, `offers` whose
+`actions` say the instance each offered operation acts on, the arguments already filled and the fields still
+`missing` (R2.19); or `not-executable`. It also gives the report's `class` and `codes`, the arguments the card fills,
+the `missing` required fields and the `generated` identities (R2.20: an identity that designates no entity is
+drawn when invoked), and the command's `fields` described as a form needs them (kind, type, `required`, enum
+members, `filled` by the card, generated or by default, `designates` for a field the reader fills by picking an
+instance, `suggested` from the instance's slot of the same name). A try leaves the fields the reader has not given
+undecided: the rules that read one are listed in `undecided`, the outcome is the others'.
+
+`interpreter.tryCommand(model, generation, invocation, env)` tries a command with all its arguments (R2.18): the
+step applying it would append, the agenda items its commit would add, its offers when refused, as of `env.cursor`
+when one is given; it changes nothing, and applying it next gives the same step.
+
+```ts
+const { operations } = interpreter.operationsOn(model, generation, { $ref: 'Order', id });
+// [{ operation: 'Confirm an order after payment', on: 'instance', outcome: 'rejected',
+//    rejection: { kind: 'precondition', precondition: 'paymentMustBeCaptured', … },
+//    offers: [{ precondition: 'paymentMustBeCaptured', operations: ['Process payment for an order'],
+//               actions: [{ operation: 'Process payment for an order', about: null, arguments: { orderId }, missing: ['method'] }] }], … }, …]
+```
+
+Fast enough to run on every card the reader opens: on a large private story of 2 308 individuals and 40 classes,
+0.6 ms a card (median; 9 ms for the busiest, 17 operations), after one 64 ms first call that reads the model's
+report.
 
 ## For agents: skills and the MCP server
 
@@ -558,7 +962,7 @@ scenario OrdersH1_2025 :: "Six months of e-commerce orders" {
     vocabulary { locale fr }
 
     distributions {
-        OrderLine.productId zipf 1.1
+        OrderLine.product   zipf 1.1
         Order.customer      zipf 0.8
     }
 
@@ -600,11 +1004,173 @@ declared periods. `reaction-latency` (default 1 minute) bounds the delay between
 the command a reaction issues; `rejections` (default 3) sets the rejected commands per
 precondition.
 
+**Copies** (SYNTH-METAMODEL.md, Copy; `.synth`, JSON and YAML) say how
+the rows of one context mirror another's. A **projection** follows its source at each run of its
+adapter's schedule:
+
+```json
+"copies": [
+  { "target": "ListedProduct", "source": "Product", "where": "status = published",
+    "refresh": { "every": "1d", "at": "02:00" },
+    "fields": [ { "field": "sku", "from": "id" }, { "field": "title", "from": "name" }, { "field": "price", "from": "price.amount" } ] },
+  { "target": "CatalogueEntry", "source": "Product", "fields": [ { "field": "id", "from": "id" }, { "field": "name", "from": "name" } ] }
+]
+```
+
+The read-only entity's rows are copies of the source rows its `where` selects at each run: a
+product published at 15:00 is listed from the next 02:00 run on, and one withdrawn is unlisted
+at the run after. The table holds the projection after its last run; the generation's log has
+one exact `refresh` step per run that changed it (its `projection`, with its source and the
+`projected-by` adapter as `by`, and no `operation`: no operation of the model ran; what it
+created, removed and changed), so the timeline
+shows a copy absent from its context until its run. Each copied field the copy and its source
+still hold the same is written as a same value (`from` the copy, `to` its source, or the instance
+a path through one of the source's references reads; label `copied by <adapter>`), so a reader
+draws the link without a hand-written list. A run copies the source's state as it was
+then and its other fields at their final value. A read-only entity read by synchronous query
+keeps no rows: a reference to it points at an instance of its source. A path a copy takes as
+its target's identity (`numero = numero.numero`) is drawn unique on the source, as an identity
+must be (a repeat takes the first free value). A reference to an
+asynchronous projection points at the copy its context holds, one that exists at the end, and
+the referencing row begins only once that copy does: a drawn row picks among the copies created
+before it begins (or begins after the one it picks), a pin's link to a projection's pin (`listing ->
+listedLamp`, `listedLamp = ListedProduct copy of lamp`) is refused at generation when the pin
+begins earlier. A projection on a writable
+entity, a schedule on a synchronous query, a source outside the context the target is sourced
+from, a population on the projection are refused (SYN-E029); an asynchronous projection without
+a schedule is copied at each change of its source (SYN-W019).
+
+A **re-entry** is copied once, by hand: a row someone types again in their own context from what
+they read in another, some time after the source row appears, with the differences hand copies
+show (drift):
+
+```json
+"copies": [
+  { "target": "PriceTag", "source": "Product", "where": "status = published", "after": { "min": "1h", "max": "3d" },
+    "fields": [ { "field": "label", "from": "name", "drift": { "kind": "retyped", "rate": 0.25 } },
+                { "field": "amount", "from": "price.amount", "drift": { "kind": "mistyped", "rate": 0.1 } },
+                { "field": "catalogueRef", "drift": { "kind": "omitted" } } ] },
+  { "target": "StockCard", "source": "Product", "after": { "min": "1d", "max": "2d" },
+    "fields": [ { "field": "productName", "from": "name", "drift": { "kind": "retyped", "rate": 0.1 } }, { "field": "count", "from": "stock" } ] }
+]
+```
+
+Each source row gets one copy, typed in a delay drawn in `[min, max]` after the row is selected
+(created, or the instant its `where` starts to hold); a copy whose instant falls after `as-of` does
+not exist yet. The copy takes the source's state as it stands then (its other fields at their final
+value, as a projection's run does) and lives its own life: the fields it does not list are drawn,
+its clock is the copy's instant, a later change of the source does not reach it. `retyped` writes a text again with a small difference (case, accents, spacing,
+word order, an abbreviation) and a number rounded one place coarser (903.75 → 903.8, 128 → 130; a
+round number reads the same); `mistyped` changes one character or one digit; `omitted` leaves the
+field null; each on every row or on the rate's share, from a stream of its own (the same seed
+gives the same differences on the same rows). So an agreement of the model about the two contexts
+(`every t in PriceTags { exists p in Products where p.name = t.label and p.price.amount = t.amount }`)
+is broken by exactly the copies that drifted, by itself, and its check says so. Each field a copy
+and its source still hold the same is a same value (label `typed again from <source>`). In the log,
+the copy is created by its entity's start transition at the copy's instant (the stock card's "Open
+a stock card"), `causedBy` the source's step that selected it, with the event that step emitted
+(`ProductCreated`; `ProductPublished` for a `where` on the published state); an entity without a
+machine (the price tag) has no step and exists from step 0, like any row without one. A re-entry on
+a read-only entity, a population or a pin of its target, drift on a field that is neither a text nor a
+number are refused (SYN-E029, SYN-E028).
+
+**Pins** (SYNTH-METAMODEL.md, Pin; `.synth`, JSON and YAML) state the
+individuals a story is about, among the rows the generator draws around them:
+
+```json
+"pins": [
+  { "key": "lamp", "entity": "Product", "id": "b6f0c1e2-2f0d-4c55-9d9e-6a1f3f5b7c11", "label": "Brass desk lamp",
+    "values": { "name": "Brass desk lamp", "price": { "amount": 49.9, "currency": "EUR" } },
+    "history": [ { "state": "draft", "at": "2025-06-02T10:00:00Z" }, { "state": "published", "at": "2025-06-05T09:30:00Z" } ],
+    "notes": [ { "path": "stock", "label": "counted by hand" } ] },
+  { "key": "window", "entity": "Shelf", "id": "W-01", "values": { "label": "Window" }, "links": { "entry": "lamp" } },
+  { "key": "tag", "entity": "PriceTag", "values": { "label": { "$pin": "lamp.name" } } },
+  { "key": "deskLamp", "entity": "BundleItem", "in": "deskSet.bundleItem", "links": { "product": "lamp" } }
+]
+```
+
+A pin is one row of its population (a count counts it; a row source with pins and no
+population has exactly its pins), read and checked like a given row: its identity when given
+(drawn otherwise, the same for the same seed), values and links are fixed and never changed,
+its other slots drawn. A history is its walk at those instants; a state stated without one is
+where its drawn walk ends. A pin `in` a pinned owner is one of its first parts, within the
+`per` range. A value taken from another pin (`$pin`) is written as a same value; the label,
+the description and the notes go to `$label`, `$description` and note checks. A pin that does
+not fit the model is refused (SYN-E027), one that contradicts its population or fixes what an
+outcome sets (outcomes are not planned around pins yet) too (SYN-E028); one that breaks a rule
+is kept as stated, its check broken (SYN-W018). A history may begin before the horizon (the
+instance has a past: its steps come first in the log), never after as-of (SYN-E027); two of its
+states may share an instant (a file dropped and published at once), none comes before the one
+before it; a state written `Machine.state` names the machine, and synthy walks the class's
+first. A history is the pin's walk even where the class's walks follow a parent or reactions
+(the author states it; a state without a history is refused there). A pin of a row source
+generated `per` a parent that holds no collection of it names its parent by its own reference
+back to it (`lampReview = Review { product -> lamp }`) instead of `in`. A generation with pins
+carries a story's view: `view.lens` lists the pins of their own (the parts placed in an owner come
+with it), in the scenario's order, at depth 0, and `view.contexts` the contexts they span, in the
+order of their first pin. A generation with pins writes the model's rules evaluated on its pins and every instance they
+own, with their enforcement (the rest of the dataset as the checks mode says): a rule a pin
+breaks shows broken by itself, and a note is for what no tool can evaluate; a note and a rule
+on the same slot's value are both kept, and said (SYN-W020). What would be refused now is
+written too: for each pin, the preconditions of the operations whose transition leaves the state it stands
+in, evaluated on the final state (`source.kind: precondition`, enforcement `rejection`, holding or not); a
+precondition that reads a value of the command is not decided (`command-value`). The preconditions of the
+steps a pin took are not checks of the document (they were about the state before the step); the timeline
+shows them at the step before (`checksAt`). A slot a pin does not state takes the model's default, else stays empty when optional (the null
+rate is for drawn rows), else is drawn; a value it states in part, alike for its members; a slot it states `none` stays empty. A note
+holds unless it says `broken` (`holds: false`): the generation writes the author's verdict as it
+is. A value taken from another pin may be described (`loyaltyCode = regular.loyaltyCode :: "the
+card the regular passed on"`), and a copy's description labels the same values it writes:
+either is the same value's `label` (else "the same as <key>", "copied by <adapter>", "typed
+again from <source>"). Either side of a same value may be an identity, named by the identity's
+field, its value the `$id`: a value taken from another pin's identity (`code = summer.code` reads
+the promotion's code), a pin's own identity taken from a pin that states its `id` (set before any
+row is drawn), a copy that maps an identity (`sku ← id`). `options { recurring-events with-effects }` keeps, of a recurring temporal
+event's occurrences, only those that cause a step the document holds (a story is not crowded
+with nightly occurrences that change nothing). What a pin states is
+kept against its own steps (a step that sets the slot from its command) and against the
+preconditions the walk would otherwise satisfy by drawing; a list of values it states (a
+track's sectors) is written as stated, though no table holds it; a value may be taken from a
+pin's value taken in turn (a race number copied to the timing's competitor, then to its line).
+
+A pin of a copy's target is the copy of a pinned source row, and says which (`copy of`, JSON
+`copyOf`), as the conformance story `test/fixtures/bakery/bakery-story.synth` does:
+
+```
+nightly = PaidOrder copy of saturday label "Saturday's order in the books"
+typed   = Invoice copy of saturday label "The invoice with a wrong total" { amount = 12.04  note = none }
+```
+
+On a re-entry, the values it states replace what the copy would have written, drift included,
+and its other copied fields are copied as they are: the pin says exactly where it disagrees (its
+delay is drawn as the copy's, no later than as-of). On a projection, which follows its source, it
+gives the row a label, a description and notes only, and the last run before as-of must select
+its source (SYN-E028, decided at check time when the source pin's history says). A copy of a
+key that names no pin (SYN-E027), of a pin of another class, a second copy of one row, a history,
+`in` or an identity the copy gives are refused (SYN-E028).
+
+A reference that takes several targets generated on their own (`products : Product 0..3`, not
+generated `per` the row that holds it) is an association: its pairs live in a link table
+`<table>__<reference>` (owner, target, position), which the certificate checks (both keys exist,
+each owner within the cardinality). A drawn row holds a drawn few distinct targets (at most three
+beyond the minimum); a pin holds the pins it links, in the order written
+(`products -> [ chair, lamp ]`, JSON `"products": ["chair", "lamp"]`). A list outside the
+cardinality, a key that names no pin, a class the reference does not accept, a single key where
+a list is due, a key twice (SYN-E027), a link to the parts generated in the pin's own row (place
+them with `in`, SYN-E028) are refused. Not yet: pins on given row sources, links to a copy's pin,
+pins whose walks follow a parent or reactions. A scenario
+never holds data about real people, pins included: the names, identities and values a pin states
+are invented, as the generator's are.
+
 Everything else comes from the `.domain`, as [the table below](#what-synthy-enforces)
 details. It includes:
 - bounds, enums and FK cardinality;
-- state machines, which drive timestamps, the event and command logs, and which lifecycle
-  fields stay null;
+- state machines, which drive timestamps, the event and command logs, and the fields their
+  operations set: such a field holds its declared default until a step sets it, and stays null
+  only when it declares none; a value the walk computes from what it knows is computed
+  (`contractVersion = contractVersion + 1`), and one it cannot evaluate (a command argument,
+  `amount = command.amount`) leaves the field to be drawn as an ordinary field of its type and
+  constraints, which a later step may set again;
 - the preconditions of the transitions they walk;
 - reactions and temporal events;
 - equality invariants (`payment.amount = order.total` is derived, and
@@ -762,6 +1328,7 @@ an agreement, a rule the data may break by design).
 | `unique` | redrawn until distinct | distinct count | refused when the domain is too small |
 | Reference cardinality, `per` populations | exact children per parent within the cardinality | cardinality, foreign keys | — |
 | State machine | every row walks a valid path from `[*]`; the mix is exact | the log ends in the row's state; timestamps in order | a machine with no start transition is not walked |
+| Several machines on one entity | the first is walked; each of its steps takes its transition in every other machine its operation takes part in, and so does a command a reaction issues (R4.8), one log step holding both transitions; a path another machine refuses is not walked | the state questions read the walked machine's transitions | an operation of another machine only, which no reaction issues, is not walked (SYN-W022) |
 | Precondition on the row's state or on fields its walk sets | paths that break it are never walked | held at every transition it guards | — |
 | Precondition on the row's other fields (`= v`, `in`, bounds, `is defined`) | rows that take the transition get values that satisfy it | held | other forms: `SYN-W007` |
 | Precondition on the `per` parent (`Order.status = draft`) | the child's steps are placed where the parent's history allows them | held | — |
@@ -778,7 +1345,8 @@ an agreement, a rule the data may break by design).
 | `x = sum(children.y)` | a rollup | parent equals the sum | — |
 | `a = b × c`, `x = parent.y` | solved, derived | product, equality through the reference | — |
 | Row invariant over the row's fields and referenced rows (`if`, `or`, `and`, `not`, comparisons, `now()`) | repaired: fields nothing else pinned take values that make it true | holds, SQL CHECK semantics (a null comparison does not break it) | alert-level: advisory; other forms: `SYN-W012` |
-| State invariant | repaired on the rows that end in that state | holds in that state | as above |
+| State invariant | repaired on the rows that end in that state; a field the lifecycle owns and the walk never set reads as null | holds in that state | as above |
+| Invariant of a value type (`if c { x = a / b }`, `start <= end`, bounds, equalities, products) | derived, clipped, solved: a quotient moved into the bounds, two members put in order; redrawn up to six times | checked by `evaluateChecks`, not by the certificate | values it could not make hold: `SYN-W012`, with their number and where they are held |
 | `every x in children { body }` | the body is repaired on each child | holds on every child | a body reading more than the child: `SYN-W001` |
 | `exists x in children where p`, aggregates over children | — | advisory | `SYN-W012` at rejection level |
 | Agreement | — | advisory, a query over its participants | not readable as a query: `SYN-W001` |
@@ -808,9 +1376,11 @@ regenerates them from a sibling specy-skill checkout).
 | Example | Entities | Rows | Rejected commands | Hard questions | Advisory | Plausibility | Warnings |
 |---|---|---|---|---|---|---|---|
 | all-constructs | 3 | 1316 | 0 | 34/34 | 2/2 | 1/1 | SYN-W001, SYN-W006 |
+| bakery | 5 | 915 | 0 | 38/38 | 1/1 | 1/1 | — |
 | business-loan | 11 | 2885 | 0 | 98/98 | 6/7 | 3/4 | SYN-W001, SYN-W008, SYN-W011 |
 | driver-management | 3 | 1257 | 18 | 70/70 | 3/4 | 2/2 | SYN-W011, SYN-W012 |
 | geolocation-routing | 2 | 200 | 0 | 23/23 | 0/0 | 0/0 | SYN-W002 |
+| operation-labels | 1 | 566 | 6 | 26/26 | 0/0 | 1/1 | SYN-W002 |
 | orders | 5 | 2069 | 9 | 100/100 | 4/4 | 3/3 | SYN-W001 |
 | payment | 5 | 2942 | 21 | 118/118 | 2/2 | 4/5 | SYN-W001, SYN-W011 |
 | retail-media | 53 | 6104 | 0 | 164/164 | 5/6 | 2/2 | SYN-W002, SYN-W006, SYN-W012 |
@@ -926,6 +1496,25 @@ and browser-safe (it is in the bundle): the Specy app's converter from a dataset
 order as the aggregate it models rather than five rows across three tables.
 
 ```ts
+import { toGeneration, findIndividuals, historyOf } from 'specy-synthy';
+
+const gen = toGeneration(dataset, domainJson, {
+    name: 'teaching',
+    createdAt: '2026-11-10T09:00:00Z',                  // default: now; fix it for byte-identical documents
+    model: { id: 'orders', file: 'orders.domain', sha256 },
+    scenario: { file: 'teaching.synth', sha256 },       // or { inline: scenarioDocument }
+    individuals: 'all',                                 // 'none': the recipe alone
+});
+const [{ individual, owners }] = findIndividuals(gen, 'Order', 'a903');   // by identity, or its start
+historyOf(gen, { $ref: 'Order', id: individual.$id });                    // the steps about it, creating it, changing it
+```
+
+`toGeneration(dataset, domain, options)` writes the dataset as a generation ([Generations](#generations)):
+pure and browser-safe (`Synthy.toGeneration` in the bundle), the same bytes for the same dataset and
+options. `modelDigest(domain)` is the model's digest as every Specy tool computes it (a generation whose
+model no longer has it is stale). `allIndividuals`, `findIndividuals`, `historyOf` and `checksOf` read one back.
+
+```ts
 import { verifyDirectory, exportFixtures, runGenerate } from 'specy-synthy/node';   // the CLI's file-level pipeline
 
 const { certificate, trace, report } = await verifyDirectory('test/fixtures/synthy');   // writes nothing unless { write: true }
@@ -1024,6 +1613,12 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   reads through one reference, never two, and where the referenced value is null the field keeps its
   own draw. The generated fast-check arbitraries draw fields independently: conditional rules,
   copies and grammars are not carried into them.
+- **Copies and pins:** a projection's run and a re-entry read the source's state at their instant
+  but its other fields at their final value, so a field a later step sets is copied as it ends; a
+  re-entry's target without a machine has no step in the log (it exists from step 0), and a
+  re-entry's creation is linked to its source's step only through the machines' transitions;
+  outcomes are not planned around pins, pins on given row sources and links of references that
+  take several targets are refused, and a drawn unique value is not kept apart from a pinned one.
 - The dbt tests are DuckDB SQL: on another warehouse, keep the seeds and run the `synthy` tests
   against a DuckDB target (the skill's dbt heuristic shows how).
 - The MCP server reads a `.synth` from a file only; JSON and YAML may also come inline. It serves
@@ -1052,6 +1647,20 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
   - a pattern goes through fast-check's `stringMatching`, whose regular-expression subset is not RE2's; a
     pattern it refuses fails when the arbitrary is built, and the emitted property test says which;
   - the vocabulary carries 40 items per list of the pack, not the pack.
+- **Generations:**
+  - commands carry no arguments: every accepted step is `exact: false`, its `changes` limited to the state
+    and the fields set to `now()`, `today()` or a literal; the rows of an entity without a state machine,
+    and given rows, have no creation step;
+  - checks cover the rollups, products and equalities through a reference; bounds, patterns, row
+    invariants and preconditions are not evaluated per instance;
+  - an aggregate's child entity no collection of the aggregate names (`entities { Signatory }`) goes under
+    the name the aggregate's own expressions use for it (`signatories`), else `signatory`; a row
+    generated `per` a parent that does not own it is listed on the parent only when the parent declares
+    that collection; a value type generated on its own (not `per` an owner) is not an individual;
+  - the starter scenario's horizon ends on the first day of the current month: two runs in different
+    months differ, and the inline scenario of the recipe says which;
+  - the orders example's document is 15 MB: fine for a file, heavy for a page; `--individuals none`
+    keeps the recipe alone.
 - In the browser, the whole dataset lives in memory and DuckDB-wasm is fetched from
   jsDelivr (about 36 MB) the first time a certificate is verified; above 50 000 rows
   the page refuses and points to the CLI.
@@ -1061,8 +1670,9 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
 ```
 src/domain     types for the parsed .domain JSON, DomainIndex, expression AST, parser version pin
 src/scenario   scenario model, loader, the three encodings (format.ts), .synth printer, starter scenario
-schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test), and the output
-               folder's three (synthy-manifest, synthy-questions, synthy-certificate, format 1)
+schema/        the scenario document's JSON Schema (a copy of specy-skill's, kept equal by a test), the output
+               folder's three (synthy-manifest, synthy-questions, synthy-certificate, format 1), and the
+               generation document's (a copy of the metamodels repo's, kept equal by a test)
 src/check      conflicts, soundness and feasibility, the code catalogue (codes.ts)
 src/vocab      locale vocabulary packs (packs/*.json, data files), the Vocabulary that draws from them, and
                grammar.ts (Tracery-style grammars: compile, expand, modifiers, built-in symbols)
@@ -1078,7 +1688,8 @@ src/engine     plan, apportionment (exact splits and a max-flow split), walks, v
 src/verify     questions from facts (and their plain form), check digits as SQL (checksql.ts), SqlEngine, DuckDB adapters,
                certificate, traceability map, the advisory report (report.ts)
 src/emit       dataset, CSV, JSON rows, zip (store-only), load.sql, the output file bundle shared by CLI and browser;
-               formats (output format 1), sha256, verify.py (verifypy.ts), postgres.sql, the evalpack and its run.py
+               formats (output format 1), sha256, verify.py (verifypy.ts), postgres.sql, the evalpack and its run.py;
+               rows read back as individuals (objects.ts), a dataset as a generation document (generation.ts)
 src/node       reading inputs and output folders, the generate and verify pipelines, export, .sysreq reader,
                Faker compiled into packs and word lists (specy-synthy/node)
 src/codegen    generators from the model: the spec read off the plan (spec.ts), expressions as TypeScript (tsexpr.ts),

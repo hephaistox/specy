@@ -450,7 +450,7 @@ function invariantsOf(c: ConstructModel, el: ElementSpec, index: DomainIndex, re
                     }
                 } else throw new Unsupported(`reads ${name}: ${type}, another row`);
             }
-            const node = normalise(parseExpr(inv.expression), self, own, texts, collections, elements, refNames, inv);
+            const node = normalise(parseExpr(inv.expression), self, own, texts, collections, elements, refNames, inv, new Set(el.fields.map(f => f.name)));
             const eq = node.k === 'bin' && node.op === '=' && node.left.k === 'path' && node.right.k !== 'lit' && !(node.right.k === 'path' && node.right.path.split('.').length === 1 && !own.has(node.right.path.split('.')[0])) ? node : undefined;
             if (eq && eq.left.k === 'path' && !scope) el.derivations.push({ name: inv.name, target: eq.left.path.split('.'), expr: eq.right, text });
             else el.invariants.push({ name: inv.name, ...(inv.description ? { description: inv.description } : {}), expr: node, text, ...(inv.enforcement ? { enforcement: inv.enforcement } : {}), ...(scope ? { state: scope } : {}) });
@@ -464,10 +464,12 @@ function invariantsOf(c: ConstructModel, el: ElementSpec, index: DomainIndex, re
 const COMPUTABLE_CALLS = new Set(['sum', 'count', 'min', 'max', 'avg', 'isEmpty', 'isNotEmpty', 'length', 'abs', 'round', 'floor', 'ceil', 'now', 'today', 'size']);
 
 /** Paths relative to the individual (`order.totalAmount.amount` → `totalAmount.amount`); what reaches another row refuses. */
-function normalise(node: Node, self: Set<string>, own: Set<string>, texts: Set<string>, collections: Set<string>, elements: Map<string, { name: string; fields: Set<string> }>, refs: Set<string>, inv: InvariantModel): Node {
+function normalise(node: Node, self: Set<string>, own: Set<string>, texts: Set<string>, collections: Set<string>, elements: Map<string, { name: string; fields: Set<string> }>, refs: Set<string>, inv: InvariantModel, carried: Set<string> = own): Node {
     const path = (p: string): string => {
         const segs = p.split('.');
         if (segs.length > 1 && self.has(segs[0])) segs.shift();
+        // a collection whose elements are individuals of their own (an aggregate's child entities) is not on the element
+        if (collections.has(segs[0]) && !carried.has(segs[0])) throw new Unsupported(`reads ${p}, whose rows are individuals of their own`);
         if (refs.has(segs[0]) && segs.length > 1) throw new Unsupported(`reads ${p}, through a reference`);
         if (segs.length > 1 && collections.has(segs[0])) throw new Unsupported(`reads ${p}, a collection, outside an aggregate call`);
         return segs.join('.');
@@ -498,6 +500,7 @@ function normalise(node: Node, self: Set<string>, own: Set<string>, texts: Set<s
                     const segs = arg.path.split('.');
                     if (segs.length > 1 && self.has(segs[0])) segs.shift();
                     if (!collections.has(segs[0]) || segs.length < 2) throw new Unsupported(`aggregates over ${arg.path}, not an owned collection's member`);
+                    if (!carried.has(segs[0])) throw new Unsupported(`aggregates over ${arg.path}, whose rows are individuals of their own`);
                     return { ...n, args: [{ k: 'path', path: segs.join('.') }] };
                 }
                 if (['count', 'isEmpty', 'isNotEmpty', 'size', 'length'].includes(n.fn)) {
@@ -505,6 +508,7 @@ function normalise(node: Node, self: Set<string>, own: Set<string>, texts: Set<s
                     if (arg?.k === 'path') {
                         const segs = arg.path.split('.');
                         if (segs.length > 1 && self.has(segs[0])) segs.shift();
+                        if (collections.has(segs[0]) && segs.length === 1 && !carried.has(segs[0])) throw new Unsupported(`counts ${arg.path}, whose rows are individuals of their own`);
                         if (collections.has(segs[0]) && segs.length === 1) return { ...n, args: [{ k: 'path', path: segs[0] }] };
                         if (n.fn === 'length' && own.has(segs[0])) return { ...n, args: [{ k: 'path', path: segs.join('.') }] };
                     }
@@ -527,6 +531,7 @@ function normalise(node: Node, self: Set<string>, own: Set<string>, texts: Set<s
                 const segs = n.collection.split('.');
                 if (segs.length > 1 && self.has(segs[0])) segs.shift();
                 if (!collections.has(segs[0]) || segs.length !== 1) throw new Unsupported(`quantifies over ${n.collection}, not an owned collection`);
+                if (!carried.has(segs[0])) throw new Unsupported(`quantifies over ${n.collection}, whose rows are individuals of their own`);
                 const inner = new Map([...bound, [n.variable, elements.get(segs[0]) ?? { name: segs[0], fields: new Set<string>() }]]);
                 if (n.k === 'every') return { ...n, collection: segs[0], body: go(n.body, inner) };
                 return { ...n, collection: segs[0], ...(n.predicate ? { predicate: go(n.predicate, inner) } : {}) };
@@ -541,6 +546,8 @@ function normalise(node: Node, self: Set<string>, own: Set<string>, texts: Set<s
                 if (left.k !== 'path' || !texts.has(left.path)) throw new Unsupported(`reads ${left.k === 'path' ? left.path : renderExpr(left)} as text, and it is not a text field`);
                 return { ...n, left };
             }
+            case 'named':
+                throw new Unsupported(`passes the named argument ${n.name} outside a call`);
             case 'unknown':
                 throw new Unsupported(`is not readable (${JSON.stringify(inv.expression).slice(0, 60)})`);
         }

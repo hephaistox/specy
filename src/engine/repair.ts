@@ -152,9 +152,14 @@ export function repairRow(inv: RowInvariant, row: Row, rc: RepairContext): boole
     };
     const isNow = (n: Node) => n.k === 'call' && (n.fn === 'now' || n.fn === 'today') && n.args.length === 0;
 
+    // a required field is never emptied to make a rule hold: the repair takes another way, or none
+    const required = (segments: string[]) => {
+        const f = rc.ctx.index.resolve(segments.join('.'), rc.ep.construct)?.hops[0]?.field;
+        return !!f && !rc.ctx.index.constraintsOf(f).optional;
+    };
     const atom = (n: Node, r: Row): boolean => {
-        const pins = pinsOf(n, inv.bindings);
-        if (pins && pins.every(p => rc.free(p.segments[0]))) {
+        const pins = pinsOf(n, inv.bindings, true);
+        if (pins && pins.every(p => rc.free(p.segments[0])) && !pins.some(p => p.kind === 'null' && required(p.segments))) {
             for (const p of pins) setPath(r, p.segments, pinValue(rc.ep, p, rc.rng, rc.ctx, getPath(r, p.segments)));
             return test(n, r);
         }

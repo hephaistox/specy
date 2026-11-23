@@ -27,7 +27,8 @@ type Result = { structuredContent?: Record<string, any>; content: { type: string
 describe.skipIf(!existsSync(cli))('mcp server', () => {
     let client: Client;
     let tmp: string;
-    const call = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args })) as Result;
+    // a generate runs the exact history: more than the client's default minute on a loaded machine
+    const call = async (name: string, args: Record<string, unknown>) => (await client.callTool({ name, arguments: args }, undefined, { timeout: 600_000 })) as Result;
 
     beforeAll(async () => {
         tmp = mkdtempSync(join(tmpdir(), 'synthy-mcp-'));
@@ -109,7 +110,7 @@ describe.skipIf(!existsSync(cli))('mcp server', () => {
         expect(e.structuredContent?.ok).toBe(true);
         expect(e.structuredContent?.seeds.Order).toBe('synthy_order');
         expect(existsSync(join(tmp, 'dbt/tests/synthy/synthy_q0001.sql'))).toBe(true);
-    });
+    }, 600_000);
 
     it('writes a starter and converts it', async () => {
         const file = join(tmp, 'starter.synth.yaml');

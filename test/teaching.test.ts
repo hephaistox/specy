@@ -53,10 +53,10 @@ describe('the teaching example (three orders, three states)', () => {
         expect(scenario.outcomes!.map(o => o.kind)).toEqual(['mix', 'share', 'rollup', 'rate']);
     });
 
-    it('checks: sound and feasible at these counts, the model\'s one known warning aside', () => {
+    it('checks: sound and feasible at these counts, without a warning (the orders example after M3 reads every rule)', () => {
         const report = check(index, scenario);
         expect(report.conflicts.filter(c => c.severity === 'error').map(formatConflict)).toEqual([]);
-        expect([...new Set(report.conflicts.map(c => c.code))]).toEqual(['SYN-W001']);
+        expect([...new Set(report.conflicts.map(c => c.code))]).toEqual([]);
     });
 
     it('generates three orders in three different final states, each with lines and exactly one payment', () => {

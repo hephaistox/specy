@@ -1,0 +1,93 @@
+module Boxes :: "A fictional repro: sealing a box checks its labels, one by one" {
+
+    enum BoxStatus {
+        open
+        sealed
+    }
+
+    entity Label :: "A label stuck on a box" {
+        identity id : uuid
+        fields {
+            text : string required
+            checked : boolean default(false)
+        }
+        operations {
+            check() :: "The label is checked" {
+                unsafe
+                sets Label {
+                    checked = true
+                }
+            }
+        }
+    }
+
+    aggregate Box :: "A box, with its labels" {
+        identity id : uuid
+        fields {
+            name : string required
+            status : BoxStatus default("open")
+        }
+        entities { Label }
+        references {
+            labels : Label 0..n
+        }
+
+        operations {
+            "Open a box" on OpenBox {
+                unsafe
+                creates Box {
+                    name = command.name
+                    status = open
+                }
+            }
+
+            "Stick a label" on StickLabel {
+                unsafe
+                creates Label {
+                    text = command.text
+                }
+            }
+
+            "Seal the box" on SealBox {
+                unsafe
+                sets Box {
+                    status = sealed
+                }
+                foreach labels as l { resolves Label from l Label.check() }
+            }
+        }
+
+        states {
+            machine BoxLifecycle :: "A box's lifecycle" {
+                state open
+                final sealed
+
+                [*] --> open on "Open a box"
+                open --> open on "Stick a label"
+                open --> sealed on "Seal the box"
+            }
+        }
+    }
+
+    command OpenBox {
+        identity commandId : uuid
+        fields {
+            name : string required
+        }
+    }
+
+    command StickLabel {
+        identity commandId : uuid
+        fields {
+            boxId : uuid required
+            text : string required
+        }
+    }
+
+    command SealBox {
+        identity commandId : uuid
+        fields {
+            boxId : uuid required
+        }
+    }
+}

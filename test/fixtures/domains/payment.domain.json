@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "organizations": [
     {
@@ -789,21 +789,17 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "RiderAccount.outstandingDebt.currency"
                                     }
                                   }
@@ -1026,21 +1022,17 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "authorizePayment.committedFare.currency"
                                     }
                                   }
@@ -1505,7 +1497,8 @@
                           {
                             "field": "debtRecorded",
                             "value": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           }
                         ]
@@ -1605,11 +1598,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "Payment.refundedAmount.value"
                                       },
@@ -1620,11 +1611,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "Payment.refundedAmount.currency"
                                     }
                                   }
@@ -1971,11 +1960,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "DriverBalance.availableBalance.value"
                                       },
@@ -1986,11 +1973,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.availableBalance.currency"
                                     }
                                   }
@@ -2008,11 +1993,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "DriverBalance.totalEarnings.value"
                                       },
@@ -2023,11 +2006,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.totalEarnings.currency"
                                     }
                                   }
@@ -2147,21 +2128,17 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.availableBalance.currency"
                                     }
                                   }
@@ -2255,21 +2232,17 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.pendingBalance.currency"
                                     }
                                   }
@@ -2287,11 +2260,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "DriverBalance.totalPayouts.value"
                                       },
@@ -2302,11 +2273,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.totalPayouts.currency"
                                     }
                                   }
@@ -2431,11 +2400,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "DriverBalance.availableBalance.value"
                                       },
@@ -2446,11 +2413,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.availableBalance.currency"
                                     }
                                   }
@@ -2468,11 +2433,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "DriverBalance.instantPayoutsTodayAmount.value"
                                       },
@@ -2483,11 +2446,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.instantPayoutsTodayAmount.currency"
                                     }
                                   }
@@ -2505,11 +2466,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "left": {
                                           "path": "DriverBalance.totalPayouts.value"
@@ -2526,11 +2485,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.totalPayouts.currency"
                                     }
                                   }
@@ -2609,11 +2566,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "DriverBalance.availableBalance.value"
                                       },
@@ -2624,11 +2579,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "DriverBalance.availableBalance.currency"
                                     }
                                   }
@@ -2663,7 +2616,8 @@
                           {
                             "field": "reason",
                             "value": {
-                              "path": "driver-fault refund"
+                              "kind": "string",
+                              "value": "driver-fault refund"
                             }
                           },
                           {
@@ -3487,21 +3441,17 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "generateReceipt.fareBreakdown.total.currency"
                                     }
                                   }
@@ -3625,11 +3575,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "Receipt.originalTotal.value"
                                       },
@@ -3640,11 +3588,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "Receipt.originalTotal.currency"
                                     }
                                   }

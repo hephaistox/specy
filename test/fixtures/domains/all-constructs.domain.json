@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "organizations": [
     {
@@ -271,11 +271,9 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "left": {
                                         "path": "value"
                                       },
@@ -286,11 +284,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "currency"
                                     }
                                   }
@@ -1060,21 +1056,17 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "value"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "value",
+                                    "value": {
                                       "kind": "number",
                                       "value": "0"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "currency"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "currency",
+                                    "value": {
                                       "path": "Currencies.usd"
                                     }
                                   }
@@ -1108,12 +1100,11 @@
                             "args": {
                               "args": [
                                 {
-                                  "left": {
-                                    "path": "sku"
-                                  },
-                                  "op": "=",
-                                  "right": {
-                                    "path": "x"
+                                  "kind": "named",
+                                  "name": "sku",
+                                  "value": {
+                                    "kind": "string",
+                                    "value": "x"
                                   }
                                 }
                               ]
@@ -1240,7 +1231,8 @@
                           {
                             "name": "retryOnce",
                             "when": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             },
                             "action": {
                               "kind": "retry",
@@ -1250,7 +1242,8 @@
                           {
                             "name": "compensateNext",
                             "when": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             },
                             "action": {
                               "kind": "compensate",
@@ -1262,7 +1255,8 @@
                           {
                             "name": "giveUp",
                             "when": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             },
                             "action": {
                               "kind": "manual",

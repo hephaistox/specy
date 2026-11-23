@@ -126,31 +126,67 @@ export class DomainIndex {
     readonly services = new Map<string, ConstructModel>();
     readonly moduleInvariants: ConstructModel[] = [];
     readonly moduleOf = new Map<string, string>();
+    /** The entities, aggregates and read-only entities each bounded context declares, its modules' included. */
+    readonly classesOfContext = new Map<string, Set<string>>();
+    /**
+     * Every construct as declared, with its bounded context: those a same-named construct of another context hides
+     * from the maps by name included (the maps keep the last one declared).
+     */
+    readonly declared: { construct: ConstructModel; context?: string; module: string }[] = [];
+    private readonly contexts = new WeakMap<ConstructModel, string>();
+    private readonly byContext = new Map<string, Map<string, ConstructModel>>();
     private readonly all = new Map<string, ConstructModel>();
     private readonly typeCache = new Map<string, TypeInfo>();
     private readonly constraintCache = new WeakMap<FieldModel, FieldConstraints>();
 
-    constructor(readonly model: DomainModel) {
-        const visitModule = (mod: ModuleModel) => this.visitGroups(mod.definitions, mod.name);
-        for (const org of model.organizations ?? []) {
-            for (const ctx of org.contexts ?? []) {
-                this.visitGroups(ctx.definitions, ctx.name);
-                (ctx.modules ?? []).forEach(visitModule);
-            }
+    /** Visiting the preferred context again: its constructs win the maps by name; nothing is listed twice. */
+    private revisiting = false;
+    private readonly views = new Map<string, DomainIndex>();
+
+    /**
+     * @param options.prefer a bounded context whose constructs the maps by name hold when another context declares
+     * the same name: the model as that context sees it (see `view`).
+     */
+    constructor(
+        readonly model: DomainModel,
+        readonly options: { prefer?: string } = {},
+    ) {
+        const visitModule = (mod: ModuleModel, context?: string) => this.visitGroups(mod.definitions, mod.name, context);
+        const contexts = [...(model.organizations ?? []).flatMap(org => org.contexts ?? []), ...(model.contexts ?? [])];
+        for (const ctx of contexts) {
+            this.visitGroups(ctx.definitions, ctx.name, ctx.name);
+            (ctx.modules ?? []).forEach(m => visitModule(m, ctx.name));
         }
-        for (const ctx of model.contexts ?? []) {
-            this.visitGroups(ctx.definitions, ctx.name);
-            (ctx.modules ?? []).forEach(visitModule);
-        }
-        (model.modules ?? []).forEach(visitModule);
+        (model.modules ?? []).forEach(m => visitModule(m));
         this.visitGroups(model.definitions, '');
+        const preferred = options.prefer !== undefined ? contexts.find(c => c.name === options.prefer) : undefined;
+        if (preferred) {
+            this.revisiting = true;
+            this.visitGroups(preferred.definitions, preferred.name, preferred.name);
+            (preferred.modules ?? []).forEach(m => visitModule(m, preferred.name));
+            this.revisiting = false;
+        }
     }
 
-    private visitGroups(groups: Record<string, ConstructModel[]> | undefined, owner: string): void {
+    /** The model as a bounded context sees it: its own constructs first when another context uses the same name. */
+    view(context: string | undefined): DomainIndex {
+        if (context === undefined || context === this.options.prefer || !this.byContext.has(context)) return this;
+        let hit = this.views.get(context);
+        if (!hit) this.views.set(context, (hit = new DomainIndex(this.model, { prefer: context })));
+        return hit;
+    }
+
+    private visitGroups(groups: Record<string, ConstructModel[]> | undefined, owner: string, context?: string): void {
         if (!groups) return;
         for (const list of Object.values(groups)) {
             for (const c of list) {
                 if (!c || typeof c.name !== 'string') continue;
+                if (!this.revisiting) this.declared.push({ construct: c, ...(context !== undefined ? { context } : {}), module: owner });
+                if (context !== undefined && !this.revisiting) {
+                    this.contexts.set(c, context);
+                    if (!this.byContext.has(context)) this.byContext.set(context, new Map());
+                    this.byContext.get(context)!.set(c.name, c);
+                }
                 this.all.set(c.name, c);
                 this.moduleOf.set(c.name, owner);
                 switch (c.kind) {
@@ -164,6 +200,10 @@ export class DomainIndex {
                     case 'read-only-entity':
                     case 'aggregate':
                         this.entities.set(c.name, c);
+                        if (context !== undefined) {
+                            if (!this.classesOfContext.has(context)) this.classesOfContext.set(context, new Set());
+                            this.classesOfContext.get(context)!.add(c.name);
+                        }
                         break;
                     case 'event':
                     case 'error-event':
@@ -175,10 +215,10 @@ export class DomainIndex {
                         this.commands.set(c.name, c);
                         break;
                     case 'reaction':
-                        this.reactions.push(c);
+                        if (!this.revisiting) this.reactions.push(c);
                         break;
                     case 'invariant':
-                        this.moduleInvariants.push(c);
+                        if (!this.revisiting) this.moduleInvariants.push(c);
                         break;
                     case 'domain-service':
                     case 'application-service':
@@ -191,6 +231,21 @@ export class DomainIndex {
                 }
             }
         }
+    }
+
+    /** The bounded context that declares a construct, when the model has contexts. */
+    contextOf(c: ConstructModel): string | undefined {
+        return this.contexts.get(c);
+    }
+
+    /** A construct by name as a context sees it: its own first, else the one the maps by name hold. */
+    inContext(context: string | undefined, name: string): ConstructModel | undefined {
+        return (context !== undefined ? this.byContext.get(context)?.get(name) : undefined) ?? this.all.get(name);
+    }
+
+    /** The constructs a context declares, by name. */
+    constructsOf(context: string): Map<string, ConstructModel> | undefined {
+        return this.byContext.get(context);
     }
 
     servicesWithOperations(): ConstructModel[] {
@@ -298,16 +353,58 @@ export class DomainIndex {
         return out;
     }
 
+    /**
+     * A field's declared default as a value of its type, when there is one synthy can read: a boolean, a
+     * number, a text, an enum member as its stored literal. Undefined otherwise (no default, a date, a value type).
+     */
+    defaultOf(field: FieldModel): unknown {
+        return this.defaultValue(this.typeOf(field.type), this.constraintsOf(field));
+    }
+
+    /** `defaultOf` for a type and constraints already resolved. */
+    defaultValue(t: TypeInfo, c: FieldConstraints): unknown {
+        if (c.default === undefined) return undefined;
+        if (t.kind === 'enum') {
+            const m = this.enumMembers(t.name);
+            return m.includes(c.default) ? this.enumLiteral(t.name, c.default) : undefined;
+        }
+        if (t.kind !== 'primitive') return undefined;
+        switch (t.primitive) {
+            case 'boolean':
+                return c.default === 'true' ? true : c.default === 'false' ? false : undefined;
+            case 'int':
+            case 'long':
+            case 'decimal':
+            case 'double':
+            case 'float':
+            case 'number':
+                return Number.isFinite(Number(c.default)) ? Number(c.default) : undefined;
+            case 'string':
+            case 'text':
+                return c.default;
+            default:
+                return undefined;
+        }
+    }
+
     enumMembers(name: string): string[] {
         const e = this.enums.get(name);
         return (e?.values ?? []).map(v => v.name);
     }
 
-    /** The literal stored for an enum member: its declared `= value`, else its name. */
-    enumLiteral(name: string, member: string): string {
-        const e = this.enums.get(name);
-        const v = (e?.values ?? []).find(x => x.name === member);
-        return v?.value !== undefined ? String(v.value) : member;
+    /**
+     * What an enum member is stored as: its name, as the model's expressions spell it, whatever value the model
+     * declares for it (`express`, not the `2` of `express = 2`; GENERATION-METAMODEL.md, Individual). Every table,
+     * question, condition and generation reads and writes the member this way. Undefined members are returned
+     * as given.
+     */
+    enumLiteral(_name: string, member: string): string {
+        return member;
+    }
+
+    /** The value the model declares for an enum member (`2` for `express = 2`), when it declares one. */
+    enumDeclaredValue(name: string, member: string): string | number | boolean | undefined {
+        return (this.enums.get(name)?.values ?? []).find(x => x.name === member)?.value;
     }
 
     identityOf(c: ConstructModel): IdentityModel | undefined {
@@ -397,6 +494,10 @@ export class DomainIndex {
             const on = m.on ?? '';
             const [entity, state] = on.split('.');
             if (entity !== c.name) continue;
+            // a module invariant is about its own context's class of that name
+            const mc = this.contextOf(m);
+            const cc = this.contextOf(c);
+            if (mc !== undefined && cc !== undefined && mc !== cc) continue;
             out.push({
                 inv: { name: m.name, description: m.description, expression: m.must ?? {}, enforcement: m.enforcement, satisfies: m.satisfies },
                 scope: state,

@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "modules": [
     {
@@ -148,7 +148,8 @@
           },
           {
             "kind": "value",
-            "name": "OrderLine",
+            "name": "LineRequest",
+            "description": "A line as the customer asks for it, in the command that places the order",
             "fields": [
               {
                 "name": "productId",
@@ -239,7 +240,7 @@
               {
                 "name": "computeTotal",
                 "accepts": [
-                  "lines : list<OrderLine>"
+                  "lines : list<LineRequest>"
                 ],
                 "returns": "Money",
                 "description": "Compute total from order lines",
@@ -302,7 +303,7 @@
                       {
                         "kind": "resolves",
                         "type": "Product",
-                        "source": "line.productId"
+                        "source": "line.product"
                       },
                       {
                         "kind": "serviceCall",
@@ -471,6 +472,579 @@
           },
           {
             "kind": "entity",
+            "name": "OrderLine",
+            "description": "A line of an order: a quantity of one product",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "quantity",
+                "type": "int",
+                "constraints": [
+                  "required",
+                  "min(1)",
+                  "max(1000)"
+                ]
+              },
+              {
+                "name": "productPrice",
+                "type": "Money"
+              },
+              {
+                "name": "total",
+                "type": "Money"
+              }
+            ],
+            "references": [
+              {
+                "name": "product",
+                "target": "Product",
+                "cardinality": "1..1"
+              }
+            ],
+            "invariants": [
+              {
+                "name": "positiveQuantity",
+                "description": "Order line quantity must be greater than zero",
+                "expression": {
+                  "left": {
+                    "path": "quantity"
+                  },
+                  "op": ">",
+                  "right": {
+                    "kind": "number",
+                    "value": "0"
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "lineTotalConsistency",
+                "description": "Line total must equal unit price multiplied by quantity",
+                "expression": {
+                  "left": {
+                    "path": "total.amount"
+                  },
+                  "op": "=",
+                  "right": {
+                    "left": {
+                      "path": "productPrice.amount"
+                    },
+                    "op": "*",
+                    "right": {
+                      "path": "quantity"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          },
+          {
+            "kind": "entity",
+            "name": "Payment",
+            "description": "A payment associated with an order",
+            "identity": {
+              "name": "id",
+              "type": "uuid"
+            },
+            "fields": [
+              {
+                "name": "amount",
+                "type": "Money"
+              },
+              {
+                "name": "method",
+                "type": "PaymentMethod"
+              },
+              {
+                "name": "status",
+                "type": "PaymentStatus",
+                "constraints": [
+                  "default(pending)"
+                ]
+              },
+              {
+                "name": "processedAt",
+                "type": "datetime",
+                "constraints": [
+                  "optional",
+                  "pastOrPresent"
+                ]
+              },
+              {
+                "name": "failureReason",
+                "type": "string",
+                "constraints": [
+                  "optional",
+                  "maxLength(500)"
+                ]
+              },
+              {
+                "name": "createdAt",
+                "type": "datetime",
+                "constraints": [
+                  "immutable",
+                  "pastOrPresent"
+                ]
+              }
+            ],
+            "references": [
+              {
+                "name": "order",
+                "target": "Order",
+                "cardinality": "1..1"
+              }
+            ],
+            "operations": [
+              {
+                "name": "Process payment for an order",
+                "on": "ProcessPayment",
+                "trigger": {
+                  "command": "ProcessPayment"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentProcessed"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Order",
+                    "source": "processPayment.orderId"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "orderMustBeDraft",
+                    "description": "Order must be in draft status",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Order.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "draft"
+                        }
+                      }
+                    ],
+                    "reason": "Payment may only be taken for an order that is still a draft"
+                  },
+                  {
+                    "kind": "creates",
+                    "type": "Payment",
+                    "assignments": [
+                      {
+                        "field": "order",
+                        "value": {
+                          "path": "Order"
+                        }
+                      },
+                      {
+                        "field": "processedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      },
+                      {
+                        "field": "createdAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      },
+                      {
+                        "field": "method",
+                        "value": {
+                          "path": "processPayment.method"
+                        }
+                      },
+                      {
+                        "field": "amount",
+                        "value": {
+                          "path": "Order.totalAmount"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentProcessed",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      },
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Order.id"
+                        }
+                      },
+                      {
+                        "field": "amount",
+                        "value": {
+                          "path": "Payment.amount"
+                        }
+                      },
+                      {
+                        "field": "method",
+                        "value": {
+                          "path": "Payment.method"
+                        }
+                      },
+                      {
+                        "field": "processedAt",
+                        "value": {
+                          "path": "Payment.processedAt"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Capture a payment",
+                "on": "CapturePayment",
+                "trigger": {
+                  "command": "CapturePayment"
+                },
+                "description": "The payment provider confirms the funds",
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentCaptured"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "capturePayment.paymentId"
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentCaptured",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      },
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Payment.order.id"
+                        }
+                      },
+                      {
+                        "field": "capturedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Refund a captured payment",
+                "on": "RefundPayment",
+                "trigger": {
+                  "command": "RefundPayment"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentRefunded"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "refundPayment.paymentId"
+                  },
+                  {
+                    "kind": "precondition",
+                    "name": "orderCancelledForRefund",
+                    "description": "Order must be cancelled to refund",
+                    "exprs": [
+                      {
+                        "left": {
+                          "path": "Payment.order.status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "cancelled"
+                        }
+                      }
+                    ],
+                    "reason": "Only the payment of a cancelled order may be refunded"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Payment",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "refunded"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentRefunded",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      },
+                      {
+                        "field": "orderId",
+                        "value": {
+                          "path": "Payment.order.id"
+                        }
+                      },
+                      {
+                        "field": "amount",
+                        "value": {
+                          "path": "Payment.amount"
+                        }
+                      },
+                      {
+                        "field": "reason",
+                        "value": {
+                          "path": "refundPayment.reason"
+                        }
+                      },
+                      {
+                        "field": "refundedAt",
+                        "value": {
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Handle payment failure",
+                "on": "HandlePaymentFailure",
+                "trigger": {
+                  "command": "HandlePaymentFailure"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentFailureHandled"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "handlePaymentFailure.paymentId"
+                  },
+                  {
+                    "kind": "sets",
+                    "type": "Payment",
+                    "assignments": [
+                      {
+                        "field": "status",
+                        "value": {
+                          "path": "failed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Payment.order.customer.id"
+                        },
+                        {
+                          "kind": "string",
+                          "value": "Your payment has failed"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentFailureHandled",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "Notify customer of refund",
+                "on": "NotifyPaymentRefund",
+                "trigger": {
+                  "command": "NotifyPaymentRefund"
+                },
+                "safety": "unsafe",
+                "emits": [
+                  "PaymentRefundNotified"
+                ],
+                "detail": [
+                  {
+                    "kind": "resolves",
+                    "type": "Payment",
+                    "source": "notifyPaymentRefund.paymentId"
+                  },
+                  {
+                    "kind": "serviceCall",
+                    "path": "NotificationService.notifyCustomer",
+                    "args": {
+                      "args": [
+                        {
+                          "path": "Payment.order.customer.id"
+                        },
+                        {
+                          "kind": "string",
+                          "value": "Your refund has been processed"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "kind": "emits",
+                    "event": "PaymentRefundNotified",
+                    "assignments": [
+                      {
+                        "field": "paymentId",
+                        "value": {
+                          "path": "Payment.id"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "stateMachines": [
+              {
+                "name": "PaymentLifecycle",
+                "description": "Payment lifecycle",
+                "states": [
+                  {
+                    "name": "pending",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "captured",
+                    "kind": "state"
+                  },
+                  {
+                    "name": "failed",
+                    "kind": "final"
+                  },
+                  {
+                    "name": "refunded",
+                    "kind": "final"
+                  }
+                ],
+                "transitions": [
+                  {
+                    "from": "[*]",
+                    "to": "pending",
+                    "on": "Process payment for an order"
+                  },
+                  {
+                    "from": "pending",
+                    "to": "captured",
+                    "on": "Capture a payment"
+                  },
+                  {
+                    "from": "pending",
+                    "to": "failed",
+                    "on": "Handle payment failure"
+                  },
+                  {
+                    "from": "captured",
+                    "to": "refunded",
+                    "on": "Refund a captured payment"
+                  }
+                ]
+              }
+            ],
+            "invariants": [
+              {
+                "name": "paymentMatchesOrder",
+                "description": "Payment amount must equal the order total",
+                "expression": {
+                  "left": {
+                    "path": "amount.amount"
+                  },
+                  "op": "=",
+                  "right": {
+                    "path": "order.totalAmount.amount"
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "bankTransferMinimum",
+                "description": "Bank transfers require a minimum of 50",
+                "params": [
+                  "order : Order",
+                  "payment : Payment"
+                ],
+                "expression": {
+                  "kind": "if",
+                  "condition": {
+                    "left": {
+                      "path": "payment.method"
+                    },
+                    "op": "=",
+                    "right": {
+                      "path": "bankTransfer"
+                    }
+                  },
+                  "body": {
+                    "left": {
+                      "path": "order.totalAmount.amount"
+                    },
+                    "op": ">=",
+                    "right": {
+                      "kind": "number",
+                      "value": "50"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          }
+        ],
+        "aggregates": [
+          {
+            "kind": "aggregate",
             "name": "Order",
             "description": "A customer order",
             "identity": {
@@ -558,6 +1132,9 @@
                 ]
               }
             ],
+            "entities": [
+              "OrderLine"
+            ],
             "references": [
               {
                 "name": "customer",
@@ -627,13 +1204,16 @@
                         }
                       },
                       {
-                        "field": "lines",
+                        "field": "placedAt",
                         "value": {
-                          "path": "placeOrder.lines"
+                          "kind": "call",
+                          "path": {
+                            "path": "now"
+                          }
                         }
                       },
                       {
-                        "field": "placedAt",
+                        "field": "createdAt",
                         "value": {
                           "kind": "call",
                           "path": {
@@ -656,6 +1236,43 @@
                             ]
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "foreach",
+                    "collection": "placeOrder.lines",
+                    "variable": "line",
+                    "body": [
+                      {
+                        "kind": "creates",
+                        "type": "OrderLine",
+                        "assignments": [
+                          {
+                            "field": "product",
+                            "value": {
+                              "path": "line.productId"
+                            }
+                          },
+                          {
+                            "field": "quantity",
+                            "value": {
+                              "path": "line.quantity"
+                            }
+                          },
+                          {
+                            "field": "productPrice",
+                            "value": {
+                              "path": "line.productPrice"
+                            }
+                          },
+                          {
+                            "field": "total",
+                            "value": {
+                              "path": "line.total"
+                            }
+                          }
+                        ]
                       }
                     ]
                   },
@@ -1071,7 +1688,8 @@
                       {
                         "field": "reason",
                         "value": {
-                          "path": "Order cancelled due to payment failure"
+                          "kind": "string",
+                          "value": "Order cancelled due to payment failure"
                         }
                       },
                       {
@@ -1091,7 +1709,8 @@
                           "path": "Order.customer.id"
                         },
                         {
-                          "path": "Your payment has failed and the order has been cancelled"
+                          "kind": "string",
+                          "value": "Your payment has failed and the order has been cancelled"
                         }
                       ]
                     }
@@ -1123,7 +1742,8 @@
                           "path": "Order.customer.id"
                         },
                         {
-                          "path": "Your order has been confirmed"
+                          "kind": "string",
+                          "value": "Your order has been confirmed"
                         }
                       ]
                     }
@@ -1134,11 +1754,9 @@
                     "args": {
                       "args": [
                         {
-                          "left": {
-                            "path": "orderId"
-                          },
-                          "op": "=",
-                          "right": {
+                          "kind": "named",
+                          "name": "orderId",
+                          "value": {
                             "path": "Order.id"
                           }
                         }
@@ -1185,7 +1803,8 @@
                           "path": "Order.customer.id"
                         },
                         {
-                          "path": "Your order has been delivered"
+                          "kind": "string",
+                          "value": "Your order has been delivered"
                         }
                       ]
                     }
@@ -1311,21 +1930,19 @@
               },
               {
                 "name": "productMustBeAvailable",
-                "description": "Every order line must be available",
-                "params": [
-                  "lines : list<OrderLine>"
-                ],
+                "description": "Every ordered product must be available",
                 "expression": {
                   "kind": "every",
-                  "variable": "product",
+                  "variable": "line",
                   "collection": "lines",
                   "body": {
                     "left": {
-                      "path": "product.available"
+                      "path": "line.product.available"
                     },
                     "op": "=",
                     "right": {
-                      "path": "true"
+                      "kind": "boolean",
+                      "value": "true"
                     }
                   }
                 },
@@ -1435,454 +2052,6 @@
                 "enforcement": "alert"
               }
             ]
-          },
-          {
-            "kind": "entity",
-            "name": "Payment",
-            "description": "A payment associated with an order",
-            "identity": {
-              "name": "id",
-              "type": "uuid"
-            },
-            "fields": [
-              {
-                "name": "amount",
-                "type": "Money"
-              },
-              {
-                "name": "method",
-                "type": "PaymentMethod"
-              },
-              {
-                "name": "status",
-                "type": "PaymentStatus",
-                "constraints": [
-                  "default(pending)"
-                ]
-              },
-              {
-                "name": "processedAt",
-                "type": "datetime",
-                "constraints": [
-                  "optional",
-                  "pastOrPresent"
-                ]
-              },
-              {
-                "name": "failureReason",
-                "type": "string",
-                "constraints": [
-                  "optional",
-                  "maxLength(500)"
-                ]
-              },
-              {
-                "name": "createdAt",
-                "type": "datetime",
-                "constraints": [
-                  "immutable",
-                  "pastOrPresent"
-                ]
-              }
-            ],
-            "references": [
-              {
-                "name": "order",
-                "target": "Order",
-                "cardinality": "1..1"
-              }
-            ],
-            "operations": [
-              {
-                "name": "Process payment for an order",
-                "on": "ProcessPayment",
-                "trigger": {
-                  "command": "ProcessPayment"
-                },
-                "safety": "unsafe",
-                "emits": [
-                  "PaymentProcessed"
-                ],
-                "detail": [
-                  {
-                    "kind": "resolves",
-                    "type": "Order",
-                    "source": "processPayment.orderId"
-                  },
-                  {
-                    "kind": "precondition",
-                    "name": "orderMustBeDraft",
-                    "description": "Order must be in draft status",
-                    "exprs": [
-                      {
-                        "left": {
-                          "path": "Order.status"
-                        },
-                        "op": "=",
-                        "right": {
-                          "path": "draft"
-                        }
-                      }
-                    ],
-                    "reason": "Payment may only be taken for an order that is still a draft"
-                  },
-                  {
-                    "kind": "creates",
-                    "type": "Payment",
-                    "assignments": [
-                      {
-                        "field": "order",
-                        "value": {
-                          "path": "Order"
-                        }
-                      },
-                      {
-                        "field": "status",
-                        "value": {
-                          "path": "captured"
-                        }
-                      },
-                      {
-                        "field": "processedAt",
-                        "value": {
-                          "kind": "call",
-                          "path": {
-                            "path": "now"
-                          }
-                        }
-                      },
-                      {
-                        "field": "method",
-                        "value": {
-                          "path": "processPayment.method"
-                        }
-                      },
-                      {
-                        "field": "amount",
-                        "value": {
-                          "path": "Order.totalAmount"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "emits",
-                    "event": "PaymentProcessed",
-                    "assignments": [
-                      {
-                        "field": "paymentId",
-                        "value": {
-                          "path": "Payment.id"
-                        }
-                      },
-                      {
-                        "field": "orderId",
-                        "value": {
-                          "path": "Order.id"
-                        }
-                      },
-                      {
-                        "field": "amount",
-                        "value": {
-                          "path": "Payment.amount"
-                        }
-                      },
-                      {
-                        "field": "method",
-                        "value": {
-                          "path": "Payment.method"
-                        }
-                      },
-                      {
-                        "field": "processedAt",
-                        "value": {
-                          "path": "Payment.processedAt"
-                        }
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "name": "Refund a captured payment",
-                "on": "RefundPayment",
-                "trigger": {
-                  "command": "RefundPayment"
-                },
-                "safety": "unsafe",
-                "emits": [
-                  "PaymentRefunded"
-                ],
-                "detail": [
-                  {
-                    "kind": "resolves",
-                    "type": "Payment",
-                    "source": "refundPayment.paymentId"
-                  },
-                  {
-                    "kind": "precondition",
-                    "name": "orderCancelledForRefund",
-                    "description": "Order must be cancelled to refund",
-                    "exprs": [
-                      {
-                        "left": {
-                          "path": "Payment.order.status"
-                        },
-                        "op": "=",
-                        "right": {
-                          "path": "cancelled"
-                        }
-                      }
-                    ],
-                    "reason": "Only the payment of a cancelled order may be refunded"
-                  },
-                  {
-                    "kind": "sets",
-                    "type": "Payment",
-                    "assignments": [
-                      {
-                        "field": "status",
-                        "value": {
-                          "path": "refunded"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "emits",
-                    "event": "PaymentRefunded",
-                    "assignments": [
-                      {
-                        "field": "paymentId",
-                        "value": {
-                          "path": "Payment.id"
-                        }
-                      },
-                      {
-                        "field": "orderId",
-                        "value": {
-                          "path": "Payment.order.id"
-                        }
-                      },
-                      {
-                        "field": "amount",
-                        "value": {
-                          "path": "Payment.amount"
-                        }
-                      },
-                      {
-                        "field": "reason",
-                        "value": {
-                          "path": "refundPayment.reason"
-                        }
-                      },
-                      {
-                        "field": "refundedAt",
-                        "value": {
-                          "kind": "call",
-                          "path": {
-                            "path": "now"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "name": "Handle payment failure",
-                "on": "HandlePaymentFailure",
-                "trigger": {
-                  "command": "HandlePaymentFailure"
-                },
-                "safety": "unsafe",
-                "emits": [
-                  "PaymentFailureHandled"
-                ],
-                "detail": [
-                  {
-                    "kind": "resolves",
-                    "type": "Payment",
-                    "source": "handlePaymentFailure.paymentId"
-                  },
-                  {
-                    "kind": "sets",
-                    "type": "Payment",
-                    "assignments": [
-                      {
-                        "field": "status",
-                        "value": {
-                          "path": "failed"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "kind": "serviceCall",
-                    "path": "NotificationService.notifyCustomer",
-                    "args": {
-                      "args": [
-                        {
-                          "path": "Payment.order.customer.id"
-                        },
-                        {
-                          "path": "Your payment has failed"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "kind": "emits",
-                    "event": "PaymentFailureHandled",
-                    "assignments": [
-                      {
-                        "field": "paymentId",
-                        "value": {
-                          "path": "Payment.id"
-                        }
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "name": "Notify customer of refund",
-                "on": "NotifyPaymentRefund",
-                "trigger": {
-                  "command": "NotifyPaymentRefund"
-                },
-                "safety": "unsafe",
-                "emits": [
-                  "PaymentRefundNotified"
-                ],
-                "detail": [
-                  {
-                    "kind": "resolves",
-                    "type": "Payment",
-                    "source": "notifyPaymentRefund.paymentId"
-                  },
-                  {
-                    "kind": "serviceCall",
-                    "path": "NotificationService.notifyCustomer",
-                    "args": {
-                      "args": [
-                        {
-                          "path": "Payment.order.customer.id"
-                        },
-                        {
-                          "path": "Your refund has been processed"
-                        }
-                      ]
-                    }
-                  },
-                  {
-                    "kind": "emits",
-                    "event": "PaymentRefundNotified",
-                    "assignments": [
-                      {
-                        "field": "paymentId",
-                        "value": {
-                          "path": "Payment.id"
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ],
-            "stateMachines": [
-              {
-                "name": "PaymentLifecycle",
-                "description": "Payment lifecycle",
-                "states": [
-                  {
-                    "name": "pending",
-                    "kind": "state"
-                  },
-                  {
-                    "name": "captured",
-                    "kind": "state"
-                  },
-                  {
-                    "name": "failed",
-                    "kind": "final"
-                  },
-                  {
-                    "name": "refunded",
-                    "kind": "final"
-                  }
-                ],
-                "transitions": [
-                  {
-                    "from": "[*]",
-                    "to": "pending",
-                    "on": "Process payment for an order"
-                  },
-                  {
-                    "from": "pending",
-                    "to": "captured",
-                    "on": "Process payment for an order"
-                  },
-                  {
-                    "from": "pending",
-                    "to": "failed",
-                    "on": "Handle payment failure"
-                  },
-                  {
-                    "from": "captured",
-                    "to": "refunded",
-                    "on": "Refund a captured payment"
-                  }
-                ]
-              }
-            ],
-            "invariants": [
-              {
-                "name": "paymentMatchesOrder",
-                "description": "Payment amount must equal the order total",
-                "expression": {
-                  "left": {
-                    "path": "amount.amount"
-                  },
-                  "op": "=",
-                  "right": {
-                    "path": "order.totalAmount.amount"
-                  }
-                },
-                "enforcement": "rejection"
-              },
-              {
-                "name": "bankTransferMinimum",
-                "description": "Bank transfers require a minimum of 50",
-                "params": [
-                  "order : Order",
-                  "payment : Payment"
-                ],
-                "expression": {
-                  "kind": "if",
-                  "condition": {
-                    "left": {
-                      "path": "payment.method"
-                    },
-                    "op": "=",
-                    "right": {
-                      "path": "bankTransfer"
-                    }
-                  },
-                  "body": {
-                    "left": {
-                      "path": "order.totalAmount.amount"
-                    },
-                    "op": ">=",
-                    "right": {
-                      "kind": "number",
-                      "value": "50"
-                    }
-                  }
-                },
-                "enforcement": "rejection"
-              }
-            ]
           }
         ],
         "commands": [
@@ -1900,7 +2069,7 @@
               },
               {
                 "name": "lines",
-                "type": "list<OrderLine>"
+                "type": "list<LineRequest>"
               },
               {
                 "name": "shippingAddress",
@@ -1947,6 +2116,14 @@
                 "type": "PaymentMethod"
               }
             ]
+          },
+          {
+            "kind": "command",
+            "name": "CapturePayment",
+            "identity": {
+              "name": "paymentId",
+              "type": "uuid"
+            }
           },
           {
             "kind": "command",
@@ -2194,10 +2371,32 @@
             ]
           },
           {
-            "kind": "error-event",
-            "name": "PaymentFailed",
+            "kind": "event",
+            "name": "PaymentCaptured",
+            "description": "The payment provider confirmed the funds",
             "about": "Payment",
-            "causedBy": "ProcessPayment",
+            "causedBy": "CapturePayment",
+            "fields": [
+              {
+                "name": "paymentId",
+                "type": "uuid"
+              },
+              {
+                "name": "orderId",
+                "type": "uuid"
+              },
+              {
+                "name": "capturedAt",
+                "type": "datetime"
+              }
+            ]
+          },
+          {
+            "kind": "external-event",
+            "name": "PaymentFailed",
+            "description": "The payment provider declined a pending payment",
+            "from": "Payment provider",
+            "about": "Payment",
             "fields": [
               {
                 "name": "paymentId",

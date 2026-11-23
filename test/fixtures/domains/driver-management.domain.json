@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "organizations": [
     {
@@ -646,7 +646,8 @@
                           {
                             "field": "eligible",
                             "value": {
-                              "path": "false"
+                              "kind": "boolean",
+                              "value": "false"
                             }
                           }
                         ]
@@ -852,7 +853,8 @@
                           {
                             "field": "eligible",
                             "value": {
-                              "path": "false"
+                              "kind": "boolean",
+                              "value": "false"
                             }
                           }
                         ]
@@ -905,7 +907,8 @@
                         },
                         "op": "=",
                         "right": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         }
                       },
                       "body": {
@@ -917,7 +920,8 @@
                               },
                               "op": "=",
                               "right": {
-                                "path": "true"
+                                "kind": "boolean",
+                                "value": "true"
                               }
                             },
                             "op": "and",
@@ -1917,20 +1921,16 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "submitAppeal.reason"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "submittedAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "submittedAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -2035,29 +2035,23 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "outcome"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "outcome",
+                                    "value": {
                                       "path": "resolveAppeal.outcome"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "operatorId"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "operatorId",
+                                    "value": {
                                       "path": "resolveAppeal.operatorId"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "resolvedAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "resolvedAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -2065,11 +2059,9 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "justification"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "justification",
+                                    "value": {
                                       "path": "resolveAppeal.justification"
                                     }
                                   }
@@ -2080,7 +2072,8 @@
                           {
                             "field": "appeal",
                             "value": {
-                              "path": "null"
+                              "kind": "null",
+                              "value": "null"
                             }
                           }
                         ]

@@ -30,6 +30,7 @@
   "type": "module",
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "sucrase": "3.35.1",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

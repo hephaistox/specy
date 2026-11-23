@@ -45,6 +45,8 @@ export function columnsFor(ep: EntityPlan, index: DomainIndex): Column[] {
     const addFields = (owner: ConstructModel, prefix: string[], depth: number, inOptional: boolean) => {
         for (const f of owner.fields ?? []) {
             if (prefix.length === 0 && refFieldNames.has(f.name)) continue;
+            // a field the model also declares as the identity is the identity's column
+            if (prefix.length === 0 && f.name === ep.identity.name) continue;
             const t = index.typeOf(f.type);
             const path = [...prefix, f.name];
             const c = index.constraintsOf(f);

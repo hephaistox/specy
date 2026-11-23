@@ -114,6 +114,8 @@ export function renderTs(node: Node, ctx: TsContext, bound: Set<string> = new Se
             if (!unit) throw new TsUnsupported(`uses the duration unit ${node.unit}`);
             return String(node.amount * unit);
         }
+        case 'named':
+            throw new TsUnsupported(`passes the named argument ${node.name}`);
         case 'unknown':
             throw new TsUnsupported('is not readable');
     }

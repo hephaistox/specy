@@ -1,7 +1,8 @@
 /**
  * The browser bundle, in a real Chromium: generate from the orders example,
  * certify with DuckDB-wasm served from node_modules, and check that the browser
- * produced the very bytes Node produces for the same seed.
+ * produced the very bytes Node produces for the same seed; and that the bundle's
+ * `toGeneration` writes the same generation document as Node.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { chromium, type Browser } from 'playwright';
@@ -12,6 +13,8 @@ import { generate } from '../src/engine/generate.js';
 import { parseScenario } from '../src/scenario/load.js';
 import { toCsv } from '../src/emit/csv.js';
 import { digest } from '../src/rng/hash.js';
+import { toGeneration, type Generation } from '../src/emit/generation.js';
+import { evaluateChecks } from '../src/rules/checks.js';
 import type { DomainModel } from '../src/domain/model.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -101,4 +104,229 @@ describe('synthy in Chromium', () => {
         for (const t of nodeDataset.tables) expect(result.digests[t.name], t.name).toBe(digest(toCsv(t)));
         await page.close();
     }, 120_000);
+
+    it('writes the teaching example as the generation document Node writes, byte for byte', async () => {
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const text = await page.evaluate(async () => {
+            const S = (window as unknown as { Synthy: typeof import('../src/browser.js') }).Synthy;
+            const domain = await (await fetch('/examples/orders/orders.domain.json')).json();
+            const scenario = S.parseScenario(await (await fetch('/examples/orders/teaching.synth.json')).json());
+            return JSON.stringify(S.toGeneration(S.generate(domain, scenario), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching' }));
+        });
+        expect(errors).toEqual([]);
+        const domain = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
+        const scenario = parseScenario(JSON.parse(readFileSync(resolve(root, 'examples/orders/teaching.synth.json'), 'utf8')));
+        expect(text).toBe(JSON.stringify(toGeneration(generate(domain, scenario), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching' })));
+        await page.close();
+    }, 60_000);
+
+    it('evaluates the rules on a hand-edited generation as Node does', async () => {
+        const domain = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
+        const scenario = parseScenario(JSON.parse(readFileSync(resolve(root, 'examples/orders/teaching.synth.json'), 'utf8')));
+        const gen = toGeneration(generate(domain, scenario), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching' });
+        // an edit the rules catch: a line of 0 (a child entity of its order since M3, the rules' subject itself)
+        const order = gen.individuals!.find(i => i.$entity === 'Order')!;
+        const line = (order.lines as { $id: string; quantity: number }[])[0];
+        line.quantity = 0;
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const inBrowser = await page.evaluate(
+            async ({ gen, about }) => {
+                const S = (window as unknown as { Synthy: typeof import('../src/browser.js') }).Synthy;
+                const domain = await (await fetch('/examples/orders/orders.domain.json')).json();
+                return JSON.stringify([S.evaluateChecks(gen, domain), S.evaluateChecks(gen, domain, { about })]);
+            },
+            { gen, about: [{ $ref: 'OrderLine', id: line.$id }] },
+        );
+        expect(errors).toEqual([]);
+        const inNode = JSON.stringify([evaluateChecks(gen, domain), evaluateChecks(gen, domain, { about: [{ $ref: 'OrderLine', id: line.$id }] })]);
+        expect(inBrowser).toBe(inNode);
+        expect(JSON.parse(inNode)[1].checks.some((c: { holds: boolean }) => !c.holds)).toBe(true);
+        await page.close();
+    }, 60_000);
+
+    it('gives the state as of every step, and what each step did, as Node does', async () => {
+        const domain = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
+        const scenarioJson = JSON.parse(readFileSync(resolve(root, 'examples/orders/teaching.synth.json'), 'utf8'));
+        const gen = toGeneration(generate(domain, parseScenario(scenarioJson)), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching', scenario: { inline: scenarioJson } });
+        const work = (S: Pick<typeof import('../src/browser.js'), 'timeline'>, g: typeof gen, d: DomainModel) => {
+            const t = S.timeline(g, d);
+            const out: unknown[] = [];
+            for (let k = t.length; k >= 0; k--) out.push(t.at(k));
+            for (let k = 1; k <= t.length; k++) out.push(t.describe(k));
+            out.push(t.checksAt(Math.floor(t.length / 2)), t.sameValuesAt(Math.floor(t.length / 2)));
+            return JSON.stringify(out);
+        };
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const inBrowser = await page.evaluate(
+            async ({ gen, source }) => {
+                const S = (window as unknown as { Synthy: typeof import('../src/browser.js') }).Synthy;
+                const domain = await (await fetch('/examples/orders/orders.domain.json')).json();
+                return (0, eval)(`(${source})`)(S, gen, domain) as string;
+            },
+            { gen, source: work.toString() },
+        );
+        expect(errors).toEqual([]);
+        expect(inBrowser).toBe(work(await import('../src/browser.js'), gen, domain));
+        await page.close();
+    }, 60_000);
+
+    it('runs the operations of the model, its agenda and its report, as Node does (OPERATION_SEMANTICS.md)', async () => {
+        const domain = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
+        const scenarioJson = JSON.parse(readFileSync(resolve(root, 'examples/orders/teaching.synth.json'), 'utf8'));
+        const gen = toGeneration(generate(domain, parseScenario(scenarioJson)), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching', scenario: { inline: scenarioJson } });
+        const work = (S: Pick<typeof import('../src/browser.js'), 'interpreter'>, g: typeof gen, d: DomainModel) => {
+            const I = S.interpreter;
+            const out: unknown[] = [];
+            const orders = (g.individuals ?? []).filter(i => i.$entity === 'Order');
+            let cur = g;
+            for (const o of orders.slice(0, 3)) {
+                const r = I.applyCommand(d, cur, { command: 'CancelOrder', arguments: { orderId: o.$id } }, { clock: '2026-11-10T10:00:00Z' });
+                out.push(r.generation.log?.at(-1), r.error ?? null, r.offers ?? null);
+                cur = r.generation;
+            }
+            out.push(I.agenda(d, cur, { clock: '2026-11-10T10:00:00Z' }));
+            const q = I.runUntilQuiet(d, cur, {}, { clock: '2026-11-10T10:00:00Z' });
+            out.push(q.generation.log?.slice(cur.log?.length ?? 0), q.messages ?? null);
+            out.push(I.replay(d, q.generation).messages, I.report(d));
+            return JSON.stringify(out);
+        };
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const inBrowser = await page.evaluate(
+            async ({ gen, source }) => {
+                const S = (window as unknown as { Synthy: typeof import('../src/browser.js') }).Synthy;
+                const domain = await (await fetch('/examples/orders/orders.domain.json')).json();
+                return (0, eval)(`(${source})`)(S, gen, domain) as string;
+            },
+            { gen, source: work.toString() },
+        );
+        expect(errors).toEqual([]);
+        expect(inBrowser).toBe(work(await import('../src/browser.js'), gen, domain));
+        await page.close();
+    }, 60_000);
+
+    it('strips a stub\'s types as Node does, and refuses what is not erasable with the same words (one stripper)', async () => {
+        const sources = [
+            "import type { NotificationService_notifyCustomer, Customer } from '../orders.stub-types.ts';\n\nconst notify: NotificationService_notifyCustomer = (args, ctx) => {\n    const c = ctx.state.get('Customer', args.customerId) as Customer | null;\n    if (c === null) ctx.fail('gone');\n};\nexport default notify;\n",
+            'enum Channel { Mail, Sms }\nexport default () => Channel.Mail;\n',
+            'class C { constructor(private x: number) {} }\nexport default () => 1;\n',
+            'export default () => {;\n',
+        ];
+        const work = (S: Pick<typeof import('../src/browser.js'), 'stripTypes'>, list: string[]) =>
+            JSON.stringify(
+                list.map(x => {
+                    try {
+                        return { code: S.stripTypes(x) };
+                    } catch (e) {
+                        return { refused: (e as Error).message };
+                    }
+                }),
+            );
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const inBrowser = await page.evaluate(({ list, source }) => (0, eval)(`(${source})`)((window as unknown as { Synthy: unknown }).Synthy, list) as string, { list: sources, source: work.toString() });
+        expect(errors).toEqual([]);
+        const inNode = work(await import('../src/browser.js'), sources);
+        expect(inBrowser).toBe(inNode);
+        expect(JSON.parse(inNode).map((x: { code?: string; refused?: string }) => x.refused ?? 'ok')).toEqual(['ok', 'it uses an enum, which is not erasable TypeScript', 'it uses a parameter property, which is not erasable TypeScript', expect.stringMatching(/^it does not parse: /)]);
+        await page.close();
+    }, 60_000);
+
+    it('lists the written stub a host ran, with the file, digest and author the host gave (R11.7), as Node does', async () => {
+        const suite = JSON.parse(readFileSync(resolve(root, 'test/fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8'));
+        const { givenGeneration } = await import(resolve(root, 'test/fixtures/operation-semantics/scripts/operation-semantics-given.mjs'));
+        const c = suite.cases.find((x: { id: string }) => x.id.startsWith('11.01'));
+        const g = givenGeneration(c, suite.fixtures);
+        delete g.stubs;
+        const model = suite.models[c.model].parsed;
+        const stub = Object.values(c.given.stubs as Record<string, { file: string; source: string }>)[0];
+        const inv = c.when.find((w: { invoke?: unknown }) => w.invoke).invoke;
+        const sha256 = (await import('node:crypto')).createHash('sha256').update(stub.source).digest('hex');
+        // the page's host answers by name; the files and their digest come with it, as a browser has no node:crypto
+        const work = (S: Pick<typeof import('../src/browser.js'), 'interpreter'>, a: { g: Generation; model: DomainModel; stub: { file: string; source: string }; inv: { command: string; operation: string; arguments: Record<string, unknown> }; sha256: string }) => {
+            const host = { has: (n: string) => n === 'NotificationService.notifyCustomer', call: () => ({ ok: true as const, value: undefined }) };
+            const r = S.interpreter.applyCommand(a.model, a.g, a.inv, { stubs: host, stubSources: [{ file: a.stub.file, source: a.stub.source, author: 'human', sha256: a.sha256 }] });
+            return JSON.stringify([r.generation.log?.at(-1)?.calls, r.generation.stubs ?? null]);
+        };
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const args = { g, model, stub, inv, sha256 };
+        const inBrowser = await page.evaluate(({ a, source }) => (0, eval)(`(${source})`)((window as unknown as { Synthy: unknown }).Synthy, a) as string, { a: args, source: work.toString() });
+        expect(errors).toEqual([]);
+        expect(inBrowser).toBe(work(await import('../src/browser.js'), args));
+        expect(JSON.parse(inBrowser)[1]).toEqual([{ operation: 'NotificationService.notifyCustomer', file: stub.file, sha256, author: 'human' }]);
+        await page.close();
+    }, 60_000);
+
+    it('applies, undoes and replays hand edits, and describes the slots, as Node does', async () => {
+        const domain = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
+        const scenarioJson = JSON.parse(readFileSync(resolve(root, 'examples/orders/teaching.synth.json'), 'utf8'));
+        const gen = toGeneration(generate(domain, parseScenario(scenarioJson)), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching', scenario: { inline: scenarioJson } });
+        const order = gen.individuals!.find(i => i.$entity === 'Order')!;
+        const product = gen.individuals!.find(i => i.$entity === 'Product')!;
+        // a line is a child entity of its order (M3): edited as a target of its own
+        const line = (order.lines as { $id: string }[])[0];
+        const at = '2026-11-10T10:00:00Z';
+        const patches = [
+            { op: 'set', target: { $ref: 'OrderLine', id: line.$id }, path: 'quantity', value: 0, at },
+            { op: 'remove', target: { $ref: 'Product', id: product.$id }, at },
+            { op: 'set', target: { $ref: 'Order', id: order.$id }, path: 'status', value: 'lost', at },
+        ] as const;
+        const work = (S: Pick<typeof import('../src/browser.js'), 'applyPatch' | 'undoLastPatch' | 'produceAgain' | 'toRecipeForm' | 'describeSlots'>, g: typeof gen, d: DomainModel) => {
+            const out: unknown[] = [];
+            let cur = g;
+            for (const p of patches) {
+                const r = S.applyPatch(cur, d, p as never);
+                out.push(r);
+                if (r.ok) cur = r.generation;
+            }
+            out.push(S.undoLastPatch(cur, d));
+            const recipe = S.toRecipeForm(cur);
+            out.push(recipe, recipe.ok ? S.produceAgain(recipe.generation, d) : null);
+            out.push(S.describeSlots(d, 'Order'));
+            return JSON.stringify(out);
+        };
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const inBrowser = await page.evaluate(
+            async ({ gen, source }) => {
+                const S = (window as unknown as { Synthy: typeof import('../src/browser.js') }).Synthy;
+                const domain = await (await fetch('/examples/orders/orders.domain.json')).json();
+                // the same function, run on the bundle
+                return (0, eval)(`(${source})`)(S, gen, domain) as string;
+            },
+            { gen, source: work.toString().replace(/\bpatches\b/g, JSON.stringify(patches)) },
+        );
+        expect(errors).toEqual([]);
+        const inNode = work(await import('../src/browser.js'), gen, domain);
+        expect(inBrowser).toBe(inNode);
+        const results = JSON.parse(inNode) as { ok: boolean; reason?: string }[];
+        expect(results.slice(0, 3).map(r => r.ok)).toEqual([true, true, false]);
+        expect(results[3].ok && results[4].ok && results[5].ok).toBe(true);
+        await page.close();
+    }, 60_000);
 });

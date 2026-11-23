@@ -6,6 +6,7 @@
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { generate } from '../engine/generate.js';
+import { exactDataset } from '../interpreter/index.js';
 import { datasetBundle } from '../emit/bundle.js';
 import { loadSql, storedLoadStatements } from '../emit/loadsql.js';
 import { tableFiles, type Dataset, type TableFormat } from '../emit/dataset.js';
@@ -43,6 +44,11 @@ export interface GenerateOptions {
     format?: TableFormat;
     /** Certify with DuckDB (default true). */
     verify?: boolean;
+    /**
+     * `exact` (the default): the tables hold what a system running the model holds after the planned history
+     * (`interpreter.exactDataset`), and the certificate checks them; `planned`: the generator's rows.
+     */
+    history?: 'exact' | 'planned';
     note?: (m: string) => void;
 }
 
@@ -66,7 +72,8 @@ const reportFiles = (report: DataReport | undefined) => (report ? [{ path: 'repo
 export async function runGenerate(inputs: Inputs, opts: GenerateOptions): Promise<GenerateRun> {
     const format = opts.format ?? 'csv';
     const out = path.resolve(opts.out);
-    const dataset = generate(inputs.domain, inputs.scenario, { seed: opts.seed });
+    const drawn = generate(inputs.domain, inputs.scenario, { seed: opts.seed });
+    const dataset = opts.history === 'planned' ? drawn : exactDataset(inputs.domain, inputs.scenario, drawn).dataset;
     const questions = questionsFromFacts(dataset.facts);
     let certificate: Certificate | undefined;
     let report: DataReport | undefined;

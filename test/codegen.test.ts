@@ -102,8 +102,9 @@ describe('the spec of the orders model', () => {
     const el = (name: string) => spec.elements.find(e => e.name === name)!;
 
     it('lists value types before entities, and the kinds in use', () => {
-        expect(spec.elements.map(e => e.kind)).toEqual(['value', 'value', 'value', 'value', 'entity', 'entity', 'entity', 'entity']);
-        expect(spec.elements.map(e => e.name).sort()).toEqual(['Address', 'Customer', 'EmailAddress', 'Money', 'Order', 'OrderLine', 'Payment', 'Product']);
+        // the orders example after M3: OrderLine an entity of the Order aggregate, LineRequest the value a command carries
+        expect(spec.elements.map(e => e.kind)).toEqual(['value', 'value', 'value', 'value', 'entity', 'entity', 'entity', 'entity', 'entity']);
+        expect(spec.elements.map(e => e.name).sort()).toEqual(['Address', 'Customer', 'EmailAddress', 'LineRequest', 'Money', 'Order', 'OrderLine', 'Payment', 'Product']);
         expect(spec.kinds).toEqual(['email', 'postcode']);
         expect(spec.currency).toBe('EUR');
         expect(spec.decimals).toBe(2);
@@ -124,18 +125,23 @@ describe('the spec of the orders model', () => {
         expect(status.role).toBe('state');
         expect(status.weights).toEqual({ draft: 0.04, confirmed: 0.08, shipped: 0.06, delivered: 0.72, cancelled: 0.1 });
         expect(field(el('Order'), 'customerId')).toMatchObject({ type: { of: 'reference', target: 'Customer' }, role: 'fk', optional: false });
-        expect(field(el('Order'), 'lines')).toMatchObject({ type: { of: 'list', element: { of: 'value', name: 'OrderLine' }, min: 1, max: 5 } });
+        // a line is an individual of its own (an entity of the Order aggregate after M3), not a collection inline
+        expect(el('Order').fields.some(f => f.name === 'lines')).toBe(false);
+        expect(el('Order').notes).toContain('lines: OrderLine rows are individuals of their own, drawn with arbOrderLine({ orderId }).');
+        expect(field(el('OrderLine'), 'productId')).toMatchObject({ type: { of: 'reference', target: 'Product' }, role: 'fk', optional: false });
         expect(field(el('Payment'), 'method').weights).toEqual({ creditCard: 0.6, paypal: 0.3, bankTransfer: 0.1 });
     });
 
     it('carries the derivations and invariants an individual holds, and names what it cannot', () => {
         expect(el('OrderLine').derivations.map(d => [d.target.join('.'), d.text])).toEqual([['total.amount', 'total.amount = productPrice.amount * quantity']]);
         expect(el('OrderLine').invariants.map(i => i.name)).toEqual(['positiveQuantity']);
-        // the rollup the scenario declares, over the owned collection
-        expect(el('Order').derivations.map(d => d.text)).toContain('totalAmount.amount = sum(lines.total.amount)');
-        expect(el('Order').invariants.map(i => [i.name, i.enforcement])).toEqual(expect.arrayContaining([['orderTotalPositive', 'rejection'], ['maxOrderLines', 'alert']]));
-        // a quantifier whose body reads a field the element has not
-        expect(el('Order').notes.some(n => n.includes('productMustBeAvailable') && n.includes('no field available'))).toBe(true);
+        // the rollup the scenario declares, over lines that are individuals of their own: said, not derived
+        expect(el('Order').derivations).toEqual([]);
+        expect(el('Order').notes).toContain('rollup totalAmount.amount = sum(OrderLine.total.amount): OrderLine rows are individuals of their own; the sum holds across them, in synthy\'s data.');
+        expect(el('Order').invariants.map(i => [i.name, i.enforcement])).toEqual(expect.arrayContaining([['orderTotalPositive', 'rejection'], ['maxOrderAmount', 'alert']]));
+        // rules over the lines, which an order does not carry
+        expect(el('Order').notes.some(n => n.includes('productMustBeAvailable') && n.includes('individuals of their own'))).toBe(true);
+        expect(el('Order').notes.some(n => n.includes('maxOrderLines') && n.includes('individuals of their own'))).toBe(true);
         // rules through a reference or over another row
         expect(el('Payment').notes.some(n => n.includes('paymentMatchesOrder') && n.includes('through a reference'))).toBe(true);
         expect(el('Payment').notes.some(n => n.includes('bankTransferMinimum') && n.includes('another row'))).toBe(true);
@@ -180,14 +186,9 @@ describe('the emitted fast-check module (orders)', () => {
         }
     }, 120_000);
 
-    it('derives: a line\'s total is price × quantity, an order\'s total the sum of its lines', () => {
-        for (const o of fc.sample(mod.arbitraries.Order(), 300) as Record<string, any>[]) {
-            const lines = o.lines as Record<string, any>[];
-            expect(lines.length).toBeGreaterThanOrEqual(1);
-            for (const l of lines) expect(l.total.amount).toBeCloseTo(Math.round(l.productPrice.amount * l.quantity * 100) / 100, 2);
-            expect(o.totalAmount.amount).toBeCloseTo(lines.reduce((s, l) => s + l.total.amount, 0), 2);
-            expect(o.totalAmount.amount).toBeGreaterThanOrEqual(0);
-        }
+    it('derives: a line\'s total is price × quantity (the sum over an order\'s lines, individuals of their own, is synthy\'s)', () => {
+        for (const l of fc.sample(mod.arbitraries.OrderLine(), 300) as Record<string, any>[]) expect(l.total.amount).toBeCloseTo(Math.round(l.productPrice.amount * l.quantity * 100) / 100, 2);
+        for (const o of fc.sample(mod.arbitraries.Order(), 300) as Record<string, any>[]) expect(o.totalAmount.amount).toBeGreaterThanOrEqual(0);
     });
 
     it('draws one persona per individual: the email is the customer\'s name, the postcode the city\'s country', () => {
@@ -213,7 +214,8 @@ describe('the emitted fast-check module (orders)', () => {
         const r = spawnSync(process.execPath, [resolve(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', dir, '--dir', dir, 'arbitraries.test.ts'], { encoding: 'utf8', cwd: dir, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
         const out = (r.stdout + r.stderr).replace(/\x1b\[[0-9;]*m/g, '');
         expect(r.status, out).toBe(0);
-        expect(out).toMatch(/Tests\s+8 passed/);
+        // one property per element: nine after M3 (LineRequest)
+        expect(out).toMatch(/Tests\s+9 passed/);
     }, 180_000);
 });
 

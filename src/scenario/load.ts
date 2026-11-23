@@ -10,7 +10,8 @@
  * encodings is lossless. A key the schema does not know is refused by name, as
  * the schema refuses it in an editor. test/schema.test.ts pins the two together.
  */
-import type { AmongValues, Binding, Condition, Distribution, Given, Grammar, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
+import { parsePredicate } from './predicate.js';
+import type { AmongValues, Binding, Condition, Copy, Distribution, Given, Pin, Grammar, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
 
 /** The format version of the scenario document synthy reads (schema/synth-scenario.schema.json). */
 export const SCENARIO_SCHEMA_MAJOR = 1;
@@ -42,7 +43,11 @@ export class ScenarioFormatError extends Error {
 const PERIODS: Period[] = ['day', 'week', 'month', 'quarter', 'year'];
 const KINDS = ['curve', 'total', 'share', 'mix', 'rate', 'rollup'] as const;
 
-const TOP_KEYS = ['$schema', 'parser', 'name', 'description', 'domain', 'requirementsSource', 'satisfies', 'seed', 'horizon', 'asOf', 'populations', 'outcomes', 'givens', 'vocabulary', 'distributions', 'options'];
+const TOP_KEYS = ['$schema', 'parser', 'name', 'description', 'domain', 'requirementsSource', 'satisfies', 'seed', 'horizon', 'asOf', 'populations', 'outcomes', 'givens', 'pins', 'copies', 'vocabulary', 'distributions', 'options'];
+const PIN_KEYS = ['key', 'entity', 'context', 'copyOf', 'id', 'in', 'label', 'description', 'values', 'links', 'history', 'notes'];
+const COPY_KEYS = ['target', 'source', 'where', 'refresh', 'after', 'description', 'fields'];
+const COPY_FIELD_KEYS = ['field', 'from', 'drift'];
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const POPULATION_KEYS = ['entity', 'count', 'per', 'exactly', 'min', 'max', 'since', 'clock', 'description'];
 const OUTCOME_KEYS: Record<(typeof KINDS)[number], string[]> = {
     curve: ['kind', 'name', 'measure', 'by', 'period', 'alpha', 'values', 'counts', 'description', 'satisfies'],
@@ -68,7 +73,7 @@ const FIELD_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$/;
 const TARGET_PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 /** A locale as `.synth` writes it: an identifier (`fr`) or a quoted tag (`"fr-FR"`). */
 const LOCALE = /^[A-Za-z][A-Za-z0-9_-]*$/;
-const OPTION_KEYS = ['alpha', 'decimals', 'nullRate', 'defaultDwell', 'dwell', 'reactionLatency', 'rejections'];
+const OPTION_KEYS = ['alpha', 'decimals', 'nullRate', 'defaultDwell', 'dwell', 'reactionLatency', 'rejections', 'recurringEvents'];
 
 /** Scenario and outcome names: `.synth` writes them as identifiers. */
 export const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -297,6 +302,136 @@ export function parseScenario(input: unknown): Scenario {
         });
     }
 
+    // --- pins ------------------------------------------------------------------
+    let pins: Pin[] | undefined;
+    if (s.pins !== undefined) {
+        const keys = new Set<string>();
+        if (!Array.isArray(s.pins)) fail('pins: an array');
+        else pins = s.pins.map((p, i) => {
+            const at = `pins[${i}]`;
+            if (!isObject(p) || typeof p.key !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.key)) {
+                fail(`${at}.key: required, a name (letters, digits, _)`);
+                return p as unknown as Pin;
+            }
+            if (keys.has(p.key)) fail(`${at}.key: "${p.key}" names two pins`);
+            keys.add(p.key);
+            unknownKeys(p, PIN_KEYS, `${at} (${p.key})`, fail);
+            if (typeof p.entity !== 'string' || p.entity === '') fail(`${at}.entity: required, the entity name`);
+            if (p.id !== undefined && !(typeof p.id === 'string' && p.id !== '') && !(typeof p.id === 'number' && Number.isFinite(p.id))) fail(`${at}.id: a text or a number`);
+            if (p.in !== undefined && (typeof p.in !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$/.test(p.in))) fail(`${at}.in: <pinKey>.<collection>`);
+            if (p.copyOf !== undefined && (typeof p.copyOf !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(p.copyOf))) fail(`${at}.copyOf: the key of the pin it is a copy of`);
+            optString(p.label, `${at}.label`);
+            optString(p.description, `${at}.description`);
+            optString(p.context, `${at}.context`, true);
+            if (p.values !== undefined) {
+                if (!isObject(p.values)) fail(`${at}.values: a map of slot paths to values`);
+                else for (const k of Object.keys(p.values)) if (!RELATIVE_PATH.test(k)) fail(`${at}.values["${k}"]: a slot path, such as name or price.amount`);
+            }
+            if (p.links !== undefined) {
+                if (!isObject(p.links)) fail(`${at}.links: a map of references to pin keys`);
+                else for (const [k, v] of Object.entries(p.links)) {
+                    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) fail(`${at}.links["${k}"]: a reference of ${String(p.entity)}`);
+                    if (!(v === null || typeof v === 'string' || (Array.isArray(v) && v.every(x => typeof x === 'string')))) fail(`${at}.links.${k}: a pin key, null, or a list of keys`);
+                }
+            }
+            if (p.history !== undefined) {
+                if (!Array.isArray(p.history)) fail(`${at}.history: a list of { state, at, on? }`);
+                else p.history.forEach((h, j) => {
+                    if (!isObject(h) || typeof h.state !== 'string' || typeof h.at !== 'string' || instantMs(h.at) === undefined) fail(`${at}.history[${j}]: { state, at } with an instant at`);
+                    else unknownKeys(h, ['state', 'at', 'on'], `${at}.history[${j}]`, fail);
+                });
+            }
+            if (p.notes !== undefined) {
+                if (!Array.isArray(p.notes) || p.notes.some(n => !isObject(n) || typeof n.label !== 'string' || n.label === '' || (n.holds !== undefined && typeof n.holds !== 'boolean'))) fail(`${at}.notes: a list of { path?, label, detail?, holds? }`);
+            }
+            return pick(p, PIN_KEYS) as unknown as Pin;
+        });
+    }
+
+    // --- copies ----------------------------------------------------------------
+    let copies: Copy[] | undefined;
+    if (s.copies !== undefined) {
+        const entityName = (v: unknown, at: string): boolean => {
+            if (typeof v === 'string' && v !== '') return true;
+            if (isObject(v) && typeof v.entity === 'string' && v.entity !== '' && (v.context === undefined || typeof v.context === 'string') && Object.keys(v).every(k => k === 'entity' || k === 'context')) return true;
+            fail(`${at}: an entity name, or { entity, context }`);
+            return false;
+        };
+        const duration = (v: unknown, at: string) => {
+            if (typeof v !== 'string') return fail(`${at}: a duration such as "1d", "6h" or "PT30M"`);
+            try {
+                parseDuration(v);
+            } catch {
+                fail(`${at}: a duration such as "1d", "6h" or "PT30M"; got ${JSON.stringify(v)}`);
+            }
+        };
+        if (!Array.isArray(s.copies)) fail('copies: an array');
+        else copies = s.copies.map((c, i) => {
+            const at = `copies[${i}]`;
+            if (!isObject(c)) {
+                fail(`${at}: an object with target, source and fields`);
+                return c as unknown as Copy;
+            }
+            unknownKeys(c, COPY_KEYS, at, fail);
+            entityName(c.target, `${at}.target`);
+            // the source may be left to the model, when its read-only entity names its source entity (checked by the plan)
+            if (c.source !== undefined) entityName(c.source, `${at}.source`);
+            optString(c.description, `${at}.description`);
+            if (c.where !== undefined) {
+                if (typeof c.where !== 'string' || c.where.trim() === '') fail(`${at}.where: a predicate over the source row, such as "status = published"`);
+                else {
+                    try {
+                        parsePredicate(c.where);
+                    } catch (e) {
+                        fail(`${at}.where: ${(e as Error).message}`);
+                    }
+                }
+            }
+            if (c.refresh !== undefined && c.after !== undefined) fail(`${at}: refresh (a projection) or after (a re-entry), not both`);
+            if (c.refresh !== undefined) {
+                if (!isObject(c.refresh)) fail(`${at}.refresh: { every, at? }`);
+                else {
+                    unknownKeys(c.refresh, ['every', 'at'], `${at}.refresh`, fail);
+                    duration(c.refresh.every, `${at}.refresh.every`);
+                    if (c.refresh.at !== undefined && (typeof c.refresh.at !== 'string' || !CLOCK_TIME.test(c.refresh.at))) fail(`${at}.refresh.at: a time of day hh:mm, such as "02:00"`);
+                }
+            }
+            if (c.after !== undefined) {
+                if (!isObject(c.after)) fail(`${at}.after: { min, max? }`);
+                else {
+                    unknownKeys(c.after, ['min', 'max'], `${at}.after`, fail);
+                    duration(c.after.min, `${at}.after.min`);
+                    if (c.after.max !== undefined) duration(c.after.max, `${at}.after.max`);
+                }
+            }
+            // the fields may be left to the model's map too: none written is an empty list
+            if (c.fields === undefined) c.fields = [];
+            if (!Array.isArray(c.fields)) fail(`${at}.fields: a list of { field, from, drift? }`);
+            else c.fields.forEach((f, j) => {
+                const fat = `${at}.fields[${j}]`;
+                if (!isObject(f) || typeof f.field !== 'string' || !RELATIVE_PATH.test(f.field)) return fail(`${fat}.field: a field of the target`);
+                unknownKeys(f, COPY_FIELD_KEYS, fat, fail);
+                if (f.from !== undefined && (typeof f.from !== 'string' || !RELATIVE_PATH.test(f.from))) fail(`${fat}.from: a path on the source, such as name or price.amount`);
+                if (f.drift !== undefined) {
+                    if (!isObject(f.drift) || !['retyped', 'mistyped', 'omitted'].includes(String(f.drift.kind))) fail(`${fat}.drift: { kind: retyped | mistyped | omitted, rate? }`);
+                    else {
+                        unknownKeys(f.drift, ['kind', 'rate'], `${fat}.drift`, fail);
+                        if (f.drift.rate !== undefined) {
+                            // a fraction in [0, 1], as the schema has it; 0 is refused against the copy (SYN-E029)
+                            const r = fraction(f.drift.rate, `${fat}.drift.rate`, fail);
+                            if (!(r >= 0 && r <= 1)) fail(`${fat}.drift.rate: in [0, 1]`);
+                            else f.drift.rate = r;
+                        }
+                        if (f.drift.kind === 'mistyped' && f.drift.rate === undefined) fail(`${fat}.drift.rate: mistyped needs a rate`);
+                    }
+                }
+                // without from: an omitted field, or a field the model maps written with its drift alone (`title retyped 10%`)
+                if (f.from === undefined && !isObject(f.drift)) fail(`${fat}.from: required, except for a field written with its drift alone`);
+            });
+            return pick(c, COPY_KEYS) as unknown as Copy;
+        });
+    }
+
     // --- vocabulary ------------------------------------------------------------
     let vocabulary: VocabularyDecl | undefined;
     if (s.vocabulary !== undefined) {
@@ -423,6 +558,7 @@ export function parseScenario(input: unknown): Scenario {
             optString(o.defaultDwell, 'options.defaultDwell');
             optString(o.reactionLatency, 'options.reactionLatency');
             if (o.rejections !== undefined && !(typeof o.rejections === 'number' && Number.isInteger(o.rejections) && o.rejections >= 0)) fail('options.rejections: a non-negative integer (rejected commands per precondition)');
+            if (o.recurringEvents !== undefined && o.recurringEvents !== 'all' && o.recurringEvents !== 'with-effects') fail('options.recurringEvents: all or with-effects');
             if (o.dwell !== undefined) {
                 if (!isObject(o.dwell)) fail('options.dwell: a map of "from->to" to a duration');
                 else for (const [k, v] of Object.entries(o.dwell)) {
@@ -448,6 +584,8 @@ export function parseScenario(input: unknown): Scenario {
         populations,
         outcomes,
         givens,
+        ...(pins ? { pins } : {}),
+        ...(copies ? { copies } : {}),
         ...(vocabulary ? { vocabulary } : {}),
         ...(distributions ? { distributions } : {}),
         options,

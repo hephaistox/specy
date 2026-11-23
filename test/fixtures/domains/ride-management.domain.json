@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "1.9.0"
+    "version": "2.1.0"
   },
   "organizations": [
     {
@@ -684,7 +684,8 @@
                             },
                             "op": "=",
                             "right": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           }
                         ],
@@ -711,7 +712,8 @@
                             },
                             "op": "=",
                             "right": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           }
                         ],
@@ -968,29 +970,24 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "riderBeforeAssignment"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledBy"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "rider"
+                                    "kind": "named",
+                                    "name": "cancelledBy",
+                                    "value": {
+                                      "kind": "string",
+                                      "value": "rider"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "cancelledAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -998,12 +995,11 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeCharged"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "false"
+                                    "kind": "named",
+                                    "name": "feeCharged",
+                                    "value": {
+                                      "kind": "boolean",
+                                      "value": "false"
                                     }
                                   }
                                 ]
@@ -1065,7 +1061,8 @@
                             },
                             "op": "=",
                             "right": {
-                              "path": "true"
+                              "kind": "boolean",
+                              "value": "true"
                             }
                           }
                         ],
@@ -1091,29 +1088,24 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "noDriverAvailable"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledBy"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "system"
+                                    "kind": "named",
+                                    "name": "cancelledBy",
+                                    "value": {
+                                      "kind": "string",
+                                      "value": "system"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "cancelledAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -1121,12 +1113,11 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeCharged"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "false"
+                                    "kind": "named",
+                                    "name": "feeCharged",
+                                    "value": {
+                                      "kind": "boolean",
+                                      "value": "false"
                                     }
                                   }
                                 ]
@@ -1979,29 +1970,24 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "riderAfterAssignment"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledBy"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "rider"
+                                    "kind": "named",
+                                    "name": "cancelledBy",
+                                    "value": {
+                                      "kind": "string",
+                                      "value": "rider"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "cancelledAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -2009,20 +1995,17 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeCharged"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "true"
+                                    "kind": "named",
+                                    "name": "feeCharged",
+                                    "value": {
+                                      "kind": "boolean",
+                                      "value": "true"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeAmount"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "feeAmount",
+                                    "value": {
                                       "path": "cancelRideByRider.feeAmount"
                                     }
                                   }
@@ -2117,29 +2100,24 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "driverCancelled"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledBy"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "driver"
+                                    "kind": "named",
+                                    "name": "cancelledBy",
+                                    "value": {
+                                      "kind": "string",
+                                      "value": "driver"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "cancelledAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -2147,12 +2125,11 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeCharged"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "false"
+                                    "kind": "named",
+                                    "name": "feeCharged",
+                                    "value": {
+                                      "kind": "boolean",
+                                      "value": "false"
                                     }
                                   }
                                 ]
@@ -2273,29 +2250,24 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "riderNoShow"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledBy"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "system"
+                                    "kind": "named",
+                                    "name": "cancelledBy",
+                                    "value": {
+                                      "kind": "string",
+                                      "value": "system"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "cancelledAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -2303,20 +2275,17 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeCharged"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "true"
+                                    "kind": "named",
+                                    "name": "feeCharged",
+                                    "value": {
+                                      "kind": "boolean",
+                                      "value": "true"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeAmount"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "feeAmount",
+                                    "value": {
                                       "path": "cancelRideRiderNoShow.feeAmount"
                                     }
                                   }
@@ -2440,29 +2409,24 @@
                               "args": {
                                 "args": [
                                   {
-                                    "left": {
-                                      "path": "reason"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
                                       "path": "driverNoShow"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledBy"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "system"
+                                    "kind": "named",
+                                    "name": "cancelledBy",
+                                    "value": {
+                                      "kind": "string",
+                                      "value": "system"
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "cancelledAt"
-                                    },
-                                    "op": "=",
-                                    "right": {
+                                    "kind": "named",
+                                    "name": "cancelledAt",
+                                    "value": {
                                       "kind": "call",
                                       "path": {
                                         "path": "now"
@@ -2470,12 +2434,11 @@
                                     }
                                   },
                                   {
-                                    "left": {
-                                      "path": "feeCharged"
-                                    },
-                                    "op": "=",
-                                    "right": {
-                                      "path": "false"
+                                    "kind": "named",
+                                    "name": "feeCharged",
+                                    "value": {
+                                      "kind": "boolean",
+                                      "value": "false"
                                     }
                                   }
                                 ]
@@ -2762,7 +2725,8 @@
                               },
                               "op": "=",
                               "right": {
-                                "path": "true"
+                                "kind": "boolean",
+                                "value": "true"
                               }
                             }
                           }
@@ -5069,7 +5033,8 @@
                       {
                         "name": "operatorReviewQueue",
                         "when": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         },
                         "action": {
                           "kind": "compensate",
@@ -5081,7 +5046,8 @@
                       {
                         "name": "engineeringOnCall",
                         "when": {
-                          "path": "true"
+                          "kind": "boolean",
+                          "value": "true"
                         },
                         "action": {
                           "kind": "manual",

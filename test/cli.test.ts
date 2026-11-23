@@ -84,9 +84,26 @@ describe.skipIf(!existsSync(cli))('cli', () => {
         expect(existsSync(out)).toBe(false);
     });
 
+    it('generate writes by default what the model computes: the tables of the exact history, its refusals included, and certifies them', () => {
+        const exact = join(tmp, 'exact-out');
+        const planned = join(tmp, 'planned-out');
+        const a = run('generate', domain, scenario, '--out', exact, '--format', 'json', '--seed', '7', '--json');
+        const b = run('generate', domain, scenario, '--out', planned, '--format', 'json', '--seed', '7', '--history', 'planned', '--json');
+        expect(b.code, b.err).toBe(0);
+        // the certificate checks the scenario's promises on what the model computes, and says which it does not keep
+        expect(a.json().certificate).toBeDefined();
+        expect([0, 1]).toContain(a.code);
+        const rows = (dir: string, t: string) => (JSON.parse(readFileSync(join(dir, `${t}.json`), 'utf8')) as unknown[]).length;
+        const manifest = (dir: string) => JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')) as { tables: { name: string; rows: number }[] };
+        // the reactions the model refuses (a payment that fails on an order no longer cancellable) are refusals of their own
+        expect(rows(exact, 'synthy_rejections')).toBeGreaterThan(rows(planned, 'synthy_rejections'));
+        for (const t of manifest(exact).tables) expect(rows(exact, t.name), t.name).toBe(t.rows);
+    });
+
     it('generate --format json certifies, and verify re-certifies from the JSON files', () => {
         const out = join(tmp, 'json-out');
-        const r = run('generate', domain, scenario, '--out', out, '--format', 'json', '--seed', '7', '--json');
+        // the generator's rows, which its certificate holds by construction: this test is about the JSON files
+        const r = run('generate', domain, scenario, '--out', out, '--format', 'json', '--seed', '7', '--history', 'planned', '--json');
         expect(r.code, r.err).toBe(0);
         const j = r.json();
         expect(j.ok).toBe(true);

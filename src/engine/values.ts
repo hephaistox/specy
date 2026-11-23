@@ -8,11 +8,12 @@
  * Realistic reference data is better supplied as a `given`; the LLM, when one is
  * involved, writes the scenario and word lists, never a row.
  */
-import type { ConstructModel, FieldModel } from '../domain/model.js';
+import type { ConstructModel, FieldModel, InvariantModel } from '../domain/model.js';
 import { DomainIndex, type FieldConstraints, type TypeInfo } from '../domain/index.js';
-import { asEquality, asBound, parseExpr } from '../domain/expr.js';
+import { asEquality, asBound, parseExpr, render } from '../domain/expr.js';
 import type { Stream } from '../rng/stream.js';
-import { evaluate, getPath, rowScope, setPath, type Scope } from './eval.js';
+import { getPath, setPath } from './eval.js';
+import { evaluateIn } from './world.js';
 import { lowerFirst } from '../domain/index.js';
 import type { Node } from '../domain/expr.js';
 import type { Distribution } from '../scenario/model.js';
@@ -43,6 +44,8 @@ export interface GenContext {
     expected?: Map<string, number>;
     /** The kind or pattern that makes each text field, when one does (src/engine/typed.ts). */
     typed?: TypedFields;
+    /** The invariants of value types left false on some values, by `ValueType.invariant`: the generation warns of them (SYN-W012). */
+    unmet?: Map<string, { valueType: string; invariant: string; text: string; count: number; heldBy: Set<string> }>;
 }
 
 /** Where a field is generated: its row source and the path of the value it sits in, and the row's persona. */
@@ -109,28 +112,7 @@ function startSymbol(g: GrammarPlan, site: FieldSite | undefined): string {
 
 /** A field's declared default as a value of its type, when it has one synthy can read. */
 function defaultOf(t: TypeInfo, c: FieldConstraints, ctx: GenContext): unknown {
-    if (c.default === undefined) return undefined;
-    if (t.kind === 'enum') {
-        const m = ctx.index.enumMembers(t.name);
-        return m.includes(c.default) ? ctx.index.enumLiteral(t.name, c.default) : undefined;
-    }
-    if (t.kind !== 'primitive') return undefined;
-    switch (t.primitive) {
-        case 'boolean':
-            return c.default === 'true' ? true : c.default === 'false' ? false : undefined;
-        case 'int':
-        case 'long':
-        case 'decimal':
-        case 'double':
-        case 'float':
-        case 'number':
-            return Number.isFinite(Number(c.default)) ? Number(c.default) : undefined;
-        case 'string':
-        case 'text':
-            return c.default;
-        default:
-            return undefined;
-    }
+    return ctx.index.defaultValue(t, c);
 }
 
 let defaultVocabulary: Vocabulary | undefined;
@@ -455,6 +437,8 @@ function genOfType(t: TypeInfo, field: FieldModel, owner: ConstructModel, c: Fie
  * anything else is checked and regenerated a few times, then left as is.
  */
 export function genValue(vt: ConstructModel, rng: Stream, ctx: GenContext, pinned: Record<string, unknown> = {}, site?: FieldSite): Record<string, unknown> {
+    let last: Record<string, unknown> = {};
+    let failed: InvariantModel[] = [];
     for (let attempt = 0; attempt < 6; attempt++) {
         const row: Record<string, unknown> = {};
         for (const f of vt.fields ?? []) {
@@ -465,11 +449,33 @@ export function genValue(vt: ConstructModel, rng: Stream, ctx: GenContext, pinne
             const v = genField(f, vt, rng, ctx, site);
             if (v !== undefined) row[f.name] = v;
         }
-        if (applyValueInvariants(vt, row, ctx, pinned)) return row;
+        failed = [];
+        if (applyValueInvariants(vt, row, ctx, pinned, failed)) return row;
+        last = row;
     }
-    const row: Record<string, unknown> = {};
-    for (const f of vt.fields ?? []) row[f.name] = f.name in pinned ? pinned[f.name] : genField(f, vt, rng, ctx, site);
-    return row;
+    // the last attempt, as repaired as it could be; what still does not hold is said (SYN-W012), never silent
+    for (const inv of failed) {
+        if (inv.enforcement === 'alert') continue;
+        const key = `${vt.name}.${inv.name}`;
+        const held = site ? [site.entity, ...site.prefix].join('.') : `the instances of ${vt.name}`;
+        const u = (ctx.unmet ??= new Map()).get(key) ?? { valueType: vt.name, invariant: inv.name, text: render(parseExpr(inv.expression)), count: 0, heldBy: new Set<string>() };
+        u.count++;
+        u.heldBy.add(held);
+        ctx.unmet.set(key, u);
+    }
+    return last;
+}
+
+const ORDER = new Set(['<', '<=', '>', '>=']);
+
+/** One step of a field's kind, in the units a comparison reads: a day for a date, a minute for an instant, 1 for an integer, the smallest decimal otherwise. */
+function stepOf(vt: ConstructModel, path: string[], ctx: GenContext): number {
+    const leaf = ctx.index.resolve(path.join('.'), vt)?.leaf;
+    const prim = leaf?.kind === 'primitive' ? leaf.primitive : undefined;
+    if (prim === 'date') return 86_400_000;
+    if (prim === 'datetime') return 60_000;
+    if (prim === 'int' || prim === 'long') return 1;
+    return 10 ** -ctx.decimals;
 }
 
 /**
@@ -480,13 +486,15 @@ export function genValue(vt: ConstructModel, rng: Stream, ctx: GenContext, pinne
  * it (`order.totalAmount.amount` in `minimumOrderAmount(order: Order)`).
  * Returns true when every evaluable invariant holds afterwards.
  */
-export function applyValueInvariants(vt: ConstructModel, row: Record<string, unknown>, ctx: GenContext, pinned: Record<string, unknown> = {}): boolean {
+export function applyValueInvariants(vt: ConstructModel, row: Record<string, unknown>, ctx: GenContext, pinned: Record<string, unknown> = {}, failed?: InvariantModel[]): boolean {
     let ok = true;
+    // a value type's own invariants also take `if c { … }`, conjunctions and an order between two of its fields
+    // (an entity's go to the row repair, which knows what the walk owns)
+    const isValue = vt.kind === 'value';
     for (const inv of vt.invariants ?? []) {
         const params = (inv.params ?? []).map(p => p.split(':').map(x => x.trim()) as [string, string]);
-        const roots: Record<string, unknown> = {};
-        for (const [name, type] of params) if (type === vt.name) roots[name] = row;
-        const scope = rowScope(row, { entity: vt.name, roots });
+        // the semantic core reads the value (src/engine/world.ts); parameters bound as R5.3 says
+        const value = (n: Node): unknown => evaluateIn(ctx.index, n, vt, row, ctx.asOf, { params: inv.params ?? [] });
         const own = (path: string): string[] | undefined => {
             const s = path.split('.');
             const param = params.find(([name]) => name === s[0]);
@@ -494,38 +502,120 @@ export function applyValueInvariants(vt: ConstructModel, row: Record<string, unk
             if (s.length > 1 && (s[0] === vt.name || s[0] === lowerFirst(vt.name))) return s.slice(1);
             return s;
         };
-        const node = parseExpr(inv.expression);
-        const eq = asEquality(node);
-        if (eq) {
-            const lhs = own(eq.lhs);
-            if (lhs) {
-                if (!(lhs[0] in pinned)) {
-                    const v = evaluate(eq.rhs, scope, ctx.asOf);
-                    if (v !== undefined) {
-                        setPath(row, lhs, typeof v === 'number' ? Number(v.toFixed(ctx.decimals + 2)) : v);
-                        continue;
+        const free = (p: string[]) => !(p[0] in pinned);
+
+        /** Equalities derived, products solved, bounds clipped: true when the form is one of those (it then holds by construction). */
+        const derive = (node: Node): boolean => {
+            const eq = asEquality(node);
+            if (eq) {
+                const lhs = own(eq.lhs);
+                if (lhs) {
+                    if (free(lhs)) {
+                        if (isValue) fitQuotient(lhs, eq.rhs);
+                        const v = value(eq.rhs);
+                        if (v !== undefined) {
+                            const rounded = typeof v === 'number' ? Number(v.toFixed(ctx.decimals + 2)) : v;
+                            // a quotient that does not end (ratingSum / totalRatings) is kept whole: rounded, it would break the equality
+                            setPath(row, lhs, isValue && typeof v === 'number' && Math.abs((rounded as number) - v) > 1e-9 ? v : rounded);
+                            return true;
+                        }
+                    } else if (solveProduct(vt, row, lhs, eq.rhs, ctx, own)) {
+                        return true;
                     }
-                } else if (solveProduct(vt, row, lhs, eq.rhs, ctx, scope, own)) {
-                    continue;
                 }
             }
-        }
-        const b = asBound(node);
-        if (b) {
-            const bp = own(b.path);
-            if (bp && !(bp[0] in pinned)) {
-                const cur = getPath(row, bp);
-                if (typeof cur === 'number') {
-                    let v = cur;
-                    if ((b.op === '>' && !(v > b.value)) || (b.op === '>=' && !(v >= b.value))) v = b.op === '>' ? b.value + 1 : b.value;
-                    if ((b.op === '<' && !(v < b.value)) || (b.op === '<=' && !(v <= b.value))) v = b.op === '<' ? b.value - 1 : b.value;
-                    if (v !== cur) setPath(row, bp, v);
-                    continue;
+            const b = asBound(node);
+            if (b) {
+                const bp = own(b.path);
+                if (bp && free(bp)) {
+                    const cur = getPath(row, bp);
+                    if (typeof cur === 'number') {
+                        let v = cur;
+                        if ((b.op === '>' && !(v > b.value)) || (b.op === '>=' && !(v >= b.value))) v = b.op === '>' ? b.value + 1 : b.value;
+                        if ((b.op === '<' && !(v < b.value)) || (b.op === '<=' && !(v <= b.value))) v = b.op === '<' ? b.value - 1 : b.value;
+                        if (v !== cur) setPath(row, bp, v);
+                        return true;
+                    }
                 }
             }
+            return false;
+        };
+
+        /**
+         * `lhs = a / b`, a a free number: a moved into the range lhs's bounds give it (wrapped, so the values spread
+         * over the range rather than pile on its ends). The quotient is kept whole: written with six decimals, it
+         * still equals what it was computed from (GENERATION-METAMODEL.md, Check).
+         */
+        const fitQuotient = (lhs: string[], rhs: Node): void => {
+            if (rhs.k !== 'bin' || rhs.op !== '/' || rhs.left.k !== 'path' || rhs.right.k !== 'path' || lhs.length !== 1) return;
+            const num = own(rhs.left.path);
+            const den = own(rhs.right.path);
+            const field = ctx.index.fieldOf(vt, lhs[0]);
+            if (!num || !den || !field || !free(num) || num.length !== 1) return;
+            const d = getPath(row, den);
+            const drawn = getPath(row, num);
+            if (typeof d !== 'number' || typeof drawn !== 'number' || d <= 0) return;
+            let a: number = drawn;
+            const c = ctx.index.constraintsOf(field);
+            const numField = ctx.index.fieldOf(vt, num[0]);
+            const nc = numField ? ctx.index.constraintsOf(numField) : undefined;
+            const whole = stepOf(vt, num, ctx) === 1;
+            let lo = Math.max(c.min !== undefined ? c.min * d : -Infinity, nc?.min ?? -Infinity);
+            let hi = Math.min(c.max !== undefined ? c.max * d : Infinity, nc?.max ?? Infinity);
+            if (whole) {
+                lo = Math.ceil(lo - 1e-9);
+                hi = Math.floor(hi + 1e-9);
+            }
+            if (!(lo <= hi)) return;
+            if (a < lo || a > hi) {
+                const span = whole ? hi - lo + 1 : hi - lo;
+                a = Number.isFinite(span) && span > 0 ? lo + ((((a - lo) % span) + span) % span) : Number.isFinite(lo) ? lo : hi;
+                a = whole ? Math.round(a) : Number(a.toFixed(ctx.decimals));
+            }
+            if (a !== drawn) setPath(row, num, a);
+        };
+
+        /** `small < big` between two fields of the value: swapped when both are free, the free one mirrored across the other otherwise. */
+        const order = (node: Node & { k: 'bin' }): void => {
+            if (node.left.k !== 'path' || node.right.k !== 'path') return;
+            const l = own(node.left.path);
+            const r = own(node.right.path);
+            if (!l || !r) return;
+            const [small, big] = node.op === '<' || node.op === '<=' ? [l, r] : [r, l];
+            const strict = node.op === '<' || node.op === '>';
+            const sv = getPath(row, small);
+            const bv = getPath(row, big);
+            const asNumber = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : undefined);
+            const s = asNumber(sv);
+            const g = asNumber(bv);
+            if (s === undefined || g === undefined || (strict ? s < g : s <= g)) return;
+            const back = (like: unknown, n: number) => (like instanceof Date ? new Date(n) : n);
+            const step = stepOf(vt, big, ctx);
+            if (s !== g && free(small) && free(big)) {
+                setPath(row, small, back(sv, g));
+                setPath(row, big, back(bv, s));
+            } else if (free(big)) setPath(row, big, back(bv, s === g ? s + step : 2 * s - g));
+            else if (free(small)) setPath(row, small, back(sv, s === g ? g - step : 2 * g - s));
+        };
+
+        const solve = (node: Node, depth = 0): void => {
+            if (depth > 8 || derive(node)) return;
+            if (node.k === 'bin' && node.op === 'and') {
+                solve(node.left, depth + 1);
+                solve(node.right, depth + 1);
+            } else if (node.k === 'if' && node.body && !node.whenFalse) {
+                if (value(node.condition) === true) solve(node.body, depth + 1);
+            } else if (node.k === 'bin' && ORDER.has(node.op)) order(node);
+        };
+
+        const node = parseExpr(inv.expression);
+        if (derive(node)) continue;
+        if (isValue) solve(node);
+        const r = value(node);
+        if (r === false) {
+            ok = false;
+            failed?.push(inv);
         }
-        const r = evaluate(node, scope, ctx.asOf);
-        if (r === false) ok = false;
     }
     return ok;
 }
@@ -535,7 +625,7 @@ export function applyValueInvariants(vt: ConstructModel, row: Record<string, unk
  * in integer units within b's bounds, then a = lhs / b. Keeps the equality exact
  * in cents. Returns false when the shape does not match.
  */
-function solveProduct(vt: ConstructModel, row: Record<string, unknown>, lhs: string[], rhs: Node, ctx: GenContext, scope: Scope, own: (p: string) => string[] | undefined): boolean {
+function solveProduct(vt: ConstructModel, row: Record<string, unknown>, lhs: string[], rhs: Node, ctx: GenContext, own: (p: string) => string[] | undefined): boolean {
     if (rhs.k !== 'bin' || rhs.op !== '*' || rhs.left.k !== 'path' || rhs.right.k !== 'path') return false;
     const target = getPath(row, lhs);
     if (typeof target !== 'number') return false;
@@ -568,7 +658,6 @@ function solveProduct(vt: ConstructModel, row: Record<string, unknown>, lhs: str
         }
         setPath(row, factorPath, q);
         setPath(row, otherPath, units / q / 10 ** ctx.decimals);
-        void scope;
         return true;
     }
     return false;

@@ -1,0 +1,449 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.1.0"
+  },
+  "organizations": [
+    {
+      "name": "Crumb",
+      "description": "A fictional corner bakery",
+      "contexts": [
+        {
+          "name": "Ordering",
+          "shortname": "ord",
+          "description": "Orders taken at the counter and online",
+          "contextMap": [
+            {
+              "direction": "upstream",
+              "pattern": "OHS",
+              "target": "Accounting"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Counter",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "OrderStatus",
+                    "values": [
+                      {
+                        "name": "placed"
+                      },
+                      {
+                        "name": "paid"
+                      },
+                      {
+                        "name": "collected"
+                      },
+                      {
+                        "name": "cancelled"
+                      }
+                    ]
+                  }
+                ],
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Money",
+                    "fields": [
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string",
+                        "constraints": [
+                          "default(EUR)",
+                          "maxLength(3)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "PlaceOrder",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "customerId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "PayOrder",
+                    "identity": {
+                      "name": "orderId",
+                      "type": "uuid"
+                    }
+                  },
+                  {
+                    "kind": "command",
+                    "name": "CollectOrder",
+                    "identity": {
+                      "name": "orderId",
+                      "type": "uuid"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "OrderPaid",
+                    "about": "Order",
+                    "causedBy": "PayOrder",
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Customer",
+                    "description": "A customer of the bakery",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "minLength(1)",
+                          "maxLength(80)"
+                        ]
+                      },
+                      {
+                        "name": "loyaltyCode",
+                        "type": "string",
+                        "constraints": [
+                          "optional",
+                          "maxLength(12)"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "referredBy",
+                        "target": "Customer",
+                        "cardinality": "0..1"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "OrderLine",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "product",
+                        "type": "string",
+                        "constraints": [
+                          "minLength(1)",
+                          "maxLength(40)"
+                        ]
+                      },
+                      {
+                        "name": "quantity",
+                        "type": "int",
+                        "constraints": [
+                          "min(1)",
+                          "max(50)"
+                        ]
+                      },
+                      {
+                        "name": "price",
+                        "type": "Money"
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Order",
+                    "description": "An order, with its lines",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "status",
+                        "type": "OrderStatus",
+                        "constraints": [
+                          "default(placed)"
+                        ]
+                      },
+                      {
+                        "name": "total",
+                        "type": "Money"
+                      },
+                      {
+                        "name": "placedAt",
+                        "type": "datetime"
+                      },
+                      {
+                        "name": "paidAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "OrderLine"
+                    ],
+                    "references": [
+                      {
+                        "name": "customer",
+                        "target": "Customer",
+                        "cardinality": "1..1"
+                      },
+                      {
+                        "name": "lines",
+                        "target": "OrderLine",
+                        "cardinality": "1..N"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Place an order",
+                        "on": "PlaceOrder",
+                        "trigger": {
+                          "command": "PlaceOrder"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "Order",
+                            "assignments": [
+                              {
+                                "field": "placedAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Pay",
+                        "on": "PayOrder",
+                        "trigger": {
+                          "command": "PayOrder"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "OrderPaid"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "Order",
+                            "assignments": [
+                              {
+                                "field": "paidAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "OrderPaid",
+                            "assignments": [
+                              {
+                                "field": "orderId",
+                                "value": {
+                                  "path": "id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Collect",
+                        "on": "CollectOrder",
+                        "trigger": {
+                          "command": "CollectOrder"
+                        },
+                        "safety": "unsafe"
+                      },
+                      {
+                        "name": "cancel",
+                        "description": "Cancel an order nobody collected",
+                        "safety": "unsafe"
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "OrderLifecycle",
+                        "states": [
+                          {
+                            "name": "placed",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "paid",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "collected",
+                            "kind": "final"
+                          },
+                          {
+                            "name": "cancelled",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "placed",
+                            "on": "Place an order"
+                          },
+                          {
+                            "from": "placed",
+                            "to": "paid",
+                            "on": "Pay"
+                          },
+                          {
+                            "from": "paid",
+                            "to": "collected",
+                            "on": "Collect"
+                          },
+                          {
+                            "from": "placed",
+                            "to": "cancelled",
+                            "on": "cancel"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accounting",
+          "shortname": "acc",
+          "description": "The books",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Ordering"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Books",
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "PaidOrder",
+                    "description": "An order as the books see it, synchronized every night",
+                    "sourcedFrom": "Ordering",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "total",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "paidAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Invoice",
+                    "description": "An invoice an accountant types again from a paid order",
+                    "identity": {
+                      "name": "number",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "orderId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "customerName",
+                        "type": "string",
+                        "constraints": [
+                          "maxLength(80)"
+                        ]
+                      },
+                      {
+                        "name": "note",
+                        "type": "string",
+                        "constraints": [
+                          "optional",
+                          "maxLength(200)"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

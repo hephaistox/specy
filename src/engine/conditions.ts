@@ -16,6 +16,13 @@
  *   pin          own fields generated after the walk: rows that walk the transition get
  *                values that satisfy it
  *   children     the number of own children: rows that walk it get enough of them
+ *   childPin     fields of the rows generated per this one, generated after its walk and set by no walk of theirs
+ *                (`exists c in certificates where c.valid`, `every f in invoices { f.balance = 0 }`, a child a
+ *                `resolves` binds): the children of rows that walk the transition get values that satisfy it,
+ *                every child, or one for `exists` (and one at least)
+ *   links        the fields of the rows a list of references names, read by a quantifier over it (`every o in
+ *                officials { o.qualified }`), when those rows walk no machine: the rows that walk the transition
+ *                link only targets that satisfy it, or one at least for `exists`
  *   argument     the command's arguments, which the data does not carry; used for rejections
  *   reported     anything else: listed in a warning, neither enforced nor checked
  */
@@ -23,6 +30,7 @@ import type { OperationModel, TransitionModel } from '../domain/model.js';
 import { DomainIndex, lowerFirst, parseCardinality } from '../domain/index.js';
 import { parseExpr, pathsOf, render, type Node } from '../domain/expr.js';
 import { managedFields, START, type Machine } from './walk.js';
+import { childNamedBy } from '../edits/slots.js';
 import type { EntityPlan, SingleRef } from './plan.js';
 
 export type Role = 'self' | 'parent' | 'child' | 'argument' | 'time' | 'literal' | 'local' | 'unknown' | 'aggregate';
@@ -46,7 +54,7 @@ export interface Binding {
     aggregate?: { fn: string; child: string; segments: string[] };
 }
 
-export type Support = 'walk' | 'parent' | 'eligibility' | 'child' | 'pin' | 'children' | 'argument' | 'reported';
+export type Support = 'walk' | 'parent' | 'eligibility' | 'child' | 'pin' | 'children' | 'childPin' | 'links' | 'argument' | 'reported';
 
 export interface Pin {
     segments: string[];
@@ -71,8 +79,15 @@ export interface Conjunct {
     minChildren?: { entity: string; min: number; implied: boolean };
     /** support `parent` / `eligibility`: the parent entities read */
     parents?: string[];
-    /** support `child`: the child entity read */
+    /** support `child` / `childPin`: the child entity read */
     child?: string;
+    /**
+     * support `childPin`: every child holds it, one at least (`exists`), or the latest (`latest`: the child a
+     * `resolves` binds, D7; pinned on every child, so that the latest holds it, and probed on the latest)
+     */
+    quantifier?: 'every' | 'exists' | 'latest';
+    /** support `links`: the list of references quantified over, and the entity its targets are */
+    association?: { name: string; target: string };
     /** support `eligibility`: the reference whose target must satisfy it */
     ref?: SingleRef;
 }
@@ -199,6 +214,27 @@ export function managedOf(ep: EntityPlan, index: DomainIndex): Set<string> {
     return m;
 }
 
+const initialCache = new WeakMap<EntityPlan, Map<string, unknown>>();
+
+/**
+ * What each field the lifecycle owns holds from the row's creation until a step sets it: its declared
+ * default (`checkedIn : boolean default(false)`). A managed field absent from the map has none: it is null
+ * until set.
+ */
+export function managedInitialOf(ep: EntityPlan, index: DomainIndex): ReadonlyMap<string, unknown> {
+    let m = initialCache.get(ep);
+    if (!m) {
+        m = new Map();
+        for (const f of managedOf(ep, index)) {
+            const field = index.fieldOf(ep.construct, f);
+            const d = field ? index.defaultOf(field) : undefined;
+            if (d !== undefined) m.set(f, d);
+        }
+        initialCache.set(ep, m);
+    }
+    return m;
+}
+
 /** Resolve `rest` on another planned entity's own table (no further reference crossing). */
 function bindOn(target: EntityPlan, rest: string[], ctx: RuleContext): { segments: string[]; column: ColumnKind } | { why: string } {
     if (rest.length === 0) return { why: `reads ${target.name} as a whole` };
@@ -265,7 +301,8 @@ function bindPath(path: string, ctx: BindContext): Binding {
     // the command and its arguments
     const command = ctx.op?.on;
     const params = (ctx.op?.accepts ?? []).map(a => String(a).split(':')[0].trim());
-    if ((command && (head === lowerFirst(command) || head === command)) || params.includes(head)) return { role: 'argument' };
+    // the command, by its type name with a lower-case initial or by `command` (OPERATION_SEMANTICS.md R3.1, 4)
+    if ((command && (head === lowerFirst(command) || head === command || head === 'command')) || params.includes(head)) return { role: 'argument' };
     if (head === 'event') return { role: 'argument' };
 
     // an enum member, bare or qualified by its enum
@@ -418,6 +455,75 @@ function unknownCall(n: Node): string | undefined {
     }
 }
 
+/** A child generated per this row, with no walk of its own: its fields are drawn, so a pin can give them a value. */
+function pinnableChild(ep: EntityPlan, ctx: RuleContext, child: string | undefined): EntityPlan | undefined {
+    const cp = child ? ctx.byName.get(child) : undefined;
+    return cp && cp.per?.parent === ep.name && !cp.machine ? cp : undefined;
+}
+
+/** A node with the paths that start with `prefix.` read on what follows; undefined when it reads anything else. */
+function under(n: Node, prefix: string): Node | undefined {
+    let ok = true;
+    const visit = (x: unknown): unknown => {
+        if (!x || typeof x !== 'object') return x;
+        if (Array.isArray(x)) return x.map(visit);
+        const o = x as Record<string, unknown>;
+        if (o.k === 'path' && typeof o.path === 'string') {
+            if (o.path.startsWith(`${prefix}.`)) return { ...o, path: o.path.slice(prefix.length + 1) };
+            if (!['true', 'false', 'null'].includes(o.path) && !/^[a-z]/.test(o.path)) ok = false;
+            else if (o.path === prefix) ok = false;
+            return o;
+        }
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(o)) out[k] = visit(v);
+        return out;
+    };
+    const r = visit(n) as Node;
+    return ok ? r : undefined;
+}
+
+/** The pins of a predicate read on a child's own fields, classified on the child: undefined unless it pins. */
+function pinsOnChild(body: Node, cp: EntityPlan, ctx: RuleContext): Pin[] | undefined {
+    const inner = classify(body, cp, ctx);
+    return inner.support === 'pin' && inner.pins?.length ? inner.pins : undefined;
+}
+
+/** `exists c in children where P(c)`, `every c in children { P(c) }` over this row's own children, P pinning their fields. */
+function quantifiedChildPin(raw: Node, ep: EntityPlan, ctx: RuleContext): Pick<Conjunct, 'support' | 'child' | 'quantifier' | 'pins' | 'minChildren' | 'association'> | undefined {
+    if (raw.k !== 'every' && raw.k !== 'exists' && raw.k !== 'forall') return undefined;
+    const body = raw.k === 'every' ? raw.body : raw.predicate;
+    if (!body || raw.collection.includes('.')) return undefined;
+    // a list of references: the targets it links are chosen among those whose drawn fields satisfy it
+    const a = ep.associations?.find(x => x.name === raw.collection);
+    const tp = a ? ctx.byName.get(a.target) : undefined;
+    if (a && tp && !tp.machine) {
+        const own = under(body, raw.variable);
+        const pins = own ? pinsOnChild(own, tp, ctx) : undefined;
+        return pins ? { support: 'links', association: { name: a.name, target: a.target }, quantifier: raw.k === 'exists' ? 'exists' : 'every', pins } : undefined;
+    }
+    const cp = pinnableChild(ep, ctx, childNamedBy(ctx.index, ep.construct, raw.collection));
+    if (!cp) return undefined;
+    const own = under(body, raw.variable);
+    const pins = own ? pinsOnChild(own, cp, ctx) : undefined;
+    if (!pins) return undefined;
+    const exists = raw.k === 'exists';
+    return { support: 'childPin', child: cp.name, quantifier: exists ? 'exists' : 'every', pins, ...(exists ? { minChildren: { entity: cp.name, min: 1, implied: false } } : {}) };
+}
+
+/** A precondition on the child a `resolves` binds (the latest of them, D7): every child of the row holds it, so the latest does. */
+function childPinOf(raw: Node, bindings: Map<string, Binding>, child: string, ep: EntityPlan, ctx: RuleContext): Pick<Conjunct, 'support' | 'child' | 'quantifier' | 'pins'> | undefined {
+    const cp = pinnableChild(ep, ctx, child);
+    if (!cp) return undefined;
+    // every path read is the child's own field, or a literal
+    for (const [p, b] of bindings) if (b.role !== 'literal' && !(b.role === 'child' && b.entity === child && b.column === 'static')) return undefined;
+    const prefixes = [child, lowerFirst(child)];
+    let body: Node | undefined = raw;
+    for (const prefix of prefixes) body = body ? under(body, prefix) ?? body : body;
+    if (!body || pathsOf(body).some(p => prefixes.includes(p.split('.')[0]))) return undefined;
+    const pins = pinsOnChild(body, cp, ctx);
+    return pins ? { support: 'childPin', child, quantifier: 'latest', pins } : undefined;
+}
+
 export function classify(raw: Node, ep: EntityPlan, ctx: RuleContext, op?: OperationModel): Conjunct {
     const bctx: BindContext = { ...ctx, ep, op, locals: quantifierLocals(raw), managed: managedOf(ep, ctx.index) };
     const bindings = new Map<string, Binding>();
@@ -442,7 +548,11 @@ export function classify(raw: Node, ep: EntityPlan, ctx: RuleContext, op?: Opera
     const fn = unknownCall(raw);
     if (fn && !all.some(b => b.role === 'argument')) return { ...base, support: 'reported', why: `calls ${fn}(), which synthy cannot evaluate` };
     const unknown = all.find(b => b.role === 'unknown' || b.role === 'local');
-    if (all.some(b => b.role === 'local')) return { ...base, support: 'reported', why: 'quantifies over a collection' };
+    if (all.some(b => b.role === 'local')) {
+        const q = quantifiedChildPin(raw, ep, ctx);
+        if (q) return { ...base, ...q };
+        return { ...base, support: 'reported', why: 'quantifies over a collection' };
+    }
     if (unknown) return { ...base, support: 'reported', why: unknown.why };
     if (all.some(b => b.role === 'argument')) return { ...base, support: 'argument', why: 'reads the command\'s arguments, which the data does not carry' };
     if (hasTime(raw)) return { ...base, support: 'reported', why: 'compares against now() or a duration' };
@@ -455,6 +565,8 @@ export function classify(raw: Node, ep: EntityPlan, ctx: RuleContext, op?: Opera
     if (children.length > 1) return { ...base, support: 'reported', why: `reads two child entities (${children.join(', ')})` };
     if (children.length === 1) {
         if (all.some(b => b.role === 'child' && b.column === 'static')) {
+            const pinned = childPinOf(raw, bindings, children[0], ep, ctx);
+            if (pinned) return { ...base, ...pinned };
             const b = all.find(x => x.role === 'child' && x.column === 'static')!;
             return { ...base, support: 'reported', why: `reads ${b.entity}.${b.segments!.join('.')}, which is generated after the walk` };
         }
@@ -497,10 +609,14 @@ function childrenCount(n: Node, b: Binding, ep: EntityPlan, ctx: RuleContext): {
 }
 
 /** Pins for a conjunction of atoms over own fields: `f = v`, `f in {…}`, `f`, `not f`, `f is defined`, `f > 3`. */
-export function pinsOf(n: Node, bindings: Map<string, Binding>): Pin[] | undefined {
+/**
+ * @param managed also pin a field the lifecycle owns (a repair, whose `free` already keeps the fields a row's walk
+ * set): a row no walk reached holds what it was generated with.
+ */
+export function pinsOf(n: Node, bindings: Map<string, Binding>, managed = false): Pin[] | undefined {
     const field = (p: string) => {
         const b = bindings.get(p);
-        return b && b.role === 'self' && b.column === 'static' ? b.segments! : undefined;
+        return b && b.role === 'self' && (b.column === 'static' || (managed && b.column === 'managed')) ? b.segments! : undefined;
     };
     const atom = (x: Node): Pin[] | undefined => {
         if (x.k === 'bin' && x.op === 'and') {

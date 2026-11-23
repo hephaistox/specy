@@ -17,7 +17,7 @@ import type { Fact } from './facts.js';
 import type { EntityPlan, Plan } from './plan.js';
 import type { GenContext } from './values.js';
 import type { WalkResult } from './walk.js';
-import { managedOf, type Conjunct, type StepRule } from './conditions.js';
+import { managedInitialOf, managedOf, type Conjunct, type StepRule } from './conditions.js';
 
 import { ABSENT, holds, rowSnaps, type Env, type Snap } from './joint.js';
 import { probesHoldingSql, REJECTIONS, stateAtSql } from './condsql.js';
@@ -49,7 +49,11 @@ function cuts(data: RowsView, i: number): number[] {
     return (data.walks[i]?.steps ?? []).map(s => s.at.getTime());
 }
 
-export function rejectionProbes(plan: Plan, ctx: GenContext, store: Map<string, RowsView>, anchor: Anchor, perCondition: number, facts: Fact[]): Record<string, unknown>[] {
+/**
+ * `pinned`: the instances a story pins (`entity\u0000id`). A pinned instance never gets a made-up rejected
+ * attempt: its history is what its author states, and the probes are for drawn rows (the lead's ruling, 2026-11-10).
+ */
+export function rejectionProbes(plan: Plan, ctx: GenContext, store: Map<string, RowsView>, anchor: Anchor, perCondition: number, facts: Fact[], pinned: ReadonlySet<string> = new Set()): Record<string, unknown>[] {
     const out: Record<string, unknown>[] = [];
     if (perCondition <= 0) return out;
     const asOf = plan.asOf.getTime();
@@ -80,7 +84,7 @@ export function rejectionProbes(plan: Plan, ctx: GenContext, store: Map<string, 
             let m = snapCache.get(other);
             if (!m) snapCache.set(other, (m = new Map()));
             let s = m.get(k);
-            if (!s) m.set(k, (s = other.walks[k] ? rowSnaps(other.plan, other.rows[k], other.walks[k]!.steps, managedOf(other.plan, ctx.index)) : [{ exists: true, row: other.rows[k] }]));
+            if (!s) m.set(k, (s = other.walks[k] ? rowSnaps(other.plan, other.rows[k], other.walks[k]!.steps, managedOf(other.plan, ctx.index), managedInitialOf(other.plan, ctx.index)) : [{ exists: true, row: other.rows[k] }]));
             return s;
         };
         const snapAt = (other: RowsView, k: number, at: number): Snap => {
@@ -96,7 +100,7 @@ export function rejectionProbes(plan: Plan, ctx: GenContext, store: Map<string, 
             const fromStates = new Set(ep.machine!.transitions.filter(t => t.on === rule.label && (!rule.transition || t === rule.transition)).map(t => t.from).filter(s => s !== '[*]'));
             if (!fromStates.size) return; // a creation command: no row yet to send it to
             rule.conjuncts.forEach((c, ci) => {
-                if (c.support === 'reported' || c.support === 'children') return;
+                if (c.support === 'reported' || c.support === 'children' || c.support === 'links') return;
                 // a condition on the row's own walk that no state of any path breaks has no probe
                 if (c.support === 'walk' && !breakableOnWalk(plan, ep, c)) return;
                 const rng = anchor.stream('rejections', ep.name, rule.label, rule.name, ci);
@@ -104,6 +108,7 @@ export function rejectionProbes(plan: Plan, ctx: GenContext, store: Map<string, 
                 const order = rng.shuffle([...data.walks.keys()].filter(i => data.walks[i]));
                 let scanned = 0;
                 for (const i of order) {
+                    if (pinned.size && pinned.has(`${ep.name}\u0000${String(data.ids[i])}`)) continue;
                     if (probes.length >= perCondition || scanned++ >= MAX_SCANNED) break;
                     const piece = findPiece(ep, data, i, rule, c, fromStates, { store, positionOf, snapAt, snapsOf, ctx, asOf, rng, managed });
                     if (piece === null) break; // the condition has no breakable form
@@ -139,7 +144,7 @@ export function rejectionProbes(plan: Plan, ctx: GenContext, store: Map<string, 
     if (any) {
         for (const ep of plan.order) {
             if (!out.some(r => r.about === ep.name)) continue;
-            facts.push({ kind: 'sql', description: `every rejected command against ${ep.name} names the state its row stood in then`, sql: `SELECT COUNT(*) FROM ${q(REJECTIONS)} r WHERE r."about" = ${quoteLiteral(ep.name)} AND COALESCE(${stateAtSql(ep.name, 'r."about_id"', 'r."at"')}, '') <> r."state"`, expected: 0, tier: 'hard', source: `walk of ${ep.name}` });
+            facts.push({ kind: 'sql', description: `every rejected command against ${ep.name} names the state its row stood in then`, sql: `SELECT COUNT(*) FROM ${q(REJECTIONS)} r WHERE r."about" = ${quoteLiteral(ep.name)} AND COALESCE(${stateAtSql(ep, 'r."about_id"', 'r."at"')}, '') <> r."state"`, expected: 0, tier: 'hard', source: `walk of ${ep.name}` });
         }
     }
     return out;
@@ -180,6 +185,19 @@ function findPiece(ep: EntityPlan, data: RowsView, i: number, rule: StepRule, c:
         const view = t.store.get(c.child!)!;
         return { view, ks: view.childrenOf.get(data.ids[i]) ?? [] };
     })() : undefined;
+    // children's drawn fields (childPin): broken where a child fails it (every), none holds it (exists), or the latest
+    // fails it (latest, the child a resolves binds, D7), as their values stand: no step of theirs changes them
+    const pinKids = c.support === 'childPin' && c.child ? (() => {
+        const view = t.store.get(c.child!);
+        return view ? { view, ks: view.childrenOf.get(data.ids[i]) ?? [] } : undefined;
+    })() : undefined;
+    if (c.support === 'childPin') {
+        if (!pinKids) return undefined;
+        const ok = (ck: number) => (c.pins ?? []).every(pin => pinHolds(pin, pin.segments.reduce<unknown>((o, s) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[s] : undefined), pinKids.view.rows[ck])));
+        const ks = pinKids.ks;
+        const broken = c.quantifier === 'exists' ? !ks.some(ok) : !ks.length ? false : c.quantifier === 'latest' ? !ok(ks[ks.length - 1]) : ks.some(ck => !ok(ck));
+        if (!broken) return undefined;
+    }
     for (const b of c.bindings.values()) {
         if (b.role !== 'parent' || others.some(o => o.entity === b.entity)) continue;
         const view = t.store.get(b.entity!);
@@ -221,6 +239,11 @@ function findPiece(ep: EntityPlan, data: RowsView, i: number, rule: StepRule, c:
             const self = { exists: true, row: { ...own[k].row } };
             if (c.support === 'argument') {
                 // arguments are absent from the snapshot: the probe's payload carries them
+                into.push({ lo: a, hi: b, state, payload });
+                continue;
+            }
+            if (pinKids) {
+                // the children break it whenever the row stands in a source state: their values do not change
                 into.push({ lo: a, hi: b, state, payload });
                 continue;
             }
@@ -318,3 +341,27 @@ function violatingArguments(c: Conjunct, rule: StepRule, ctx: GenContext, rng: S
 }
 
 export { lowerFirst };
+
+/** Does a drawn value satisfy a pin? */
+export function pinHolds(pin: NonNullable<Conjunct['pins']>[number], v: unknown): boolean {
+    const vals = pin.values ?? [];
+    switch (pin.kind) {
+        case 'equal':
+            return vals.length > 0 && v === vals[0];
+        case 'oneOf':
+            return vals.includes(v as never);
+        case 'notOneOf':
+            return v !== null && v !== undefined && !vals.includes(v as never);
+        case 'bounds': {
+            if (typeof v !== 'number') return false;
+            if (pin.min !== undefined && (pin.minStrict ? v <= pin.min : v < pin.min)) return false;
+            if (pin.max !== undefined && (pin.maxStrict ? v >= pin.max : v > pin.max)) return false;
+            return true;
+        }
+        case 'defined':
+            return v !== null && v !== undefined;
+        case 'null':
+            return v === null || v === undefined;
+    }
+    return false;
+}

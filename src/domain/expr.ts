@@ -18,6 +18,8 @@ export type Node =
     | { k: 'bin'; op: string; left: Node; right: Node }
     | { k: 'not'; operand: Node }
     | { k: 'call'; fn: string; args: Node[] }
+    /** A named argument of a call (`Money(amount = …)`, `PrepareShipment(orderId = Order.id)`): parser 2.0.0 marks it. */
+    | { k: 'named'; name: string; value: Node }
     | { k: 'isDefined' | 'isNotDefined' | 'isNull' | 'isNotNull'; path: string }
     | { k: 'in' | 'notIn'; path: string; values: (string | number | boolean)[] }
     | { k: 'every'; variable: string; collection: string; body: Node }
@@ -46,6 +48,22 @@ function pathString(p: unknown): string {
     if (typeof p === 'string') return p;
     if (p && typeof p === 'object' && 'path' in p) return pathString((p as { path: unknown }).path);
     return '';
+}
+
+/** A member of an `in { … }` set as the parser writes it: a bare name (an enum value) comes as `{ path }`, a
+ *  literal as `{ kind, value }` or `{ value }`, an old parser's member as the plain text. */
+function setMember(v: unknown): string | number | boolean {
+    if (v && typeof v === 'object') {
+        const o = v as Record<string, unknown>;
+        if ('path' in o) return pathString(o);
+        if ('value' in o) {
+            if (o.kind === 'string') return String(o.value ?? '');
+            if (o.kind === 'number') return typeof o.value === 'number' ? o.value : Number(o.value);
+            if (o.kind === 'boolean') return o.value === true || o.value === 'true';
+            return coerceLiteral(o.value) as string | number | boolean;
+        }
+    }
+    return coerceLiteral(v) as string | number | boolean;
 }
 
 function listOf(v: unknown): unknown[] {
@@ -93,7 +111,7 @@ function parseExprUncached(e: Expr | unknown): Node {
             return { k: kind, path: pathString(o.path) };
         case 'in':
         case 'notIn':
-            return { k: kind, path: pathString(o.path), values: listOf(o.values).map(v => coerceLiteral(v) as string | number | boolean) };
+            return { k: kind, path: pathString(o.path), values: listOf(o.values).map(setMember) };
         case 'every':
             return { k: 'every', variable: String(o.variable ?? ''), collection: pathString(o.collection), body: parseExpr(o.body) };
         case 'exists':
@@ -133,6 +151,8 @@ function parseExprUncached(e: Expr | unknown): Node {
             return { k: 'duration', amount: Number(o.amount), unit: String(o.unit) };
         case 'call':
             return { k: 'call', fn: pathString(o.path), args: listOf(o.args).map(parseExpr) };
+        case 'named':
+            return { k: 'named', name: String(o.name ?? ''), value: parseExpr(o.value) };
         case 'not':
             return { k: 'not', operand: parseExpr(o.operand) };
         case 'paren':
@@ -223,6 +243,9 @@ export function pathsOf(n: Node, out: string[] = []): string[] {
         case 'call':
             n.args.forEach(a => pathsOf(a, out));
             break;
+        case 'named':
+            pathsOf(n.value, out);
+            break;
         case 'every':
             out.push(n.collection);
             pathsOf(n.body, out);
@@ -296,6 +319,8 @@ export function render(n: Node): string {
             return `${render(n.left)} contains ${n.target}`;
         case 'duration':
             return `${n.amount} ${n.unit}`;
+        case 'named':
+            return `${n.name} = ${render(n.value)}`;
         case 'unknown':
             return '<unsupported expression>';
     }

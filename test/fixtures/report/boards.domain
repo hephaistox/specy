@@ -1,0 +1,43 @@
+organization Boards :: "Two contexts declare Board" {
+    context Signage :: "Boards by path" {
+        map {
+            upstream Inventory : OHS
+        }
+        module Display {
+            value Path {
+                fields {
+                    text : string
+                }
+            }
+            entity Board {
+                identity path : Path
+                fields {
+                    title : string
+                }
+                operations {
+                    "Refresh" on RefreshBoard {
+                        unsafe
+                        resolves Board from refreshBoard.path
+                        sets Board { title = refreshBoard.title }
+                        emits BoardRefreshed { path = path }
+                    }
+                }
+            }
+            command RefreshBoard { identity path : Path fields { title : string } }
+            event BoardRefreshed { about Board caused-by RefreshBoard fields { path : Path } }
+        }
+    }
+    context Inventory :: "Boards by id" {
+        map {
+            downstream Signage : Conformist
+        }
+        module Stock {
+            entity Board {
+                identity id : uuid
+                fields {
+                    count : int
+                }
+            }
+        }
+    }
+}

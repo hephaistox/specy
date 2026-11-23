@@ -34,6 +34,10 @@ export interface Scenario {
     populations: Population[];
     outcomes?: Outcome[];
     givens?: Given[];
+    /** The individuals a story is about (SYNTH-METAMODEL.md, Pin). */
+    pins?: Pin[];
+    /** How the rows of one context mirror the rows of another (SYNTH-METAMODEL.md, Copy). */
+    copies?: Copy[];
     vocabulary?: VocabularyDecl;
     distributions?: Distribution[];
     options?: Options;
@@ -146,6 +150,62 @@ export type Outcome = CurveOutcome | TotalOutcome | ShareOutcome | MixOutcome | 
  * instances of an `enum X of ValueType`. The rows may supply only some columns:
  * synthy generates the others (the identity, a clock, a default), as for its own rows.
  */
+/** An entity named by itself, or with its bounded context when two contexts declare the name. */
+export type EntityName = string | { entity: string; context?: string };
+
+/**
+ * A pin (SYNTH-METAMODEL.md, Pin): one row the scenario states, among the rows the generator draws. Its identity
+ * when given, label, values, links, history and notes are fixed; everything else is drawn.
+ */
+export interface Pin {
+    key: string;
+    entity: string;
+    context?: string;
+    /** A row of a copy's target, as the copy of the pinned source row this key names (`copy of <key>`). */
+    copyOf?: string;
+    id?: string | number;
+    /** `<pinKey>.<collection>`: an element of a collection of another pin. */
+    in?: string;
+    label?: string;
+    description?: string;
+    /** Slot paths to values, in a given row's spelling; `{ "$pin": "key.path" }` for the value another pin holds. */
+    values?: Record<string, unknown>;
+    /** References to the pins they point at: a key, null for none, a list of keys. */
+    links?: Record<string, string | null | string[]>;
+    history?: { state: string; at: string; on?: string }[];
+    /** The author's verdicts, which no tool evaluates: each holds unless it says `broken` (`holds: false`). */
+    notes?: { path?: string; label: string; detail?: string; holds?: boolean }[];
+}
+
+/** A copied field: the target's field, the path on the source it reads, and the deliberate difference a hand copy shows. */
+export interface CopyField {
+    field: string;
+    /**
+     * A path on the source row: a field, a member, a field through one reference. Absent for `omitted`, and for a
+     * field written with its drift alone, which reads the source field the model's read-only entity maps it to.
+     */
+    from?: string;
+    drift?: { kind: 'retyped' | 'mistyped' | 'omitted'; rate?: number };
+}
+
+/**
+ * A copy (SYNTH-METAMODEL.md, Copy): the target's rows mirror the source's. A projection (`refresh`) follows its
+ * source at each run, for a read-only entity; a re-entry (`after`) is typed once when its source row appears; a
+ * copy of a read-only entity with neither, `synced-via synchronous-query`, keeps no rows (its references point at
+ * the source).
+ */
+export interface Copy {
+    target: EntityName;
+    /** The entity it copies; left out when the model's read-only entity names it (`sourced-from Context.Entity`). */
+    source?: EntityName;
+    /** The source rows that have a copy: a rate predicate over the source row's own fields and state (`status = published`). */
+    where?: string;
+    refresh?: { every: string; at?: string };
+    after?: { min: string; max?: string };
+    description?: string;
+    fields: CopyField[];
+}
+
 export interface Given {
     /** A row source of the domain, or an enum of a value type. */
     entity: string;
@@ -281,4 +341,6 @@ export interface Options {
     reactionLatency?: string;
     /** Commands to generate per precondition that must be rejected (negative fixtures). Default 3; 0 for none. */
     rejections?: number;
+    /** Which occurrences of a recurring temporal event the log keeps: `all` (default), or only those that cause a step. */
+    recurringEvents?: 'all' | 'with-effects';
 }

@@ -69,16 +69,36 @@ describe('invariants', () => {
 
     it('reads a missing value as unknown, as a SQL CHECK does', async () => {
         const d = fixture('business-loan');
-        const ds = generate(d, starter(d));
+        // daysPastDue (int default(0), set by the walk) holds its default until a step sets it: blank it on some
+        // loans, so that the rule meets a missing value
+        const ds = cloneDataset(generate(d, starter(d)));
+        const loans = table(ds, 'Loan');
+        expect(loans.every(l => l.daysPastDue !== null)).toBe(true);
+        for (const l of loans.slice(0, 10)) l.daysPastDue = null;
         const cert = await certify(ds, engine);
         const q = cert.hard.find(r => r.description.includes('defaultThresholdRule'))!;
+        expect(q.sql).toContain('daysPastDue');
         expect(q.passed).toBe(true);
-        expect(table(ds, 'Loan').some(l => l.daysPastDue === null)).toBe(true);
     });
 
     it('reports what it cannot read, and what it only checks', () => {
-        const r = check(ordersDomain(), ordersScenario());
-        expect(r.conflicts.find(c => c.code === 'SYN-W001')!.message).toContain('productMustBeAvailable');
+        // since M3, productMustBeAvailable reads `every line in lines { line.product.available = true }`: readable;
+        // a rule that calls a function the model does not declare is not
+        const d = ordersDomain();
+        const customer = (function find(o: unknown): { invariants?: unknown[] } | undefined {
+            if (!o || typeof o !== 'object') return undefined;
+            const x = o as { name?: string; kind?: string };
+            if (x.kind === 'entity' && x.name === 'Customer') return x;
+            for (const v of Object.values(o)) {
+                const hit = find(v);
+                if (hit) return hit;
+            }
+            return undefined;
+        })(d)!;
+        customer.invariants = [...(customer.invariants ?? []), { name: 'shortName', expression: { kind: 'call', path: { path: 'isShort' }, args: { args: [{ path: 'name' }] } }, enforcement: 'rejection' }];
+        const r = check(d, ordersScenario());
+        expect(r.conflicts.find(c => c.code === 'SYN-W001')!.message).toContain('shortName');
+        expect(r.conflicts.some(c => c.code === 'SYN-W001' && c.message.includes('productMustBeAvailable'))).toBe(false);
         const media = fixture('retail-media');
         const rm = check(media, starter(media));
         expect(rm.conflicts.find(c => c.code === 'SYN-W012')!.message).toContain('JournalEntry.balanced');

@@ -7,7 +7,7 @@
  * accepts (fractions print as percentages only when that is exact).
  */
 import { parsePredicate, renderPredicate } from './predicate.js';
-import type { Distribution, Given, Outcome, Population, Scenario, VocabularyDecl } from './model.js';
+import type { Copy, Distribution, EntityName, Given, Outcome, Pin, Population, Scenario, VocabularyDecl } from './model.js';
 import { isPer } from './model.js';
 
 export interface PrintOptions {
@@ -16,6 +16,9 @@ export interface PrintOptions {
 }
 
 export function printScenario(s: Scenario, opts: PrintOptions = {}): string {
+    // never silent: what the .synth grammar cannot write is not dropped
+    const qualified = [...(s.pins ?? []).filter(p => p.context !== undefined).map(p => `pin ${p.key}`), ...(s.copies ?? []).filter(c => typeof c.target !== 'string' || typeof c.source !== 'string').map(c => `copy of ${nameOf(c.target)}`)];
+    if (qualified.length) throw new Error(`${qualified.join(', ')}: a context has no .synth form yet: keep this scenario as JSON or YAML`);
     const out: string[] = [];
     const name = identifier(s.name ?? 'Scenario');
     out.push(`scenario ${name}${s.description ? ` :: ${str(s.description)}` : ''} {`);
@@ -40,6 +43,22 @@ export function printScenario(s: Scenario, opts: PrintOptions = {}): string {
     if (s.givens?.length) {
         out.push('', '    givens {');
         for (const g of s.givens) for (const line of given(g)) out.push(`        ${line}`);
+        out.push('    }');
+    }
+    if (s.pins?.length) {
+        out.push('', '    pins {');
+        s.pins.forEach((p, i) => {
+            if (i > 0) out.push('');
+            for (const line of pin(p)) out.push(`        ${line}`);
+        });
+        out.push('    }');
+    }
+    if (s.copies?.length) {
+        out.push('', '    copies {');
+        s.copies.forEach((c, i) => {
+            if (i > 0) out.push('');
+            for (const line of copy(c)) out.push(`        ${line}`);
+        });
         out.push('    }');
     }
     const vocabularyLines = vocabulary(s.vocabulary);
@@ -70,6 +89,7 @@ export function printScenario(s: Scenario, opts: PrintOptions = {}): string {
     }
     if (o.reactionLatency !== undefined) optionLines.push(`reaction-latency ${duration(o.reactionLatency)}`);
     if (o.rejections !== undefined) optionLines.push(`rejections ${num(o.rejections)}`);
+    if (o.recurringEvents !== undefined) optionLines.push(`recurring-events ${o.recurringEvents}`);
     if (optionLines.length) {
         out.push('', '    options {');
         for (const line of optionLines) out.push(`        ${line}`);
@@ -178,6 +198,67 @@ function vocabulary(v: VocabularyDecl | undefined): string[] {
     const t = Math.max(0, ...bindings.map(x => x.target.length));
     for (const x of bindings) lines.push(`${x.target.padEnd(t)} as ${x.kind}${x.description ? ` :: ${str(x.description)}` : ''}`);
     return lines;
+}
+
+// ---------------------------------------------------------------- pins and copies (as metamodels' printer writes them)
+
+function nameOf(n: EntityName): string {
+    return typeof n === 'string' ? n : n.entity;
+}
+
+/** `{ "$pin": "key.path" }`: a value taken from another pin. */
+function pinRef(v: unknown): string | undefined {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+    const keys = Object.keys(v);
+    return keys.length === 1 && keys[0] === '$pin' && typeof (v as Record<string, unknown>).$pin === 'string' ? ((v as Record<string, unknown>).$pin as string) : undefined;
+}
+
+/** A pin's value: `none` for null, `key.path` for another pin's, a date or an instant bare, every other text quoted. */
+function pinValue(v: unknown): string {
+    if (v === null || v === undefined) return 'none';
+    const from = pinRef(v);
+    if (from !== undefined) return from;
+    // a value taken from another pin, with the description that labels the same value
+    if (v && typeof v === 'object' && !Array.isArray(v) && typeof (v as Record<string, unknown>).$pin === 'string' && typeof (v as Record<string, unknown>).description === 'string' && Object.keys(v).length === 2) {
+        return `${(v as Record<string, string>).$pin} :: ${str((v as Record<string, string>).description)}`;
+    }
+    if (typeof v === 'string') return /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(v) ? v : str(v);
+    return rowValue(v);
+}
+
+function pin(p: Pin): string[] {
+    const id = p.id === undefined ? '' : ` id ${typeof p.id === 'number' ? num(p.id) : str(String(p.id))}`;
+    const head = `${p.key} = ${p.entity}${p.copyOf !== undefined ? ` copy of ${p.copyOf}` : ''}${id}${p.in !== undefined ? ` in ${p.in}` : ''}${p.label !== undefined ? ` label ${str(p.label)}` : ''}${p.description ? ` :: ${str(p.description)}` : ''}`;
+    const body: string[] = [];
+    for (const [path, v] of Object.entries(p.values ?? {})) body.push(`${path} = ${pinValue(v)}`);
+    for (const [slot, t] of Object.entries(p.links ?? {})) body.push(`${slot} -> ${t === null ? 'none' : Array.isArray(t) ? `[ ${t.join(', ')} ]` : t}`);
+    if (p.history?.length) body.push('history {', ...p.history.map(h => `    ${h.state} at ${instantOrString(h.at)}${h.on !== undefined ? ` on ${str(h.on)}` : ''}`), '}');
+    for (const n of p.notes ?? []) body.push(`note${n.path !== undefined ? ` ${n.path}` : ''} ${str(n.label)}${n.detail !== undefined ? ` ${str(n.detail)}` : ''}${n.holds === false ? ' broken' : ''}`);
+    return body.length ? [`${head} {`, ...body.map(l => `    ${l}`), '}'] : [head];
+}
+
+function copy(c: Copy): string[] {
+    // a source the model's read-only entity names may be left out (`ListedBook refreshed daily at 02:00`)
+    const parts = [c.source !== undefined ? `${nameOf(c.target)} from ${nameOf(c.source)}` : nameOf(c.target)];
+    if (c.where !== undefined) parts.push(`where ${c.where}`);
+    if (c.refresh) parts.push(c.refresh.every === '1d' && c.refresh.at !== undefined ? `refreshed daily at ${clock(c.refresh.at)}` : `refreshed every ${duration(c.refresh.every)}${c.refresh.at !== undefined ? ` at ${clock(c.refresh.at)}` : ''}`);
+    if (c.after) parts.push(`after ${duration(c.after.min)}${c.after.max !== undefined ? ` .. ${duration(c.after.max)}` : ''}`);
+    const head = parts.join(' ') + (c.description ? ` :: ${str(c.description)}` : '');
+    const fields = c.fields.map(f => {
+        const rate = f.drift?.rate !== undefined ? ` ${fraction(f.drift.rate)}` : '';
+        // a field the model maps, written with its drift alone (`title retyped 10%`)
+        if (f.from === undefined && f.drift && f.drift.kind !== 'omitted') return `${f.field} ${f.drift.kind}${rate}`;
+        if (f.from === undefined) return `${f.field} = omitted${rate}`;
+        return `${f.field} = ${f.from}${f.drift ? ` ${f.drift.kind}${rate}` : ''}`;
+    });
+    // no field list: the model maps them
+    if (!fields.length && c.source === undefined) return [head];
+    return [`${head} {`, ...fields.map(l => `    ${l}`), '}'];
+}
+
+/** `hh:mm` bare, anything else quoted. */
+function clock(t: string): string {
+    return /^\d{2}:\d{2}$/.test(t) ? t : str(t);
 }
 
 /** A condition's or an among's value: a member or a text as an identifier when the grammar reads one, else quoted; numbers and booleans as written. */

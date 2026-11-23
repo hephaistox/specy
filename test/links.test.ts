@@ -17,7 +17,7 @@ import { readScenario, writeScenario } from '../src/scenario/format.js';
 import type { Scenario } from '../src/scenario/model.js';
 import { certify } from '../src/verify/certificate.js';
 import { createNodeEngine } from '../src/verify/duckdb-node.js';
-import { clone, ordersDomain, ordersScenario } from './helpers.js';
+import { clone, ordersDomain, ordersScenario, valueLinesDomain } from './helpers.js';
 
 type Distribution = NonNullable<Scenario['distributions']>[number];
 type Grammar = NonNullable<NonNullable<Scenario['vocabulary']>['grammars']>[number];
@@ -148,7 +148,8 @@ describe('a copy through a reference', () => {
         const refused = (d: Distribution, domain?: DomainModel) => codes(scenario({ noShare: true, distributions: [d] }), 'SYN-E025', domain);
         expect(refused({ field: 'Order.shippingAddress', shape: 'from', source: 'Order.status' })).toEqual(['from does not fit Order.shippingAddress: the source stays on the row; a copy reads through a reference (Order.customer.shippingAddress).']);
         expect(refused({ field: 'Payment.failureReason', shape: 'from', source: 'Payment.order.customer.shippingAddress' })).toEqual(['from does not fit Payment.failureReason: the source crosses two references; one is read.']);
-        expect(refused({ field: 'OrderLine.quantity', shape: 'from', source: 'OrderLine.productId.stockQuantity' })).toEqual(['from does not fit OrderLine.quantity: the source is an inferred key; a declared reference is read.']);
+        // an inferred key: the orders example before M3, whose lines carried a productId and no reference
+        expect(refused({ field: 'OrderLine.quantity', shape: 'from', source: 'OrderLine.productId.stockQuantity' }, valueLinesDomain())).toEqual(['from does not fit OrderLine.quantity: the source is an inferred key; a declared reference is read.']);
         expect(refused({ field: 'Order.shippingAddress', shape: 'from', source: 'Order.lines.total' })).toEqual(['from does not fit Order.shippingAddress: a collection is not copied.']);
         expect(refused({ field: 'Order.shippingAddress', shape: 'from', source: 'Order.customer.email' })).toEqual(['from does not fit Order.shippingAddress: the source is a EmailAddress while the field is a Address.']);
         expect(refused({ field: 'Order.estimatedDelivery', shape: 'from', source: 'Order.customer.name' })).toEqual(['from does not fit Order.estimatedDelivery: the source is a string while the field is a date.']);
@@ -258,9 +259,10 @@ describe('a condition through a reference', () => {
     });
 
     it('refuses two references, an inferred key and a collection (SYN-E025)', () => {
-        const refused = (d: Distribution) => codes(scenario({ noShare: true, distributions: [d] }), 'SYN-E025');
+        const refused = (d: Distribution, domain?: DomainModel) => codes(scenario({ noShare: true, distributions: [d] }), 'SYN-E025', domain);
         expect(refused({ field: 'Payment.method', when: { field: 'Payment.order.customer.status', value: 'suspended' }, shape: 'among', values: ['paypal'] })).toEqual(['The rule on Payment.method reads Payment.order.customer.status, which crosses two references.']);
-        expect(refused({ field: 'OrderLine.quantity', when: { field: 'OrderLine.productId.available', value: false }, shape: 'among', values: [1] })).toEqual(['The rule on OrderLine.quantity reads OrderLine.productId.available, through an inferred key; a declared reference is read.']);
+        // an inferred key: the orders example before M3 (test/fixtures/orders-values)
+        expect(refused({ field: 'OrderLine.quantity', when: { field: 'OrderLine.productId.available', value: false }, shape: 'among', values: [1] }, valueLinesDomain())).toEqual(['The rule on OrderLine.quantity reads OrderLine.productId.available, through an inferred key; a declared reference is read.']);
         expect(refused({ field: 'Order.totalAmount.currency', when: { field: 'Order.lines.quantity', value: 1 }, shape: 'among', values: ['EUR'] })).toEqual(['The rule on Order.totalAmount.currency reads Order.lines.quantity, through a collection.']);
         expect(refused({ field: 'Order.totalAmount.currency', when: { field: 'Order.customer.createdAt', value: '2025-01-01' }, shape: 'among', values: ['EUR'] })).toEqual(['The rule on Order.totalAmount.currency reads Order.customer.createdAt, a datetime: conditions read enums, booleans, whole numbers and text.']);
         const grammar = (g: Grammar) => codes(scenario({ vocabulary: { grammars: [g] } }), 'SYN-E025');

@@ -99,6 +99,7 @@ export class Precedence {
 
     private popularity?: number[];
     private readonly members = new Map<string, Set<number>>();
+    private readonly rankedBy = new Map<string, number[]>();
     private head = 0;
     private draws = 0;
 
@@ -125,19 +126,27 @@ export class Precedence {
     chooseZipf(t: number | undefined, rng: Stream, exponent: number, ranking: () => Stream, candidates?: readonly Id[], key = 'all'): Id {
         // a given ranks in the file's order (its first row is the best seller); generated rows by age
         if (!this.popularity) this.popularity = this.target.supplied ? [...this.target.ids.keys()] : ranking().shuffle([...this.target.ids.keys()]).sort((a, b) => this.at[a] - this.at[b]);
-        const k = this.popularity.length;
         let allowed = this.members.get(key);
         if (candidates && !allowed) {
             allowed = new Set(candidates.map(id => this.position.get(id)!));
             this.members.set(key, allowed);
         }
+        // the ranking among the rows a rule allows (a line among the available products): the most popular of them
+        // takes Zipf's head, whatever rows the rule leaves out
+        let ranked = this.popularity;
+        if (allowed) {
+            const hit = this.rankedBy.get(key);
+            ranked = hit ?? this.popularity.filter(ti => allowed!.has(ti));
+            if (!hit) this.rankedBy.set(key, ranked);
+        }
+        const k = ranked.length;
+        if (!k) return this.choose(t, rng, candidates, key);
         // what Zipf gives the most popular row among those that exist at t: the head the data should show
-        const existing = t === undefined ? k : upperBound(this.pool('all', this.target.ids), this.at, t);
+        const existing = t === undefined ? k : allowed ? ranked.filter(ti => this.at[ti] <= t).length : upperBound(this.pool('all', this.target.ids), this.at, t);
         this.head += zipfCdf(Math.max(1, existing), exponent)[0];
         this.draws++;
         for (let attempt = 0; attempt < 32; attempt++) {
-            const ti = this.popularity[zipfIndex(k, exponent, rng.uniform())];
-            if (allowed && !allowed.has(ti)) continue;
+            const ti = ranked[zipfIndex(k, exponent, rng.uniform())];
             if (t !== undefined && this.at[ti] > t) continue;
             return this.target.ids[ti];
         }
