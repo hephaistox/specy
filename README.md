@@ -1,4 +1,4 @@
-# specy-synthy
+# Specy Synthesis 
 
 Individuals for a Specy `.domain` model. Every entity, aggregate, value type, enum, reference,
 state machine and invariant the model declares becomes rows that are instances of it: a
