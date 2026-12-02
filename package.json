@@ -25,7 +25,7 @@
     "duckdb",
     "data-quality"
   ],
-  "author": "Jérémie Grodziski <jeremie@defsquare.com>",
+  "author": "Defsquare",
   "license": "MIT",
   "type": "module",
   "dependencies": {

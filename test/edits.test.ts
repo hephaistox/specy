@@ -950,8 +950,7 @@ describe('a patch never refuses what a valid document holds', () => {
         expect(c.unfit).toEqual([]);
     });
 
-    // the properties a hand-written story needs, checked on the orders example's generation; a client's story is
-    // checked beside its model, in the private app repository
+    // the properties a hand-written story needs, checked on the orders example's generation
     describe("on the orders example's generation", () => {
         const model = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
         const index = new DomainIndex(model);

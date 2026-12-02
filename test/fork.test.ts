@@ -1,5 +1,5 @@
 /**
- * A fork from a step of an inexact log (OPERATION_SEMANTICS.md R12.7): the slots it cannot hold exactly as of that step
+ * A fork from a step of an inexact log (docs/OPERATION_SEMANTICS.md R12.7): the slots it cannot hold exactly as of that step
  * keep their final value and are named in `notKnown`; handed on to the checks, a rule reading one is not decided.
  */
 import { describe, it, expect } from 'vitest';
@@ -10,7 +10,7 @@ import type { DomainModel } from '../src/domain/model.js';
 import type { Generation } from '../src/emit/generation.js';
 
 const root = resolve(import.meta.dirname, '..');
-const suite = JSON.parse(readFileSync(resolve(root, 'test/fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8')) as {
+const suite = JSON.parse(readFileSync(resolve(root, 'conformance/operation-semantics.conformance.json'), 'utf8')) as {
     models: Record<string, { parsed: DomainModel }>;
     cases: { id: string; given: { add: unknown[]; log: unknown[] } }[];
 };

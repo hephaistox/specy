@@ -185,12 +185,12 @@ export interface EntityPlan {
     copyPins?: CopyPinPlan[];
     /** References that take several targets generated on their own (not per this row source): kept in a link table. */
     associations?: AssociationPlan[];
-    /** Paths a copy maps to its target's identity: drawn unique, as an identity must be (`numero.numero`). */
+    /** Paths a copy maps to its target's identity: drawn unique, as an identity must be (`code.code`). */
     uniquePaths?: string[];
 }
 
 /**
- * A reference that takes several targets of a row source generated on its own (`championnats : Championnat 0..n`):
+ * A reference that takes several targets of a row source generated on its own (`seasons : Season 0..n`):
  * the pairs live in a link table `<table>__<reference>` (owner, target, position), drawn for each row within the
  * cardinality, stated for a pin.
  */

@@ -561,7 +561,7 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
             });
         }
         const tsFields = new Set<string>();
-        // what a pin states stays as it states it, whatever its steps assign (`visa = command.visa`)
+        // what a pin states stays as it states it, whatever its steps assign (`approval = command.approval`)
         const statedBy: (Set<string> | undefined)[] = new Array(n).fill(undefined);
         (ep.pins ?? []).forEach((p, j) => {
             if (pinRowOf[j] < n) statedBy[pinRowOf[j]] = p.fixed;
@@ -1785,7 +1785,7 @@ interface Occurrence {
 }
 
 /**
- * The other machines of an entity with several (OPERATION_SEMANTICS.md R4.3, R4.8): carried through every step the
+ * The other machines of an entity with several (docs/OPERATION_SEMANTICS.md R4.3, R4.8): carried through every step the
  * log holds on each row, in time order, the walked machine's and the commands that take part in another machine
  * only (a reaction's `NotifyOrderConfirmation` on a notification machine). Each takes that machine's transition from
  * the state it is in, the first in declaration order; the row's state field ends in the state it leaves. A step the
@@ -2005,7 +2005,7 @@ function materializeLogs(plan: Plan, ctx: GenContext, store: Map<string, EntityD
         if (!cron) continue;
         const rng = anchor.stream('temporal', name);
         // at a tick, an event about E is raised once for each instance of E whose guard holds, in creation order; one
-        // without `about` once, when its guard holds (OPERATION_SEMANTICS.md R7.4, R7.5; Q11). The guard reads the
+        // without `about` once, when its guard holds (docs/OPERATION_SEMANTICS.md R7.4, R7.5; Q11). The guard reads the
         // instance as it stands at the tick: a walked row as its walk left it by then (its state, the fields its steps
         // set), the steps at that very instant not yet taken, as a deadline's guard reads it
         const about = typeof ev.about === 'string' ? ev.about : undefined;

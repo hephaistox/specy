@@ -44,7 +44,8 @@ beforeAll(async () => {
     const inputs = loadInputs({ domain: resolve(root, 'examples/orders/orders.domain.json'), scenario: resolve(root, 'examples/orders/orders.synth.json') });
     const run = await runGenerate(inputs, { out });
     expect(run.ok).toBe(true);
-}, 60_000);
+    // the exact history runs the orders' 8 600 steps through the interpreter: time a loaded machine may stretch
+}, 600_000);
 
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -313,7 +314,8 @@ describe('inputs read from files', () => {
     it.skipIf(!findSynthParser())('lists given rows with the model and the scenario, by path from the scenario', async () => {
         const inputs = loadInputs({ scenario: resolve(root, 'examples/orders/catalogue.synth') });
         const dir = join(tmp, 'catalogue');
-        await runGenerate(inputs, { out: dir, verify: false });
+        // the inputs a run lists, whatever its history: the generator's rows suffice
+        await runGenerate(inputs, { out: dir, verify: false, history: 'planned' });
         const listed = json(join(dir, 'manifest.json')).inputs as { role: string; file: string; sha256: string; of?: string }[];
         expect(listed.map(f => [f.role, f.file, f.of])).toEqual([
             ['domain', 'orders.domain', undefined],

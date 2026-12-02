@@ -1,5 +1,5 @@
 /**
- * A child an operation of its owner creates (MODEL_TO_INSTANCES.md phase 9, the lead's decision of 2026-11-23): the
+ * A child an operation of its owner creates (the model-to-instances plan, phase 9, the lead's decision of 2026-11-23): the
  * generator draws it as a row of its owner, and the history it plans creates it through that operation, after its
  * owner exists and before what needs it. A fictional fair (test/fixtures/children/fair.domain): a show is opened as a
  * draft, "Define a category" creates each of its categories, and it is published only with one.

@@ -17,18 +17,16 @@
  *                                              (test/fixtures/domains/bakery.domain.json, with the other examples)
  *   schema/synth-scenario.schema.json          the scenario document's JSON Schema, owned by metamodels
  *   schema/generation.schema.json              the generation document's JSON Schema (synthesis generation), owned by metamodels
- *   test/fixtures/operation-semantics/         the conformance suite of OPERATION_SEMANTICS.md, owned by the app
- *                                              ($SPECY_APP, or ../app): the suite, every model of it also in parsed
- *                                              form (so that CI needs no parser), its two models, its runner, and
- *                                              metamodels' exporter of acceptance tests bundled in one file
- *                                              (metamodels/…/formats/acceptance/export.js, $SPECY_METAMODELS for it)
- *   test/fixtures/metamodels/generation-document.js  metamodels' validator of a generation, bundled in one file
+ *   test/fixtures/metamodels/                   metamodels' code the tests run with no sibling checkout, each bundled in one
+ *                                              file: the exporter of acceptance tests the conformance suite's export
+ *                                              cases call (src/langium/…/formats/acceptance/export.js, where the runner
+ *                                              in conformance/ looks for it under $SPECY_METAMODELS), and the validator
+ *                                              of a generation (generation-document.js)
  *
  * Uses the specy-domain parser CLI ($SPECY_DOMAIN_CLI, or the sibling metamodels
  * checkout, $SPECY_METAMODELS). Re-run after changing the parser or an example.
  */
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -162,49 +160,30 @@ for (const name of ['synth-scenario.schema.json', 'generation.schema.json']) {
         failed++;
     }
 }
-// The conformance suite of the interpreter (OPERATION_SEMANTICS.md §13): the app owns it; synthy runs a copy in CI.
-// Each model gets its parsed form inline (`parsed`), which the runner reads before it would call the parser.
+// metamodels' code the tests run with no sibling checkout, each bundled in one file under test/fixtures/metamodels: the
+// exporter of acceptance tests the conformance suite's export cases call (conformance/, docs/OPERATION_SEMANTICS.md
+// §13), where its runner looks for it under $SPECY_METAMODELS, and the validator of a generation; yaml and ajv left
+// to this package's own
 {
-    const app = process.env.SPECY_APP ?? path.resolve(root, '../app');
-    const suiteFile = path.join(app, 'operation-semantics.conformance.json');
-    const dir = path.join(root, 'test/fixtures/operation-semantics');
-    if (existsSync(suiteFile)) {
-        mkdirSync(path.join(dir, 'scripts'), { recursive: true });
-        const suite = JSON.parse(readFileSync(suiteFile, 'utf8'));
-        const work = mkdtempSync(path.join(tmpdir(), 'opsem-sync-'));
-        for (const [name, m] of Object.entries(suite.models ?? {})) {
-            if (m.parsed) continue;
-            const file = m.file ? path.join(app, m.file) : path.join(work, `${name}.domain`);
-            if (!m.file) writeFileSync(file, m.dsl);
-            else copyFileSync(file, path.join(dir, path.basename(m.file)));
-            const r = spawnSync(process.execPath, [cli, 'parse', file], { encoding: 'utf8', maxBuffer: 1 << 28 });
-            if (r.status !== 0) {
-                console.error(`FAILED operation-semantics model ${name}\n${r.stderr.trim()}`);
-                failed++;
-                continue;
-            }
-            m.parsed = JSON.parse(r.stdout);
-        }
-        writeFileSync(path.join(dir, 'operation-semantics.conformance.json'), JSON.stringify(suite, null, 1) + '\n');
-        for (const f of ['run-operation-semantics-suite.mjs', 'operation-semantics-given.mjs']) copyFileSync(path.join(app, 'scripts', f), path.join(dir, 'scripts', f));
-        console.error(`operation-semantics/ (${(suite.cases ?? []).length} cases, ${Object.keys(suite.models ?? {}).length} models)  ←  ${path.relative(root, app)}`);
-        // the exporter of acceptance tests the runner's export cases call (metamodels' acceptanceTests), in one file
-        // where the runner looks for it under $SPECY_METAMODELS, yaml and ajv left to this package's own
+    const fixtures = path.join(root, 'test/fixtures/metamodels');
+    {
         const exporter = path.join(skill, 'src/langium/specy-domain/out/formats/acceptance/export.js');
-        const into = path.join(dir, 'metamodels/src/langium/specy-domain/out/formats/acceptance/export.js');
+        const into = path.join(fixtures, 'src/langium/specy-domain/out/formats/acceptance/export.js');
         if (existsSync(exporter)) {
             const { buildSync } = await import('esbuild');
             mkdirSync(path.dirname(into), { recursive: true });
             buildSync({ entryPoints: [exporter], bundle: true, format: 'esm', platform: 'node', outfile: into, legalComments: 'none', external: ['yaml', 'ajv', 'ajv/*'], banner: { js: '// synced by scripts/sync-fixtures.mjs from metamodels (src/formats/acceptance/export.ts): do not edit' } });
-            console.error(`operation-semantics/metamodels/…/acceptance/export.js  ←  ${path.relative(skill, exporter)}`);
+            console.error(`metamodels/…/acceptance/export.js  ←  ${path.relative(skill, exporter)}`);
         } else {
             console.error(`FAILED: ${exporter} not found (build metamodels' parser)`);
             failed++;
         }
+    }
+    {
         // metamodels' validator of a generation (schema and document rules, GEN-*), in one file: every example's
         // generation passes it, as `specy instances` and `specy run` require (test/reexecute.test.ts)
         const validator = path.join(skill, 'src/langium/specy-domain/out/formats/generation/document.js');
-        const validatorInto = path.join(root, 'test/fixtures/metamodels/generation-document.js');
+        const validatorInto = path.join(fixtures, 'generation-document.js');
         if (existsSync(validator)) {
             const { buildSync } = await import('esbuild');
             mkdirSync(path.dirname(validatorInto), { recursive: true });
@@ -214,8 +193,6 @@ for (const name of ['synth-scenario.schema.json', 'generation.schema.json']) {
             console.error(`FAILED: ${validator} not found (build metamodels' parser)`);
             failed++;
         }
-    } else {
-        console.error(`skipped the conformance suite: ${suiteFile} not found`);
     }
 }
 process.exit(failed ? 1 : 0);

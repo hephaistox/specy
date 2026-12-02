@@ -1,5 +1,5 @@
 /**
- * Written stubs (OPERATION_SEMANTICS.md §11): code an agent or a person wrote for what the model does not express,
+ * Written stubs (docs/OPERATION_SEMANTICS.md §11): code an agent or a person wrote for what the model does not express,
  * one file per stub in `<model>.stubs/`, listed in the generation's `stubs` with its file, digest and author.
  *
  * The interpreter stays pure: a step calls a `StubHost`, which the caller provides. `nodeStubHost` is the one for

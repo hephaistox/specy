@@ -1,13 +1,13 @@
 /**
  * The model's rules evaluated on the individuals of a generation, for the cards of an
- * instance page (decision 4 of the app's plan: an edit is free, the rules are evaluated
+ * instance page (decision 4 of the model-to-instances plan: an edit is free, the rules are evaluated
  * again, a broken rule shows ✗). No dataset: references and owned parts are read from
  * the generation itself. Pure and browser-safe (it is in the bundle).
  *
  *   evaluateChecks(generation, domain, { about, now, scenario }) → { checks, unreadable }
  *
  * What is checked, on each instance (or each instance of `about`):
- * - field constraints (`app/OPERATION_SEMANTICS.md` R5.4): required (the absence of
+ * - field constraints (`docs/OPERATION_SEMANTICS.md` R5.4): required (the absence of
  *   `optional`), min / max / range, minLength / maxLength, pattern, enum membership,
  *   `unique` among the instances of the generation; on the members of the values the
  *   instance holds and on the elements of its owned value collections too; the

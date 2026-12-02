@@ -1,7 +1,7 @@
 /**
- * The arguments an exact history gives a planned command (MODEL_TO_INSTANCES.md phase 9, `deriveArguments`): a field
- * is read back from what the step did, and only from a slot that holds what the field takes. A fictional club
- * (test/fixtures/arguments/club.domain): registering carries the rule set asked for (`rules : RuleSet`, a value),
+ * The arguments an exact history gives a planned command (the model-to-instances plan, phase 9, `deriveArguments`): a field
+ * is read back from what the step did, and only from a slot that holds what the field takes. A fictional gym
+ * (test/fixtures/arguments/gym.domain): registering carries the rule set asked for (`rules : RuleSet`, a value),
  * and the registration owns the rules applied to it under the same name (`rules : AppliedRule 0..N`).
  */
 import { describe, it, expect } from 'vitest';
@@ -12,13 +12,13 @@ import type { Generation } from '../src/emit/generation.js';
 import { exactHistory, reexecute } from '../src/interpreter/index.js';
 import { timeline } from '../src/edits/timeline.js';
 
-const model = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/arguments/club.domain.json'), 'utf8')) as DomainModel;
+const model = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/arguments/gym.domain.json'), 'utf8')) as DomainModel;
 const REG = '00000000-0000-4000-8000-0000000000e1';
 
 const planned = (log: unknown[]) =>
     ({
         $schema: 'https://specy.ai/schemas/generation/1.json',
-        name: 'club',
+        name: 'gym',
         kind: 'story',
         synthetic: true,
         createdAt: '2026-03-02T09:00:00Z',
@@ -114,7 +114,7 @@ describe('a command field and a slot of one name', () => {
         // the history as a generator plans it: the registration created by step 1, its rules applied, no arguments
         const planned = {
             $schema: 'https://specy.ai/schemas/generation/1.json',
-            name: 'club',
+            name: 'gym',
             kind: 'story',
             synthetic: true,
             createdAt: '2026-03-02T09:00:00Z',

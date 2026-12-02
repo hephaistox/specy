@@ -1,5 +1,5 @@
 /**
- * `<model>.stub-types.ts` (OPERATION_SEMANTICS.md §11, R11.2): generated from the model, it type-checks as it is, a stub
+ * `<model>.stub-types.ts` (docs/OPERATION_SEMANTICS.md §11, R11.2): generated from the model, it type-checks as it is, a stub
  * written against it type-checks, and one that misuses it does not; every example's types type-check too.
  */
 import { describe, it, expect } from 'vitest';

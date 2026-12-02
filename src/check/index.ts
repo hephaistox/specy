@@ -73,7 +73,7 @@ export function summarize(plan: Plan, scenario: Scenario): PlanSummary {
 /**
  * A transition whose operation sets, for certain, what the state it enters forbids by a rejection-level invariant
  * (all-constructs' "Place the order" sets `placedAt` on entering `draft`, whose `noPlacedAt` says it is empty): the
- * model refuses that step (OPERATION_SEMANTICS.md R5.6), and the generator's walk, which takes it, writes rows that
+ * model refuses that step (docs/OPERATION_SEMANTICS.md R5.6), and the generator's walk, which takes it, writes rows that
  * break the invariant. Said, so that a generation does not carry it silently (SYN-W021).
  */
 function walkStateWarnings(index: DomainIndex, plan: Plan, conflicts: Conflicts): void {
@@ -110,7 +110,7 @@ function walkStateWarnings(index: DomainIndex, plan: Plan, conflicts: Conflicts)
 
 /**
  * An entity with several state machines: the walk of the first carries the others along, each step taking its
- * transition in every machine its operation takes part in (OPERATION_SEMANTICS.md R4.8, `threadOthers`), and so does
+ * transition in every machine its operation takes part in (docs/OPERATION_SEMANTICS.md R4.8, `threadOthers`), and so does
  * a command a reaction issues (`otherMachinesPass`). An operation that takes part in another machine only, and that
  * no reaction issues, is not walked: the states it alone reaches are never reached. Said (SYN-W022).
  */

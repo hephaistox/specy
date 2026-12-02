@@ -1,5 +1,5 @@
 /**
- * Erasable TypeScript to JavaScript, the same in every host (OPERATION_SEMANTICS.md R11.2, R11.5): a stub is
+ * Erasable TypeScript to JavaScript, the same in every host (docs/OPERATION_SEMANTICS.md R11.2, R11.5): a stub is
  * written in TypeScript whose types can be removed without changing what it does, and runs once they are. The
  * types are removed by sucrase's TypeScript transform, pure JavaScript, so that Node and the browser's Web Worker
  * strip a stub alike (`stripTypes` is exported by the bundle). What a compiler would turn into code rather than

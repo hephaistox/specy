@@ -129,19 +129,19 @@ const USAGE = `specy-synthy ${VERSION}
                   one individual of a generation, with its checks and its history from the log
   synthesis run      <domain> <generation.json> --out FILE [--model-file P] [--model-sha256 H]
                   (--command JSON|@file | --steps N | --until-idle) [--at ISO] [--stubs DIR] [--json]
-                  the operations of the model run on a stored generation (OPERATION_SEMANTICS.md 1.0): one command
+                  the operations of the model run on a stored generation (docs/OPERATION_SEMANTICS.md 1.0): one command
                   at the clock, the next N agenda items, or what is due until nothing is; steps are appended to the
                   log; --at moves the clock first (never back); the written stubs are those the generation lists and
                   those of <model>.stubs/, next to the generation file (else the model), or in DIR (the folder that
                   holds <model>.stubs/, or that folder itself); a stub's file is listed relative to the generation's
                   folder, and a listed file that is not there is said
   synthesis report   <domain> [--stubs DIR] [--all] [--json]
-                  the executability report (OPERATION_SEMANTICS.md §10): each operation, reaction, event,
+                  the executability report (docs/OPERATION_SEMANTICS.md §10): each operation, reaction, event,
                   projection, invariant and machine, executable, with a stub, or not, and why; the written stubs
                   of <model>.stubs/ next to the model, or in DIR (the folder that holds it, or that folder itself);
                   --all lists the elements that carry no code too
   synthesis stub-types <domain> [--out FILE] [--model-file P] [--json]
-                  <model>.stub-types.ts (OPERATION_SEMANTICS.md §11, R11.2): the types a stub of the model is
+                  <model>.stub-types.ts (docs/OPERATION_SEMANTICS.md §11, R11.2): the types a stub of the model is
                   written against, generated, which nobody edits; next to the model unless --out names the file
   synthesis vocab    kinds [--json]                     the kinds of typed values a vocabulary binds (Iban as iban)
   synthesis vocab    words --faker <module.method> [--locale L] [-n N] [--seed S] [--out FILE]
@@ -721,7 +721,7 @@ function sha256File(file: string): string {
 
 /**
  * `synthesis run <domain.json> <generation.json> --out F [--model-file P] [--model-sha256 H] (--command J | --steps N |
- * --until-idle) [--at I]`: the interpreter on a stored generation (OPERATION_SEMANTICS.md 1.0). `--at` moves the
+ * --until-idle) [--at I]`: the interpreter on a stored generation (docs/OPERATION_SEMANTICS.md 1.0). `--at` moves the
  * clock to I first (never back), running what falls due up to it; `--command` invokes one command at the clock (JSON:
  * `{ command, arguments?, operation?, from? }`, or `@file`); `--steps N` executes the next N agenda items;
  * `--until-idle` executes what is due at or before the clock, and what that adds, until nothing is. The steps are

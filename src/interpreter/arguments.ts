@@ -1,5 +1,5 @@
 /**
- * The arguments of a command step a generator logged without them (OPERATION_SEMANTICS.md R12.8, phase 9): read
+ * The arguments of a command step a generator logged without them (docs/OPERATION_SEMANTICS.md R12.8, phase 9): read
  * back from what the step did, so that the history can be re-executed, not only read. The generator planned the
  * step's effects (the instance it created, the slots it set, the instance it acted on); each field of the command
  * an operation reads is the value the operation put where it read it:

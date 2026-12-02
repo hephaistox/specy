@@ -1087,7 +1087,7 @@ the three orders examples stay byte-identical; the benchmark stays under 18 s.
 
 ## Generations: instances as one document · done (2026-11-10, unreleased)
 
-Phase 1 of the Specy app's model-to-instances plan (`../app/MODEL_TO_INSTANCES.md`), synthy's part.
+Phase 1 of the Specy app's model-to-instances plan, synthy's part.
 The format is the metamodels repo's `GENERATION-METAMODEL.md` and `generation.schema.json`.
 
 **Delivered.**
@@ -1150,7 +1150,7 @@ patterns, row invariants, preconditions per instance).
   driver-management `AverageRating.consistentAggregate` (`value = ratingSum / totalRatings`, 82 of 100) and
   `InspectionResult.expiryAfterInspection` (`expiresAt > inspectedAt`, 1), retail-media
   `Flight.startsBeforeItEnds` (2). A state invariant on a field the lifecycle owns is not repaired: a large
-  private model's `paidAt is defined or amount = 0` (33). An enum whose members declare a value
+  model's `paidAt is defined or amount = 0` (33). An enum whose members declare a value
   (`decreasingPoints = 2`) is written by member name, where the format and the certificate's allowed values expect
   the literal: the same model's ranking type (100). Enforce them, or warn and ask the
   certificate as `SYN-W012` does.

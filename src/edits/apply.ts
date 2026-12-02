@@ -559,7 +559,7 @@ export function agreementChecks(next: Generation, index: DomainIndex, classes: S
  * only when it may have changed what the check says.
  * - A check about a deleted instance goes.
  * - A check of a rule evaluated again (`fresh`: the same `about`, `source.kind` and `source.name`, whatever its label
- *   or `path`; a name may leave out the qualifiers synthy writes, `approvalPresent` for `EventFile.approval.approvalPresent`)
+ *   or `path`; a name may leave out the qualifiers synthy writes, `hasBadge` for `Booking.approved.hasBadge`)
  *   gives way to the new verdict; so does one of a rule that is now undecided for a touched instance.
  * - A check no one here can evaluate again (a `note`, a precondition, a rule that cannot be read, or any check when
  *   the tool does not evaluate) stays unless the edit changed its instance: then it stays only when its `path` names
@@ -573,7 +573,7 @@ export function survivingChecks(
     o: { named: (r: GenerationRef) => string; touched: Set<string>; deleted: Set<string>; changedSlots: Map<string, string[]>; renewed?: Set<string>; replaced?: (c: GenerationCheck) => boolean },
 ): GenerationCheck[] {
     const rule = (k: string, c: GenerationCheck) => `${k}\u0001${c.source?.kind ?? ''}\u0001${c.source?.name ?? ''}`;
-    // a rule as synthy names it (`EventFile.approval.approvalPresent`) or as a story may (`approval.approvalPresent`, `approvalPresent`)
+    // a rule as synthy names it (`Booking.approved.hasBadge`) or as a story may (`approved.hasBadge`, `hasBadge`)
     const evaluated = new Set<string>();
     for (const c of fresh) {
         const name = c.source?.name ?? '';

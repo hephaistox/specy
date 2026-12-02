@@ -204,7 +204,7 @@ describe('exactness, checks, same values and what a step did', () => {
     });
 
     it('a rule that reads a slot an operation sets from its command is not decided before that step, and decided from it', () => {
-        // the case a large private story met, on the orders: "Ship a confirmed order" sets shippedAt from its command, the log does not
+        // the case a large story met, on the orders: "Ship a confirmed order" sets shippedAt from its command, the log does not
         // record it; a rule of the order reads shippedAt. Before the step, the order shows the final shippedAt, a
         // value it did not have then: the slot is not held, so the rule is not decided (never judged on the final value)
         const opaque = ordersDomain();

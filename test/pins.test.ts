@@ -241,7 +241,7 @@ describe('links of a reference that takes several targets', () => {
     });
 });
 
-describe('what a story needs of its pins (a large private journey, on the shop)', () => {
+describe('what a story needs of its pins (a large journey, on the shop)', () => {
     it('reaches two states of a history at the same instant (a file dropped and published at once)', () => {
         const s = story();
         (s.pins.find(p => p.key === 'lamp') as Record<string, unknown>).history = [{ state: 'draft', at: '2025-06-02T10:00:00Z' }, { state: 'published', at: '2025-06-02T10:00:00Z' }];
@@ -635,7 +635,7 @@ describe('pins that do not fit', () => {
         const deskSet = g.individuals!.find(i => i.$label === (pin(s, 'deskSet') as { label?: string }).label)!;
         const parts = deskSet.partsOfTheSet as Ind[];
         expect(parts.length).toBeGreaterThan(0);
-        // an `every` rule is the owner's: about the owner, narrowed to each element it reads (OPERATION_SEMANTICS.md 2.01)
+        // an `every` rule is the owner's: about the owner, narrowed to each element it reads (docs/OPERATION_SEMANTICS.md 2.01)
         parts.forEach((part, i) => expect(g.checks!.find(c => c.about.id === deskSet.$id && c.path === `partsOfTheSet[${i + 1}]` && c.source?.name === 'Bundle.fewOfEach'), String(part.$id)).toMatchObject({ holds: true, enforcement: 'alert' }));
     });
 

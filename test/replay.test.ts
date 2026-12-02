@@ -1,5 +1,5 @@
 /**
- * The generator's logs replayed through the interpreter (OPERATION_SEMANTICS.md R12.8, MODEL_TO_INSTANCES.md phase
+ * The generator's logs replayed through the interpreter (docs/OPERATION_SEMANTICS.md R12.8, the model-to-instances plan phase
  * 6): for every example, the log synthy writes is replayed step by step; each command step must give the outcome,
  * the transitions and the slots the interpreter computes that the log records. A generator writes its steps
  * without arguments and inexact (R12.7): a step is replayed on its `about` instance, and only the rules over the

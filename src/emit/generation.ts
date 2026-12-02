@@ -240,7 +240,7 @@ export interface GenerationOptions {
      */
     checks?: boolean | 'facts' | 'rules';
     /**
-     * Make the history exact (MODEL_TO_INSTANCES.md phase 9): given the document as the generator planned it, the
+     * Make the history exact (the model-to-instances plan, phase 9): given the document as the generator planned it, the
      * document its history gives when the interpreter runs it again (`interpreter.exactHistory`), whose individuals
      * and log are written instead; the checks are then evaluated on those individuals.
      */
@@ -280,7 +280,7 @@ export function toGeneration(dataset: Dataset, domain: DomainModel | DomainIndex
             },
             asOf: instantText(m.asOf),
             ...(m.horizon ? { horizon: { from: instantText(m.horizon.from), to: instantText(m.horizon.to) } } : {}),
-            options: { checks: options.checks === false ? 'none' : options.checks === 'rules' ? 'rules' : 'facts' },
+            options: { checks: options.checks === false ? 'none' : options.checks === 'rules' ? 'rules' : 'facts', ...(options.exact ? { history: 'exact' } : {}) },
         },
     };
     const warnings = dataset.warnings.map(warningOf);
@@ -1374,7 +1374,7 @@ class GenerationReader {
             return d.depth;
         };
         for (const d of drafts) depth(d);
-        // at one instant, as the interpreter's agenda orders what falls due together (OPERATION_SEMANTICS.md R6.8, R7.4):
+        // at one instant, as the interpreter's agenda orders what falls due together (docs/OPERATION_SEMANTICS.md R6.8, R7.4):
         // causes before effects, events before commands before refusals; then the events, commands and operations in
         // the model's declaration order; then their instances in creation order (a tick's events about each instance)
         const declared = new Map<string, number>();

@@ -1,5 +1,5 @@
 /**
- * `<model>.stub-types.ts`, generated from a model (OPERATION_SEMANTICS.md §11, R11.2, R11.8): the types every stub of
+ * `<model>.stub-types.ts`, generated from a model (docs/OPERATION_SEMANTICS.md §11, R11.2, R11.8): the types every stub of
  * the model is written against, which nobody edits. Model types map as R11.2 says; then come the context a stub
  * receives (R11.3) and, per kind (R11.1), the function type of each stub the model may need:
  *

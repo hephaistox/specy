@@ -1,5 +1,5 @@
 /**
- * The executability report (OPERATION_SEMANTICS.md §10): each operation, reaction, event, projection, invariant and
+ * The executability report (docs/OPERATION_SEMANTICS.md §10): each operation, reaction, event, projection, invariant and
  * machine of the model classified from the model alone, without running anything: executable, executable with a
  * stub, not executable; with the codes of what stops it (OPS-N…), what stands in (OPS-S…), the advisories (OPS-W…)
  * and the defects (OPS-D…), each with its message.

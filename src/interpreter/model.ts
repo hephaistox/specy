@@ -92,9 +92,9 @@ export function scopeOf(index: DomainIndex, cmd: ConstructModel | undefined, op?
 
 /**
  * Does a field designate an entity (R2.5, revised 2026-11-23)? Of the identity's type, an entity of the field's own
- * context, and named `eId` or `e` followed by the identity's name (`orderId`, `clubCode` for a `Club` identified by
+ * context, and named `eId` or `e` followed by the identity's name (`orderId`, `venueCode` for a `Venue` identified by
  * `code`); or named as the identity, not `id`, when the identity is typed by a value no other entity of the context
- * is identified by under that name (`code : StructureCode`; never `name : string`); or the field a clause of the
+ * is identified by under that name (`code : VenueCode`; never `name : string`); or the field a clause of the
  * operation resolves the entity from. An event's field named as its `about` entity's identity is the caller's (R6.2).
  */
 export function designates(index: DomainIndex, field: { name: string; type?: string }, entity: ConstructModel, scope: DesignationScope = {}): boolean {

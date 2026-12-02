@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed (public repository)
+- MIT `LICENSE`, copyright Defsquare; `package.json` names Defsquare as the author.
+- The operation semantics and their conformance suite live here, in `docs/OPERATION_SEMANTICS.md` and
+  `conformance/`, owned by their author. `test/conformance.test.ts` runs the suite in place; `npm run sync:fixtures`
+  no longer copies it from a sibling checkout. It bundles metamodels' acceptance exporter and generation validator
+  under `test/fixtures/metamodels/`, so no test needs a sibling checkout.
+- The Specy app's end-to-end test of its Synthetic data tab moved out of this repository.
+
 ### Changed (after phase 9: the tables follow the individuals)
 - **One dataset** (the lead's decision of 2026-11-23). `synthesis generate` writes the tables of the exact history
   (`interpreter.exactDataset`): what a system running the model holds after the planned history, rendered as the
@@ -103,6 +111,15 @@
 - A planned refresh of a projection the interpreter does not run is kept in the exact history as logged, its rows
   copied from the history: a projection sourced from a context, its rows a feed's. The shop's ListedProduct and
   the bakery's PaidOrder come back, and those examples' pinned tables and logs change with them.
+- An exact generation can be stored in recipe form and produced again (`canProduceAgain`, `toRecipeForm`,
+  `produceAgain`). The default stubs it lists answer as the seed draws, so they no longer refuse it; a written
+  stub still does. Its recipe says `options.history: "exact"`, and producing it again runs the exact history
+  again (`test/recipe.test.ts`).
+- R3.5 and R3.7 as ruled: an instance a run creates holds its collections, empty (its fields of a collection type,
+  its references to several, an aggregate's unnamed child collections). A `foreach` over a collection not held,
+  which a generation read rather than built leaves out, refuses the step: `not-found`, unknown, the path in
+  `notHeld`. The exact logs of the examples whose creations have collections change by those empty collections;
+  the bakery story's orders, created without lines, now break the rule that wants one, which its checks say.
 - **Children created by an operation** (the lead's decision of 2026-11-23). An instance that an operation creates
   outside its owner's creation is now created by a planned step of that operation, so the history no longer
   starts with it: a show's category through "Define a category" (`test/children.test.ts`, a fictional fair whose
@@ -112,14 +129,14 @@
 - Cost: the agenda keeps its open items apart, and leaves out the deadlines no clock can bring due. It reads each
   schedule's next occurrence once, and the last tick by halving. A run asks only for what is due by its instant, and
   doesn't re-run items that appended nothing. Deep state layers collapse at the cost of their changes. A guard is
-  compiled once, and the states the log keeps are carried on over appended steps. On a large private starter
+  compiled once, and the states the log keeps are carried on over appended steps. On a large model's starter
   (8 548 planned steps, 12 696 exact), the exact history went from 14.6 s to 8.0 s and the re-execution from
   12.9 s to 5.1 s in node.
 - The conformance copy (`test/fixtures/operation-semantics/`) carries metamodels' exporter of acceptance tests,
   bundled in one file by `npm run sync:fixtures`, so that CI runs the export cases with no sibling checkout.
 
 ### Added (phase 8: stubs)
-- **`<model>.stub-types.ts`** (OPERATION_SEMANTICS.md §11, R11.2), generated from the model and edited by nobody:
+- **`<model>.stub-types.ts`** (docs/OPERATION_SEMANTICS.md §11, R11.2), generated from the model and edited by nobody:
   `synthesis stub-types <domain> [--out FILE] [--model-file P]`, `interpreter.stubTypes(model)`. Model types map as
   R11.2 says (enums as unions of their literals, value types and entities as interfaces of read-only members, a
   reference as `Ref<'Entity'>`, an optional slot as `T | null`), then the context a stub receives (`StubContext`,
@@ -188,12 +205,12 @@
   instance of another context's class of the same name.
 
 ### Added (phase 7: interactive)
-- **What a card lists** (OPERATION_SEMANTICS.md R2.17), `interpreter.operationsOn(model, generation, ref, env)`: an
+- **What a card lists** (docs/OPERATION_SEMANTICS.md R2.17), `interpreter.operationsOn(model, generation, ref, env)`: an
   instance's own operations from its card, the operations whose command designates it, its safe evaluations with
   their value, its class's "new" actions (a class lists those alone); each tried without being applied (a trial:
   the fields the reader has not given are undecided, the rules that read them listed), with its outcome, effect,
   rejection and offers, its report class and codes, `handlers`, `issuedBy`, and the command's fields described for a
-  form (filled by the card, generated, by default; `designates`; `suggested`). About 0.5 ms a card on a large private
+  form (filled by the card, generated, by default; `designates`; `suggested`). About 0.5 ms a card on a large
   story of 2 308 individuals. `interpreter.tryCommand` (R2.18): the step a command would append and the agenda items
   it would add, changing nothing. Offers come as actions (R2.19): the instance an offered operation acts on, the
   arguments filled, the fields missing. A command's identity that designates no entity is drawn when not given and
@@ -205,7 +222,7 @@
   enters forbids by a rejection-level invariant is announced in the check and the generation's warnings (the model
   refuses that step; the rows the walk takes through it break the invariant). all-constructs' "Place the order",
   which sets `placedAt` on entering `draft`, is the one example.
-- **The generator's alignments with the interpreter** (OPERATION_SEMANTICS.md §13.3):
+- **The generator's alignments with the interpreter** (docs/OPERATION_SEMANTICS.md §13.3):
   - a relative deadline in months, years or business days is placed on the calendar, by the core's one calendar
     addition (`addCalendar`), which the interpreter's agenda uses too; the certificate checks it there (DuckDB's
     month interval; a business day by the weekday its countdown starts on). A calendar deadline that would drive a
@@ -228,7 +245,7 @@
     whatever caused them or the order their commands are declared in; a command is logged once, with its
     transition, where two transitions of its row share its instant (it was logged twice: once without its command,
     once without its transition).
-- **The agenda is fast where a timeline stands.** On a large private dataset (6 779 individuals, 8 548 steps) the
+- **The agenda is fast where a timeline stands.** On a large dataset (6 779 individuals, 8 548 steps) the
   agenda at step 7948 took 34.6 s: every step's state was indexed from scratch (and a refresh's check reindexed the
   whole state per removed copy). One sweep of the log now carries a single index forward, re-indexing only the slots
   the steps touched (`BaseSweep`, the timeline's `slotsAt` and `slotsTouched`), builds a step's state only when the
@@ -238,7 +255,7 @@
   the clock, the first of them, the next one after) cost about 10 ms a step once it is made. `State.remove` no longer
   reindexes the state; the handlers of a command, the reactions to an event and an event's declarations are found
   once per model.
-- **Items a generator left undone** (OPERATION_SEMANTICS.md R1.6, §14 D26): an item armed by a step the recipe produced
+- **Items a generator left undone** (docs/OPERATION_SEMANTICS.md R1.6, §14 D26): an item armed by a step the recipe produced
   and due at or before the recipe's as-of is not due for a reader (the generator's history is complete up to its
   as-of by its own account); `interpreter.leftUndone(model, g, { cursor })` lists them apart, each with the warning
   that announces it (SYN-W011), `interpreter.runLeftUndone(model, g, { item })` runs one by the reader's choice at the
@@ -250,7 +267,7 @@
   refusal names the first binding of the chain that found nothing; a card naming another instance than the chain's is
   `malformed`; a clause reading a binding only a later clause makes is OPS-D09 in the report, not OPS-N03.
 - **Which fields designate an entity** (R2.5, revised 2026-11-23): of the identity's type and in the command's own
-  context, a field named `eId` or `e` with the identity's name (`clubCode` for a `Club` identified by `code`); named
+  context, a field named `eId` or `e` with the identity's name (`venueCode` for a `Venue` identified by `code`); named
   as the identity, not `id`, only when the identity is typed by a value no other entity of the context is identified
   by under that name (`name : string` never designates); or the field an operation's `resolves E from command.f`
   reads. From a card the card fills those fields into the recorded arguments. A try whose target is the reader's to
@@ -271,7 +288,7 @@
   children are generated per the row and walk no machine of their own: the children of a row that walks the
   transition get values that satisfy it (every child, or one for `exists`, and one at least), a certificate question
   checks it, and SYN-W007 no longer reports it. Its probes are sent where the children break it (a child that fails
-  it, none that holds it, or the latest that fails it for a `resolves`, which the interpreter reads, D7). On a large private story this removes 18 of its 30 replay
+  it, none that holds it, or the latest that fails it for a `resolves`, which the interpreter reads, D7). On a large story this removes 18 of its 30 replay
   differences; the suite's claims model settles on approved assessments.
 - **A precondition on the targets of a list of references is enforced** (`links`): `every o in officials { P(o) }`,
   `exists o in officials where P(o)`, when the targets walk no machine of their own: a row that walks the transition
@@ -299,7 +316,7 @@
   the log's own `from`s, the replay did not see a step logged before the one it follows.
 
 ### Added (phase 6, steps 2 to 6: the interpreter)
-- **The interpreter of OPERATION_SEMANTICS.md 1.0**, `src/interpreter/`, pure and browser-safe, generation in and
+- **The interpreter of docs/OPERATION_SEMANTICS.md 1.0**, `src/interpreter/`, pure and browser-safe, generation in and
   generation out, exported as `interpreter` (and in the browser bundle, `Synthy.interpreter`): `applyCommand` (one
   command at the clock, the twelve stages of R2.2: arguments, target, bindings, machines, preconditions, effects,
   transitions, constraints and invariants, postconditions, events; a refused command is a step with its rejection's
@@ -362,7 +379,7 @@
   walk's assignment stores beyond a literal or `now()`, a given's invariants. The engine's own evaluator
   (`engine/eval.ts` `evaluate`, `rowScope`) is gone; `eval.ts` keeps the path helpers and the planner's nominal
   durations.
-- **The core, as OPERATION_SEMANTICS.md says** (Appendix A.4): `x = null` and `x != null` are null tests (Q18), in the
+- **The core, as docs/OPERATION_SEMANTICS.md says** (Appendix A.4): `x = null` and `x != null` are null tests (Q18), in the
   core, the walk planner's conjunct reader and the certificate's SQL; a number never equals a text, nor a boolean a
   text (Q21; an instance or a reference still equals its identity value); a bare name never a text, and a quoted text
   the parsed form writes as a path read as a text only by its shape (R1.2, until the parsed form marks texts);
@@ -389,7 +406,7 @@
   it holds or not, a field constraint only when it is broken (they hold by construction; `--checks rules` writes
   them all); a note and a rule on the same slot's value are both kept, with SYN-W020.
 - **A same value may name an identity** (GENERATION-METAMODEL.md, Same value): by the field the model declares as
-  the identity, its value the `$id`. A taken value may read another pin's identity (`licence = person.licence`),
+  the identity, its value the `$id`. A taken value may read another pin's identity (`badge = member.badge`),
   or give a pin its own identity from what another pin states, before any row is drawn: its `id` for its identity,
   the value it states for a slot otherwise (SYN-E027 when it states none, when the pin's own `id` differs, or along
   a chain, as the metamodels validator says); a copy that
@@ -451,7 +468,7 @@
   `test/fixtures/inexact` (orders where shipping sets shippedAt from its command; `scripts/inexact-fixture.mjs`).
 - **A story's view**: a generation with pins writes `view.lens` (the pins of their own, in the scenario's order,
   depth 0) and `view.contexts` (the contexts they span).
-- **What a large private journey needed of pins and copies** (each on the shop, `test/pins.test.ts`): two history states at
+- **What a large journey needed of pins and copies** (each on the shop, `test/pins.test.ts`): two history states at
   one instant; a pin's history on a class whose walks follow a parent or reactions; a pin of a `per` row source
   placed by its link to a parent that holds no collection of it; a path a copy takes as its target's identity drawn
   unique on the source; a date copied from an instant kept typed (the certificate's question about a projection
@@ -462,7 +479,7 @@
   (a drawn row picks among the copies created before it, or begins after the one it picks; a pin beginning earlier is
   refused). Pins link a projection's pin (`copy of`). `test/copies.test.ts`: the shop's shelf cards.
 - **Associations and their links** (references that take several targets generated on their own,
-  `championnats : Championnat 0..n`): no longer refused (SYN-E003 stays for a target generated in the row's own
+  `seasons : Season 0..n`): no longer refused (SYN-E003 stays for a target generated in the row's own
   aggregate); a link table `<table>__<reference>` (owner, target, position) with its certificate facts (two foreign
   keys, the cardinality per owner); drawn rows draw a few distinct targets, a pin states its list (`-> [ a, b ]`).
   `test/pins.test.ts`: the shop's promotions.
@@ -517,7 +534,7 @@
   transition, changes with before and after, created, removed, events, cause and effects, exactness, the patch
   of an edit, the instances it touched, what an inexact step may have set unrecorded; `inexactAt(k)`;
   `absentAt(k)` (instances not yet there, or no longer); `generationAt(k)` (one document, the whole log, the
-  cursor at k). Checkpoints every 32 steps from one sweep; a jump undoes at most 32 steps, a step back one. A large private model's
+  cursor at k). Checkpoints every 32 steps from one sweep; a jump undoes at most 32 steps, a step back one. A large model's
   starter, by a probe: sweep 70 ms, jump 0.3 ms. `test/timeline.test.ts` (19): on every example, stepping back, stepping
   forward and jumping give the same state at every step (a dense sample on the long logs), equal to `undoStep`
   from the end; the last step is the document, step 0 holds nothing a step created; an edited generation steps
@@ -555,18 +572,18 @@
   requires, the scenario's rollups and the equalities through its references, only the references the model
   requires (to an instance the generation holds); redrawn while it breaks a rule (agreements aside), up to
   twelve times. It holds every slot its class declares, a value or null, as the contract asks of an add.
-  Tested on every class of the orders model and of a large private story.
+  Tested on every class of the orders model and of a large story.
 - **`recipe.options.checks`** (`facts`, `rules`, `none`): the checks a generation was written with; `produceAgain`
   and `synthesis generation --from` write the same ones again unless told otherwise.
 - **What a valid document holds, the edit functions take.** A reference to a read-only entity also accepts every
   class of the bounded context it is sourced from (`reference.sourcedFrom`, `acceptsOf`); `describeSlots` and
   `describePath` take the individual, and recognise a collection of child entities a story names its own way by
   what it holds (`childCollections`, an empty one by the child no other slot holds, else the child its name
-  starts with), as `applyPatch` does; a position into a list of references (`championnats[1]`) and an owned
+  starts with), as `applyPatch` does; a position into a list of references (`seasons[1]`) and an owned
   individual are described, with `editedBy` (a `relink` of the whole list; the element as a target of its own).
   `produceAgain` refused because the recipe no longer fits the model gives the generator's `conflicts` (or
   `details`); `synthesis generation --from` prints them. `test/edits.test.ts`: every slot path of every starter
-  generation and of a large private story is described, every reference fits.
+  generation and of a large story is described, every reference fits.
 - **Checks carry their enforcement**: `rejection` for a constraint or a precondition, an invariant's declared
   level (`rejection` when it declares none), none on an agreement or a derivation; a scenario rollup's check is
   a `derivation` (it was a `note`).
@@ -581,8 +598,8 @@
   the scenario's rollups when the scenario is known. Each rule is compiled once against the model; a rule that
   cannot be read, or that an instance cannot decide (a slot the generation leaves out, an instance beyond it),
   yields no check and an `unreadable` entry with its reason. The reading of the language follows
-  `app/OPERATION_SEMANTICS.md` draft 1, §3 and §5: three-valued logic, an unknown invariant holds, measures in
-  arithmetic, comparisons and sums. `about` evaluates some instances only (a large private model, 6 779 individuals: 45 958
+  `docs/OPERATION_SEMANTICS.md` draft 1, §3 and §5: three-valued logic, an unknown invariant holds, measures in
+  arithmetic, comparisons and sums. `about` evaluates some instances only (a large model, 6 779 individuals: 45 958
   checks in ~200 ms; five instances in under 20 ms). `toGeneration(…, { checks: 'rules' })` and
   `synthesis generation --checks facts|rules|none` write them into the generation; the default is unchanged.
   `test/evaluate-checks.test.ts` (32 tests): every example domain's starter, with the hard rules it breaks pinned
@@ -645,7 +662,7 @@
   "Library use".
 
 ### Fixed
-- **The rule evaluator** (from the semantics review, `app/OPERATION_SEMANTICS.md` 1.1 §15): a reference pointing
+- **The rule evaluator** (from the semantics review, `docs/OPERATION_SEMANTICS.md` 1.1 §15): a reference pointing
   beyond the generation is not decided (no check, an `unreadable` entry counted by instance; it used to fail
   "names an instance", on every outbound reference of a story and on every instance referring to a deleted one);
   `number - measure`, `number + measure`, `number × measure` are measures and `measure ÷ measure` a ratio in the
@@ -658,12 +675,12 @@
 - **One rule for which individual a reference names** (`src/emit/instances.ts`, GENERATION-METAMODEL.md,
   Individual, `$context`): entity and identity equal, `$context` equal or left out on either side. The evaluator
   followed a reference without `$context` to an individual with one as pointing beyond the generation; a
-  deletion reported no dangling reference that left the `$context` out (a private story's deletions announced
+  deletion reported no dangling reference that left the `$context` out (a story's deletions announced
   nothing). Targets, identities an add brings, dangling references (in lists of references, owned individuals
   and values), checks, same values, duplicates, undo and `synthesis show` now follow it.
 - **A bare name that resolves to nothing is never a text** (in the evaluator): only a quoted text is one. Such a
   rule is unreadable ("names nothing the model declares"), listed and not checked. It used to read the name as
-  a text: a private model's `count(…)` of a bare name and url-shortener's `AggregateAnalyticsNoPii`,
+  a text: a model's `count(…)` of a bare name and url-shortener's `AggregateAnalyticsNoPii`,
   `NoPiiInAnalytics` (`not contains PII`) and `AnalyticsRetention` (`retentionPeriod >= 24 months`, which held
   silently) are now unreadable; no other example rule relied on it. The generator already read such names as
   unresolved.
@@ -672,7 +689,7 @@
   `source.kind`, `source.name` whatever its label or `path` (a story's hand-labelled check is replaced, not
   doubled). One it cannot evaluate (a note, a precondition, a rule it cannot read) stays unless the edit changed
   its instance, and then only when its `path` names a slot the edit left alone; without a `path` it goes. The
-  edit of a dossier's `dateDeFin` no longer takes away the story's agreement, precondition and invariant checks
+  edit of a booking's `endDate` no longer takes away the story's agreement, precondition and invariant checks
   that do not read it. Undo follows the same rule.
 - **One comparison for same values** (`sameValue`, Same value): equal as JSON values, decimals at their written
   precision, and two scalars of different kinds written the same (`214` and `"214"`). An edit no longer drops a
@@ -683,13 +700,13 @@
 - **A collection the model leaves unnamed is named as its expressions name it, preconditions included.** The
   generator matched only `<child>s`; it now takes the collection an `exists`, `every` or `forall` of the owner
   quantifies over, when the members it reads are the child's or when it says the child's name in the plural
-  (French plurals included). On a large private model, three such collections now take the names its rules use
+  (French plurals included). On a large model, three such collections now take the names its rules use
   (they took the child's name); no
   example or fixture of synthy has such a collection, so no other generation changes.
 - **A state invariant on a field the lifecycle owns is repaired.** A field only an operation sets
   (`paidAt = now()` on a payment operation) that a row's walk never set was left undefined until the row was
   written, and the repair read undefined as "not known yet": `paidAt is defined or amount = 0` held on every
-  validated registration of a large private model, 33 of which broke it as written. The field is now null from
+  validated registration of a large model, 33 of which broke it as written. The field is now null from
   the start, the repair sees the invariant false and sets what it may change (`amount = 0`). That model's starter
   has no rejection-level invariant failing but one (`SYN-W012`).
 - **Invariants of a value type held as a field are made to hold.** `if totalRatings > 0 { value = ratingSum /

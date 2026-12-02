@@ -293,7 +293,7 @@ describe('a precondition on the targets of a list of references (links)', () => 
 
 describe("a precondition on the child a resolves binds (the latest, D7)", () => {
     it("pins it on every child of the rows that walk the step, so the latest holds it, and the replay agrees", () => {
-        const suite = JSON.parse(readFileSync(resolve(import.meta.dirname, 'fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8')) as { models: Record<string, { parsed: DomainModel }> };
+        const suite = JSON.parse(readFileSync(resolve(import.meta.dirname, '../conformance/operation-semantics.conformance.json'), 'utf8')) as { models: Record<string, { parsed: DomainModel }> };
         const d = structuredClone(suite.models.claims.parsed);
         const scenario = parseScenario({
             $schema: 'https://specy.ai/schemas/synth-scenario/1.json',

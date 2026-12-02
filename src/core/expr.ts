@@ -10,7 +10,7 @@
  * closure then reads one instance: references `{ $ref, id }` are followed to the
  * individuals of the generation, owned parts are read where they are nested.
  *
- * Semantics: `app/OPERATION_SEMANTICS.md` (draft 1) §3 and §5. Three truth values
+ * Semantics: `docs/OPERATION_SEMANTICS.md` (draft 1) §3 and §5. Three truth values
  * (`true`, `false`, `undefined` for unknown); a comparison with null is unknown;
  * `and`, `or`, `not`, `if` follow three-valued logic; numbers are equal within
  * half a millionth, as they are written (GENERATION-METAMODEL.md, Check: six decimals at most, so
@@ -257,7 +257,7 @@ export function compileRule(n: Node, index: DomainIndex, c: ConstructModel, para
 }
 
 /**
- * Until the parsed form marks texts (OPERATION_SEMANTICS.md, Appendix A.2), a quoted text is written like a path:
+ * Until the parsed form marks texts (docs/OPERATION_SEMANTICS.md, Appendix A.2), a quoted text is written like a path:
  * one is a text only when no name could be spelled so (R1.2): it holds a space or a character a name cannot hold,
  * or does not start with a letter.
  */

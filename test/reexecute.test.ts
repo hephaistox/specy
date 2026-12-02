@@ -1,6 +1,6 @@
 /**
- * Every example's history, run through the interpreter and run again (MODEL_TO_INSTANCES.md phase 9,
- * OPERATION_SEMANTICS.md R12.9). The generator plans a history; the generation holds what the interpreter gives
+ * Every example's history, run through the interpreter and run again (the model-to-instances plan, phase 9,
+ * docs/OPERATION_SEMANTICS.md R12.9). The generator plans a history; the generation holds what the interpreter gives
  * when it runs it (`exactHistory`): an exact log, every command with its arguments, and the instances a system
  * running the model would hold. Re-executing that log then reproduces it, step for step and slot for slot.
  *

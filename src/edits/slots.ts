@@ -96,7 +96,7 @@ export function describeSlots(domain: DomainModel | DomainIndex, entity: string,
 }
 
 /**
- * The description of one slot path of a class (`lines[2].quantity`, `tags[1]`, `$label`, `championnats[1]`), or
+ * The description of one slot path of a class (`lines[2].quantity`, `tags[1]`, `$label`, `seasons[1]`), or
  * undefined when the class declares nothing there. With the individual, a collection it names its own way is
  * recognised by what it holds (`designations[1]`). An element of a list of references, and an owned individual,
  * are described with `editedBy`: no patch reaches them by their path.
@@ -191,7 +191,7 @@ function singulars(word: string): Set<string> {
 
 const wordsOf = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[\s_]+/).filter(Boolean);
 
-/** Do two names say the same words, each in its singular or its plural (`certificatsMedicaux`, `CertificatMedical`)? */
+/** Do two names say the same words, each in its singular or its plural (`lignesDeCommande`, `LigneDeCommande`)? */
 export function sameWords(a: string, b: string): boolean {
     const x = wordsOf(a);
     const y = wordsOf(b);
@@ -337,11 +337,11 @@ function rulesOf(c: ReturnType<DomainIndex['constraintsOf']>): Pick<SlotDescript
 
 /**
  * The name of an owned collection the model declares no reference for (`entities { Shipment }`): the one the
- * owner's own expressions use for it (an invariant, a precondition, a guard: `exists c in certificatsMedicaux
- * where c.valide`), else the child's name with a lower-case initial; never a name a declared slot already holds
+ * owner's own expressions use for it (an invariant, a precondition, a guard: `exists l in lignesDeCommande
+ * where l.livree`), else the child's name with a lower-case initial; never a name a declared slot already holds
  * (then the child's name as declared). An expression's collection is the child's when the members it reads
- * through its variable are the child's, or when it says the child's name in the plural (`reglementsParticuliers`
- * for ReglementParticulier); a word of the expressions that is the child's name or its plural names it too.
+ * through its variable are the child's, or when it says the child's name in the plural (`fichesProduit`
+ * for FicheProduit); a word of the expressions that is the child's name or its plural names it too.
  */
 /** The plurals a collection of `base` may be named by: `s`, `es`, and `y` → `ies` after any letter. */
 export function pluralsOf(base: string): string[] {
@@ -350,7 +350,7 @@ export function pluralsOf(base: string): string[] {
 
 /**
  * The names an aggregate's collection of `child` that no reference names may go by in the model's expressions
- * (OPERATION_SEMANTICS.md R3.1 item 7, R5.10 item 5, OPS-W13): the child's name with a lower-case initial or not,
+ * (docs/OPERATION_SEMANTICS.md R3.1 item 7, R5.10 item 5, OPS-W13): the child's name with a lower-case initial or not,
  * and their plurals. The one spelling rule, the same as metamodels' `derivedCollectionNames`
  * (src/langium/specy-domain/src/language/owned-collections.ts), which the validator applies: a name it accepts is
  * one the interpreter reads, and the other way round.

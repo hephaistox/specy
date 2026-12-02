@@ -351,7 +351,7 @@ What a generation holds, all of it read off the dataset and the model:
   quantity`). An equality that holds is also a same value (`Payment.amount.amount` copies
   `Order.totalAmount.amount`).
 
-**An exact history** (the default, `--history exact`; MODEL_TO_INSTANCES.md phase 9). The generator plans a
+**An exact history** (the default, `--history exact`; the model-to-instances plan, phase 9). The generator plans a
 history, then the interpreter runs it (`exactHistory`): each planned command, edit and event at its instant, and
 between them what the agenda brings due. The generation keeps what that run gives:
 - **an exact log.** Every command step carries its `arguments`, derived from what the plan has the operation do,
@@ -363,7 +363,7 @@ between them what the agenda brings due. The generation keeps what that run give
   drew.
 
 `reexecute(model, generation)` runs that log again and gives it back, step for step and slot for slot
-(OPERATION_SEMANTICS.md R12.9); `test/reexecute.test.ts` checks it on every example.
+(docs/OPERATION_SEMANTICS.md R12.9); `test/reexecute.test.ts` checks it on every example.
 
 Where the plan and the model part, the model wins. A command it refuses is a rejected step. A total or a stock is
 what the operations compute. A slot no operation sets keeps its creation's value: SYN-W023 names each such slot,
@@ -376,7 +376,7 @@ so every accepted step says `exact: false`. Its `changes` list what the model le
 field, as stored (the enum literal), and the fields the transition's operation sets to `now()`, `today()`
 or a literal, as long as they agree with the row's final values. A clock set again by a later step that
 the row does not keep is left out. Undoing the steps from the end gives the state and those fields exactly
-at every step; every other slot shows its final value, as decision 17 of the app's plan says. An instance
+at every step; every other slot shows its final value, as decision 17 of the model-to-instances plan says. An instance
 of an entity without a state machine (a customer, a product) is created by no step: it exists from step 0. The
 exception is an instance that an operation creates, outside its owner's own creation:
 - a show's category, through "Define a category";
@@ -386,7 +386,7 @@ Each such instance gets a step of that operation. The step comes after the first
 after, which is the instance the operation acts on, else the entity's owner, else the first instance it
 references; and before that instance's next step.
 
-**`view`: how the document reads.** A generation keeps its view with it (decision 18 of the app's plan): a
+**`view`: how the document reads.** A generation keeps its view with it (decision 18 of the model-to-instances plan): a
 story's lens and contexts are written by synthy (Pins, below); how its values read is the author's, given
 with `--view <file.json>`, a view object (`{ "timeZone": "Europe/Paris", "formats": { "Money": "{amount}
 {currency}" }, "contexts": [{ "context": "Storefront", "name": "The storefront" }], "hide": { … } }`) or a
@@ -420,7 +420,7 @@ const { checks, unreadable } = evaluateChecks(generation, domainJson, { about: [
 //   detail: 'lines[1].quantity = 0; min(1) max(1000)', source: { kind: 'constraint', name: 'OrderLine.quantity min(1) max(1000)' } }
 ```
 
-What it evaluates, on each instance (all, or those of `about`), as `app/OPERATION_SEMANTICS.md` (draft 1)
+What it evaluates, on each instance (all, or those of `about`), as `docs/OPERATION_SEMANTICS.md` (draft 1)
 §3 and §5 read the language:
 - field constraints: required (a field not declared `optional`), `min`, `max`, `range`, `minLength`,
   `maxLength`, `pattern`, enum membership, `unique` among the instances of the generation; on the members of
@@ -461,7 +461,7 @@ that is no slot, member, parameter, participant or enum member: only a quoted te
 operation or a function synthy does not know, or compares a list with a single value is listed in
 `unreadable` once; a rule some instances cannot decide (a slot the generation leaves out, an instance beyond
 it) is listed with the number of such instances, and yields no check for them. `now` (default the recipe's
-`asOf`) is what `now()` and `today()` read. On a large private model (6 779 individuals) the full run gives 45 958 checks in
+`asOf`) is what `now()` and `today()` read. On a large model (6 779 individuals) the full run gives 45 958 checks in
 about 200 ms; five instances through `about` take under 20 ms. `toGeneration(dataset, domain, { checks:
 'rules' })` (`synthesis generation --checks rules`) writes these checks into the generation instead of the facts'.
 
@@ -514,10 +514,10 @@ const again = produceAgain(toRecipeForm(r.generation).generation, newerDomain); 
   reach it, and the `rules` an editor may show while typing (bounds, lengths, pattern, unique).
   **`fits(description, value)`** is the structural test `applyPatch` makes: a value applies exactly when it
   fits. A reference to a read-only entity also accepts every class of the bounded context it is sourced from
-  (`reference.sourcedFrom`): `EventFile.host` (a `HostClub`) takes a `Club`. Given the
+  (`reference.sourcedFrom`): `Booking.host` (a `HostVenue`) takes a `Venue`. Given the
   individual, a collection of child entities a story names its own way is recognised by what it holds
   (`childCollections`; an empty one by the one child no other slot holds, else the child its name starts with).
-  An element of a list of references (`championnats[1]`) and an owned individual (`designations[1]`) are
+  An element of a list of references (`seasons[1]`) and an owned individual (`assignments[1]`) are
   described with `editedBy`: a `relink` of the whole list, or the element as a target of its own.
 - **`undoLastPatch(generation, domain)`** removes the last patch: a skipped one simply, an applied one by
   undoing its step, while that step is the last of the log (after an operation invoked since, undo says to
@@ -545,7 +545,7 @@ const again = produceAgain(toRecipeForm(r.generation).generation, newerDomain); 
   an owned collection requires, the scenario's rollups and the equalities through its references, and no
   reference beyond those the model requires (an instance the generation holds, drawn). A draw that breaks a rule
   is drawn again, up to twelve times; agreements, which need other instances, are not counted. `patch` is the
-  `add`, into the owner's collection for a child entity. On every class of the orders model and of a large private story,
+  `add`, into the owner's collection for a child entity. On every class of the orders model and of a large story,
   the add applies and breaks no constraint or invariant.
 
 ```bash
@@ -581,12 +581,12 @@ t.generationAt(k);                // the generation as of k, one document: the w
   stepping forward and jumping, against `undoStep` repeated from the end. The timeline keeps a checkpoint every
   `every` steps (32), made in one sweep from the end the first time a state is asked for; a state shares the
   individuals that did not change with its checkpoint and copies those a step touches. Stepping back undoes one
-  step; stepping forward or jumping starts from the nearest checkpoint after the target. On a large private model's starter
+  step; stepping forward or jumping starts from the nearest checkpoint after the target. On a large model's starter
   (6 779 individuals, 4 685 steps), measured by a probe (not a test: that model is not one of synthy's fixtures): the
   sweep 70 ms, a jump 0.3 ms, a step back 0.1 ms, a step forward 0.2 ms; the test bounds them on url-shortener.
 - **Exactness** (decision 17): a generator's step (`exact: false`) records the state field and what its
   operation sets to what synthy knows (`now()`, a literal, an enum member); a field it sets from what synthy
-  cannot know (`visa = command.visa`) shows its final value at the steps before. `asAtEnd(k, ref)` names those
+  cannot know (`approval = command.approval`) shows its final value at the steps before. `asAtEnd(k, ref)` names those
   slots; every other slot is exact at k.
 - **Checks**: the document's checks are about the state after the last step, whether a tool or an author wrote
   them, and `checksAt` gives them only at the last step (`final: true`); at an earlier step it evaluates the
@@ -600,12 +600,12 @@ t.generationAt(k);                // the generation as of k, one document: the w
 ### Running the model's operations
 
 The interpreter (`src/interpreter/`, `interpreter` in the package and in the browser bundle) runs the model's
-operations on a generation, as OPERATION_SEMANTICS.md 1.0 states them: a command applied to the state gives a step,
+operations on a generation, as docs/OPERATION_SEMANTICS.md 1.0 states them: a command applied to the state gives a step,
 accepted or refused with the kind of its rejection; the agenda (reactions, deadlines, recurring ticks, deliveries
 between bounded contexts, projection refreshes, compensations, injections) is derived from the log; the clock only
 moves forward. Every function takes the parsed model and a generation, and returns the generation with its new steps.
 
-`synthesis stub-types <domain>` writes `<model>.stub-types.ts` next to the model (OPERATION_SEMANTICS.md §11,
+`synthesis stub-types <domain>` writes `<model>.stub-types.ts` next to the model (docs/OPERATION_SEMANTICS.md §11,
 R11.2): the types a stub is written against, generated and edited by nobody, so that a stub in `<model>.stubs/`
 type-checks against the model (`import type { NotificationService_notifyCustomer } from '../orders.stub-types.ts'`).
 `run` and `report` read the stubs of `<model>.stubs/`, next to the generation or the model (R11.9): a service
@@ -620,7 +620,7 @@ is the stripper both hosts use: what is not erasable TypeScript is refused.
 `interpreter.agenda(model, g, { cursor })` lists what is due as of a step (the agenda of the generation forked
 there, item for item), and `interpreter.dueNow(model, g, { cursor, limit })` what a run's controls show: how many
 items are due at the clock, the first of them, the next one after. The log is swept once per generation and the
-sweep kept with it, so asking at every step of a timeline costs one sweep (0.6 s on a private dataset of 8 548 steps),
+sweep kept with it, so asking at every step of a timeline costs one sweep (0.6 s on a dataset of 8 548 steps),
 then about 10 ms a step. A run executes an overdue item at its clock, never before the log's last step.
 
 ```bash
@@ -660,7 +660,7 @@ and the `actual`.
 
 ### What an instance can do now
 
-`interpreter.operationsOn(model, generation, ref, env)` gives a card its menu (OPERATION_SEMANTICS.md R2.17), each
+`interpreter.operationsOn(model, generation, ref, env)` gives a card its menu (docs/OPERATION_SEMANTICS.md R2.17), each
 operation **tried without being applied** (the generation is not changed). An instance's card lists, in order:
 
 1. the command operations of its entity that act on an existing instance, invoked from the card (`from`);
@@ -696,7 +696,7 @@ const { operations } = interpreter.operationsOn(model, generation, { $ref: 'Orde
 //               actions: [{ operation: 'Process payment for an order', about: null, arguments: { orderId }, missing: ['method'] }] }], … }, …]
 ```
 
-Fast enough to run on every card the reader opens: on a large private story of 2 308 individuals and 40 classes,
+Fast enough to run on every card the reader opens: on a large story of 2 308 individuals and 40 classes,
 0.6 ms a card (median; 9 ms for the busiest, 17 operations), after one 64 ms first call that reads the model's
 report.
 
@@ -1029,7 +1029,7 @@ a path through one of the source's references reads; label `copied by <adapter>`
 draws the link without a hand-written list. A run copies the source's state as it was
 then and its other fields at their final value. A read-only entity read by synchronous query
 keeps no rows: a reference to it points at an instance of its source. A path a copy takes as
-its target's identity (`numero = numero.numero`) is drawn unique on the source, as an identity
+its target's identity (`code = code.code`) is drawn unique on the source, as an identity
 must be (a repeat takes the first free value). A reference to an
 asynchronous projection points at the copy its context holds, one that exists at the end, and
 the referencing row begins only once that copy does: a drawn row picks among the copies created
@@ -1446,12 +1446,11 @@ feasible first scenario derived from the model), `estimateRows(summary)` and `ca
 `datasetFiles`, `zipStore`. ESM consumers import `specy-synthy/browser`; the raw
 bundles are under `specy-synthy/bundle/*`. `dist/bundle/demo.html` is a bare harness page.
 
-The Specy app (`specy-skill/ui`) vendors `dist/bundle/synthy.js` next to the
+The Specy app vendors `dist/bundle/synthy.js` next to the
 Langium parser built for the browser (`specy-domain` `npm run build:browser`), so
 a `.domain` is parsed in the page by the CLI's own parser. `test/browser.test.ts`
 runs the bundle in Chromium and checks the CSV bytes equal Node's for the same
-seed; `test/app.test.ts` drives the app's tab end to end when `../metamodels`
-is checked out next to this folder.
+seed.
 
 ## Library use
 

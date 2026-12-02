@@ -11,7 +11,7 @@ import type { DomainModel } from '../src/domain/model.js';
 import type { Generation } from '../src/emit/generation.js';
 
 const root = resolve(import.meta.dirname, '..');
-const suite = JSON.parse(readFileSync(resolve(root, 'test/fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8')) as { models: Record<string, { parsed: unknown }> };
+const suite = JSON.parse(readFileSync(resolve(root, 'conformance/operation-semantics.conformance.json'), 'utf8')) as { models: Record<string, { parsed: unknown }> };
 const AT = '2026-02-01T10:00:00Z';
 const doc = (individuals: unknown[]): Generation => ({ $schema: 'https://specy.ai/schemas/generation/1.json', createdAt: AT, individuals, log: [] }) as unknown as Generation;
 type Defs = { entities: Record<string, unknown>[]; commands: Record<string, unknown>[]; values?: Record<string, unknown>[] };
@@ -55,30 +55,30 @@ describe('an identity typed by a value of one member', () => {
 });
 
 describe("a field designates an entity of its command's own context", () => {
-    // `nom : string` is the identity of a registered source in another context: it names no source in the clubs'
+    // `title : string` is the identity of a registered source in another context: it names no source in the venues'
     const model = {
         $schema: 'https://specy.ai/schemas/domain-model/1.json',
         organizations: [
             {
-                name: 'Federation',
+                name: 'Network',
                 contexts: [
-                    { name: 'Registry', modules: [{ name: 'Sources', definitions: { entities: [{ kind: 'entity', name: 'Source', identity: { name: 'nom', type: 'string' }, fields: [{ name: 'url', type: 'string' }] }] } }] },
+                    { name: 'Registry', modules: [{ name: 'Sources', definitions: { entities: [{ kind: 'entity', name: 'Source', identity: { name: 'title', type: 'string' }, fields: [{ name: 'url', type: 'string' }] }] } }] },
                     {
-                        name: 'Clubs',
+                        name: 'Venues',
                         modules: [
                             {
-                                name: 'Clubs',
+                                name: 'Venues',
                                 definitions: {
                                     entities: [
                                         {
                                             kind: 'entity',
-                                            name: 'Club',
+                                            name: 'Venue',
                                             identity: { name: 'id', type: 'uuid' },
-                                            fields: [{ name: 'nom', type: 'string' }],
-                                            operations: [{ name: 'Affiliate a club', on: 'AffiliateClub', trigger: { command: 'AffiliateClub' }, safety: 'unsafe', detail: [{ kind: 'creates', type: 'Club', assignments: [{ field: 'nom', value: { path: 'affiliateClub.nom' } }] }] }],
+                                            fields: [{ name: 'title', type: 'string' }],
+                                            operations: [{ name: 'Register a venue', on: 'RegisterVenue', trigger: { command: 'RegisterVenue' }, safety: 'unsafe', detail: [{ kind: 'creates', type: 'Venue', assignments: [{ field: 'title', value: { path: 'registerVenue.title' } }] }] }],
                                         },
                                     ],
-                                    commands: [{ kind: 'command', name: 'AffiliateClub', identity: { name: 'commandId', type: 'uuid' }, fields: [{ name: 'nom', type: 'string' }] }],
+                                    commands: [{ kind: 'command', name: 'RegisterVenue', identity: { name: 'commandId', type: 'uuid' }, fields: [{ name: 'title', type: 'string' }] }],
                                 },
                             },
                         ],
@@ -90,10 +90,10 @@ describe("a field designates an entity of its command's own context", () => {
 
     it('lists the field as the reader\'s to give, naming no entity of another context', () => {
         const g = doc([{ $entity: 'Source', $id: 'feed', $context: 'Registry', url: 'https://example.org/feed' }]);
-        const affiliate = operationsOn(model, g, { $ref: 'Club', $context: 'Clubs' }).operations.find(o => o.operation === 'Affiliate a club')!;
-        const nom = affiliate.fields.find(f => f.name === 'nom')!;
-        expect(nom.designates).toBeUndefined();
-        expect(nom.filled).toBeUndefined();
-        expect(nom.required).toBe(true);
+        const register = operationsOn(model, g, { $ref: 'Venue', $context: 'Venues' }).operations.find(o => o.operation === 'Register a venue')!;
+        const title = register.fields.find(f => f.name === 'title')!;
+        expect(title.designates).toBeUndefined();
+        expect(title.filled).toBeUndefined();
+        expect(title.required).toBe(true);
     });
 });

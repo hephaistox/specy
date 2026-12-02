@@ -1,5 +1,5 @@
 /**
- * The interpreter (OPERATION_SEMANTICS.md 1.0): a generation in, a generation out, with the steps a command, the
+ * The interpreter (docs/OPERATION_SEMANTICS.md 1.0): a generation in, a generation out, with the steps a command, the
  * agenda or the clock appends to its log. Pure and browser-safe: the pane calls it from a card (phase 7), `synthesis
  * run` from the command line. Every function takes the model in its parsed form and the generation, and returns
  * the generation extended, never changing the one it was given.
@@ -14,7 +14,7 @@ import { givenStubs, nodeStubHost, sortedHost, sortStubs, stubDigest, stubName, 
 import { durationText as durationTextMs } from './agenda.js';
 
 /**
- * The language changes of OPERATION_SEMANTICS.md Appendix A this build reads (the suite switches its cases by them),
+ * The language changes of docs/OPERATION_SEMANTICS.md Appendix A this build reads (the suite switches its cases by them),
  * from parser 2.1.0's nodes: D3 a precondition's `raising` (the error event of a refusal, and no other), D4 a
  * reaction's `arguments`, D10 a read-only entity's `sourceEntity`, `sourceMap` and `refresh`, D14 a transition's
  * `emits`, D24 a decimal's `scale(n)`.
@@ -1002,7 +1002,7 @@ export function tryCommand(model: DomainModel | DomainIndex, generation: Generat
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The generator's history, for the suite (OPERATION_SEMANTICS.md A.2, item 6)
+// The generator's history, for the suite (docs/OPERATION_SEMANTICS.md A.2, item 6)
 // ---------------------------------------------------------------------------------------------------------------------
 
 import { generate as generateDataset } from '../engine/generate.js';
@@ -1079,9 +1079,11 @@ function slotsOperationsSet(index: DomainIndex): Set<string> {
 
 
 /** The slots two sets of individuals hold differently, children included; `$text` and logged machine states left out. */
-/** Two slot values alike, a reference's `$context` that one side leaves out apart. */
+/** Two slot values alike, a reference's `$context` that one side leaves out apart, and an empty collection as none. */
 function sameSlot(a: unknown, b: unknown): boolean {
     if (a === b) return true;
+    const none = (x: unknown) => x === null || x === undefined || (Array.isArray(x) && x.length === 0);
+    if (none(a) && none(b)) return true;
     if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameSlot(x, b[i]));
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return JSON.stringify(a) === JSON.stringify(b);
     const x = a as Record<string, unknown>;

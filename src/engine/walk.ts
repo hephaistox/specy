@@ -153,7 +153,7 @@ export interface Threaded {
 }
 
 /**
- * The entity's other machines, carried along a walk of one (OPERATION_SEMANTICS.md R4.3, R4.8): a step whose
+ * The entity's other machines, carried along a walk of one (docs/OPERATION_SEMANTICS.md R4.3, R4.8): a step whose
  * operation takes part in another machine takes that machine's transition on it from the state it is in, the first
  * in declaration order; a creating step that names no start transition of a machine leaves it in the state its
  * state field gets from the operation's assignment or the field's default. A step whose operation takes part in a

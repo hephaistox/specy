@@ -1,5 +1,5 @@
 /**
- * The source of a read-only entity (OPERATION_SEMANTICS.md R8.4; SYNTH-METAMODEL.md, Copy): the entity
+ * The source of a read-only entity (docs/OPERATION_SEMANTICS.md R8.4; SYNTH-METAMODEL.md, Copy): the entity
  * `sourced-from Context.Entity` names (`sourceEntity`, parser 2.1.0, D10), else the entity of that context with the
  * same name, else the only one whose identity has the same name and type; and the source field of each slot: the
  * map's (`sourceMap`, a dotted field allowed), else the field of the same name. Shared by the interpreter (refreshes,

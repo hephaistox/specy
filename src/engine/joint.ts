@@ -117,7 +117,7 @@ function ev(n: Node, get: (p: string) => V, now?: Date, nullUnknown = false): V 
                 if (l === true || r === true) return true;
                 return l === false && r === false ? false : UNKNOWN;
             }
-            // `x = null`, `x != null`: a null test (OPERATION_SEMANTICS.md R3.4, Q18), as the semantic core reads it
+            // `x = null`, `x != null`: a null test (docs/OPERATION_SEMANTICS.md R3.4, Q18), as the semantic core reads it
             const nullLit = (y: Node) => (y.k === 'lit' && y.value === null) || (y.k === 'path' && y.path === 'null');
             if ((n.op === '=' || n.op === '!=') && (nullLit(n.left) || nullLit(n.right))) {
                 const v = ev(nullLit(n.left) ? n.right : n.left, get, now, nullUnknown);

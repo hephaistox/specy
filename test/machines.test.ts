@@ -1,5 +1,5 @@
 /**
- * Every machine of an entity (OPERATION_SEMANTICS.md R4.3, R4.8): the walk of the first machine carries the others
+ * Every machine of an entity (docs/OPERATION_SEMANTICS.md R4.3, R4.8): the walk of the first machine carries the others
  * along, each step taking its transition in every machine its operation takes part in, and so does a command a
  * reaction issues. A path another machine refuses is no walk; what is not walked is said (SYN-W022). Checked on
  * variants of the orders example, against the interpreter's replay and the certificate.

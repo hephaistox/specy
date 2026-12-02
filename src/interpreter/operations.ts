@@ -1,5 +1,5 @@
 /**
- * What a card lists (OPERATION_SEMANTICS.md R2.17) and trying a command (R2.18). For a card, every operation a reader
+ * What a card lists (docs/OPERATION_SEMANTICS.md R2.17) and trying a command (R2.18). For a card, every operation a reader
  * may invoke on the instance, each tried without being applied (`applyCommand` is functional: the try is
  * discarded): accepted, with what it would do; refused, with its rejection and what would unblock it (R2.15, R2.19);
  * or not executable, with the report's codes (§10). For each, the command's fields as a form needs them, with what

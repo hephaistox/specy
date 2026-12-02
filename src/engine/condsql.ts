@@ -176,7 +176,7 @@ export function predicateSql(n: Node, col: (path: string) => string | undefined,
                     const r = bool(x.right);
                     return l && r ? `(${l} ${x.op.toUpperCase()} ${r})` : undefined;
                 }
-                // `x = null`, `x != null`: a null test (OPERATION_SEMANTICS.md R3.4, Q18), never SQL's unknown
+                // `x = null`, `x != null`: a null test (docs/OPERATION_SEMANTICS.md R3.4, Q18), never SQL's unknown
                 const nullLit = (y: Node) => (y.k === 'lit' && y.value === null) || (y.k === 'path' && y.path === 'null');
                 if ((x.op === '=' || x.op === '!=') && (nullLit(x.left) || nullLit(x.right))) {
                     const v = val(nullLit(x.left) ? x.right : x.left);

@@ -1,6 +1,6 @@
 /**
  * The timeline of a generation (GENERATION-METAMODEL.md, "State as of a step", "Exactness", "Cursor"; decision
- * 17 of the app's plan): the generation as of any step, and what each step did.
+ * 17 of the model-to-instances plan): the generation as of any step, and what each step did.
  *
  *   const t = timeline(generation, domain)
  *   t.length                      → the number of steps (the cursor runs from 0, before the first, to it)
@@ -380,7 +380,7 @@ export class Timeline {
     }
 
     /**
-     * The slots of an instance an inexact step may have set without recording them (OPERATION_SEMANTICS.md R12.7): what
+     * The slots of an instance an inexact step may have set without recording them (docs/OPERATION_SEMANTICS.md R12.7): what
      * its operation, and each operation or service it calls, assigns in the model (their `sets`, the state fields of
      * their transitions), on its own instance and on every instance of the classes they act on, the log not saying
      * which; but a change it lists with its value before. An instance the step creates has none.
@@ -506,7 +506,7 @@ export class Timeline {
     }
 
     /**
-     * The slots a fork from step k cannot hold exactly (OPERATION_SEMANTICS.md R12.7): those that show their final value,
+     * The slots a fork from step k cannot hold exactly (docs/OPERATION_SEMANTICS.md R12.7): those that show their final value,
      * not the value they had then, as `{ target, path }`. None at the last step or for an exact log.
      */
     notKnownAt(k: number): { target: GenerationRef; path: string }[] {

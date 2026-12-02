@@ -2,16 +2,17 @@
 // Runs operation-semantics.conformance.json against synthesis' interpreter and reports, per case and per section,
 // what passes and what fails, with the rules each failing case cites.
 //
-//   node scripts/run-operation-semantics-suite.mjs                     every case
-//   node scripts/run-operation-semantics-suite.mjs --case 2.21 --case 4.   the cases whose id starts so
-//   node scripts/run-operation-semantics-suite.mjs --built D3,D4        language changes the interpreter reads
-//   node scripts/run-operation-semantics-suite.mjs --json report.json   also write the results as JSON
-//   node scripts/run-operation-semantics-suite.mjs --verbose            every mismatch, not the first of a case
-//   node scripts/run-operation-semantics-suite.mjs --suite other.json   another copy of the suite (its models' files from app/)
+//   node conformance/run-operation-semantics-suite.mjs                       every case
+//   node conformance/run-operation-semantics-suite.mjs --case 2.21 --case 4.  the cases whose id starts so
+//   node conformance/run-operation-semantics-suite.mjs --built D3,D4         language changes the interpreter reads
+//   node conformance/run-operation-semantics-suite.mjs --json report.json    also write the results as JSON
+//   node conformance/run-operation-semantics-suite.mjs --verbose             every mismatch, not the first of a case
+//   node conformance/run-operation-semantics-suite.mjs --suite other.json    another copy of the suite (its models' files from this folder)
 //
-// synthesis is ../synthesis (or $SYNTHESIS, or --synthesis <dir>), loaded from its dist/; the metamodels parser
-// (../metamodels or $SPECY_METAMODELS) gives the models their parsed form. Everything that depends on the shape
-// of synthesis' interpreter API is in ADAPTER below; the rest reads only the suite and the generation contract.
+// The interpreter under test is this repository's dist/ (or $SYNTHESIS, or --synthesis <dir>). A model the suite
+// gives without its parsed form is parsed by the metamodels repository's parser (../metamodels, or $SPECY_METAMODELS),
+// which also gives the acceptance-test exporter. Everything that depends on the shape of synthesis' interpreter API is
+// in ADAPTER below; the rest reads only the suite and the generation contract.
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
@@ -20,22 +21,24 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { givenGeneration, SUITE_CLOCK } from './operation-semantics-given.mjs';
 
-const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// this folder (conformance/) and the repository above it, whose dist/ is the build under test by default
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '..');
 const argv = process.argv.slice(2);
 const opt = name => {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : undefined;
 };
 const many = name => argv.flatMap((a, i) => (a === name ? [argv[i + 1]] : []));
-const synthesisDir = resolve(opt('--synthesis') ?? process.env.SYNTHESIS ?? join(app, '../synthesis'));
-const metamodels = resolve(process.env.SPECY_METAMODELS ?? join(app, '../metamodels'));
+const synthesisDir = resolve(opt('--synthesis') ?? process.env.SYNTHESIS ?? root);
+const metamodels = resolve(process.env.SPECY_METAMODELS ?? join(root, '../metamodels'));
 const parserCli = join(metamodels, 'src/langium/specy-domain/out/cli/index.js');
 const only = many('--case');
 const verbose = argv.includes('--verbose');
 const jsonOut = opt('--json');
 let built = new Set((opt('--built') ?? '').split(',').filter(Boolean));
 
-const suite = JSON.parse(readFileSync(resolve(opt('--suite') ?? join(app, 'operation-semantics.conformance.json')), 'utf8'));
+const suite = JSON.parse(readFileSync(resolve(opt('--suite') ?? join(here, 'operation-semantics.conformance.json')), 'utf8'));
 const work = mkdtempSync(join(tmpdir(), 'opsem-run-'));
 
 // ---------------------------------------------------------------------------
@@ -49,7 +52,7 @@ function parsedModel(name) {
     let parsed;
     if (m.parsed) parsed = m.parsed;
     else {
-        const file = m.file ? join(app, m.file) : join(work, `${name}.domain`);
+        const file = m.file ? join(here, m.file) : join(work, `${name}.domain`);
         if (!m.file) writeFileSync(file, m.dsl);
         try {
             parsed = JSON.parse(execFileSync('node', [parserCli, 'parse', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }));
@@ -161,7 +164,7 @@ const ADAPTER = {
         if (canon(ctx.generation) !== before || (r?.generation && canon(r.generation) !== before)) throw new Mismatch('try', 'the generation unchanged', 'a changed generation', 'R2.18');
         return r;
     },
-    // the generator's history of the model under an inline scenario (A.2, item 6): it becomes the given state, its
+    // the generator's history of the model under an inline scenario (§13.3): it becomes the given state, its
     // steps given steps, so that `then.steps` lists only what later actions append
     generate(ctx, a) {
         const r = need('generate')(ctx.model, { scenario: a.scenario, seed: a.seed }, env(ctx));

@@ -1,5 +1,5 @@
 /**
- * The four kinds of stub (OPERATION_SEMANTICS.md §11), read from `<model>.stubs/` (R11.9): each written against the
+ * The four kinds of stub (docs/OPERATION_SEMANTICS.md §11), read from `<model>.stubs/` (R11.9): each written against the
  * model's generated types, which type-check it, then run without a compiler, its types stripped. A service stub
  * answers a call, a function stub a function the model does not declare, an operation stub stands in for the effect
  * clauses, a projection stub makes each copy of a refresh. What a stub may not return is a stub-error; a file that

@@ -50,7 +50,7 @@ export type { Individual, IndividualOptions, Stub, HistoryEntry } from './emit/o
 export { toGeneration, mergeView, modelDigest, generationName, instantText, allIndividuals, findIndividuals, historyOf, checksOf, GENERATION_SCHEMA_ID } from './emit/generation.js';
 export { evaluateChecks, evaluateNextPreconditions, evaluateStepPreconditions } from './rules/checks.js';
 /**
- * The interpreter of OPERATION_SEMANTICS.md 1.0, generation in, generation out: `applyCommand`, `next`,
+ * The interpreter of docs/OPERATION_SEMANTICS.md 1.0, generation in, generation out: `applyCommand`, `next`,
  * `runUntilQuiet`, `runUntil`, `runUntilNothingDue`, `inject`, `applyEdit`, `undo`, `fork`, `replay`,
  * `checkProbes`, `evaluate`, `agenda`, `offers`, `readView`, and the executability report (`report`, §10).
  */

@@ -20,6 +20,7 @@ import { toGeneration } from '../emit/generation.js';
 import { parseScenario } from '../scenario/load.js';
 import type { Scenario } from '../scenario/model.js';
 import { applyToIndividuals, finishEdit, order, type Patch } from './apply.js';
+import { exactOption } from '../interpreter/index.js';
 
 export interface ProduceOptions {
     /** The scenario the recipe names: required when it is a file (`recipe.scenario.file`); the inline one otherwise. */
@@ -48,7 +49,8 @@ function checksOfRecipe(v: unknown): boolean | 'facts' | 'rules' {
 export function canProduceAgain(generation: Generation): string | undefined {
     if (generation.recipe?.tool !== 'specy-synthy') return `its recipe names the tool ${JSON.stringify(generation.recipe?.tool)}, not specy-synthy: synthy cannot run it`;
     if (generation.parent) return `it is a fork of ${generation.parent.name}: its recipe gives the whole of the parent's log, not the log up to step ${generation.parent.step ?? '?'}`;
-    if (generation.stubs?.length) return 'code stood in for operations in its log (stubs): the recipe does not produce those steps';
+    // a default stub answers as the seed draws (R11.6): an exact history's are given again; a written one is not the recipe's
+    if ((generation.stubs ?? []).some(s => (s as { author?: string }).author !== 'default')) return 'code stood in for operations in its log (stubs): the recipe does not produce those steps';
     const log = generation.log ?? [];
     // read from the steps' origin (GENERATION-METAMODEL.md, Who added a step): a reader's invocation, run or injection
     const added = log.find(s => s.origin === 'invocation' || s.origin === 'agenda' || s.origin === 'injection');
@@ -86,6 +88,8 @@ export function produceAgain(generation: Generation, domain: DomainModel | Domai
             model: { id: options.model?.id ?? generation.model.id, file: options.model?.file ?? generation.model.file, sha256: options.model?.sha256 ?? generation.model.sha256 },
             scenario: { file: recipe.scenario?.file, sha256: recipe.scenario?.sha256, inline: recipe.scenario?.inline },
             checks: options.checks ?? checksOfRecipe(recipe.options?.checks),
+            // a history the interpreter made exact is made exact again (phase 9)
+            ...((recipe.options as { history?: string } | undefined)?.history === 'exact' ? { exact: exactOption(index, scenario) } : {}),
         });
     } catch (e) {
         const reason = `the recipe no longer gives instances of this model: ${(e as Error).message.split('\n')[0]}`;

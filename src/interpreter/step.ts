@@ -1,5 +1,5 @@
 /**
- * One command applied to one state (OPERATION_SEMANTICS.md §2 to §5): the handler, the arguments, the target, the
+ * One command applied to one state (docs/OPERATION_SEMANTICS.md §2 to §5): the handler, the arguments, the target, the
  * bindings, the machines' admission, the preconditions, the effects, the transitions, the constraints and the
  * invariants, the postconditions, the events, and the step that records it, accepted or rejected (R2.2). Pure:
  * the state it is given is not changed; the new one is returned with the step.
@@ -13,7 +13,7 @@ import { Anchor } from '../rng/anchor.js';
 import type { Stream } from '../rng/stream.js';
 import { clausesOf, commandOf, createsOwner, designates, fieldsOf, handlersOf, machinesOf, names, namesStart, scopeOf, type Clause } from './model.js';
 import { idText, keyOf, refOf, State, type BaseSweep, type Ind } from './state.js';
-import { childNamedBy } from '../edits/slots.js';
+import { childNamedBy, ownedCollectionName } from '../edits/slots.js';
 import { stubName, type StubCallContext, type StubHost } from './stubs.js';
 import { standsForStub } from './report.js';
 
@@ -295,6 +295,14 @@ class StepRun {
             if (e instanceof Unreadable) return true;
             throw e;
         }
+    }
+
+    /** A bare replay, or a try with a field of its command the reader has not given yet: what fills a collection may be undecided. */
+    private fillsUndecided(): boolean {
+        if (this.lenient) return true;
+        if (!this.trial) return false;
+        const args = this.inv.arguments ?? {};
+        return fieldsOf(this.index.commands.get(this.inv.command)).some(f => args[f.name] === undefined || args[f.name] === null);
     }
 
     private readonly usedCreated = new Set<string>();
@@ -817,11 +825,11 @@ class StepRun {
                 case 'foreach': {
                     if (this.readsCommand(c.collection)) break;
                     const items = this.value(c.collection, this.state);
-                    // a collection slot an instance the state holds simply lacks (one the interpreter created holds no
-                    // child yet) is empty: no item, no clause runs (R3.7); any other Miss stays unknown, as before
+                    // a collection not held (R1.3), which a generation read rather than built leaves out, cannot be iterated:
+                    // the step is refused, not found and unknown (R3.7); an instance a run created holds its collections (R3.5)
                     if (items instanceof Miss) {
-                        const holder = items.info.holder ? (this.state.get(items.info.holder as GenerationRef) as Obj | undefined) : undefined;
-                        if (items.info.cause === 'not-held' && !!items.info.slot && !!holder && holder.$partial !== true && !(items.info.slot in holder)) break;
+                        const at = render(parseExpr(c.collection));
+                        throw new Rejection({ kind: 'not-found', unknown: true, notHeld: [at], reason: `${at}, which the step iterates, is not held: ${items.reason}` } as never);
                     }
                     const list = Array.isArray(items) ? items : items === null || items === undefined ? [] : [items];
                     const variable = String(c.variable);
@@ -890,7 +898,12 @@ class StepRun {
         for (const f of t.fields ?? []) {
             if (f.name === idName || values.some(v => v.field === f.name) || (logged && f.name in logged)) continue;
             const ft = this.index.typeOf(f.type);
-            if (ft.kind === 'collection') continue;
+            // a creation holds its collections, empty until something adds to them (R3.5); in a try that leaves the
+            // reader's fields undecided, what fills them may be undecided too: they stay unknown
+            if (ft.kind === 'collection') {
+                if (!this.fillsUndecided()) this.state.write(ind, f.name, []);
+                continue;
+            }
             const d = this.index.defaultOf(f);
             const cons = this.index.constraintsOf(f);
             // a value the record holds for a slot nothing assigns: a drawn one, labelled a default (R3.5, R12.9)
@@ -905,13 +918,22 @@ class StepRun {
         for (const r of t.references ?? []) {
             if (values.some(v => v.field === r.name) || (logged && r.name in logged)) continue;
             const card = parseCardinality(r.cardinality);
-            if (!card.single) continue;
+            if (!card.single) {
+                if (!this.fillsUndecided()) this.state.write(ind, r.name, []);
+                continue;
+            }
             // a required reference nothing assigns: the instance the record names, labelled a default (R3.5, R12.9)
             const kept = card.min > 0 ? this.recordedDefault(typeName, id, r.name) : undefined;
             if (kept && typeof kept === 'object' && '$ref' in (kept as object)) {
                 this.defaulted.add(r.name);
                 this.state.write(ind, r.name, structuredClone(kept));
             } else this.state.write(ind, r.name, null);
+        }
+        // an aggregate's child entities no slot names (`entities { Shipment }`): their collection, empty (R3.5)
+        for (const child of t.entities ?? []) {
+            if ((t.references ?? []).some(r => r.target === child) || (t.fields ?? []).some(f => this.index.typeOf(f.type).kind === 'collection' && (this.index.typeOf(f.type) as { element?: { name?: string } }).element?.name === child)) continue;
+            const name = ownedCollectionName(this.index, t, child);
+            if (!this.fillsUndecided() && !(name in ind)) this.state.write(ind, name, []);
         }
         this.bind(typeName, ind);
         if (!this.target && typeName === this.owner.name) this.target = ind;

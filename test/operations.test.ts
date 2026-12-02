@@ -1,5 +1,5 @@
 /**
- * What an instance can do now, for a card's menu (MODEL_TO_INSTANCES.md, phase 7; `operationsOn`): on the orders
+ * What an instance can do now, for a card's menu (the model-to-instances plan, phase 7; `operationsOn`): on the orders
  * model of the conformance suite, the plan's phase 7 scenario read from the menu: confirming an unpaid order is
  * refused and offers the payment; once the payment is captured, the confirmation is accepted. Every operation is
  * tried without being applied: the generation is not changed.
@@ -12,7 +12,7 @@ import type { Generation } from '../src/emit/generation.js';
 import type { DomainModel } from '../src/domain/model.js';
 
 const root = resolve(import.meta.dirname, '..');
-const suite = JSON.parse(readFileSync(resolve(root, 'test/fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8'));
+const suite = JSON.parse(readFileSync(resolve(root, 'conformance/operation-semantics.conformance.json'), 'utf8'));
 const model = suite.models.orders.parsed as DomainModel;
 const ORDER = '00000000-0000-4000-8000-0000000000d1';
 

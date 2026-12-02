@@ -1,10 +1,10 @@
-// A fictional sports club: a registration owns the rules applied to it (child entities), and the command that
+// A fictional gym: a registration owns the rules applied to it (child entities), and the command that
 // registers carries the rule set asked for under the same name (a value). The command's field is not the slot.
 // Renewing carries a date the registration keeps in a slot that must be in the past: a date drawn for the command
 // fits the slot it is assigned to. Assigning a locker sets its holder only: its seat, required, is what the generator
 // drew, and a seat the invariant refuses is a refusal the log keeps no trace of. A registration lapses two days after
 // it is made, by a deadline's reaction: a lapse the plan makes later repeats what the agenda already did.
-organization Club :: "Test fixture: a command field and a slot of one name and two kinds" {
+organization Gym :: "Test fixture: a command field and a slot of one name and two kinds" {
     context Members :: "Registrations" {
         module Registrations {
             enum RegistrationStatus {

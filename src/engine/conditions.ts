@@ -301,7 +301,7 @@ function bindPath(path: string, ctx: BindContext): Binding {
     // the command and its arguments
     const command = ctx.op?.on;
     const params = (ctx.op?.accepts ?? []).map(a => String(a).split(':')[0].trim());
-    // the command, by its type name with a lower-case initial or by `command` (OPERATION_SEMANTICS.md R3.1, 4)
+    // the command, by its type name with a lower-case initial or by `command` (docs/OPERATION_SEMANTICS.md R3.1, 4)
     if ((command && (head === lowerFirst(command) || head === command || head === 'command')) || params.includes(head)) return { role: 'argument' };
     if (head === 'event') return { role: 'argument' };
 

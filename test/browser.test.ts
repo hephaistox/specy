@@ -182,7 +182,7 @@ describe('synthy in Chromium', () => {
         await page.close();
     }, 60_000);
 
-    it('runs the operations of the model, its agenda and its report, as Node does (OPERATION_SEMANTICS.md)', async () => {
+    it('runs the operations of the model, its agenda and its report, as Node does (docs/OPERATION_SEMANTICS.md)', async () => {
         const domain = JSON.parse(readFileSync(resolve(root, 'examples/orders/orders.domain.json'), 'utf8')) as DomainModel;
         const scenarioJson = JSON.parse(readFileSync(resolve(root, 'examples/orders/teaching.synth.json'), 'utf8'));
         const gen = toGeneration(generate(domain, parseScenario(scenarioJson)), domain, { createdAt: '2026-11-10T09:00:00Z', name: 'teaching', scenario: { inline: scenarioJson } });
@@ -251,8 +251,8 @@ describe('synthy in Chromium', () => {
     }, 60_000);
 
     it('lists the written stub a host ran, with the file, digest and author the host gave (R11.7), as Node does', async () => {
-        const suite = JSON.parse(readFileSync(resolve(root, 'test/fixtures/operation-semantics/operation-semantics.conformance.json'), 'utf8'));
-        const { givenGeneration } = await import(resolve(root, 'test/fixtures/operation-semantics/scripts/operation-semantics-given.mjs'));
+        const suite = JSON.parse(readFileSync(resolve(root, 'conformance/operation-semantics.conformance.json'), 'utf8'));
+        const { givenGeneration } = await import(resolve(root, 'conformance/operation-semantics-given.mjs'));
         const c = suite.cases.find((x: { id: string }) => x.id.startsWith('11.01'));
         const g = givenGeneration(c, suite.fixtures);
         delete g.stubs;
