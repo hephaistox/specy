@@ -35,7 +35,7 @@
       "type": "object",
       "required": ["role", "file", "sha256"],
       "properties": {
-        "role": { "enum": ["domain", "scenario", "given", "pack", "words", "grammar"] },
+        "role": { "enum": ["domain", "scenario", "given", "pack", "words", "grammar", "inferences"] },
         "file": { "type": "string" },
         "sha256": { "$ref": "#/$defs/sha256" },
         "of": { "type": "string", "description": "given: the entity the rows are of; words, grammar: the field the list or the grammar is for." }
@@ -52,7 +52,8 @@
         "role": { "enum": ["identity", "fk", "state", "clock", "field", "synthetic"] },
         "path": { "type": "array", "items": { "type": "string" }, "description": "The field path in the entity when the column flattens a value type: totalAmount_amount is [\"totalAmount\", \"amount\"]." },
         "target": { "type": "string", "description": "fk: the entity the column references." },
-        "values": { "type": "array", "items": { "type": "string" }, "description": "The values the model allows: an enum's members or a state machine's states, as stored." }
+        "values": { "type": "array", "items": { "type": "string" }, "description": "The values the model allows: an enum's members or a state machine's states, as stored." },
+        "inferred": { "type": "object", "description": "Set when a language model wrote the column's texts (enrich): how (a pool of texts by the values the prompt carries, or one text per row), the rows that hold an inferred text, those that keep the fallback, and those whose text was asked twice. What the texts say is no fact: no question reads it.", "required": ["shape", "rows", "fallback", "retried"], "properties": { "shape": { "enum": ["pool", "row"] }, "rows": { "type": "integer", "minimum": 0 }, "fallback": { "type": "integer", "minimum": 0 }, "retried": { "type": "integer", "minimum": 0 } } }
       }
     },
     "table": {

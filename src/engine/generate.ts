@@ -168,6 +168,7 @@ export function generate(domain: DomainModel | DomainIndex, scenario: Scenario, 
         ...(refreshes.length ? { refreshes } : {}),
         ...(copies.length ? { copies } : {}),
         ...(pinned.length ? { pins: pinned } : {}),
+        ...(plan.inferences.length ? { inferences: plan.inferences } : {}),
         plan: summary,
         manifest: {
             $schema: MANIFEST_SCHEMA_ID,
@@ -284,10 +285,30 @@ function generateEntity(ep: EntityPlan, plan: Plan, ctx: GenContext, store: Map<
     const ids: (string | number)[] = [];
     const idType = index.typeOf(ep.identity.type);
     const givenIds = given && ep.supplied?.has(ep.identity.name);
+    // an identity typed by a value of one member that states a pattern (`id : Ulid`, `slug : Slug`): a text the
+    // pattern accepts, each once, since a command that names the instance is checked against it (R2.4); a label
+    // (`S-000012`) made every command of the planned history malformed
+    const idMember = idType.kind === 'value' ? (index.values.get(idType.name)?.fields ?? []) : [];
+    const idConstraints = idMember.length === 1 ? index.constraintsOf(idMember[0]) : undefined;
+    const idPattern = idConstraints?.pattern ? patternGenerator(idConstraints.pattern) : undefined;
+    const patterned = new Set<string>();
+    const fromPattern = (): string | undefined => {
+        if (!idPattern || idPattern instanceof RegexUnsupported) return undefined;
+        for (let attempt = 0; attempt < 50; attempt++) {
+            const s = idPattern.generate(idRng, { minLength: idConstraints!.minLength, maxLength: idConstraints!.maxLength });
+            if (s !== undefined && !patterned.has(s)) {
+                patterned.add(s);
+                return s;
+            }
+        }
+        return undefined;
+    };
     for (let i = 0; i < n; i++) {
+        const drawn = givenIds ? undefined : fromPattern();
         if (givenIds) ids.push(given![i][ep.identity.name] as string | number);
         else if (idType.kind === 'primitive' && (idType.primitive === 'int' || idType.primitive === 'long')) ids.push(i + 1);
         else if (idType.kind === 'primitive' && idType.primitive === 'uuid') ids.push(idRng.uuid());
+        else if (drawn !== undefined) ids.push(drawn);
         else ids.push(`${construct.name.replace(/[a-z]/g, '').slice(0, 3) || construct.name.slice(0, 3).toUpperCase()}-${String(i + 1).padStart(6, '0')}`);
     }
     // pins: the first rows, with the identity they state; a drawn identity never takes one a pin states

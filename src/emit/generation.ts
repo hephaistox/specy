@@ -32,7 +32,7 @@ import { jsonCell } from './json.js';
 import { sha256 } from './sha256.js';
 import { evaluateChecks, evaluateNextPreconditions, levelOf } from '../rules/checks.js';
 import { ownedCollectionName } from '../edits/slots.js';
-import { InstanceLookup, sameValue } from './instances.js';
+import { idText, InstanceLookup, sameValue } from './instances.js';
 
 export const GENERATION_SCHEMA_ID = 'https://specy.ai/schemas/generation/1.json';
 
@@ -342,6 +342,23 @@ export function toGeneration(dataset: Dataset, domain: DomainModel | DomainIndex
         if (pinLookup) pinLookup = new InstanceLookup(allIndividuals(doc).map(i => i.individual));
         const lens = (doc.view as { lens?: { roots?: GenerationRef[] } } | undefined)?.lens;
         if (lens?.roots && pinLookup) lens.roots = lens.roots.filter(r => pinLookup!.one(r));
+    }
+    // the texts a language model wrote (`enrich`, M15): the creation of each says who gave the slot its value, and
+    // the recipe names the lock they were read from, without which it does not give the same texts again
+    if (dataset.inferenceLock) (doc.recipe.options as Record<string, unknown>).inferences = dataset.inferenceLock;
+    if (dataset.inferredCells?.length && doc.log?.length) {
+        const cells = new Map(dataset.inferredCells.map(c => [`${c.entity}\u0000${c.slot}`, c.ids]));
+        doc.log = doc.log.map(s => {
+            if (!s.changes?.length || !s.created?.length) return s;
+            let touched = false;
+            const changes = s.changes.map(c => {
+                const ids = cells.get(`${c.target.$ref}\u0000${c.path}`);
+                if (!ids || !ids.has(idText(c.target.id)) || typeof c.to !== 'string' || !s.created!.some(r => r.$ref === c.target.$ref && idText(r.id) === idText(c.target.id))) return c;
+                touched = true;
+                return { ...c, by: 'inferred' };
+            });
+            return touched ? { ...s, changes } : s;
+        });
     }
     if (options.checks !== false) {
         const { checks, sameValues } = reader.checks();

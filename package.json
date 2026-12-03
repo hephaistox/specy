@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:browser": "vitest run test/browser.test.ts",
     "bench": "node scripts/bench.mjs",
+    "bench:twin": "node scripts/bench-twin.mjs",
     "sync:fixtures": "node scripts/sync-fixtures.mjs",
     "synthesis": "node dist/cli.js",
     "prepublishOnly": "npm run build && npx vitest run"
@@ -61,6 +62,8 @@
     "./verify/node": "./dist/verify/duckdb-node.js",
     "./verify/browser": "./dist/verify/duckdb-browser.js",
     "./browser": "./dist/browser.js",
+    "./twin": "./dist/twin/index.js",
+    "./infer": "./dist/infer/index.js",
     "./node": "./dist/node/index.js",
     "./bundle/*": "./dist/bundle/*",
     "./schema": "./schema/synth-scenario.schema.json",

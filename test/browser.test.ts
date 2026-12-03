@@ -329,4 +329,65 @@ describe('synthy in Chromium', () => {
         expect(results[3].ok && results[4].ok && results[5].ok).toBe(true);
         await page.close();
     }, 60_000);
+
+    it('serves a model as its API through fetch, the same requests giving the generation Node gives (M14)', async () => {
+        const fixture = (f: string) => JSON.parse(readFileSync(resolve(root, 'test/fixtures/roster', f), 'utf8')) as Record<string, unknown>;
+        const input = {
+            model: fixture('roster.domain.json'),
+            openapi: fixture('roster.openapi.json'),
+            twin: fixture('roster.twin.json'),
+            stubSources: [{ file: 'roster.stubs/Numbers.next.ts', author: 'agent', sha256: '', source: "// written by an agent (specy:domain-stubs)\nconst next = (_args: unknown, ctx: { random: { int(min: number, max: number): number } }) => ({ value: 'p-' + ctx.random.int(0, 999999) });\nexport default next;\n" }],
+        };
+        // a page has no node:crypto and runs no file: the digest comes with the source, and the host is the page's own
+        input.stubSources[0].sha256 = (await import('node:crypto')).createHash('sha256').update(input.stubSources[0].source).digest('hex');
+        const work = async (S: Pick<typeof import('../src/browser.js'), 'twin' | 'interpreter'>, given: typeof input) => {
+            const host = { has: (n: string) => n === 'Numbers.next', call: (_n: string, _a: unknown, ctx: { random: { int(lo: number, hi: number): number } }) => ({ ok: true as const, value: { value: 'p-' + ctx.random.int(0, 999999) } }) };
+            const env = { stubs: host, stubSources: given.stubSources, stem: 'roster' };
+            const twin = S.twin.createTwin(given.model as never, { twin: given.twin as never, openapi: given.openapi, world: 'empty', seed: 7, asOf: '2026-12-01T09:00:00Z', env, control: '/_twin' });
+            const seen: unknown[] = [];
+            const call = async (method: string, path: string, body?: unknown, session?: string) => {
+                const r = await twin.fetch(new Request(`https://school.example${path}`, { method, headers: { 'content-type': 'application/json', ...(session ? { 'x-twin-session': session } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) }));
+                const text = await r.text();
+                seen.push([method, path, r.status, r.headers.get('location'), text ? JSON.parse(text) : null]);
+                return text ? (JSON.parse(text) as { data?: unknown }) : {};
+            };
+            await call('POST', '/api/members', { code: 'ada', mail: 'ada@example.com', nickname: 'Ada' });
+            await call('POST', '/api/members', { code: 'bob', mail: 'bob@example.com' });
+            await call('POST', '/api/members', { code: 'ada', mail: 'again@example.com' });
+            await call('POST', '/api/courses', { code: 'ddd', title: 'Modelling' });
+            await call('PUT', '/api/courses/ddd/seats/ada');
+            await call('PUT', '/api/courses/ddd/seats/zed');
+            const passes = (await call('POST', '/api/courses/ddd/passes')).data as { number: string }[];
+            await call('POST', `/api/passes/${passes[0].number}/use`);
+            await call('POST', `/api/passes/${passes[0].number}/use`);
+            await call('GET', '/api/courses/ddd');
+            await call('GET', '/api/members?mail=bob@example.com');
+            await call('GET', '/api/health');
+            await call('GET', '/api/members', undefined, 'another');
+            await call('POST', '/_twin/clock', { by: 'PT1H' });
+            const world = await twin.snapshot();
+            const again = S.interpreter.reexecute(given.model as never, world, env);
+            return JSON.stringify({ seen, world, divergences: (again.messages ?? []).filter(m => m.code === 'OPS-R04') });
+        };
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(`${server.url}/bundle/demo.html`);
+        await page.waitForFunction(() => typeof (window as unknown as { Synthy?: unknown }).Synthy !== 'undefined');
+        const inBrowser = await page.evaluate(
+            async ({ given, source }) => {
+                const S = (window as unknown as { Synthy: typeof import('../src/browser.js') }).Synthy;
+                return (await (0, eval)(`(${source})`)(S, given)) as string;
+            },
+            { given: input, source: work.toString() },
+        );
+        expect(errors).toEqual([]);
+        const inNode = await work(await import('../src/browser.js'), input);
+        expect(JSON.parse(inBrowser)).toEqual(JSON.parse(inNode));
+        expect(inBrowser).toBe(inNode);
+        const told = JSON.parse(inNode) as { seen: [string, string, number][]; world: { log: unknown[] }; divergences: unknown[] };
+        expect(told.seen.map(s => s[2])).toEqual([201, 201, 409, 201, 200, 404, 201, 200, 409, 200, 200, 501, 200, 200]);
+        expect([told.world.log.length, told.divergences]).toEqual([9, []]);
+        await page.close();
+    }, 60_000);
 });

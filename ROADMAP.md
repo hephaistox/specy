@@ -15,7 +15,8 @@ Guiding principles, so the milestones can be judged against them:
 2. Domain invariants are hard. Outcomes bend, or the run refuses with a compiler-style conflict.
 3. Facts are written from declarations, never measured; verification shares no code with generation.
 4. Anchored randomness: a change touches only the columns it names.
-5. The generator is a deterministic program. Skills and LLMs write scenarios, never rows.
+5. The generator is a deterministic program. A language model writes scenarios, vocabulary and the
+   text of fields no rule reads; it decides no fact, and what it wrote is pinned (M15).
 
 ---
 
@@ -1115,6 +1116,302 @@ patterns, row invariants, preconditions per instance).
 
 ---
 
+## M14 — The twin: a model served as its API · done except the rule-abiding plan (2026-12-02, unreleased)
+
+**Status (2026-12-02).** Built: `specy-synthy/twin` (`createTwin`, `fetch`, `command`, `read`, `list`,
+`advance`, `fork`, `snapshot`, `reset`, `session`), the twin document and its schema
+(`schema/twin.schema.json`), `checkTwin` (`TWIN-E000` to `E009`, `TWIN-W001` to `W003`), `bindTwin`,
+sessions by header, the manual and the wall clock, the control routes, the store (`fileStore` and
+`serveTwin` in `specy-synthy/node`), `synthesis twin`, `twin bind`, `twin check`, R11.5's paragraph on
+whose stubs a twin runs, the browser test, the bench. The Done-when holds on the trainings application,
+in its repository: `trainings.twin.json` binds 57 of the 58 operations of `docs/api/openapi.json` and
+lists the last; `docs/synthesis/twin/journey.mjs` runs the journey through `fetch` (95 checks) and
+`reexecute` gives the generation back.
+
+The bench (`npm run bench:twin`, the roster fixture, one process):
+
+| Steps in the log | Accepted commands/s | Refused/s | Reads/s | Lists of 50/s | Heap |
+|---:|---:|---:|---:|---:|---:|
+| 1 000 | 2 846 | 3 560 | 15 846 | 5 151 | 19 MB |
+| 10 000 | 2 939 | 3 459 | 37 266 | 2 282 | 44 MB |
+| 100 000 | 127 | 222 | 26 196 | 64 | 311 MB |
+
+Flat to 10 000 steps. At 100 000 a step copies three arrays as long as the log (the log, the roots, the
+individuals): a generation is a plain document, in and out. A checkpoint, or a log the steps share,
+would remove them; it is a rule of the operation semantics to write first (R1.6), and is not done.
+
+Found on the way and fixed (`CHANGELOG.md`): an instance keyed by `String(id)` where its identity is a
+value; `findBy<Field>` reading every instance at every step; the state's index keeping every earlier
+array alive; a command's argument not held to the constraints of its value type (R2.4).
+
+**Open.**
+- **The planned history does not abide by the rules yet** (the first item of the scope below, not
+  started). The exact history of the trainings starter scenario refuses `ScheduleSession` and
+  `EvaluateTrainer`; the twin is seeded empty and filled by commands, or seeded with `history:
+  'planned'`.
+- A child is indexed by its identity alone. The default stub of an operation that returns a value type
+  gives a scalar. No specy-skill skill completes a twin document yet.
+- On the trainings twin: the members of a wire resource the model does not hold are left out;
+  `import_learners` answers the client's learners; a malformed value answers 400 where the application
+  answers 422 with its own code.
+
+**Goal.** Call synthesis from inside an application as a library that stands in for an existing system: a
+world seeded once from a scenario, then run by the interpreter, answering the routes of that system's
+OpenAPI description. A `POST` is a command, a `GET` reads the state the commands left, and a refusal is
+the model's own. No language model in this milestone.
+
+**Decisions (2026-12-02).** The routes come from the OpenAPI description of the real system, for the
+moment (a `.arch` interface may give them later). The twin is plausible and rule-abiding: it is not
+measured against recorded traffic. It ships as a subpath of this package, `specy-synthy/twin`.
+
+**The example it is built with** (decided 2026-12-02): the trainings application, a model extracted from
+running code (`trainings.domain`: one context, seven modules, 15 aggregates) and its integration API,
+`/api/v1`. **It lives in the application's repository, not here**: the model, its stubs
+(`trainings.stubs/`), the OpenAPI description, the twin document to come, and
+`docs/synthesis/` (the report of the corrections and a replay of 147 commands). What it gives today:
+- **The OpenAPI description exists**: `docs/api/openapi.json`, generated from the list of 58 operations the
+  routes and the MCP tools are both made from. A success is a generic `DataEnvelope`, so the response
+  schemas say little: what an instance looks like on the wire is written in the twin document, from the
+  handlers and the acceptance tests. An error is `{ error: { code, message } }`, behind a bearer key (401,
+  and 403 when a read key writes), with the application's convention for statuses: 404 for what does not
+  exist, 409 for a conflict with what does, 422 for a rule refused, 400 for a body that does not parse.
+- **The model runs** (corrected 2026-12-02, rather than the semantics widened). `synthesis report`: 93
+  elements executable, 24 with a stub, 1 not (a reaction that issues one command a learner), where it was
+  59, 8 and 42. Every command operation names its instance (`resolves`) and what it writes (`creates`,
+  `sets`); a rule over all the instances of a class reads them from a repository, handed to a domain
+  service's operation when it quantifies; 14 stubs hold what the language does not state (a minted
+  identifier, a derived slug, an element taken out of a list). The replay answers as expected on its 147
+  steps, the refusals with the application's codes in their reasons.
+- **Its starter generation stops at the first session**: 208 of 523 planned steps accepted (every client,
+  manager, program, trainer and learner), none of the 20 sessions, since the generator plans
+  `ScheduleSession` with no trainer.
+
+**Scope.**
+- **First, the planned history abides by the rules.** The model runs; a seeded world needs sessions, and
+  the generator does not yet plan arguments the model accepts: a list a precondition wants non-empty
+  (`trainerSlugs`), a map whose keys a rule fixes (the ratings of a grid), an argument that must equal a
+  slot of the instance another argument names (the client of a payment is the session's), the dates of a
+  list, a required member of a value. Each is planned from the rule that judges it, or the scenario states
+  it. Done when the starter generation of the trainings model holds sessions with their enrollments and
+  attendance, and no step is refused for the shape of an argument. Until then the twin is seeded by a
+  scenario of commands, as the replay does.
+- **What the model asked of the interpreter** (done 2026-12-02, `CHANGELOG.md`): identities typed by a
+  value type in `resolves`, in finders and in the states kept in the log; an optional argument left out
+  read as null; a stub called through its port; an instance a service creates entering its machine; an
+  operation stub taking a child out of its aggregate; a command step recording what it removed. Still
+  open: a child is indexed by its identity alone, so two aggregates holding a child of the same name share
+  one place in the index (an enrollment is named by its learner).
+- **A refusal by a machine carries no code.** Signing a convention twice is refused by its state machine
+  before the precondition that says `CONVENTION_ALREADY_ORG_SIGNED` is read. The twin document maps a state
+  refusal of an operation to the code and the status the application gives, or the model moves the reason
+  to the transition.
+- **The world is seeded, not generated per request.** `createTwin(model, options)` runs
+  `interpreter.generate(model, { scenario, seed })` once (the starter scenario when none is given), or
+  takes a generation. Outcomes, mixes, rollups and coupled walks are solved over the whole population, so
+  a row made on demand could not agree with the list it belongs to. From there every request is the
+  interpreter's: `applyCommand`, `evaluate`, `readView`, the repository operations R3.9 derives
+  (`getById`, `findBy<Field>`, `search`).
+- **A twin document** (`orders.twin.json`, JSON or YAML, its schema in `schema/`): the OpenAPI file, and
+  for each operation what it is bound to: a command with where each argument comes from (path, query,
+  body), an instance read, a list (a repository finder, with the filters, the order and the paging the
+  route declares), or a safe operation evaluated; and how an instance is written on the wire where the
+  response schema does not spell its slots as the model does. Accepted steps answer with the status the
+  description declares; each rejection kind has a status (`not-found` 404, `malformed` 400, a
+  precondition, a state, an invariant or a constraint 409, `service-failure` 502), which the twin document
+  may set for a precondition by its name (the trainings application answers 422 for a rule refused and
+  409 for a conflict), and a body carrying the reason the model gives; a route bound to nothing answers 501 and names itself.
+- **`checkTwin(model, openapi, twin)`**, before any request: every route bound or listed as unbound,
+  every required member of a response reachable from a slot, kinds and enum members agreeing, each with a
+  code of its own family, as `check` does for a scenario. `synthesis twin bind <openapi> <domain>` writes
+  a first twin document from the names (an `operationId` and a command, a schema and an entity); a
+  specy-skill skill completes it, as `synth-design` completes a scenario.
+- **One entry, `twin.fetch(request): Promise<Response>`**, on the Fetch API's types: Node's `http`
+  through three lines, a Worker as is, a page through a service worker or a mocking library. Pure and
+  browser-safe, in the bundle, no new dependency. It returns a promise from the first version, so that
+  M16 changes no signature. Beside it, `command`, `read`, `list`, `advance`, `fork`, `snapshot` for a
+  caller that has no HTTP.
+- **A session** owns the current generation: one writer at a time, reads on the last committed state. A
+  header names a session, a fork of the seeded world made on first use and dropped on reset, so that
+  two tests, or two agents, never see each other's steps; the generations share what they do not change.
+- **The clock** (R1.5): `manual`, the default, moves only when told; `wall` follows the instant the host
+  gives and runs what fell due before each request. Control routes under a prefix the host opts into:
+  advance the clock, reset, snapshot, the tail of the log, what is due.
+- **A store** `{ load, save }`: memory by default, a file in `specy-synthy/node`.
+- **Stubs**: the default ones and those the host gives when it creates the twin, never one a request
+  carries. R11.5 says a stub never runs on a hosting server: it is amended to say whose stubs a deployed
+  twin runs, and that Node's `vm` confines mistakes, not adversaries.
+- **A long life, measured first.** A step copies the log and the agenda is a function of the log (R1.6):
+  right for a story, unmeasured for a process that answers for days. `npm run bench:twin` gives the cost
+  of a request against the length of the log. If it grows, a checkpoint (the state, the items armed, the
+  counters) becomes a rule of the operation semantics with its conformance cases, since R1.6 says the
+  agenda is not stored.
+- `synthesis twin <domain> [<scenario>] --openapi api.yaml --twin orders.twin.json --port 4010`.
+
+**Done when.** The trainings application's OpenAPI description (`docs/api/openapi.json`) has a twin
+document, in its repository, that `checkTwin` passes, every route bound or listed. Through `fetch`, a test registers a
+client, a trainer and two learners, schedules a session of a program, enrolls the learners, records
+attendance, completes the session, and reads back through the `GET` routes what the log says. Registering
+a second client under the same slug answers 409, enrolling beyond the capacity answers 409 with the
+reason of `enrollmentWithinCapacity`, a learner of a client nobody registered answers 404, and each error
+body carries the code the application gives. Two sessions of the twin do not see each other's
+registrations; the same seed and the same requests give the same generation byte for byte, and
+`reexecute` gives it back; the browser test runs the same requests in a page; the bench states requests
+per second at 1 000 and at 100 000 steps. The application's own API acceptance tests are the reference a
+reader compares against; running them on the twin is left open with recorded traffic.
+
+**Left open.** Authentication (any credential is accepted), webhooks and other outgoing calls, GraphQL
+and gRPC, latency and fault injection, a route bound to a `.arch` interface, an identity nobody created
+answered by a proposed individual seeded by the identity (`proposeIndividual`), and conformance to
+recorded traffic (`runAcceptance` already runs such a document; mimic mode stays last).
+
+**Depends on.** The interpreter and exact histories (phase 9), generations.
+
+---
+
+## M15 — Inferred fields · done except the language tooling (2026-12-02, unreleased)
+
+**Status (2026-12-02).** Built: `vocabulary.infers` in JSON and YAML; the planner's leaf rule and
+`SYN-E030`; `generate()` unchanged; `enrich`, `enrichPinned`, `inferenceEstimate` (`specy-synthy/infer`);
+the lock (`InferenceLock`, `<scenario>.inferences.jsonl`); the three policies; the bounds, asked again
+once; the manifest's `inferred` and the input role `inferences`; `recipe.options.inferences`,
+`canProduceAgain` and `produceAgain` with the lock; `check` stating what each prompt sends;
+`synthesis generate --inferences pinned`. The Done-when holds on the trainings model
+(`docs/synthesis/infer/infer.mjs` in its repository, 22 checks, with the script's own inferrer): 284
+texts asked for 100 evaluations and 78 payments, `live` then `pinned` byte for byte, no call after a
+column is added, `SYN-E030` for the conclusion and for an identity.
+
+Decided while building:
+- `enrich(dataset, options)`: the dataset carries the plan of its inferences, so the scenario is not
+  passed again.
+- A per-row text has a key of its own row (the row's identity is in it): two evaluations with the same
+  conclusion read differently. A pool's key has the values only.
+- A generation names its lock in `recipe.options.inferences`; the slot-by-slot `by: "inferred"` is
+  written where the history is exact (a planned step states what it created, not its slots).
+- The command line asks no model: `live` is a program's.
+
+**Open.** The language tooling of the last scope item (the `.synth` grammar, the validator, the
+printer, the EBNF, the scenario's JSON Schema, the metamodel, the synth-design skill): they live in
+metamodels and specy-skill, and the printer here refuses an inferred field instead of dropping it. The
+MCP server's sampling. The fast-check arbitraries take the fallback. A precondition on the argument of
+the command that creates the row is not counted as a read of the field.
+
+**Goal.** Let a language model write the text of a field from the row's other values, where a grammar
+reads as one: a support message that names its order's state, a review that fits its rating. The run that
+calls the model is not reproducible; what it wrote is recorded, and every run after it is.
+
+**Principle 5 becomes**: the generator is a deterministic program; a language model writes scenarios,
+vocabulary and the text of fields no rule reads; it decides no fact, and what it wrote is pinned.
+
+**Scope.**
+- **A field's source, not a mode of the engine.** `Ticket.body infer "…{order.status}…"` in the
+  `vocabulary` block, with the grammar or word list it falls back to; JSON and YAML alike. The
+  placeholders name fields of the row, of its `per` parent, or through one declared reference (M13's
+  rule).
+- **A leaf, checked.** An inferred field is text; it is not an identity, not `unique`, and nothing reads
+  it: no invariant, precondition, derivation, rollup, condition, outcome, copy, grammar's `by`, operation
+  or other inferred field. The planner knows what each rule reads; a field that is read is a conflict
+  with its own code. So no fact, no question of the certificate and no other column depends on a model's
+  answer. A rule may ask whether an optional inferred field is defined, never what it says: the
+  deterministic pass decides that it is there, and the model writes the text. The trainings model has the
+  case: `TrainerEvaluation.developmentActions` is free text, and `actionsWhenNotPlainlyConfirmed`
+  requires it when the conclusion is not a plain confirmation.
+- **Two shapes.** A **pool** (the default): for each value of the fields it is keyed by, the model
+  writes *n* texts once, and each row draws one from its own forked stream; after that it is a word
+  list. **Per row**: the prompt carries the row's values; `check` states the number of calls before any
+  is made, and a limit sends the rows beyond it to the fallback.
+- **After the deterministic pass.** `generate()` stays synchronous and pure and gives every inferred
+  field its fallback, so a dataset is whole without a model. `enrich(dataset, scenario, { inferrer,
+  policy, lock })` is the one asynchronous function: it reads final values (after repair and the exact
+  history) and replaces the field. The host gives the `Inferrer`, a function from a batch of prompts to a
+  batch of texts, as it gives the SQL engine and the stub host; the package ships none and holds no key.
+  An adapter for one provider is a package of its own.
+- **A lock**, `<scenario>.inferences.jsonl`: one line per text, keyed by the digest of the model's
+  name, the prompt and the values it carried. Three policies: `off` (fallbacks, no call, the default),
+  `pinned` (the lock alone; a key it lacks takes the fallback and is reported), `live` (calls for the
+  keys it lacks, and appends). The values in a prompt come from anchored streams, so adding a column or
+  an outcome changes no key and makes no call. The lock is an input of the recipe with its digest (role
+  `inferences`): with it, `produceAgain` gives the same bytes; without it, `canProduceAgain` says so.
+- **Bounds held.** A text that breaks the field's length or pattern is asked again, then replaced by the
+  fallback; the manifest marks the column `inferred` and counts both. The certificate asks of it what it
+  asks of any text column, and nothing about what it says.
+- **What leaves the machine.** A prompt carries row values, a given's among them. `check` lists the
+  fields each prompt sends and names the given files they come from; `off` and `pinned` send nothing.
+- **In a generation**, the slot's creation records `by: "inferred"` (the member is a free string today;
+  metamodels' description says so).
+- **Language and tooling** (specy-skill): the grammar, the validator with the same code, the printer,
+  the EBNF, the JSON Schema, the metamodel, the synth-design skill, which still writes no row.
+
+**Done when.** On the trainings model, a scenario infers `TrainerEvaluation.strengths` and
+`improvements` per row from the evaluation's ratings and conclusion, `developmentActions` where the
+invariant requires it, and `PaymentRecord.notes` from a pool. With an inferrer that the test supplies:
+`live` then `pinned` give the same dataset and the same generation, byte for byte; adding a column to the scenario makes no call; a text that breaks its
+pattern falls back and is counted; a rule that reads an inferred field is refused by `check`; a scenario
+without `infer` writes the bytes it writes today.
+
+**Left open.** The MCP server asking its client's model through the protocol's sampling, so that an
+agent's own model fills the lock; an advisory question judged by a model; the fast-check arbitraries,
+which take the fallback.
+
+**Depends on.** M11 (grammars, forked streams), M13 (reading through a reference), M9 (the manifest's
+inputs; `inferred` is an optional member, within the schema's major).
+
+---
+
+## M16 — Inference inside the twin · done except the generation schema (2026-12-02, unreleased)
+
+**Status (2026-12-02).** Built: the twin's `inferences` option (read when read, the lock as the memo,
+`twin.inferences()`); prompt stubs (`<Owner>.<operation>.prompt.md`), `applyCommandInferring`,
+`runUntilInferring`, `applyCommandAnswered`; R11.1, R11.5, R11.7, R11.9 and R11.10 amended; five
+conformance cases with recorded answers (11.26 to 11.30) and the `reviewing` model. The Done-when holds:
+the trainings twin (`docs/synthesis/twin/infer.mjs` in its repository, 14 checks) lists 100 trainer
+evaluations with no call, reads 3 with 3 calls, and a twin started from the generation it left and its
+lock answers the same reads with no inferrer; on the orders model `NotificationService.notifyCustomer` is
+answered by a prompt and its generation is re-executed with no inferrer, step for step
+(`test/inferred-stubs.test.ts`, conformance 11.26).
+
+Decided while building:
+- The texts are not written into the generation. The lock is the memo and a read lays them over the
+  instance, so a read changes no slot and the generation re-executes as it did. The generation a twin
+  leaves answers the same reads with its lock, under `pinned`.
+- A slot a step wrote keeps what the step wrote: the overlay holds only while the slot has the value the
+  deterministic pass gave it.
+- `notifyCustomer` returns nothing. A prompt for such an operation writes what the service said; the
+  call records it as its result and no rule reads it (R11.1).
+- Without a model a prompt stub does not act and the default stub answers, as a field takes its fallback.
+- The trainings world is the planned one (`history: 'planned'`): its exact history refuses
+  `EvaluateTrainer`, the ratings being drawn without their grid (M14's open item).
+
+**Open.** The generation schema's `stubs.author` (metamodels) does not name `inferred`: a generation
+that lists an inferred stub does not pass it until it does. A pool is read from the lock only: a twin
+does not ask for a pool's texts.
+
+**Goal.** A twin whose texts and whose unmodelled services are answered by a language model, paid for
+only where a request reads them, and replayed without one.
+
+**Scope.**
+- **Read when read.** A twin created with an inferrer under `live` fills a per-row inferred field the
+  first time an instance is read; the lock is the memo, and a read appends no step. `pinned` and `off`
+  answer as M15 says.
+- **Inferred stubs.** A service operation without a body may be answered by a prompt
+  (`<model>.stubs/<Operation>.prompt.md`) instead of a function, when its return type is text, an enum or
+  a value of those: a fraud verdict, the wording of a notification. The interpreter stays synchronous: the
+  host suspends the call (`StubSuspend`), awaits the model, and runs the action again with the answer, as
+  R11.5 already lets a Web Worker do. The answer is in the step's `calls`, so `reexecute` asks nobody.
+- **The semantics say so.** R11.1 gains the kind of author (`inferred`, in the generation schema's
+  `stubs.author`), R11.5 its exception: an inferred stub's determinism is that of its recorded answer.
+  Conformance cases with a recorded answer.
+
+**Done when.** The twin of the trainings application, with a supplied inferrer, lists 100 trainer
+evaluations and makes no call, reads 3 of them and makes 3; the generation it leaves answers the same
+reads with no inferrer. None of the eight services the trainings model stubs returns prose (a rendered
+PDF, a message id, nothing), so the inferred stub is proved where the model has one: the orders model's
+`NotificationService.notifyCustomer`, answered by a prompt, its generation re-executed with no inferrer,
+step for step.
+
+**Depends on.** M14, M15.
+
+---
+
 ## Later / backlog
 
 - Streaming generation for 10M+ rows with per-batch anchoring.
@@ -1175,3 +1472,7 @@ M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10 → M11. M3 m
 app integration is the priority; M4 goes before M5 so the document is fixed before new
 constructs arrive in three encodings at once; M8 goes before M9 so the questions it adds
 (patterns, lengths, check digits) are in the certificate schema when M9 freezes it.
+
+M14 → M15 → M16. The twin goes first: it touches no principle, and its `fetch` and its session are the
+shape M16's lazy inference has to fit. M15 stands alone and may run beside M14, since it only adds a pass
+after `generate`.

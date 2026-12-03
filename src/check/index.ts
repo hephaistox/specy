@@ -22,6 +22,11 @@ export interface CheckReport {
     conflicts: Conflict[];
     plan?: Plan;
     summary?: PlanSummary;
+    /**
+     * The fields a language model writes (M15), before any call is made: how many texts a live run asks for at most,
+     * and what each prompt sends, with the given file a value comes from. `off` and `pinned` send nothing.
+     */
+    inferences?: { field: string; shape: 'pool' | 'row'; texts: string; atMost?: number; sends: { path: string; from: string; given?: string }[] }[];
 }
 
 export function check(domain: DomainModel | DomainIndex, scenario: Scenario): CheckReport {
@@ -41,7 +46,16 @@ export function check(domain: DomainModel | DomainIndex, scenario: Scenario): Ch
         conflicts: conflicts.items,
         plan: conflicts.ok ? plan : undefined,
         summary: plan ? summarize(plan, scenario) : undefined,
+        ...(plan?.inferences.length ? { inferences: plan.inferences.map(p => inferenceSummary(plan, p)) } : {}),
     };
+}
+
+function inferenceSummary(plan: Plan, p: Plan['inferences'][number]): NonNullable<CheckReport['inferences']>[number] {
+    const rows = plan.byName.get(p.entity)?.count;
+    const sends = p.sources.map(s => ({ path: s.path, from: `${s.entity}.${s.column}`, ...(s.given ? { given: s.given } : {}) }));
+    if (p.shape === 'pool') return { field: p.field, shape: p.shape, texts: `${p.count} texts for each combination of the values its prompt carries${p.sources.length ? '' : ` (${p.count} in all)`}`, ...(p.sources.length ? {} : { atMost: p.count }), sends };
+    const atMost = p.limit !== undefined ? (rows !== undefined ? Math.min(rows, p.limit) : p.limit) : rows;
+    return { field: p.field, shape: p.shape, texts: atMost !== undefined ? `at most ${atMost} texts, one for each row${p.limit !== undefined ? ` (limit ${p.limit})` : ''}` : 'one text for each row', ...(atMost !== undefined ? { atMost } : {}), sends };
 }
 
 export function assertFeasible(report: CheckReport): Plan {

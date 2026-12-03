@@ -237,6 +237,34 @@ export interface VocabularyDecl {
     grammars?: Grammar[];
     /** The kind of value a value type or a field holds: `Iban as iban`. */
     bindings?: Binding[];
+    /** Text fields a language model writes from the row's other values: `Ticket.body infer "…{order.status}…"`. */
+    infers?: Infer[];
+}
+
+/**
+ * A text field a language model writes from the row's other values (ROADMAP, M15). The generator gives the field
+ * its fallback (its word list or its grammar, else the text it draws for any text field), so a dataset is whole
+ * without a model; `enrich` replaces it afterwards with what the model wrote, or with what a lock recorded. The
+ * field is a leaf: nothing reads what it says (`check` refuses a rule that does), so no fact depends on a model.
+ */
+export interface Infer {
+    /** `Entity.field`: a text field of the entity itself, neither its identity nor unique. */
+    field: string;
+    /**
+     * What the model is asked. `{path}` is replaced by a value of the row: a field of it (`{conclusion}`), of its
+     * `per` parent (`{Order.status}`), or of the row one declared reference reaches (`{order.status}`).
+     */
+    prompt: string;
+    /**
+     * `pool` (the default): for each combination of the values the prompt carries, the model writes `count` texts
+     * once and each row draws one of them from its own stream. `row`: one text for each row's own values.
+     */
+    shape?: 'pool' | 'row';
+    /** pool: how many texts are written for each combination of values. Default 5. */
+    count?: number;
+    /** row: the most texts asked for; the rows beyond it keep the fallback. */
+    limit?: number;
+    description?: string;
 }
 
 /**

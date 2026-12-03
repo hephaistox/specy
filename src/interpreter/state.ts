@@ -25,8 +25,8 @@ interface MapLike<K, V> {
 }
 
 const GONE = Symbol('gone');
-/** How many layers an index may stack before the next one starts from a flat copy: a read walks at most this many maps. */
-const MAX_LAYERS = 8;
+/** A layer is merged with the one below it while that one is at most this many times its size (`Layered.compacted`). */
+const MERGE_RATIO = 4;
 
 /**
  * A map as one layer over another, which it never changes: what the layer sets, and what it removes. An index made
@@ -91,22 +91,26 @@ class Layered<K, V> implements MapLike<K, V> {
         return this.toMap()[Symbol.iterator]();
     }
     /**
-     * The same map, one layer deep: what every layer down to the bottom map changed, set and deleted again in their
-     * order over that map, at the cost of the changes; the whole map copied only once the changes come to a quarter
-     * of it, or when it is already flat.
+     * The same map in fewer layers, for the next layer to stand on. A layer is merged with the one below while that
+     * one holds at most `MERGE_RATIO` times what was merged so far, their sets and deletes made again in their
+     * order; down to the bottom map, it is copied once the layers come to a quarter of it. Each layer left is then
+     * several times the size of those above it: a map of n keys stands in about log n layers, a read walks that
+     * many, and a change is copied a bounded number of times however long the log (the merge of a log-structured
+     * tree). The layers themselves are never changed: older indexes stand on them.
      */
-    collapsed(): Map<K, V> | Layered<K, V> {
+    compacted(): Map<K, V> | Layered<K, V> {
         if (this.flat) return this.flat;
-        const layers: Layered<K, V>[] = [];
-        let bottom: Map<K, V> | Layered<K, V> = this;
-        while (bottom instanceof Layered && !bottom.flat) {
-            layers.push(bottom);
-            bottom = bottom.below;
+        const layers: Layered<K, V>[] = [this];
+        let merged = this.own.size;
+        let below: Map<K, V> | Layered<K, V> = this.below;
+        while (below instanceof Layered && !below.flat && below.own.size <= MERGE_RATIO * merged) {
+            layers.push(below);
+            merged += below.own.size;
+            below = below.below;
         }
-        const base = bottom instanceof Layered ? bottom.flat! : bottom;
-        let changes = 0;
-        for (const l of layers) changes += l.own.size;
-        if (changes * 4 > base.size) return this.toMap();
+        const base: Map<K, V> | Layered<K, V> = below instanceof Layered && below.flat ? below.flat : below;
+        if (base instanceof Map && merged * 4 > base.size) return this.toMap();
+        if (layers.length === 1) return this;
         const one = new Layered<K, V>(base);
         for (const l of layers.reverse()) {
             for (const [k, v] of l.own) {
@@ -121,9 +125,9 @@ class Layered<K, V> implements MapLike<K, V> {
     }
 }
 
-/** A layer over the map of an index built before (never changed after), or a flat copy once layers stack too deep. */
+/** A layer over the map of an index built before (never changed after), its layers merged where they are of a size. */
 function layerOver<K, V>(m: MapLike<K, V>): Layered<K, V> {
-    if (m instanceof Layered) return new Layered(m.depth >= MAX_LAYERS ? m.collapsed() : m);
+    if (m instanceof Layered) return new Layered(m.compacted());
     return new Layered(m as Map<K, V>);
 }
 
@@ -133,6 +137,73 @@ interface BaseIndex {
     places: MapLike<string, Place>;
     byIdentity: MapLike<string, Place[]>;
     subtree: MapLike<Ind, string[]>;
+    /**
+     * The places of an entity by what one of its slots holds, for each slot a rule looked instances up by (a
+     * repository's `findBy<Field>`): built the first time a rule asks, then carried to the indexes made from this one
+     * at the cost of what changed, so that a rule that looks a code up does not read every instance at every step.
+     */
+    byField?: Map<string, Map<string, MapLike<string, Place[]>>>;
+}
+
+/**
+ * The keys a slot's value is found under: its JSON (two values are the same when they are equal) and its identity's
+ * text (a reference, an instance and the identity itself name one instance). A value with no text of its own, a
+ * value of several members, has only the first; null has none: nothing is looked up by it.
+ */
+export function fieldKeys(x: unknown): string[] {
+    if (x === undefined || x === null) return [];
+    const named = typeof x === 'object' && !Array.isArray(x) && ('$entity' in x || '$ref' in x);
+    const text = idText(named ? ((x as Obj).$id ?? (x as Obj).id) : x);
+    return text === '[object Object]' ? [`j${JSON.stringify(x)}`] : [`j${JSON.stringify(x)}`, `i${text}`];
+}
+
+function fieldAdd(b: Pick<BaseIndex, 'byField'>, p: Place): void {
+    const fields = b.byField?.get(p.ind.$entity);
+    if (!fields) return;
+    for (const [field, map] of fields) {
+        for (const k of fieldKeys((p.ind as Obj)[field])) {
+            const list = map.get(k);
+            map.set(k, list ? [...list, p] : [p]);
+        }
+    }
+}
+
+function fieldRemove(b: Pick<BaseIndex, 'byField'>, p: Place): void {
+    const fields = b.byField?.get(p.ind.$entity);
+    if (!fields) return;
+    for (const [field, map] of fields) {
+        for (const k of fieldKeys((p.ind as Obj)[field])) {
+            const list = (map.get(k) ?? []).filter(x => x !== p);
+            if (list.length) map.set(k, list);
+            else map.delete(k);
+        }
+    }
+}
+
+/** The field indexes of an index made from another: a layer over each of them. */
+function fieldLayers(from: BaseIndex): BaseIndex['byField'] {
+    if (!from.byField) return undefined;
+    return new Map([...from.byField].map(([entity, fields]) => [entity, new Map([...fields].map(([field, m]) => [field, layerOver(m)]))]));
+}
+
+/** The places of an entity by what a slot holds, in an index: built from its places the first time. */
+function fieldIndexOf(b: BaseIndex, entity: string, field: string): MapLike<string, Place[]> {
+    const fields = (b.byField ??= new Map()).get(entity) ?? new Map<string, MapLike<string, Place[]>>();
+    b.byField.set(entity, fields);
+    let map = fields.get(field);
+    if (!map) {
+        const built = new Map<string, Place[]>();
+        for (const [, p] of b.places) {
+            if (p.ind.$entity !== entity) continue;
+            for (const k of fieldKeys((p.ind as Obj)[field])) {
+                const list = built.get(k);
+                if (list) list.push(p);
+                else built.set(k, [p]);
+            }
+        }
+        fields.set(field, (map = built));
+    }
+    return map;
 }
 
 /** The index of each array of individuals a state was made from (the arrays are never changed after). */
@@ -150,10 +221,14 @@ const derivations = new WeakMap<readonly object[], { from: BaseIndex; removed: r
 const lastBases: BaseIndex[] = [];
 const KEPT_BASES = 3;
 
-function placeInto(b: Pick<BaseIndex, 'places' | 'byIdentity'>, p: Place): string {
+function placeInto(b: Pick<BaseIndex, 'places' | 'byIdentity' | 'byField'>, p: Place): string {
     const key = keyOf(p.ind);
     const old = b.places.get(key);
     b.places.set(key, p);
+    if (b.byField) {
+        if (old) fieldRemove(b, old);
+        fieldAdd(b, p);
+    }
     const k = identityKey(p.ind.$entity, p.ind.$id);
     const list = b.byIdentity.get(k);
     b.byIdentity.set(k, list ? [...(old ? list.filter(x => x !== old) : list), p] : [p]);
@@ -161,7 +236,7 @@ function placeInto(b: Pick<BaseIndex, 'places' | 'byIdentity'>, p: Place): strin
 }
 
 /** The places of a root and of what it owns, placed, with their keys. */
-function placeTree(b: Pick<BaseIndex, 'places' | 'byIdentity'>, root: Ind): string[] {
+function placeTree(b: Pick<BaseIndex, 'places' | 'byIdentity' | 'byField'>, root: Ind): string[] {
     const keys: string[] = [];
     const visit = (ind: Ind, owner?: Ind, slot?: string) => {
         keys.push(placeInto(b, { ind, owner, slot }));
@@ -183,10 +258,13 @@ function baseIndexOf(individuals: readonly Ind[]): BaseIndex {
     // an array a state gave: its index is the state's, with what the state changed
     const d = derivations.get(individuals);
     if (d) {
-        out = { roots: individuals, places: layerOver(d.from.places), byIdentity: layerOver(d.from.byIdentity), subtree: layerOver(d.from.subtree) };
+        out = { roots: individuals, places: layerOver(d.from.places), byIdentity: layerOver(d.from.byIdentity), subtree: layerOver(d.from.subtree), byField: fieldLayers(d.from) };
         for (const r of d.removed) removeTree(out, r);
         for (const r of d.added) out.subtree.set(r, placeTree(out, r));
         baseIndexes.set(individuals, out);
+        // the index stands on its own maps now: the array it came from is let go (kept, each array of a long log
+        // would hold the one before it, and a log of n steps n arrays of its individuals)
+        derivations.delete(individuals);
         return out;
     }
     const mine = new Set(individuals);
@@ -199,13 +277,14 @@ function baseIndexOf(individuals: readonly Ind[]): BaseIndex {
         if (n > shared) [prev, shared] = [b, n];
     }
     if (prev && shared * 2 > individuals.length) {
-        out = { roots: individuals, places: layerOver(prev.places), byIdentity: layerOver(prev.byIdentity), subtree: layerOver(prev.subtree) };
+        out = { roots: individuals, places: layerOver(prev.places), byIdentity: layerOver(prev.byIdentity), subtree: layerOver(prev.subtree), byField: fieldLayers(prev) };
         for (const r of prev.roots) {
             if (mine.has(r)) continue;
             for (const key of out.subtree.get(r) ?? []) {
                 const p = out.places.get(key);
                 if (!p) continue;
                 out.places.delete(key);
+                fieldRemove(out, p);
                 const k = identityKey(p.ind.$entity, p.ind.$id);
                 const list = (out.byIdentity.get(k) ?? []).filter(x => x !== p);
                 if (list.length) out.byIdentity.set(k, list);
@@ -230,6 +309,7 @@ function removeTree(b: BaseIndex, root: Ind): void {
         const p = b.places.get(key);
         if (!p) continue;
         b.places.delete(key);
+        fieldRemove(b, p);
         const k = identityKey(p.ind.$entity, p.ind.$id);
         const list = (b.byIdentity.get(k) ?? []).filter(x => x !== p);
         if (list.length) b.byIdentity.set(k, list);
@@ -283,17 +363,8 @@ export class BaseSweep {
 
 type Obj = Record<string, unknown>;
 
-/**
- * An identity as text: a value of a value type of one member is its compact text, that member's value, so that
- * `{ "code": "C-1042" }` and `"C-1042"` name one instance (GENERATION-METAMODEL.md, Individual).
- */
-export function idText(id: unknown): string {
-    if (id && typeof id === 'object' && !Array.isArray(id)) {
-        const own = Object.keys(id).filter(k => !k.startsWith('$'));
-        if (own.length === 1) return String((id as Record<string, unknown>)[own[0]]);
-    }
-    return String(id);
-}
+import { idText } from '../emit/instances.js';
+export { idText };
 
 /** An instance's key: its context (when the model has contexts), its entity, its identity. */
 export const keyOf = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown; $context?: string }): string => `${r.$context ?? ''}\u0000${(r.$ref ?? r.$entity) as string}\u0000${idText(r.id ?? r.$id)}`;
@@ -457,6 +528,37 @@ export class State implements World {
      * A read-only entity synced by synchronous query (R8.5): it has no local copy, so reading one of its instances reads
      * its source's instance in this state, within the same step; undefined for any other entity.
      */
+    /**
+     * The instances of an entity whose slot holds a value (a repository's `findBy<Field>`, R3.9): what `all(entity)`
+     * gives, kept where `same` says so, in that order. Through the index of the slot when the state stands on the
+     * index of an array of individuals; one instance at most is answered from it, several are read in `all`'s order.
+     */
+    findBy(entity: string, field: string, value: unknown, same: (x: unknown) => boolean): Individualish[] {
+        const holds = (i: Individualish) => {
+            const x = (i as Obj)[field];
+            return x !== undefined && same(x);
+        };
+        const scan = () => this.all(entity).filter(holds);
+        const b = this.fromBase;
+        const keys = fieldKeys(value);
+        // a sweep's index changes under the state; a view's instances are its source's; an identity of several members has no text
+        if (!b || this.base !== b || keys.length < 2 || this.synchronousView(entity, this.context)) return scan();
+        const map = fieldIndexOf(b, entity, field);
+        const seen = new Set<Place>();
+        const out: Individualish[] = [];
+        for (const k of keys) {
+            for (const p of map.get(k) ?? []) {
+                if (seen.has(p)) continue;
+                seen.add(p);
+                const key = keyOf(p.ind);
+                if (this.ownPlaces.has(key) || this.gone.has(key) || !this.inContext(p.ind)) continue;
+                if (holds(p.ind)) out.push(p.ind);
+            }
+        }
+        for (const p of this.ownPlaces.values()) if (p.ind.$entity === entity && this.inContext(p.ind) && holds(p.ind)) out.push(p.ind);
+        return out.length > 1 ? scan() : out;
+    }
+
     private synchronousView(entity: string, context: string | undefined): { ro: ConstructModel; src: SourceOf; context?: string } | undefined {
         const key = `${context ?? ''}\u0000${entity}`;
         if (this.syncViews.has(key)) return this.syncViews.get(key);
@@ -538,7 +640,9 @@ export class State implements World {
         const sm = (c.stateMachines ?? []).find(m => m.name === machine);
         if (!sm) return undefined;
         const b = this.index.stateBinding(c, sm);
-        const v = b ? ind[b.field.name] : (ind as Obj)[`$state.${machine}`];
+        // without a state field: what a transition of this run wrote (`$state`, a member a machine), else the slot the
+        // log's last transition gave the instance before the step (`$state.<Machine>`)
+        const v = b ? ind[b.field.name] : (((ind as Obj).$state as Obj | undefined)?.[machine] ?? (ind as Obj)[`$state.${machine}`]);
         if (v === null || v === undefined) return undefined;
         if (!b) return String(v);
         const hit = Object.entries(b.literalOf).find(([, l]) => l === String(v));
@@ -618,6 +722,21 @@ export class State implements World {
     }
 
     /**
+     * Take a child out of the collection of its owner, which is given: the children of two owners may share an
+     * identity (an enrollment is named by its learner in each session), so the index alone does not say whose it is.
+     */
+    removeChild(owner: Ind, slot: string, child: Ind): void {
+        const o = this.mutable(owner);
+        const key = keyOf(child);
+        const list = (((o as Obj)[slot] as Ind[] | undefined) ?? []);
+        const gone = list.find(x => x && typeof x === 'object' && '$entity' in x && keyOf(x) === key);
+        if (!gone) return;
+        this.removed.push(structuredClone(gone));
+        this.write(o, slot, list.filter(x => x !== gone));
+        if (this.placeAt(key)?.ind === gone) this.unplace(gone);
+    }
+
+    /**
      * Take an instance and what it owns out of the index, at the cost of what it holds (a removal used to reindex the
      * whole state, so a refresh that removes many copies cost their number times the generation's size).
      */
@@ -671,10 +790,24 @@ export class State implements World {
         return [...out.values()];
     }
 
+    /**
+     * The roots this state copied or made, in the order the roots hold them. A step owns a few: each is looked up
+     * where it stands (a new root at the end, a copy where its original was) rather than every root asked.
+     */
+    private ownedRoots(roots: readonly Ind[]): Ind[] {
+        if (this.owned.size > 64) return roots.filter(r => this.owned.has(r));
+        const at: [number, Ind][] = [];
+        for (const r of this.owned) {
+            const i = roots.lastIndexOf(r);
+            if (i >= 0) at.push([i, r]);
+        }
+        return at.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    }
+
     /** The individuals as the generation holds them (a new array: the state may still change its own). */
     individuals(): Ind[] {
         const out = [...this.roots];
-        if (this.fromBase) derivations.set(out, { from: this.fromBase, removed: [...this.replaced], added: out.filter(r => this.owned.has(r)) });
+        if (this.fromBase) derivations.set(out, { from: this.fromBase, removed: [...this.replaced], added: this.ownedRoots(out) });
         return out;
     }
 }

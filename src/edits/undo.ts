@@ -14,7 +14,7 @@ import { DomainIndex } from '../domain/index.js';
 import type { DomainModel } from '../domain/model.js';
 import type { Generation, GenerationIndividual, GenerationRef, GenerationStep } from '../emit/generation.js';
 import { evaluateChecks } from '../rules/checks.js';
-import { namesInstance } from '../emit/instances.js';
+import { namesInstance, idText } from '../emit/instances.js';
 import { agreementChecks, classOfKey, findAll, keyOf, locateAll, order, referencesIn, resolverOf, survivingChecks, type Patch } from './apply.js';
 import { parseSlotPath } from './slots.js';
 
@@ -26,7 +26,7 @@ const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(
 const isPlain = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Two references to the same instance: entity and identity equal, `$context` equal or left out on either side. */
-const sameRef = (a: GenerationRef, b: GenerationRef) => a.$ref === b.$ref && String(a.id) === String(b.id) && (a.$context === undefined || b.$context === undefined || a.$context === b.$context);
+const sameRef = (a: GenerationRef, b: GenerationRef) => a.$ref === b.$ref && idText(a.id) === idText(b.id) && (a.$context === undefined || b.$context === undefined || a.$context === b.$context);
 
 /** A list of individuals being changed: each top-level individual is copied once, before the first change under it. */
 class Draft {

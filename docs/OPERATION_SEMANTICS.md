@@ -1250,6 +1250,23 @@ An operation stub replaces the effect clauses only: the interpreter still finds 
 bindings and the preconditions before it, and applies the effects it returns, the transitions, the invariants,
 the postconditions and the events after it, as for any operation (R2.2).
 
+A service stub may be a prompt instead of code: an **inferred stub**, whose author is the language model that
+answers it (`inferred`, R11.7) [Here, 2026-12-02]. Its file is `<Owner>.<operation>.prompt.md` (R11.9): a text
+in which `{name}` stands for an argument of the call, `{name.member}` for a member of one. It answers with a
+text, and so stands only for an operation that returns:
+
+| Return type | The answer | The call's result |
+|---|---|---|
+| `string` | a text, not empty | the text |
+| an enum | one of its values, as the model writes it | the value |
+| a value type of one member, a `string` or an enum | as for that member | the value, the answer under its member |
+| none, `void` | a text: what the service said (the wording of a notification) | the text; the action reads nothing of it |
+
+A prompt for an operation of any other return type, or for anything but a service operation, is not used
+(OPS-W15). An inferred stub acts where the run has a model, and only there: a run without one answers the call
+with the default stub (R11.6), which is then the one listed. So a history is whole without a model, and a model
+decides only what a prompt was written for.
+
 **R11.2 Generated types.** From a model `orders.domain` the interpreter generates `orders.stub-types.ts`, which
 nobody edits, and expects stubs in `orders.stubs/`, one file per stub, next to the model [Here]. The
 code is erasable TypeScript: types, interfaces and plain functions only, so that it runs once its types are
@@ -1342,6 +1359,24 @@ the last of which is the whole call, and is not summed over the runs. In a page,
 source, with no network and no DOM, a Worker that overruns its budget being terminated; in the CLI, in a context
 that holds only the ECMAScript globals; never on a hosting server [Here].
 
+An inferred stub (R11.1) is the one exception to determinism: the same arguments, state, instant and seed need not
+give the same text twice. Its determinism is that of its recorded answer [Here, 2026-12-02]. The interpreter stays
+synchronous and asks no model itself: a call that has no answer yet suspends the action, as a Worker's does; the
+host asks its model and runs the action again from the same state with the answer, which the call records as its
+result (R11.7). A replay and a re-execution (R12.8, R12.9) take the result of a call an inferred stub answered
+from its record, as they take a default stub's: they ask no model, and need neither the prompt nor a host. The
+rest of the contract holds for the answer: it is of the declared type, an enum's answer being one of its values;
+an answer that is not is asked again once, and a second one is a `stub-error`, reason "the model that answers ‹X›
+wrote ‹what›". A prompt reads the call's arguments only: no state, no clock, no random source.
+
+A twin (a model served as its API, to callers who are not its author) runs the stubs its host gave it when it was
+created, and no others: no request carries a stub, names one, or changes which file stands for an operation, and a
+session forked for a caller runs the host's stubs as every other session does [Here, 2026-12-02]. The confinement
+above is against mistakes, not against adversaries: a context that holds only the ECMAScript globals keeps a stub
+from reading a clock or a network by accident, and is no security boundary. A host that serves a twin to callers it
+does not trust therefore runs stubs it has read, as it runs its own code; a stub received from such a caller is not
+run on the host, whatever the realm.
+
 **R11.6 Default stubs.** A service operation with no written stub gets a default one, derived from its declared
 return type [Here]:
 
@@ -1368,7 +1403,9 @@ A run lists every default stub that acted in `stubs` with `author: "default"` an
 
 **R11.7 How a generation records stubs.** Every stub that acted in at least one step is listed in the
 generation's `stubs`: the operation or call it stands for, as the model names it, its file, its digest and its
-author (`agent`, `human`, or `default` for a default stub, which has no file) [GEN Generation].
+author (`agent`, `human`, `inferred` for a prompt a language model answered, or `default` for a default stub,
+which has no file) [GEN Generation]. A call an inferred stub answered records the answer as its `result`, an
+operation that returns nothing included.
 It is listed once per version that acted: for one operation, its default stub at most once, and each written
 version once, two digests of one file being two entries. A call, a step's `stub` and a change's `by` name the
 stub that answered by its operation and, whenever a written stub answered, by `stubSha256`, the digest of that
@@ -1501,11 +1538,13 @@ for [Here, 2026-11-23]:
 | Kind | File | Name recorded | Generated type |
 |---|---|---|---|
 | service | `<Owner>.<operation>.ts`, the operation as calls name it: `NotificationService.notifyCustomer.ts` | `NotificationService.notifyCustomer` | `NotificationService_notifyCustomer` |
+| service, inferred (R11.1) | `<Owner>.<operation>.prompt.md`: `NotificationService.notifyCustomer.prompt.md` | `NotificationService.notifyCustomer` | none: a prompt is a text |
 | function | `<function>.ts`, the call as written: `distanceBetween.ts` | `distanceBetween` | `Function_distanceBetween` |
 | operation | `<Owner>.<Command>.ts`, or `<Owner>.<operation>.ts` for an internal one: `Payment.ProcessPayment.ts` | `Payment.ProcessPayment` | `Payment_ProcessPayment` |
 | projection | `<Entity>.projection.ts`: `ProductView.projection.ts` | `ProductView.projection` | `ProductView_projection` |
 
-The file's name without `.ts` is the stub's name, which `stubs[].operation` and `calls[].stub` record (R11.7). An
+The file's name without `.ts` (`.prompt.md` for a prompt, whose author is `inferred` whatever its first line) is the
+stub's name, which `stubs[].operation` and `calls[].stub` record (R11.7). An
 operation is named by its owner and command, not by its label, whose spaces and accents a file name handles badly;
 the report names the operation by its label and says which file answers it. A name is prefixed by its context
 (`Storefront.ProductView.projection.ts`, type `Storefront_ProductView_projection`) when two contexts declare it. A run uses
@@ -1524,7 +1563,9 @@ seed and stub sources (R1.9) [Here]. Hence what a stub may not do: read the cloc
 `ctx.now`, `ctx.today` and `ctx.random`, which is seeded by the recipe's seed, the step and the call's rank in it;
 keep anything between calls (R11.5); read anything but its arguments and
 `ctx.state`; or depend on timing, the time budget being a limit, not a clock. A stub's digest is recorded (R11.7),
-so that a replay with a changed stub is known for what it is.
+so that a replay with a changed stub is known for what it is. An inferred stub (R11.1) is outside this rule
+while it answers and inside it afterwards: what a model writes is not the run's to give again, and the log that
+records it is replayed and re-executed like any other (R11.5).
 
 ## 12. Manual edits, forks and replay
 

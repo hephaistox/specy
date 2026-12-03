@@ -18,6 +18,7 @@
  * `patch` is the `add` that brings it: of its own, or, for a child entity, into its owner's collection (`owner`).
  * Pure and browser-safe; the same seed gives the same individual.
  */
+import { idText } from '../emit/instances.js';
 import { DomainIndex, lowerFirst, parseCardinality, type FieldConstraints } from '../domain/index.js';
 import { asEquality, parseExpr } from '../domain/expr.js';
 import { getPath, setPath } from '../engine/eval.js';
@@ -120,7 +121,7 @@ function draw(generation: Generation, index: DomainIndex, cls: string, options: 
     if (ownerClass && !nested) {
         if (!options.owner) return { ok: false, reason: `${cls} is a child entity of ${ownerClass.name}: give the owner it goes into` };
         const found = findAll(located, options.owner);
-        if (found.length !== 1) return { ok: false, reason: `${options.owner.$ref}:${String(options.owner.id)} is ${found.length ? 'ambiguous: give its $context' : 'not among the individuals'}` };
+        if (found.length !== 1) return { ok: false, reason: `${options.owner.$ref}:${idText(options.owner.id)} is ${found.length ? 'ambiguous: give its $context' : 'not among the individuals'}` };
         const o = found[0].ind;
         // the collection that holds the class in this owner: the owner's name for it, else the model's or a generator's
         const slot = describeSlots(index, o.$entity, o as Obj).find(d => d.owned?.of === 'entity' && d.owned.holds === cls)?.name ?? ownedCollectionName(index, index.rowSource(o.$entity)!, cls);
@@ -140,7 +141,7 @@ function draw(generation: Generation, index: DomainIndex, cls: string, options: 
     const site: FieldSite = { entity: cls, prefix: [], persona: () => (persona ??= (ctx.vocabulary ?? Vocabulary.resolve()).persona(anchor.stream('persona'))), defaults: true, row: () => row };
 
     // a fresh identity
-    const taken = new Set(sameClass.map(l => String(l.ind.$id)));
+    const taken = new Set(sameClass.map(l => idText(l.ind.$id)));
     let id: string | number | undefined;
     if (c.identity) {
         const t = index.typeOf(c.identity.type);

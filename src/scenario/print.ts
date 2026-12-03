@@ -19,6 +19,9 @@ export function printScenario(s: Scenario, opts: PrintOptions = {}): string {
     // never silent: what the .synth grammar cannot write is not dropped
     const qualified = [...(s.pins ?? []).filter(p => p.context !== undefined).map(p => `pin ${p.key}`), ...(s.copies ?? []).filter(c => typeof c.target !== 'string' || typeof c.source !== 'string').map(c => `copy of ${nameOf(c.target)}`)];
     if (qualified.length) throw new Error(`${qualified.join(', ')}: a context has no .synth form yet: keep this scenario as JSON or YAML`);
+    // an inferred field (M15): the .synth grammar gains `infer` with the language's own tooling
+    const inferred = (s.vocabulary?.infers ?? []).map(x => `${x.field} infer`);
+    if (inferred.length) throw new Error(`${inferred.join(', ')}: an inferred field has no .synth form yet: keep this scenario as JSON or YAML`);
     const out: string[] = [];
     const name = identifier(s.name ?? 'Scenario');
     out.push(`scenario ${name}${s.description ? ` :: ${str(s.description)}` : ''} {`);

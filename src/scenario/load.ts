@@ -11,7 +11,7 @@
  * the schema refuses it in an editor. test/schema.test.ts pins the two together.
  */
 import { parsePredicate } from './predicate.js';
-import type { AmongValues, Binding, Condition, Copy, Distribution, Given, Pin, Grammar, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
+import type { AmongValues, Binding, Condition, Copy, Distribution, Given, Pin, Grammar, Infer, Options, Outcome, Period, Population, Scenario, VocabularyDecl, WordList } from './model.js';
 
 /** The format version of the scenario document synthy reads (schema/synth-scenario.schema.json). */
 export const SCENARIO_SCHEMA_MAJOR = 1;
@@ -58,7 +58,8 @@ const OUTCOME_KEYS: Record<(typeof KINDS)[number], string[]> = {
     rollup: ['kind', 'name', 'total', 'parts', 'description', 'satisfies'],
 };
 const GIVEN_KEYS = ['entity', 'rows', 'csv', 'json', 'columns', 'description'];
-const VOCABULARY_KEYS = ['locale', 'pack', 'words', 'grammars', 'bindings'];
+const VOCABULARY_KEYS = ['locale', 'pack', 'words', 'grammars', 'bindings', 'infers'];
+const INFER_KEYS = ['field', 'prompt', 'shape', 'count', 'limit', 'description'];
 const BINDING_KEYS = ['target', 'kind', 'description'];
 const WORD_LIST_KEYS = ['field', 'file', 'values', 'description'];
 const GRAMMAR_KEYS = ['field', 'file', 'rules', 'by', 'description'];
@@ -494,9 +495,30 @@ export function parseScenario(input: unknown): Scenario {
                     return pick(b, BINDING_KEYS) as unknown as Binding;
                 });
             }
-            vocabulary = { ...(pick(v, ['locale', 'pack']) as VocabularyDecl), ...(words?.length ? { words } : {}), ...(grammars?.length ? { grammars } : {}), ...(bindings?.length ? { bindings } : {}) };
+            let infers: Infer[] | undefined;
+            if (v.infers !== undefined) {
+                if (!Array.isArray(v.infers)) fail('vocabulary.infers: an array of { field, prompt, shape, count, limit }');
+                else infers = v.infers.map((x, i) => {
+                    const at = `vocabulary.infers[${i}]`;
+                    if (!isObject(x)) {
+                        fail(`${at}: an object { field, prompt, shape, count, limit }`);
+                        return x as unknown as Infer;
+                    }
+                    unknownKeys(x, INFER_KEYS, at, fail);
+                    if (typeof x.field !== 'string' || !FIELD_PATH.test(x.field)) fail(`${at}.field: a text field of an entity, such as Ticket.body`);
+                    if (typeof x.prompt !== 'string' || !x.prompt.trim()) fail(`${at}.prompt: what the model is asked, a text`);
+                    if (x.shape !== undefined && x.shape !== 'pool' && x.shape !== 'row') fail(`${at}.shape: pool or row; got ${JSON.stringify(x.shape)}`);
+                    if (x.count !== undefined && (!Number.isInteger(x.count) || (x.count as number) < 1 || (x.count as number) > 1000)) fail(`${at}.count: a whole number from 1 to 1000`);
+                    if (x.limit !== undefined && (!Number.isInteger(x.limit) || (x.limit as number) < 0)) fail(`${at}.limit: a whole number, 0 or more`);
+                    if (x.count !== undefined && x.shape === 'row') fail(`${at}.count: a pool states how many texts it holds; a row has one`);
+                    if (x.limit !== undefined && x.shape !== 'row') fail(`${at}.limit: only \`shape: row\` has a limit`);
+                    optString(x.description, `${at}.description`);
+                    return pick(x, INFER_KEYS) as unknown as Infer;
+                });
+            }
+            vocabulary = { ...(pick(v, ['locale', 'pack']) as VocabularyDecl), ...(words?.length ? { words } : {}), ...(grammars?.length ? { grammars } : {}), ...(bindings?.length ? { bindings } : {}), ...(infers?.length ? { infers } : {}) };
             // an empty block says nothing: the writers leave it out, so the reader does too
-            if (vocabulary.locale === undefined && vocabulary.pack === undefined && !vocabulary.words && !vocabulary.grammars && !vocabulary.bindings) vocabulary = undefined;
+            if (vocabulary.locale === undefined && vocabulary.pack === undefined && !vocabulary.words && !vocabulary.grammars && !vocabulary.bindings && !vocabulary.infers) vocabulary = undefined;
         }
     }
 

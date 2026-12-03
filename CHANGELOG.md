@@ -2,6 +2,122 @@
 
 ## Unreleased
 
+### Added (M14, the twin: a model served as its API, 2026-12-02)
+- **`specy-synthy/twin`**: `createTwin(model, { twin, openapi })` answers the routes of an OpenAPI description
+  with the interpreter, through `fetch(request): Promise<Response>` on the Fetch API's types: a `POST` applies a
+  command, a `GET` reads the state, a refusal is the model's own with the status and the code the application
+  gives it. Beside `fetch`: `command`, `read`, `list`, `advance`, `fork`, `snapshot`, `reset`, `session(name)`.
+  No language model, no generated server.
+- **The twin document** (`schema/twin.schema.json`, JSON or YAML): each `operationId` bound to a command, a read,
+  a list, an evaluation, or listed `unbound` with the reason; resources where the wire's shape is not the
+  model's; how a refusal is answered (the code read in the model's reason, a status by kind or by code, a
+  refusal an application treats as nothing to do).
+- **`checkTwin(model, openapi, twin)`** (`TWIN-E000`…`E009`, `TWIN-W001`…`W003`) and **`bindTwin(model,
+  openapi)`**, which writes a first document from the names; `synthesis twin bind`, `synthesis twin check`,
+  `synthesis twin <domain> --twin FILE --port 4010`.
+- **Sessions** by header (`x-twin-session`), forks of the seeded world; **the clock** `manual` (default) or
+  `wall`; control routes under an opt-in prefix (`clock`, `reset`, `snapshot`, `log`, `due`); **the store**
+  `{ load, save }`, a folder with `fileStore(dir)` from `specy-synthy/node`, which also has `serveTwin`.
+- The same seed and the same requests give the same generation byte for byte, and `reexecute` gives it back;
+  the browser test runs the same requests in a page.
+- `npm run bench:twin`: requests per second against the length of the log. On the roster fixture, accepted
+  commands: 2 800 at 1 000 steps, 2 900 at 10 000, 130 at 100 000 (reads 16 000 to 37 000; memory 19, 44 and
+  311 MB). What is left at 100 000 is three copies per step of arrays as long as the log (the log, the roots,
+  the individuals): a generation is a plain document, in and out.
+- `docs/OPERATION_SEMANTICS.md`, R11.5: a twin runs the stubs its host gave it and no others; the confinement
+  is against mistakes, not adversaries.
+
+### Added (M15, inferred fields, 2026-12-02)
+- **`vocabulary.infers`** (JSON and YAML): `{ field, prompt, shape: pool | row, count, limit }`. A text field a
+  language model writes from the row's other values; `{path}` in the prompt reads a field of the row, of its
+  `per` parent, or of the row one declared reference reaches.
+- **`generate()` is unchanged**: synchronous, pure, and every inferred field holds its fallback, so a dataset is
+  whole without a model and a scenario without `infer` writes the bytes it wrote.
+- **`enrich(dataset, { inferrer, policy, lock, model })`**, the one asynchronous function (`specy-synthy/infer`):
+  `off` (default), `pinned` (the lock alone; a key it lacks takes the fallback and is reported), `live` (asks
+  the host's `Inferrer` for the keys the lock lacks). A **pool** writes `count` texts for each combination of
+  the values the prompt carries, and each row draws one from its own stream; **per row**, a text of its own
+  for each row (its key carries the row's identity), up to `limit`. `enrichPinned` is the same without waiting; `inferenceEstimate` states the
+  texts a run would ask for before any call.
+- **The lock** (`InferenceLock`, `<scenario>.inferences.jsonl`): one line per text, keyed by the SHA-256 of the
+  model's name, the field, the prompt and the values it carried. `live` then `pinned` write the same dataset
+  and the same generation; adding a column to the scenario changes no key and makes no call.
+- **Bounds held**: a text that breaks the field's length or pattern is asked again once, then the fallback
+  stands; the lock records the refusal; the manifest marks the column (`inferred: { shape, rows, fallback,
+  retried }`, `schema/synthy-manifest.schema.json`; input role `inferences`).
+- **`check` refuses a field a model cannot write (`SYN-E030`)**: not a text field of the entity itself, an
+  identity, unique, read by a rule of the model or by a declaration of the scenario, or a prompt that reads
+  what the row does not reach. A rule may ask whether the field is defined, never what it says. `check` states
+  what each prompt sends and the given file a value comes from (`CheckReport.inferences`).
+- **In a generation**, the creation of an inferred slot records `by: "inferred"`, and the recipe names the lock
+  (`recipe.options.inferences`): `canProduceAgain` says when it is missing, `produceAgain(generation, model,
+  { inferences })` gives the generation again from it.
+- `synthesis generate --inferences pinned` reads the lock beside the scenario; the command line asks no model.
+- The package ships no inferrer and holds no key.
+
+### Added (M16, inference inside the twin, 2026-12-02)
+- **Texts read when read.** `createTwin(model, { scenario, inferences: { policy, inferrer, lock, model } })`:
+  under `live`, the first read of one instance asks the host's model for the per-row texts the lock lacks, in
+  one call; a list asks nothing. The lock is the memo: a read appends no step and changes no slot.
+  `twin.inferences()` gives the lock and the calls made; `pinned` answers the same reads with no model.
+  `inferenceCells` and `askInferences` are what the twin shares with `enrich`: one lock for both.
+- **Inferred stubs.** A service operation without a body may be answered by a prompt,
+  `<model>.stubs/<Owner>.<operation>.prompt.md`, when it returns a text, an enum, a value of one of those, or
+  nothing. The interpreter stays synchronous: a call without an answer suspends the action (`StubSuspend`), the
+  host asks its model and runs the action again. `interpreter.applyCommandInferring` and `runUntilInferring`
+  do so with an `Inferrer`; `applyCommandAnswered` with answers at hand. The answer is the call's `result`,
+  the generation lists the stub with the author `inferred`, and `replay` and `reexecute` take it from the
+  record: no model, no prompt, no host. Without a model the default stub answers.
+- **`docs/OPERATION_SEMANTICS.md`**: R11.1 (the inferred stub, what it may answer), R11.5 (its determinism is
+  that of its recorded answer), R11.7 (the author `inferred`), R11.9 (the file's name), R11.10.
+- **Conformance**: five cases with recorded answers (11.26 to 11.30) and a model, `reviewing`; an action
+  `invoke` takes `answers`, the texts the case records in place of a model; `then.absentReport`. 187 cases.
+- `createTwin` takes `history: 'planned'`, and the scenario already parsed (`parsed`); `synthesis twin` takes
+  `--history planned` and `--inferences pinned`. A twin reads the stubs once while its clock stands.
+- **Not done here**: the generation schema's `stubs.author` (owned by metamodels) does not name `inferred`
+  yet; a generation that lists an inferred stub does not pass that schema.
+
+### Fixed (found while building the twin, 2026-12-02)
+- **A command's argument keeps the constraints of its value type** (R2.4): a `Code` whose text breaks the pattern
+  of `Code.value` is `malformed`; it was accepted.
+- **An instance is named by its identity's text wherever instances are keyed**: the timeline, the hand edits,
+  the re-execution. Under `String(id)` every instance identified by a value (`{ "value": "…" }`) had one key,
+  and `reexecute` refused the second creation of a log it had just written.
+- **A repository's `findBy<Field>` looks the instances up by the slot** (an index kept from one state to the
+  next), where it read and serialised every instance of the entity at every step.
+- **The state's index no longer keeps every earlier array of individuals alive** (a `WeakMap` value held the
+  array it was derived from): memory grew with the square of the log. Its layers are merged where they are of
+  a size, at a bounded cost per change, where every eighth step copied what the log had changed since its
+  start.
+
+### Fixed (models whose identities are value types; found on the trainings model, 2026-12-02)
+- **`resolves X from e`** binds the instance when `e` is an identity value typed by a value type
+  (`slug : Slug`, `id : Ulid`), as R2.7 says of any identity value; it answered `not-found`.
+- **A finder `findBy<Field>`** compares two values by what they hold: two instances whose field held two
+  different values of a value type both matched (their identities compared as `undefined`).
+- **An optional argument the reader leaves out reads as null**, not as a value not held: `command.x is not
+  defined` is decided, and `command.x ?: Entity.x` falls back. The pinned log of `starter:trainings` moves on
+  16 of its 659 steps, each in the `unknown` flag of a secondary refusal alone; no outcome changes.
+- **A rule calls a stub through its port** (`IdGenerator.ulid()`, an SPI interface's operation): the report
+  already counted it `with a stub`, the run evaluated it to nothing, and a creation named by it took the
+  command's identity instead.
+- **An instance an operation creates besides its own** (a service's creation, one a turn of a `foreach`) enters
+  its machines by the start transition that names the operation (R3.5, R4.3); it stayed outside them.
+- **The state of a machine without a state field** is kept under the identity's text: under `String(id)` every
+  instance identified by a value shared one state, and the slot restored before a step shadowed the transition
+  the step took.
+- **An operation stub that returns an aggregate's children** keeps those and takes the others out of that
+  aggregate (`State.removeChild`): the children became references, and what they held was lost.
+- **A command step records what it removed** (`removed`), as a refresh does: a repository's `remove` left no
+  trace in the log.
+- **The generator names an instance by a text its identity's pattern accepts**, when the identity is a value of
+  one member that states one (`id : Ulid`, `slug : Slug`): the label it drew (`S-000012`) made every command of
+  the planned history malformed. A text argument drawn for a field with a pattern is drawn from the pattern too,
+  and a field typed as an identity is reads the identity's text as its value whether or not it designates.
+- **`synthesis generation` runs the planned history with the model's written stubs** (`<model>.stubs/`, or
+  `--stubs`), as `synthesis run` does (`exactOption(model, scenario, env)`).
+- Tests: `test/roster.test.ts` on `test/fixtures/roster/roster.domain`.
+
 ### Changed (public repository)
 - MIT `LICENSE`, copyright Defsquare; `package.json` names Defsquare as the author.
 - The operation semantics and their conformance suite live here, in `docs/OPERATION_SEMANTICS.md` and

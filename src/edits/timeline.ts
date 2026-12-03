@@ -39,7 +39,7 @@
 import { DomainIndex } from '../domain/index.js';
 import type { ConstructModel, DomainModel } from '../domain/model.js';
 import type { Generation, GenerationCheck, GenerationChange, GenerationEvent, GenerationIndividual, GenerationRef, GenerationSameValue, GenerationStep } from '../emit/generation.js';
-import { InstanceLookup, sameValue } from '../emit/instances.js';
+import { InstanceLookup, sameValue, idText } from '../emit/instances.js';
 import { evaluateChecks, evaluateStepPreconditions, type EvaluatedChecks } from '../rules/checks.js';
 import { keyOf, locateAll, readPath, type Patch } from './apply.js';
 import { writePath } from './undo.js';
@@ -97,7 +97,7 @@ export interface StepDescription {
 }
 
 /** The key a pane and a converter mark an instance by: `Entity:id`, `Context.Entity:id` when it has a context. */
-export const markOf = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown; $context?: string }) => `${r.$context ? `${r.$context}.` : ''}${r.$ref ?? r.$entity}:${String(r.id ?? r.$id)}`;
+export const markOf = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown; $context?: string }) => `${r.$context ? `${r.$context}.` : ''}${r.$ref ?? r.$entity}:${idText(r.id ?? r.$id)}`;
 
 export function timeline(generation: Generation, domain: DomainModel | DomainIndex, options: TimelineOptions = {}): Timeline {
     return new Timeline(generation, domain instanceof DomainIndex ? domain : new DomainIndex(domain), options);
@@ -640,7 +640,7 @@ export class Timeline {
         const next = this.log[k];
         if (next && next.kind === 'command' && next.about && next.operation && next.outcome !== 'rejected' && next.transition?.from !== '[*]') {
             const ind = this.lookup.one(next.about);
-            const wanted = !opts.about || (ind && opts.about.some(a => (typeof a === 'string' ? a === markOf(refOf(ind)) || a === `${ind.$entity}:${String(ind.$id)}` : markOf(a) === markOf(refOf(ind)) || (a.$ref === ind.$entity && String(a.id) === String(ind.$id)))));
+            const wanted = !opts.about || (ind && opts.about.some(a => (typeof a === 'string' ? a === markOf(refOf(ind)) || a === `${ind.$entity}:${idText(ind.$id)}` : markOf(a) === markOf(refOf(ind)) || (a.$ref === ind.$entity && idText(a.id) === idText(ind.$id)))));
             if (ind && wanted) {
                 const p = evaluateStepPreconditions(state, this.index, { about: next.about, operation: next.operation, at: next.at }, { notKnown });
                 r.checks.push(...p.checks);
@@ -730,7 +730,7 @@ export class Timeline {
             const key = `${sv.from.$ref}\u0000${sv.to.$ref}\u0000${sv.label ?? ''}`;
             const t = byKey.get(key) ?? { target: sv.from.$ref, source: sv.to.$ref, label: sv.label ?? `a copy of ${sv.to.$ref}`, pairs: [], sameId: true };
             for (const p of sv.pairs) if (!t.pairs.some(q => q[0] === p[0] && q[1] === p[1])) t.pairs.push(p);
-            if (String(sv.from.id) !== String(sv.to.id)) t.sameId = false;
+            if (idText(sv.from.id) !== idText(sv.to.id)) t.sameId = false;
             byKey.set(key, t);
         }
         const known = new Set([...byKey.values()].map(t => t.target));

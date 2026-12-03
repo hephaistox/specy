@@ -10,7 +10,9 @@ import type { Generation, GenerationRef } from '../emit/generation.js';
 import { applyOne, stubStateView, type Invocation, type Recorded } from './step.js';
 import { agreementOffers, rejectionOffers, type AgreementOffer, type PreconditionOffer } from './offers.js';
 import { evaluateChecks as evaluateChecksNow } from '../rules/checks.js';
-import { givenStubs, nodeStubHost, sortedHost, sortStubs, stubDigest, stubName, stubTarget, writtenStubs, type StubHost, type StubSource, type WrittenStub } from './stubs.js';
+import { givenStubs, isPromptFile, nodeStubHost, promptAnswer, promptHost, promptRequestOf, sortedHost, sortStubs, stubDigest, stubName, stubTarget, stubTargetTyped, writtenStubs, type PromptRequest, type StubHost, type StubSource, type WrittenStub } from './stubs.js';
+import { askInferences, boundBroken, type Inferrer } from '../infer/enrich.js';
+import { InferenceLock } from '../infer/lock.js';
 import { durationText as durationTextMs } from './agenda.js';
 
 /**
@@ -51,6 +53,13 @@ export interface RunEnv {
      */
     stubSources?: StubSource[];
     built?: string[];
+    /**
+     * The texts a language model wrote for the stubs a prompt answers (`<Owner>.<operation>.prompt.md`, R11.1), by
+     * the key of each call: with it, a prompt stub acts, and a call it holds no text for suspends (`StubSuspend`);
+     * `applyCommandInferring` and `runUntilInferring` give it and ask the host's model. Without it, a prompt stub
+     * does not act, and the default stub answers (R11.6): a run is whole without a model.
+     */
+    answers?: { get(key: string): { text: string | null; refused?: string } | undefined };
 }
 
 export interface Result {
@@ -97,10 +106,15 @@ function appended(g: Generation, r: { step?: GenerationStep; individuals?: Gener
         listed.add(key);
     }
     // the version that answered each call, when a written one did
-    const step = digests.size && r.step.calls?.some(c => c.stub && digests.has(c.stub)) ? { ...r.step, calls: r.step.calls!.map(c => (c.stub && digests.has(c.stub) ? { ...c, stubSha256: digests.get(c.stub)! } : c)) } : r.step;
+    const step = digests.size && r.step.calls?.some(c => c.stub && digests.has(c.stub)) ? { ...r.step, calls: r.step.calls!.map(c => (c.stub && digests.has(c.stub) && (c as { stubSha256?: string }).stubSha256 === undefined ? { ...c, stubSha256: digests.get(c.stub)! } : c)) } : r.step;
     const next: Generation = { ...g, individuals: r.individuals ?? g.individuals, log: [...(g.log ?? []), step] };
     if (added.length) next.stubs = [...(g.stubs ?? []), ...added] as Generation['stubs'];
     return next;
+}
+
+/** The stubs a prompt answered, as a generation lists them (author `inferred`, R11.7): each `operation\u0000sha256`. */
+function inferredStubs(g: Generation): ReadonlySet<string> {
+    return new Set(((g.stubs ?? []) as { operation?: string; author?: string; sha256?: string | null }[]).filter(x => x.author === 'inferred' && x.operation).map(x => `${x.operation}\u0000${x.sha256 ?? ''}`));
 }
 
 /** The operations whose default stub a generation lists (R11.7). */
@@ -112,13 +126,23 @@ function defaultStubs(g: Generation): ReadonlySet<string> {
 function stubsOf(g: Generation, env: RunEnv, index?: DomainIndex): { host?: StubHost; written: WrittenStub[] } {
     // read once per run: a run executes many items with the same environment and the same listed files
     const budget = durationTextMs(((g as { run?: { options?: { stubTimeBudget?: string } } }).run?.options?.stubTimeBudget));
-    const key = JSON.stringify([((g.stubs ?? []) as { operation?: string; file?: string }[]).map(s => [s.operation, s.file]), (g.model as { file?: string; id?: string } | undefined)?.file ?? g.model?.id, budget, !!index]);
+    const key = JSON.stringify([((g.stubs ?? []) as { operation?: string; file?: string }[]).map(s => [s.operation, s.file]), (g.model as { file?: string; id?: string } | undefined)?.file ?? g.model?.id, budget, !!index, !!env.answers]);
     const hit = stubsRead.get(env);
     if (hit?.key === key && hit.index === index) return hit.value;
     const all = env.stubSources ? givenStubs(g, env.stubSources) : env.stubs ? [...(env.stubs.written ?? [])] : writtenStubs(g, env.dir, { model: env.stem, modelDir: env.modelDir, stubsDir: env.stubsDir });
-    const written = index ? sortStubs(index, all).used : all;
+    const used = index ? sortStubs(index, all).used : all;
+    // a prompt is no code: it acts where the run has a model's answers, and is no file of this run otherwise
+    const prompts = used.filter(w => isPromptFile(w.file));
+    const code = used.filter(w => !isPromptFile(w.file));
+    const written = env.answers ? used : code;
     // a host's stubs act by the names the model takes; a host that gives no files answers as it says
-    const host = env.stubs ? (all.length ? sortedHost(env.stubs, written) : env.stubs) : nodeStubHost(written, budget !== undefined ? { timeBudgetMs: budget } : {});
+    const inner = env.stubs ? (all.length ? sortedHost(env.stubs, code) : env.stubs) : nodeStubHost(code, budget !== undefined ? { timeBudgetMs: budget } : {});
+    const shapeOf = (operation: string) => {
+        const target = index ? stubTargetTyped(index, operation) : undefined;
+        const answer = index && target && !('reason' in target) ? promptAnswer(index, target.returns) : undefined;
+        return answer && !('reason' in answer) ? answer : undefined;
+    };
+    const host = env.answers && prompts.length ? promptHost(inner, prompts, env.answers, shapeOf) : inner;
     const value = { host, written };
     stubsRead.set(env, { key, index, value });
     return value;
@@ -184,7 +208,8 @@ export function withLoggedStates(index: DomainIndex, individuals: readonly NonNu
         let out = ind;
         for (const sm of (c && machines.of.get(c)) ?? []) {
             const slot = `$state.${sm.name}`;
-            const to = states.get(`${String(ind.$entity)}\u0000${String(ind.$id)}\u0000${sm.name}`);
+            // an identity typed by a value is keyed by its text, as everywhere (`String` of it names every instance alike)
+            const to = states.get(`${String(ind.$entity)}\u0000${idText(ind.$id)}\u0000${sm.name}`);
             if (to === undefined || out[slot] !== undefined) continue;
             out = { ...out, [slot]: to };
         }
@@ -211,8 +236,8 @@ function chainBreak(s: GenerationStep, last: Map<string, string>): string | unde
     for (const t of s.transitions ?? (s.transition ? [s.transition] : [])) {
         const about = ((t as { about?: GenerationRef }).about ?? s.about) as GenerationRef | undefined;
         if (!about) continue;
-        const was = last.get(`${about.$ref}\u0000${String(about.id)}\u0000${t.machine}`);
-        if (was !== undefined && was !== t.from) return `the log says ${t.machine}: ${t.from} → ${t.to} on ${about.$ref} ${String(about.id)}, but its step before left it in ${was}`;
+        const was = last.get(`${about.$ref}\u0000${idText(about.id)}\u0000${t.machine}`);
+        if (was !== undefined && was !== t.from) return `the log says ${t.machine}: ${t.from} → ${t.to} on ${about.$ref} ${idText(about.id)}, but its step before left it in ${was}`;
     }
     return undefined;
 }
@@ -221,7 +246,7 @@ function loggedStates(s: GenerationStep, last: Map<string, string>): void {
     if (s.outcome === 'rejected') return;
     for (const t of s.transitions ?? (s.transition ? [s.transition] : [])) {
         const about = ((t as { about?: GenerationRef }).about ?? s.about) as GenerationRef | undefined;
-        if (about) last.set(`${about.$ref}\u0000${String(about.id)}\u0000${t.machine}`, t.to);
+        if (about) last.set(`${about.$ref}\u0000${idText(about.id)}\u0000${t.machine}`, t.to);
     }
 }
 
@@ -256,7 +281,7 @@ export function offers(model: DomainModel | DomainIndex, generation: Generation,
         if (c.source?.kind !== 'agreement' || c.holds !== false) continue;
         const name = String(c.source?.name);
         const list = broken.get(name) ?? [];
-        if (!list.some(r => r.$ref === c.about.$ref && String(r.id) === String(c.about.id))) list.push(c.about);
+        if (!list.some(r => r.$ref === c.about.$ref && idText(r.id) === idText(c.about.id))) list.push(c.about);
         broken.set(name, list);
     }
     return agreementOffers(index, broken);
@@ -270,7 +295,7 @@ import { aboutOf, agendaAt, agendaEntries, agendaOf, guard, leftUndoneAt, partsA
 import { occurrences, parseCron } from '../engine/cron.js';
 import type { ConstructModel } from '../domain/model.js';
 import { fieldsOf, designates } from './model.js';
-import { BaseSweep, State, type Ind } from './state.js';
+import { BaseSweep, State, type Ind, idText } from './state.js';
 import { Anchor } from '../rng/anchor.js';
 import type { GenerationStep } from '../emit/generation.js';
 export { evaluateChecks } from '../rules/checks.js';
@@ -489,7 +514,7 @@ function execute(index: DomainIndex, g: Generation, item: AgendaItem, env: RunEn
             projection: projectionOf,
             ...(r.created.length ? { created: r.created } : {}),
             ...(r.removed.length ? { removed: r.removed } : {}),
-            changes: changes.filter(c => !r.created.some(x => x.$ref === (c.target as GenerationRef).$ref && String(x.id) === String((c.target as GenerationRef).id))),
+            changes: changes.filter(c => !r.created.some(x => x.$ref === (c.target as GenerationRef).$ref && idText(x.id) === String((c.target as GenerationRef).id))),
             events: [],
             ...(calls.length ? { calls } : {}),
             ...(item.causedBy ? { causedBy: item.causedBy } : {}),
@@ -796,7 +821,7 @@ export function replay(model: DomainModel | DomainIndex, generation: Generation,
         const transitions = s.transitions ?? (s.transition ? [s.transition] : []);
         const inv: Invocation = { command: s.command.name, arguments: args, operation: s.operation, at: s.at, causedBy: s.causedBy, ...(bare ? { replay: { about: s.about, afterOn: loggedAfter(s.step), transitions, created: s.created ?? [], ...(inexact ? { exact } : {}) } } : {}) };
         // a replay draws nothing: what the step drew is taken from its record (R12.8)
-        const r = applyOne(before, inv, { index, number: s.step, seed, log: out, stubs: stubs.host, recorded: { step: s, defaults: defaultStubs(generation) }, ...(inexact && before === logged ? { sweep: beforeSweep.sweep } : {}) });
+        const r = applyOne(before, inv, { index, number: s.step, seed, log: out, stubs: stubs.host, recorded: { step: s, defaults: defaultStubs(generation), inferred: inferredStubs(generation) }, ...(inexact && before === logged ? { sweep: beforeSweep.sweep } : {}) });
         // a command no operation handles (OPS-N01, which the report names) whose step records nothing is passed over
         const recordsNothing = !(s.changes ?? []).length && !(s.transitions ?? []).length && !s.transition && !(s.created ?? []).length;
         let after: State | undefined;
@@ -896,7 +921,7 @@ function firstDifference(logged: GenerationStep, mine: GenerationStep, skipped: 
     const tl = transitions(logged);
     const tm = transitions(mine);
     if (tl.join('; ') !== tm.join('; ')) return `the log says the transitions ${tl.join('; ') || 'none'}, the interpreter gives ${tm.join('; ') || 'none'}`;
-    const key = (r: GenerationRef) => `${r.$ref}:${String(r.id)}`;
+    const key = (r: GenerationRef) => `${r.$ref}:${idText(r.id)}`;
     if (!bare) {
         const cl = (logged.created ?? []).map(key).sort();
         const cm = (mine.created ?? []).map(key).sort();
@@ -987,6 +1012,81 @@ export function operationsOn(model: DomainModel | DomainIndex, generation: Gener
     return operationsOnWith(index, generation, ref, { ...(env.clock !== undefined ? { clock: env.clock } : {}), ...(env.built ? { built: env.built } : {}), ...(stubs.host ? { host: stubs.host } : {}), written: stubs.written });
 }
 export { stubTypes } from './stub-types.js';
+/** What asks the host's model for the texts of prompt stubs: the `Inferrer` (as `enrich` takes it), its name, and the lock the answers are kept in. */
+export interface InferringOptions {
+    inferrer: Inferrer;
+    model?: string;
+    /** Where the answers are kept while the action runs again; a new one when left out. `lock.added` is what was asked. */
+    lock?: InferenceLock;
+}
+
+/**
+ * A synchronous action run with a model behind its prompt stubs (R11.5): the action runs; a prompt stub that has no
+ * answer suspends it; the host's model is asked (again once when its text is not one of an enum's values); the action
+ * runs again from the same generation with the answer, and so on until it returns. The interpreter stays synchronous
+ * and pure: what the model wrote is in the step's `calls`, and a re-execution asks nobody.
+ */
+export async function inferring<T>(run: (env: RunEnv) => T, env: RunEnv, options: InferringOptions): Promise<T> {
+    const lock = options.lock ?? new InferenceLock();
+    const withAnswers: RunEnv = env.answers === lock ? env : { ...env, answers: lock };
+    for (;;) {
+        try {
+            return run(withAnswers);
+        } catch (e) {
+            const request = promptRequestOf(e);
+            if (!request || lock.get(request.key)) throw e;
+            await askInferences([request], lock, options.inferrer, { model: options.model });
+        }
+    }
+}
+
+/**
+ * The same with answers at hand (a recorded model, a test, a conformance case): `answer` gives the text of a request
+ * at once. A text that does not stand (empty, or none of an enum's values) is asked again once, `attempt: 2`; then
+ * the stub fails the step (`stub-error`).
+ */
+export function answering<T>(run: (env: RunEnv) => T, env: RunEnv, answer: (request: PromptRequest) => string | null | undefined, lock: InferenceLock = new InferenceLock()): T {
+    const withAnswers: RunEnv = env.answers === lock ? env : { ...env, answers: lock };
+    for (;;) {
+        try {
+            return run(withAnswers);
+        } catch (e) {
+            const request = promptRequestOf(e);
+            if (!request || lock.get(request.key)) throw e;
+            const entry = { key: request.key, field: request.field, model: 'given', values: request.values };
+            const first = answer(request);
+            const broken = boundBroken(first, request.bounds);
+            if (!broken) {
+                lock.add({ ...entry, text: first as string });
+                continue;
+            }
+            const second = answer({ ...request, attempt: 2, refused: broken, ...(typeof first === 'string' ? { previous: first } : {}) } as PromptRequest);
+            const again = boundBroken(second, request.bounds);
+            lock.add(again ? { ...entry, text: null, refused: again, attempts: 2 } : { ...entry, text: second as string, attempts: 2 });
+        }
+    }
+}
+
+/** `applyCommand`, its prompt stubs answered by the texts `answer` gives. */
+export function applyCommandAnswered(model: DomainModel | DomainIndex, generation: Generation, invocation: Parameters<typeof applyCommand>[2], env: RunEnv, answer: (request: PromptRequest) => string | null | undefined): Result {
+    const index = indexOf(model);
+    return answering(e => applyCommand(index, generation, invocation, e), env, answer);
+}
+
+/** `applyCommand`, its prompt stubs answered by the host's model. */
+export function applyCommandInferring(model: DomainModel | DomainIndex, generation: Generation, invocation: Parameters<typeof applyCommand>[2], env: RunEnv, options: InferringOptions): Promise<Result> {
+    const index = indexOf(model);
+    return inferring(e => applyCommand(index, generation, invocation, e), env, options);
+}
+
+/** `runUntil`, its prompt stubs answered by the host's model. */
+export function runUntilInferring(model: DomainModel | DomainIndex, generation: Generation, opts: { until: string }, env: RunEnv, options: InferringOptions): Promise<RunResult> {
+    const index = indexOf(model);
+    return inferring(e => runUntil(index, generation, opts, e), env, options);
+}
+
+export { isPromptFile, promptAnswer, promptHost, promptRequestOf } from './stubs.js';
+export type { PromptRequest };
 export { authorOf, givenStubs, sortStubs, stubTarget, StubSuspend, type StubCallContext, type StubHost, type StubKind, type StubOutcome, type StubSource, type WrittenStub } from './stubs.js';
 export { stripTypes } from './strip.js';
 export type { OperationChoice, OperationField, OperationsOnResult } from './operations.js';
@@ -1027,7 +1127,8 @@ export function generate(model: DomainModel | DomainIndex, input: { scenario: un
     }
     const ds = generateDataset(model, parseScenario(json), input.seed !== undefined ? { seed: input.seed } : {});
     // the history the generator planned, run through the interpreter: the data a system running the model would hold
-    return { generation: toGeneration(ds, model, { createdAt: ds.manifest.asOf, scenario: { inline: json as never }, exact: exactOption(model, json) }) };
+    // with the written stubs `_env` names, as a run reads them (R11.9)
+    return { generation: toGeneration(ds, model, { createdAt: ds.manifest.asOf, scenario: { inline: json as never }, exact: exactOption(model, json, _env) }) };
 }
 
 import { deriveArguments, drawnArguments } from './arguments.js';
@@ -1098,7 +1199,7 @@ function sameSlot(a: unknown, b: unknown): boolean {
 
 function individualDifferences(index: DomainIndex, expected: readonly Record<string, unknown>[], actual: readonly Record<string, unknown>[]): { target: GenerationRef; path: string; message: string }[] {
     // an instance by entity and identity, and by context when two contexts declare the entity
-    const key = (i: Record<string, unknown>) => `${index.declared.filter(d => d.construct.name === i.$entity).length > 1 ? String(i.$context ?? '') : ''}\u0000${String(i.$entity)}\u0000${String(i.$id)}`;
+    const key = (i: Record<string, unknown>) => `${index.declared.filter(d => d.construct.name === i.$entity).length > 1 ? String(i.$context ?? '') : ''}\u0000${String(i.$entity)}\u0000${idText(i.$id)}`;
     const flat = (list: readonly Record<string, unknown>[]) => {
         const m = new Map<string, Record<string, unknown>>();
         const visit = (ind: Record<string, unknown>) => {
@@ -1128,7 +1229,7 @@ function individualDifferences(index: DomainIndex, expected: readonly Record<str
     for (const [k, x] of a) {
         const y = b.get(k);
         if (!y) {
-            out.push({ target: refOfInd(x), path: '', message: `${String(x.$entity)} ${String(x.$id)} is in the generation, not in the re-execution` });
+            out.push({ target: refOfInd(x), path: '', message: `${String(x.$entity)} ${idText(x.$id)} is in the generation, not in the re-execution` });
             continue;
         }
         const sx = slots(x);
@@ -1137,10 +1238,10 @@ function individualDifferences(index: DomainIndex, expected: readonly Record<str
             if (sameSlot(sx[p] ?? null, sy[p] ?? null)) continue;
             // a context one side leaves out (a planned instance's, a single context's) says nothing
             if (p === '$context' && (sx[p] === undefined || sy[p] === undefined)) continue;
-            out.push({ target: refOfInd(x), path: p, message: `${String(x.$entity)}.${p} of ${String(x.$id)}: the generation holds ${JSON.stringify(sx[p] ?? null)}, the re-execution ${JSON.stringify(sy[p] ?? null)}` });
+            out.push({ target: refOfInd(x), path: p, message: `${String(x.$entity)}.${p} of ${idText(x.$id)}: the generation holds ${JSON.stringify(sx[p] ?? null)}, the re-execution ${JSON.stringify(sy[p] ?? null)}` });
         }
     }
-    for (const [k, y] of b) if (!a.has(k)) out.push({ target: refOfInd(y), path: '', message: `${String(y.$entity)} ${String(y.$id)} is in the re-execution, not in the generation` });
+    for (const [k, y] of b) if (!a.has(k)) out.push({ target: refOfInd(y), path: '', message: `${String(y.$entity)} ${idText(y.$id)} is in the re-execution, not in the generation` });
     return out;
 }
 
@@ -1208,7 +1309,7 @@ function runHistory(index: DomainIndex, source: Generation, initial: readonly In
     const idle = new Set<string>();
     // the agenda's steps a planned command was found to repeat, each once
     const absorbed = new Set<GenerationStep>();
-    const sameRef = (a: GenerationRef | undefined, b: GenerationRef | undefined) => !!a && !!b && a.$ref === b.$ref && String(a.id) === String(b.id);
+    const sameRef = (a: GenerationRef | undefined, b: GenerationRef | undefined) => !!a && !!b && a.$ref === b.$ref && idText(a.id) === idText(b.id);
     const ranBefore = (g0: Generation, mine: GenerationStep): GenerationStep | undefined => {
         const hit = (g0.log ?? []).find(x => !absorbed.has(x) && x.origin === 'agenda' && x.outcome === 'accepted' && x.operation === mine.operation && sameRef(x.about, mine.about));
         if (hit) absorbed.add(hit);
@@ -1252,7 +1353,7 @@ function runHistory(index: DomainIndex, source: Generation, initial: readonly In
             // the rows a projection's feed gave at this step, as the history holds them after it: created, changed, removed
             const after = hooks.stateAt ? new InstanceLookup(allIndividuals({ individuals: hooks.stateAt(s.step) as Generation['individuals'] }).map(x => x.individual)) : undefined;
             if (after) {
-                const keyRef = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown }) => `${String(r.$ref ?? r.$entity)}\u0000${String(r.id ?? r.$id)}`;
+                const keyRef = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown }) => `${String(r.$ref ?? r.$entity)}\u0000${idText(r.id ?? r.$id)}`;
                 const gone = new Set(((s.removed ?? []) as { $ref?: string; $entity?: string; id?: unknown; $id?: unknown }[]).map(keyRef));
                 const fresh = new Map<string, NonNullable<Generation['individuals']>[number]>();
                 for (const r of [...(s.created ?? []), ...(s.changes ?? []).map(c => c.target as GenerationRef)]) {
@@ -1286,7 +1387,7 @@ function comparedMember(s: GenerationStep, m: (typeof COMPARED)[number], causeEv
     const x = s as unknown as Record<string, unknown>;
     const ref = (r: unknown) => {
         const o = r as { $ref?: string; id?: unknown } | undefined;
-        return o ? `${o.$ref}:${String(o.id)}` : null;
+        return o ? `${o.$ref}:${idText(o.id)}` : null;
     };
     switch (m) {
         case 'command':
@@ -1335,7 +1436,8 @@ export function reexecute(model: DomainModel | DomainIndex, generation: Generati
     if (!log.length) return { generation, messages: [] };
     const t = timeline(generation, index);
     const defaults = defaultStubs(generation);
-    const run = runHistory(index, generation, t.at(0), env, { recordedFor: s => ({ step: s, defaults }), recordedAt: n => (log[n - 1] ? { step: log[n - 1], defaults } : undefined), probes: 'keep', stateAt: k => t.at(k) });
+    const inferred = inferredStubs(generation);
+    const run = runHistory(index, generation, t.at(0), env, { recordedFor: s => ({ step: s, defaults, inferred }), recordedAt: n => (log[n - 1] ? { step: log[n - 1], defaults, inferred } : undefined), probes: 'keep', stateAt: k => t.at(k) });
     const mine = run.generation.log ?? [];
     const messages: RunResult['messages'] = [];
     const eventsOf = (list: readonly GenerationStep[]) => (n: number) => list[n - 1]?.events;
@@ -1359,7 +1461,7 @@ export function reexecute(model: DomainModel | DomainIndex, generation: Generati
     const d = individualDifferences(index, generation.individuals ?? [], run.generation.individuals ?? [])[0];
     if (d) {
         const recorded = (generation.individuals ?? []).length ? d.message : undefined;
-        messages.push({ code: 'OPS-R04', instance: `${d.target.$context ? `${d.target.$context}.` : ''}${d.target.$ref}:${String(d.target.id)}`, slot: d.path, message: recorded } as never);
+        messages.push({ code: 'OPS-R04', instance: `${d.target.$context ? `${d.target.$context}.` : ''}${d.target.$ref}:${idText(d.target.id)}`, slot: d.path, message: recorded } as never);
     }
     // a re-execution checks the generation: it gives it back as it was
     return { generation, messages };
@@ -1449,8 +1551,8 @@ export function exactHistory(model: DomainModel | DomainIndex, generation: Gener
     // a refused step about an instance the history never holds names none: the reason names its identity (rule 2)
     const held = new InstanceLookup(allIndividuals(run.generation).map(x => x.individual));
     const ever = new Set<string>();
-    for (const s of run.generation.log ?? []) for (const r of [...(s.created ?? []), ...(((s as { removed?: { $entity: string; $id: unknown }[] }).removed ?? []).map(x => ({ $ref: x.$entity, id: x.$id })))]) ever.add(`${r.$ref}\u0000${String(r.id)}`);
-    const exactLog = (run.generation.log ?? []).map(s => (s.about && !held.one(s.about) && !ever.has(`${s.about.$ref}\u0000${String(s.about.id)}`) ? (({ about: _a, ...rest }) => rest)(s) as GenerationStep : s));
+    for (const s of run.generation.log ?? []) for (const r of [...(s.created ?? []), ...(((s as { removed?: { $entity: string; $id: unknown }[] }).removed ?? []).map(x => ({ $ref: x.$entity, id: x.$id })))]) ever.add(`${r.$ref}\u0000${idText(r.id)}`);
+    const exactLog = (run.generation.log ?? []).map(s => (s.about && !held.one(s.about) && !ever.has(`${s.about.$ref}\u0000${idText(s.about.id)}`) ? (({ about: _a, ...rest }) => rest)(s) as GenerationStep : s));
     return { generation: { ...run.generation, log: exactLog, ...(warnings.length ? { warnings } : {}) } as Generation, divergences };
 }
 
@@ -1508,9 +1610,10 @@ export function scenarioKept(scenario: unknown): Set<string> {
 }
 
 /** The emitter's option that makes a generated history exact (`toGeneration(dataset, model, { exact })`), for a scenario. */
-export function exactOption(model: DomainModel | DomainIndex, scenario: unknown): (doc: Generation) => Generation {
+export function exactOption(model: DomainModel | DomainIndex, scenario: unknown, env: RunEnv = {}): (doc: Generation) => Generation {
     const keep = scenarioKept(scenario);
-    return doc => exactHistory(model, doc, { keep }).generation;
+    // `env` says where the model's written stubs are (R11.9): the planned history runs with them, as a run does
+    return doc => exactHistory(model, doc, { keep }, env).generation;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

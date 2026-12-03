@@ -15,7 +15,7 @@ import { DomainIndex } from '../domain/index.js';
 import type { DomainModel } from '../domain/model.js';
 import type { Generation, GenerationChange, GenerationCheck, GenerationIndividual, GenerationRef, GenerationSameValue, GenerationStep } from '../emit/generation.js';
 import { instantText } from '../emit/generation.js';
-import { InstanceLookup, namesInstance, sameValue, type RefLike } from '../emit/instances.js';
+import { InstanceLookup, namesInstance, sameValue, type RefLike, idText } from '../emit/instances.js';
 import { evaluateChecks } from '../rules/checks.js';
 import { childCollections, describeSlots, elementOf, fits, isInstant, parseSlotPath, type SlotDescription } from './slots.js';
 
@@ -89,9 +89,9 @@ export interface EditDone {
 
 export type EditResult = EditDone | { ok: false; reason: string };
 
-export const keyOf = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown; $context?: string }) => `${r.$context ?? ''}\u0000${r.$ref ?? r.$entity}\u0000${String(r.id ?? r.$id)}`;
+export const keyOf = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown; $context?: string }) => `${r.$context ?? ''}\u0000${r.$ref ?? r.$entity}\u0000${idText(r.id ?? r.$id)}`;
 const refOf = (i: Ind): GenerationRef => ({ $ref: i.$entity, id: i.$id, ...(i.$context !== undefined ? { $context: i.$context } : {}) });
-const label = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown }) => `${r.$ref ?? r.$entity}:${String(r.id ?? r.$id)}`;
+const label = (r: { $ref?: string; $entity?: string; id?: unknown; $id?: unknown }) => `${r.$ref ?? r.$entity}:${idText(r.id ?? r.$id)}`;
 const isPlain = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
 const isIndividual = (v: unknown): v is Ind => isPlain(v) && typeof v.$entity === 'string' && (typeof v.$id === 'string' || typeof v.$id === 'number');
 const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));

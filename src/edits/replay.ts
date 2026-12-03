@@ -21,6 +21,8 @@ import { parseScenario } from '../scenario/load.js';
 import type { Scenario } from '../scenario/model.js';
 import { applyToIndividuals, finishEdit, order, type Patch } from './apply.js';
 import { exactOption } from '../interpreter/index.js';
+import { enrichPinned } from '../infer/enrich.js';
+import { InferenceLock } from '../infer/lock.js';
 
 export interface ProduceOptions {
     /** The scenario the recipe names: required when it is a file (`recipe.scenario.file`); the inline one otherwise. */
@@ -33,6 +35,8 @@ export interface ProduceOptions {
     checks?: boolean | 'facts' | 'rules';
     /** Evaluate the checks of what each patch touched again (default true), as `applyPatch` does. */
     evaluate?: boolean;
+    /** The lock of the texts a language model wrote (`<scenario>.inferences.jsonl`), or its text: required when the recipe names one. */
+    inferences?: InferenceLock | string;
 }
 
 export type ProduceResult =
@@ -46,8 +50,11 @@ function checksOfRecipe(v: unknown): boolean | 'facts' | 'rules' {
 }
 
 /** Why the recipe cannot give this generation again, or undefined when it can (Replay). */
-export function canProduceAgain(generation: Generation): string | undefined {
+export function canProduceAgain(generation: Generation, given: { inferences?: InferenceLock | string | boolean } = {}): string | undefined {
     if (generation.recipe?.tool !== 'specy-synthy') return `its recipe names the tool ${JSON.stringify(generation.recipe?.tool)}, not specy-synthy: synthy cannot run it`;
+    // texts a language model wrote (M15) are given again by their lock, never by the recipe alone
+    const inferred = inferencesOf(generation);
+    if (inferred && (given.inferences === undefined || given.inferences === false)) return `a language model wrote ${inferred.texts} of its texts: the recipe gives them again only with their lock (the scenario's .inferences.jsonl, SHA-256 ${inferred.sha256.slice(0, 12)}…): pass it as \`inferences\``;
     if (generation.parent) return `it is a fork of ${generation.parent.name}: its recipe gives the whole of the parent's log, not the log up to step ${generation.parent.step ?? '?'}`;
     // a default stub answers as the seed draws (R11.6): an exact history's are given again; a written one is not the recipe's
     if ((generation.stubs ?? []).some(s => (s as { author?: string }).author !== 'default')) return 'code stood in for operations in its log (stubs): the recipe does not produce those steps';
@@ -62,11 +69,18 @@ export function canProduceAgain(generation: Generation): string | undefined {
     return undefined;
 }
 
+/** The lock a generation's recipe names, when a language model wrote some of its texts. */
+export function inferencesOf(generation: Generation): { sha256: string; model: string; texts: number } | undefined {
+    const o = (generation.recipe?.options as { inferences?: { sha256?: unknown; model?: unknown; texts?: unknown } } | undefined)?.inferences;
+    return o && typeof o.sha256 === 'string' ? { sha256: o.sha256, model: typeof o.model === 'string' ? o.model : 'model', texts: Number(o.texts ?? 0) } : undefined;
+}
+
 /** The generation produced again from its recipe, its patches replayed in order (see the module comment). */
 export function produceAgain(generation: Generation, domain: DomainModel | DomainIndex, options: ProduceOptions = {}): ProduceResult {
     const index = domain instanceof DomainIndex ? domain : new DomainIndex(domain);
-    const why = canProduceAgain(generation);
+    const why = canProduceAgain(generation, { inferences: options.inferences });
     if (why) return { ok: false, reason: `the generation cannot be produced again: ${why}` };
+    const inferred = inferencesOf(generation);
     const recipe = generation.recipe;
     const raw = options.scenario ?? recipe.scenario?.inline;
     if (!raw) return { ok: false, reason: `its scenario is the file ${recipe.scenario?.file ?? '(unnamed)'}: pass the scenario to produce it again` };
@@ -78,7 +92,15 @@ export function produceAgain(generation: Generation, domain: DomainModel | Domai
     }
     let base: Generation;
     try {
-        const dataset = generate(index, scenario, { seed: recipe.seed });
+        let dataset = generate(index, scenario, { seed: recipe.seed });
+        if (inferred && options.inferences !== undefined && typeof options.inferences !== 'boolean') {
+            const lock = typeof options.inferences === 'string' ? InferenceLock.parse(options.inferences) : options.inferences;
+            const pinned = enrichPinned(dataset, lock, { model: inferred.model });
+            if (pinned.report.missing) return { ok: false, reason: `the lock given lacks ${pinned.report.missing} of the texts the recipe names (its SHA-256 is ${lock.digest().slice(0, 12)}…, the recipe's ${inferred.sha256.slice(0, 12)}…): their rows would take the fallback` };
+            dataset = pinned.dataset;
+            // the recipe keeps naming the lock it was made with: a lock that has grown since holds the same texts
+            dataset.inferenceLock = inferred;
+        }
         base = toGeneration(dataset, index, {
             name: generation.name,
             ...(generation.title !== undefined ? { title: generation.title } : {}),
@@ -124,7 +146,8 @@ export function produceAgain(generation: Generation, domain: DomainModel | Domai
 
 /** The recipe form a generation is stored in: no individuals, log, checks or same values; patches and view kept. */
 export function toRecipeForm(generation: Generation): { ok: true; generation: Generation } | { ok: false; reason: string } {
-    const why = canProduceAgain(generation);
+    // a recipe that names a lock is stored as any other: the lock is kept beside the scenario
+    const why = canProduceAgain(generation, { inferences: true });
     if (why) return { ok: false, reason: `the generation cannot be stored as a recipe: ${why}` };
     const { individuals, log, checks, sameValues, ...rest } = generation;
     void individuals;

@@ -10,6 +10,7 @@
  * other (`applyPatch`). An owned instance is duplicated into its owner's collection (an `add` with path); one of
  * its own becomes a new instance of its own.
  */
+import { idText } from '../emit/instances.js';
 import type { Generation, GenerationIndividual, GenerationRef } from '../emit/generation.js';
 import { findAll, keyOf, locateAll, resolverOf, type Patch } from './apply.js';
 
@@ -44,7 +45,7 @@ function defaultId(id: string | number, taken: Set<string>): string | number {
 export function duplicatePatch(generation: Pick<Generation, 'individuals'>, ref: GenerationRef, options: DuplicateOptions = {}): { ok: true; patch: Patch } | { ok: false; reason: string } {
     const located = locateAll(generation.individuals ?? []);
     const found = findAll(located, ref);
-    if (found.length !== 1) return { ok: false, reason: found.length ? `${ref.$ref}:${String(ref.id)} names ${found.length} instances: give its $context` : `${ref.$ref}:${String(ref.id)} is not among the individuals` };
+    if (found.length !== 1) return { ok: false, reason: found.length ? `${ref.$ref}:${idText(ref.id)} names ${found.length} instances: give its $context` : `${ref.$ref}:${idText(ref.id)} is not among the individuals` };
     const original = found[0];
     const copy = JSON.parse(JSON.stringify(original.ind)) as Ind;
     // the identities of each class and context in use, the copies' included
@@ -53,7 +54,7 @@ export function duplicatePatch(generation: Pick<Generation, 'individuals'>, ref:
     for (const l of located) {
         const k = classKey(l.ind);
         if (!taken.has(k)) taken.set(k, new Set());
-        taken.get(k)!.add(String(l.ind.$id));
+        taken.get(k)!.add(idText(l.ind.$id));
     }
     const renamed = new Map<string, string | number>();
     for (const l of locateAll([copy])) {
@@ -63,7 +64,7 @@ export function duplicatePatch(generation: Pick<Generation, 'individuals'>, ref:
         const set = taken.get(k) ?? new Set<string>();
         taken.set(k, set);
         const id = options.newId ? options.newId(l.ind.$entity, l.ind.$id, set) : defaultId(l.ind.$id, set);
-        set.add(String(id));
+        set.add(idText(id));
         renamed.set(keyOf(l.ind), id);
         l.ind.$id = id;
     }

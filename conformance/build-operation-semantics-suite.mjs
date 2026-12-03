@@ -1920,6 +1920,71 @@ const VETTING = `module Vetting {
 }
 `;
 
+const REVIEWING = `module Reviewing {
+    enum Verdict {
+        cleared
+        flagged
+    }
+
+    value Note {
+        fields {
+            text : string
+        }
+    }
+
+    entity Dossier {
+        identity id : uuid
+        fields {
+            subject : string
+            verdict : Verdict optional
+            wording : string optional
+            note : Note optional
+            weight : int default(0)
+        }
+        operations {
+            "Judge a dossier" on JudgeDossier {
+                unsafe
+                resolves Dossier from judgeDossier.dossierId
+                sets Dossier { verdict = Reviewer.verdict(Dossier.subject) }
+                emits DossierJudged { dossierId = Dossier.id }
+            }
+            "Word a dossier" on WordDossier {
+                unsafe
+                resolves Dossier from wordDossier.dossierId
+                sets Dossier {
+                    wording = Reviewer.wording(Dossier.subject)
+                    note = Reviewer.note(Dossier.subject)
+                }
+                emits DossierWorded { dossierId = Dossier.id }
+            }
+            "Weigh a dossier" on WeighDossier {
+                unsafe
+                resolves Dossier from weighDossier.dossierId
+                sets Dossier { weight = Reviewer.weight(Dossier.subject) }
+                emits DossierWeighed { dossierId = Dossier.id }
+            }
+        }
+    }
+
+    infrastructure service Reviewer {
+        operations {
+            verdict(subject: string) : Verdict
+            wording(subject: string) : string
+            note(subject: string) : Note
+            weight(subject: string) : int
+        }
+    }
+
+    command JudgeDossier { identity dossierId : uuid fields { } }
+    command WordDossier { identity dossierId : uuid fields { } }
+    command WeighDossier { identity dossierId : uuid fields { } }
+
+    event DossierJudged { about Dossier caused-by JudgeDossier fields { dossierId : uuid } }
+    event DossierWorded { about Dossier caused-by WordDossier fields { dossierId : uuid } }
+    event DossierWeighed { about Dossier caused-by WeighDossier fields { dossierId : uuid } }
+}
+`;
+
 const NETWORK = `organization Network :: "Conformance fixture: a stub reads the state of a context it stands in for" {
     context Registry :: "Permits" {
         map {
@@ -2221,6 +2286,7 @@ const models = {
     boards: { dsl: BOARDS, description: 'One entity name declared by two contexts, each with its own operation (R8.1, §10.1)' },
     network: { dsl: NETWORK, description: 'A stub of one context that reads the state of another, which it stands in for (R11.3)' },
     vetting: { dsl: VETTING, description: 'Stubs (§11): service operations of each return type, a precondition decided by a stub, a domain service with a body' },
+    reviewing: { dsl: REVIEWING, description: 'Stubs a prompt answers (R11.1): service operations that return an enum, a text, a value of one text, and an int no prompt answers' },
     shelving: { dsl: SHELVING, description: 'A synchronous view read inside a step, by a path through a reference and by resolves (R8.5)' },
     venues: { dsl: VENUES, description: 'Which fields designate an entity (R2.5): <e> and the identity’s name, never a plain-typed name alone, and the field an operation resolves its owner from' },
     cover: { dsl: COVER, description: 'A target reached through the operation’s own resolves chain (R2.2, R2.5, R2.7)' },
@@ -5011,6 +5077,103 @@ add({
     },
 });
 
+// ---- R11.1, R11.5: a stub a prompt answers, with the answers the case records -------------
+
+const NOTIFY_PROMPT = 'Write the message sent to customer {customerId}, in one sentence: {message}\n';
+const NOTIFY = 'NotificationService.notifyCustomer';
+const refundGiven = () => ({ ...ordersGiven(order('d5', 'draft', [line('f5', 'a1', 2, 100)], { customer: 'c1' }), payment('b5', 'd5', 'pending')), files: { 'orders.stubs/NotificationService.notifyCustomer.prompt.md': NOTIFY_PROMPT } });
+const notifyRefund = (answers) => ({ invoke: { command: 'NotifyPaymentRefund', operation: 'Notify customer of refund', arguments: { paymentId: id('b5') }, ...(answers ? { answers } : {}) } });
+const refundCall = { target: NOTIFY, arguments: { customerId: id('c1'), message: 'Your refund has been processed' } };
+
+add({
+    id: '11.26-a-prompt-answers-a-call',
+    title: 'A prompt stub answers a service call with the text a model wrote: the call records it, the stub is listed with the author inferred, and replaying or re-executing the log asks nobody',
+    rules: ['R11.1', 'R11.5', 'R11.7', 'R11.9', 'R12.8', 'R12.9'],
+    model: 'orders',
+    given: refundGiven(),
+    when: [notifyRefund({ [NOTIFY]: 'Your refund is on its way.' }), { replay: {} }, { reexecute: {} }],
+    then: {
+        messages: [],
+        steps: [{ step: 1, outcome: 'accepted', calls: [{ ...refundCall, result: 'Your refund is on its way.', stub: NOTIFY, stubSha256: '?H' }], events: [{ name: 'PaymentRefundNotified' }] }],
+        stubs: [{ operation: NOTIFY, file: 'orders.stubs/NotificationService.notifyCustomer.prompt.md', author: 'inferred', sha256: '?H' }],
+    },
+});
+
+add({
+    id: '11.27-a-prompt-without-a-model',
+    title: 'Where the run has no model, a prompt stub does not act: the default stub answers the call, and is the one listed',
+    rules: ['R11.1', 'R11.6', 'R11.7'],
+    model: 'orders',
+    given: refundGiven(),
+    when: [{ report: {} }, notifyRefund()],
+    then: {
+        absentReport: ['stub file orders.stubs/NotificationService.notifyCustomer.prompt.md'],
+        steps: [{ step: 1, outcome: 'accepted', calls: [{ ...refundCall, result: null, stub: NOTIFY, stubSha256: null }] }],
+        stubs: [{ operation: NOTIFY, author: 'default', file: null }],
+    },
+});
+
+const dossier = (tag = 'd1', extra = {}) => ({ $entity: 'Dossier', $id: id(tag), subject: 'Subject A', verdict: null, wording: null, note: null, weight: 0, ...extra });
+const DOSSIER = key('Dossier', 'd1');
+const reviewerFiles = { 'reviewing.stubs/Reviewer.verdict.prompt.md': 'Is {subject} cleared or flagged?\n', 'reviewing.stubs/Reviewer.wording.prompt.md': 'Describe {subject} in a few words.\n', 'reviewing.stubs/Reviewer.note.prompt.md': 'A note about {subject}.\n' };
+const bySubject = { subject: 'Subject A' };
+
+add({
+    id: '11.28-what-a-prompt-answers',
+    title: 'A prompt answers with one value of an enum, a text, or a value of one text, written under its member; each answer is the call’s result and what the operation assigns',
+    rules: ['R11.1', 'R11.5', 'R11.7'],
+    model: 'reviewing',
+    given: { add: [dossier()], files: reviewerFiles },
+    when: [
+        { invoke: { command: 'JudgeDossier', operation: 'Judge a dossier', arguments: { dossierId: id('d1') }, answers: { 'Reviewer.verdict': 'flagged' } } },
+        { invoke: { command: 'WordDossier', operation: 'Word a dossier', arguments: { dossierId: id('d1') }, answers: { 'Reviewer.wording': 'A careful subject', 'Reviewer.note': 'Seen twice this year' } } },
+        { reexecute: {} },
+    ],
+    then: {
+        messages: [],
+        steps: [
+            { step: 1, outcome: 'accepted', calls: [{ target: 'Reviewer.verdict', arguments: bySubject, result: 'flagged', stub: 'Reviewer.verdict' }], changes: [{ target: DOSSIER, path: 'verdict', from: null, to: 'flagged' }] },
+            { step: 2, outcome: 'accepted', calls: [{ target: 'Reviewer.wording', arguments: bySubject, result: 'A careful subject', stub: 'Reviewer.wording' }, { target: 'Reviewer.note', arguments: bySubject, result: { text: 'Seen twice this year' }, stub: 'Reviewer.note' }] },
+        ],
+        state: [{ instance: DOSSIER, slots: { verdict: 'flagged', wording: 'A careful subject', note: { text: 'Seen twice this year' } } }],
+        stubs: [{ operation: 'Reviewer.verdict', author: 'inferred' }, { operation: 'Reviewer.wording', author: 'inferred' }, { operation: 'Reviewer.note', author: 'inferred' }],
+    },
+});
+
+add({
+    id: '11.29-an-answer-that-is-no-value-of-the-enum',
+    title: 'An answer that is none of the enum’s values is asked again once; a second one rejects the step as a stub-error, the call recorded without a result',
+    rules: ['R11.1', 'R11.5', 'R2.9'],
+    model: 'reviewing',
+    given: { add: [dossier(), dossier('d2')], files: reviewerFiles },
+    when: [
+        { invoke: { command: 'JudgeDossier', operation: 'Judge a dossier', arguments: { dossierId: id('d1') }, answers: { 'Reviewer.verdict': ['probably fine', 'cleared'] } } },
+        { invoke: { command: 'JudgeDossier', operation: 'Judge a dossier', arguments: { dossierId: id('d2') }, answers: { 'Reviewer.verdict': ['probably fine', 'who knows'] } } },
+    ],
+    then: {
+        steps: [
+            { step: 1, outcome: 'accepted', calls: [{ target: 'Reviewer.verdict', arguments: bySubject, result: 'cleared', stub: 'Reviewer.verdict' }] },
+            { step: 2, outcome: 'rejected', rejection: { kind: 'stub-error', reasonMentions: ['Reviewer.verdict'] }, calls: [{ target: 'Reviewer.verdict', arguments: bySubject, result: null, stub: 'Reviewer.verdict' }], events: [] },
+        ],
+        state: [{ instance: DOSSIER, slots: { verdict: 'cleared' } }, { instance: key('Dossier', 'd2'), slots: { verdict: null } }],
+    },
+});
+
+add({
+    id: '11.30-a-prompt-for-what-no-text-answers',
+    title: 'A prompt for an operation that returns a number is reported and not used: the default stub answers',
+    rules: ['R11.1', 'R11.9', 'R11.6'],
+    codes: ['OPS-W15'],
+    model: 'reviewing',
+    given: { add: [dossier()], files: { 'reviewing.stubs/Reviewer.weight.prompt.md': 'How heavy is {subject}?\n' } },
+    when: [{ report: {} }, { invoke: { command: 'WeighDossier', operation: 'Weigh a dossier', arguments: { dossierId: id('d1') }, answers: { 'Reviewer.weight': '12' } } }],
+    then: {
+        report: [{ element: 'stub file reviewing.stubs/Reviewer.weight.prompt.md', codes: ['OPS-W15'] }],
+        steps: [{ step: 1, outcome: 'accepted', calls: [{ target: 'Reviewer.weight', arguments: bySubject, result: '?W', stub: 'Reviewer.weight', stubSha256: null }] }],
+        stubs: [{ operation: 'Reviewer.weight', author: 'default', file: null }],
+    },
+});
+
 // ---- R12.9: re-executing an exact log ---------------------------------
 
 const swapStep = (valueTo, extra = {}) => ({ step: 1, at: at('08:00'), kind: 'command', outcome: 'accepted', about: ref('Counter', 1), operation: 'Swap', command: { name: 'Swap', arguments: { commandId: id('e34'), counterNumber: 1 } }, changes: [{ target: ref('Counter', 1), path: 'a', from: 1, to: 2 }, { target: ref('Counter', 1), path: 'b', from: 2, to: 1 }, { target: ref('Counter', 1), path: 'value', from: 0, to: valueTo }], events: [{ id: id('ef1'), name: 'Swapped', payload: { number: 1 } }], calls: [], defects: [], alerts: [], ...extra });
@@ -5662,14 +5825,14 @@ const suite = {
     description: 'The acceptance test of the interpreter, normative with OPERATION_SEMANTICS.md (§13). Written by conformance/build-operation-semantics-suite.mjs: edit the script, not this file.',
     conventions: {
         given: 'The state before the case: the fixture’s individuals, then `add`, in the generation’s individuals shape (owned children inside their owner); `log` and `patches` when the case starts from a history; `run` as the generation’s `run` (options and injections); `stubs` by the operation they stand for, with their file, author and source, listed in the generation’s `stubs`; `defaultStubs`, operations a default stub answered in the given log, listed in `stubs` with author `default` (R11.7); `files`, files written next to the generation and not listed, such as a model’s stubs folder (R11.9); clock 2026-03-02T09:00:00Z (a Monday) and seed 7 unless `clock` and `seed` say otherwise. The given recipe has no horizon: a run has one only when `run.options.horizon` gives it. A given state need not be reachable by commands; wrapped in a generation (name, kind `story`, model, recipe), it passes the contract’s validator, which the builder checks.',
-        actions: '`invoke` applies one command at the current clock (R7.6), or at `at` after running until that instant: `command`, `operation` (its label), `from` (the key of the card it is invoked from), `arguments`. `next`, `runUntilQuiet`, `runUntil` (an instant), `runUntilNothingDue` (R7.6). `inject` raises an external event: `event`, `context`, `payload`, `at` to schedule it. `edit` is a patch: `op`, `target` (a key), `path`, `value`. `evaluate` a safe operation, with the value it must return in `expect.returns`. `checks` evaluates the rules on the state; `report` the executability report; `replay` the given log; `checkProbes` the given log’s probes (R2.16); `runLeftUndone` runs, by the reader’s choice, the item at `index` among those the generator left undone (R1.6, R7.6); `generate` replaces the given state with the generator’s history of the model under an inline `scenario` and a `seed` (§13.3), its steps counted as given; `reexecute` runs an exact log again from the instances before step 1 and compares it with what it holds (R12.9); `exportTests` exports the exact steps of the log as acceptance tests (R12.10), one test per step, the range `from` to `to` when given; `runTests` runs acceptance tests on the interpreter (R12.10), those exported or `tests`, the case’s own, which the runner wraps in a document of the case’s model; `replay` applies the log as it stands, the given steps and those the actions appended, and reports what differs (R12.8); `undo`; `cursor` moves the cursor to a step, so that the next action forks (R12.4); `expect` asserts, between actions, what `then` asserts at the end, its `steps` listing the steps appended so far. `list` asks what a card or a class lists (R2.17): `on` is a key, or `{ entity, context }` for a class; `expect` is the listing, exact and in order, each entry checked on what it gives: `operation`, `owner`, `command` (null for an evaluation), `on` (`instance` or `new`), `from` (the card’s instance when the operation acts on it, else null), `arguments` (what the card fills), `missing` (the required fields neither the card nor the model fills, in declaration order), `generated` (the fields the model fills with a drawn identity, R2.20), `outcome` of trying it (`accepted`, `rejected`, `not-executable`, `undecided` when its target is a field the reader still has to give), `rejection`, `undecided`, `class` and `codes` (the report’s), `handlers` (for a command with several, OPS-N02, named as the report names operations), `issuedBy`, `value` (an evaluation’s). `try` tries a command as `invoke` would give it (R2.18), with in `expect` what it must return: `step`, checked as a step of `then.steps`; `agenda`, the items its commit would add, exact; `offers`; the runner checks that the generation is the same before and after.',
+        actions: '`invoke` applies one command at the current clock (R7.6), or at `at` after running until that instant: `command`, `operation` (its label), `from` (the key of the card it is invoked from), `arguments`. With `answers`, the step’s prompt stubs act (R11.1), answered by the texts the case records in place of a model: by stub name, one text for every call of the stub, or a list read in the order the stub is asked, an answer asked again included; without `answers` the run has no model. `next`, `runUntilQuiet`, `runUntil` (an instant), `runUntilNothingDue` (R7.6). `inject` raises an external event: `event`, `context`, `payload`, `at` to schedule it. `edit` is a patch: `op`, `target` (a key), `path`, `value`. `evaluate` a safe operation, with the value it must return in `expect.returns`. `checks` evaluates the rules on the state; `report` the executability report; `replay` the given log; `checkProbes` the given log’s probes (R2.16); `runLeftUndone` runs, by the reader’s choice, the item at `index` among those the generator left undone (R1.6, R7.6); `generate` replaces the given state with the generator’s history of the model under an inline `scenario` and a `seed` (§13.3), its steps counted as given; `reexecute` runs an exact log again from the instances before step 1 and compares it with what it holds (R12.9); `exportTests` exports the exact steps of the log as acceptance tests (R12.10), one test per step, the range `from` to `to` when given; `runTests` runs acceptance tests on the interpreter (R12.10), those exported or `tests`, the case’s own, which the runner wraps in a document of the case’s model; `replay` applies the log as it stands, the given steps and those the actions appended, and reports what differs (R12.8); `undo`; `cursor` moves the cursor to a step, so that the next action forks (R12.4); `expect` asserts, between actions, what `then` asserts at the end, its `steps` listing the steps appended so far. `list` asks what a card or a class lists (R2.17): `on` is a key, or `{ entity, context }` for a class; `expect` is the listing, exact and in order, each entry checked on what it gives: `operation`, `owner`, `command` (null for an evaluation), `on` (`instance` or `new`), `from` (the card’s instance when the operation acts on it, else null), `arguments` (what the card fills), `missing` (the required fields neither the card nor the model fills, in declaration order), `generated` (the fields the model fills with a drawn identity, R2.20), `outcome` of trying it (`accepted`, `rejected`, `not-executable`, `undecided` when its target is a field the reader still has to give), `rejection`, `undecided`, `class` and `codes` (the report’s), `handlers` (for a command with several, OPS-N02, named as the report names operations), `issuedBy`, `value` (an evaluation’s). `try` tries a command as `invoke` would give it (R2.18), with in `expect` what it must return: `step`, checked as a step of `then.steps`; `agenda`, the items its commit would add, exact; `offers`; the runner checks that the generation is the same before and after.',
         keys: 'An instance is named by its key, `Entity:id`, or `Context.Entity:id` when two contexts declare the entity. An entity in a payload is written as a reference.',
         variables: 'A value written `?name` is drawn by the interpreter (an identity, a correlation identifier): it is bound where it first appears, the actions and each `expect` being read in order and `then` last, and must be equal wherever it appears again. An action uses only variables an earlier `expect` has bound.',
         steps: '`then.steps` lists every step the actions appended, in order, and no other. Each expected step lists what it checks; a property it leaves out is not checked, and a property written `null` must be absent or null. `transitions` matches the step’s `transition` or `transitions`. These lists, when given, are exact and in order: `transitions`, `created`, `events`, `calls`; `defects` and `alerts` are exact, in any order; `changes` is a set, and the step may hold changes it does not list; an event’s `payload` lists the fields it checks. `causedBy.event` matches the event’s name or its identifier (R6.3). `reads` is the step’s read set (R12.10), exact, in any order: keys, and `{ all: Entity }` for a class read whole. `rejection.reason` is exact; `rejection.unknown: false` matches a rejection not marked unknown, the property absent or false; `rejection.reasonMentions` lists words the interpreter’s own reason must contain. `offers` are the operations a refusal offers (R2.15), each with its `actions` (R2.19): an output of the interpreter, not of the log. An `about` written as a key matches a reference.',
         state: '`then.state` lists assertions on the state after the actions: an instance’s slots (a subset; `view: true` for a read-only entity synced by query, which the generation does not hold), `count` of an entity’s instances. Decimals compare as R3.4 says, except with `exact: true`.',
         agenda: '`then.leftUndone` lists the items a generator left undone (R1.6), listed apart and not due, exact, each with what `then.agenda` checks and `warning`, the code of the warning that announces it. `then.agenda` lists every item still due, in execution order (R6.8), with what it checks: `kind`, `command` or `event` or `projection`, `arguments`, `about`, `due`, `causedBy`, and `context`, the bounded context the item runs in (for a delivery, the consuming one), in a model with several (R1.6).',
         checks: '`then.checks` lists checks that must be present, as a subset, every rule of the model being evaluated on the state after the actions; `absentChecks` checks that must not be; `undecided` the rules reported as not decided, with their instance count; `notUndecided` rules that must not be reported as not decided. A check’s `source.name` matches as the contract says: a name and a longer one that ends with it after a dot name the same rule [GEN Check].',
-        stubs: '`then.stubs` lists entries that the generation’s `stubs` must hold, as a subset (R11.7).',
+        stubs: '`then.stubs` lists entries that the generation’s `stubs` must hold, as a subset (R11.7). `then.absentReport` lists elements the executability report must not hold.',
         report: '`then.report` lists elements of the executability report: operations as `Owner."Label"` or `Owner.name`, and in every element a name two contexts declare prefixed by its context, `reaction R`, `event E`, `error event E`, `projection E`, `invariant Owner.name`, `machine Owner.Machine`; for each, its class when it has one (`executable`, `with a stub`, `not executable`) and its codes, exactly, as a set (a code an element carries twice counts once); `missing`, the codes for which the entry says what is missing for a plausible default (R11.6). A stub file the report speaks of is the element `stub file ‹path›`. `reportComplete` names the kinds of element whose list is complete.',
         messages: '`then.messages` lists the run messages (OPS-R01 to OPS-R04); `then.error` a refusal of the action itself, with no step. `then.distinct` lists groups of variables whose values must differ from each other; `then.fork.notKnown` checks the slots a fork names as not held exactly as of its step (R12.7): `includes` must be among them, `excludes` must not; `then.logIncludes` lists step patterns, each of which some step of the whole log, given or appended, must match; `then.logOrder` lists pairs of patterns: every step matching `after` must have a step matching `before` earlier in the log, with the same `causedBy` when `sameCause` and the same instant when `sameInstant`, and some step must match `after`.',
         acceptance: '`then.acceptance` checks the exported document (R12.10): `stubs`, exact, in any order; `tests`, exact and in order, each with its `given` (`at`, `complete`, `run`, as written; `instances`, the keys of its individuals, exact; `state`, their slots, as `then.state` reads them; `answers`, a subset) and its `steps`, each with its `step`, its `when` as written, and its `then`, whose lists `transitions`, `created`, `removed`, `changes`, `events`, `calls`, `defects` and `alerts` are matched closed and in any order, and `causes` in order. `given.notKnown`, written `{ includes, excludes }`, is checked as `then.fork.notKnown` is. `then.acceptance: null` says no document was written, and `then.exportProblems` lists problems the exporter must report, as a subset, each with what it checks (`severity`, `step`). A property written `null` must be absent. A placeholder is written as the format writes it: `{ "$bind": "?name" }` binds the name the exporter chose, and `{ "$now": … }` and `{ "$today": … }` compare by the length of their offset. `then.testResults` lists one result per test run, in order: `passed`, and for a failure the `step` and the `member` of the then that differs.',

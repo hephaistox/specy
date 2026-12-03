@@ -111,7 +111,15 @@ const takeResult = (ctx, r) => {
 const ADAPTER = {
     invoke(ctx, a) {
         if (a.at) ADAPTER.runUntil(ctx, a.at);
-        const r = takeResult(ctx, need('applyCommand')(ctx.model, ctx.generation, { command: a.command, arguments: a.arguments ?? {}, operation: a.operation, from: a.from ? keyRef(a.from) : undefined, at: ctx.clock }, env(ctx)));
+        const invocation = { command: a.command, arguments: a.arguments ?? {}, operation: a.operation, from: a.from ? keyRef(a.from) : undefined, at: ctx.clock };
+        // `answers`: the texts a model wrote for the prompt stubs of this step (R11.1), by stub name: one text for every
+        // call, or a list read in the order the stub is asked, an answer asked again included
+        const given = a.answers ? Object.fromEntries(Object.entries(a.answers).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])) : undefined;
+        const answer = request => {
+            const v = given[request.stub.operation];
+            return Array.isArray(v) ? (v.length ? v.shift() : null) : (v ?? null);
+        };
+        const r = takeResult(ctx, given ? need('applyCommandAnswered')(ctx.model, ctx.generation, invocation, env(ctx), answer) : need('applyCommand')(ctx.model, ctx.generation, invocation, env(ctx)));
         const last = ctx.generation.log?.at(-1);
         if (last && r?.offers) ctx.offers.set(last.step, r.offers);
     },
@@ -523,9 +531,9 @@ function matchThen(ctx, t, b, where) {
             if (hit) throw new Mismatch(`${where}.notUndecided`, `${rule} decided`, hit);
         }
     });
-    if (t.report) guard('report', () => {
+    if (t.report || t.absentReport) guard('report', () => {
         const elements = ctx.report ?? (ctx.report = ADAPTER.report?.(ctx) ?? []);
-        for (const e of t.report) {
+        for (const e of t.report ?? []) {
             if (e.until && built.has(e.until)) continue;
             const a = elements.find(x => x.element === e.element);
             if (!a) throw new Mismatch(`${where}.report ${e.element}`, e, undefined, 'not in the report');
@@ -536,10 +544,14 @@ function matchThen(ctx, t, b, where) {
                 for (const code of e.missing) if (!said.includes(code)) throw new Mismatch(`${where}.report ${e.element}.missing`, e.missing, a.missing);
             }
         }
+        for (const element of t.absentReport ?? []) {
+            const a = elements.find(x => x.element === element);
+            if (a) throw new Mismatch(`${where}.absentReport ${element}`, 'not in the report', a);
+        }
         for (const kind of t.reportComplete ?? []) {
             const prefix = kind === 'reactions' ? 'reaction ' : undefined;
             const ofKind = elements.filter(x => (prefix ? x.element.startsWith(prefix) : /^[A-Z]\w*\.("|[a-z])/.test(x.element)));
-            const missing = ofKind.filter(x => !t.report.some(e => e.element === x.element));
+            const missing = ofKind.filter(x => !(t.report ?? []).some(e => e.element === x.element));
             if (missing.length) throw new Mismatch(`${where}.reportComplete ${kind}`, 'no other element', missing.map(x => x.element));
         }
     });
@@ -759,7 +771,7 @@ for (const r of results) {
     const s = (bySection[r.section] ??= { pass: 0, fail: 0, error: 0, unsupported: 0, 'not applicable': 0 });
     s[r.result] += 1;
 }
-const exported = Object.keys(api).filter(k => typeof api[k] === 'function' && Object.keys(ADAPTER).concat(['applyCommand', 'applyEdit', 'evaluateChecks', 'readView', 'acceptanceTests', 'runAcceptance']).includes(k));
+const exported = Object.keys(api).filter(k => typeof api[k] === 'function' && Object.keys(ADAPTER).concat(['applyCommand', 'applyCommandAnswered', 'applyEdit', 'evaluateChecks', 'readView', 'acceptanceTests', 'runAcceptance']).includes(k));
 console.log(`synthesis: ${apiSource}; interpreter functions found: ${exported.join(', ') || 'none'}; built changes: ${[...built].join(', ') || 'none'}${exporter && typeof api.acceptanceTests !== 'function' ? '; acceptance exporter from metamodels' : ''}`);
 console.log('section  pass  fail  error  unsupported  n/a');
 for (const [s, n] of Object.entries(bySection).sort((a, b) => Number(a[0]) - Number(b[0]))) console.log(`§${s.padEnd(7)} ${String(n.pass).padStart(4)} ${String(n.fail).padStart(5)} ${String(n.error).padStart(6)} ${String(n.unsupported).padStart(12)} ${String(n['not applicable']).padStart(4)}`);

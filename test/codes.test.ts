@@ -37,9 +37,10 @@ describe('code catalogue', () => {
 
     it.skipIf(!existsSync(metamodel))('documents every code in the metamodel', () => {
         const text = readFileSync(metamodel, 'utf8');
-        // the codes of the Pin and Copy sections, written by synthy's stream and being put into the metamodel by specy-cli:
-        // checked as soon as the metamodel names them
-        const pending = new Set(['SYN-E027', 'SYN-E028', 'SYN-E029', 'SYN-W018', 'SYN-W019', 'SYN-W020', 'SYN-W021', 'SYN-W022', 'SYN-W023'].filter(c => !text.includes(c)));
+        // the codes of the Pin and Copy sections, written by synthy's stream and being put into the metamodel by specy-cli,
+        // and the code of an inferred field (M15), which the metamodel has no `infer` for yet: checked as soon as the
+        // metamodel names them
+        const pending = new Set(['SYN-E027', 'SYN-E028', 'SYN-E029', 'SYN-E030', 'SYN-W018', 'SYN-W019', 'SYN-W020', 'SYN-W021', 'SYN-W022', 'SYN-W023'].filter(c => !text.includes(c)));
         const known = Object.keys(CODES).filter(c => !pending.has(c));
         expect(known.filter(c => !text.includes(c))).toEqual([]);
         const section = text.slice(text.indexOf('## Conflicts'), text.indexOf('## Requirement Traceability'));

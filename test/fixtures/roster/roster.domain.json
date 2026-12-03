@@ -1,0 +1,971 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.1.0"
+  },
+  "organizations": [
+    {
+      "name": "Academy",
+      "description": "Test fixture: identities typed by a value, ports, children and services that create",
+      "contexts": [
+        {
+          "name": "School",
+          "description": "Courses and their rosters",
+          "modules": [
+            {
+              "name": "Rosters",
+              "requires": [
+                "Numbers"
+              ],
+              "definitions": {
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Code",
+                    "fields": [
+                      {
+                        "name": "value",
+                        "type": "string",
+                        "constraints": [
+                          "required",
+                          "pattern(^[a-z0-9]+(-[a-z0-9]+)*$)",
+                          "maxLength(24)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "value",
+                    "name": "Mail",
+                    "fields": [
+                      {
+                        "name": "value",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "interfaces": [
+                  {
+                    "kind": "interface",
+                    "role": "spi",
+                    "name": "Numbers",
+                    "description": "Fresh codes.",
+                    "describes": "Counter",
+                    "operations": [
+                      {
+                        "name": "next",
+                        "returns": "Code"
+                      }
+                    ]
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "Counter",
+                    "describedBy": "Numbers",
+                    "operations": [
+                      {
+                        "name": "next",
+                        "returns": "Code"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "domain-service",
+                    "name": "PassDesk",
+                    "description": "Issues the passes of a course, one a seat.",
+                    "operations": [
+                      {
+                        "name": "Issue the passes of a course",
+                        "on": "IssuePasses",
+                        "trigger": {
+                          "command": "IssuePasses"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "PassIssued"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Course",
+                            "source": "command.code"
+                          },
+                          {
+                            "kind": "foreach",
+                            "collection": "Course.seats",
+                            "variable": "seat",
+                            "body": [
+                              {
+                                "kind": "creates",
+                                "type": "Pass",
+                                "assignments": [
+                                  {
+                                    "field": "number",
+                                    "value": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "Numbers.next"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "field": "course",
+                                    "value": {
+                                      "path": "command.code"
+                                    }
+                                  },
+                                  {
+                                    "field": "member",
+                                    "value": {
+                                      "path": "seat.member"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "emits",
+                                "event": "PassIssued",
+                                "assignments": [
+                                  {
+                                    "field": "number",
+                                    "value": {
+                                      "path": "Pass.number"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Member",
+                    "identity": {
+                      "name": "code",
+                      "type": "Code"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "mail",
+                        "type": "Mail",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "nickname",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Join the school",
+                        "on": "JoinSchool",
+                        "trigger": {
+                          "command": "JoinSchool"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "MemberJoined"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "codeIsFree",
+                            "exprs": [
+                              {
+                                "kind": "call",
+                                "path": {
+                                  "path": "isEmpty"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "MemberRepository.getById"
+                                      },
+                                      "args": {
+                                        "args": [
+                                          {
+                                            "path": "command.code"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "reason": "The code is taken"
+                          },
+                          {
+                            "kind": "precondition",
+                            "name": "mailIsFree",
+                            "exprs": [
+                              {
+                                "kind": "call",
+                                "path": {
+                                  "path": "isEmpty"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "MemberRepository.findByMail"
+                                      },
+                                      "args": {
+                                        "args": [
+                                          {
+                                            "path": "command.mail"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "reason": "The mail is taken"
+                          },
+                          {
+                            "kind": "precondition",
+                            "name": "nicknameIsShort",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "kind": "isNotDefined",
+                                  "path": "command.nickname"
+                                },
+                                "op": "or",
+                                "right": {
+                                  "left": {
+                                    "kind": "call",
+                                    "path": {
+                                      "path": "size"
+                                    },
+                                    "args": {
+                                      "args": [
+                                        {
+                                          "path": "command.nickname"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "op": "<=",
+                                  "right": {
+                                    "kind": "number",
+                                    "value": "8"
+                                  }
+                                }
+                              }
+                            ],
+                            "reason": "The nickname is too long"
+                          },
+                          {
+                            "kind": "creates",
+                            "type": "Member",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "command.code"
+                                }
+                              },
+                              {
+                                "field": "mail",
+                                "value": {
+                                  "path": "command.mail"
+                                }
+                              },
+                              {
+                                "field": "nickname",
+                                "value": {
+                                  "path": "command.nickname"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "MemberJoined",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "command.code"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Seat",
+                    "identity": {
+                      "name": "member",
+                      "type": "Code"
+                    },
+                    "fields": [
+                      {
+                        "name": "member",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "repositories": [
+                  {
+                    "kind": "repository",
+                    "name": "MemberRepository",
+                    "for": "Member",
+                    "operations": [
+                      {
+                        "name": "store",
+                        "accepts": [
+                          "member : Member"
+                        ]
+                      },
+                      {
+                        "name": "getById",
+                        "accepts": [
+                          "code : Code"
+                        ],
+                        "returns": "Member"
+                      },
+                      {
+                        "name": "findByMail",
+                        "accepts": [
+                          "mail : Mail"
+                        ],
+                        "returns": "Member"
+                      },
+                      {
+                        "name": "search",
+                        "returns": "list<Member>"
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Course",
+                    "identity": {
+                      "name": "code",
+                      "type": "Code"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "title",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "Seat"
+                    ],
+                    "references": [
+                      {
+                        "name": "seats",
+                        "target": "Seat",
+                        "cardinality": "0..N"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Open a course",
+                        "on": "OpenCourse",
+                        "trigger": {
+                          "command": "OpenCourse"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "CourseOpened"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "creates",
+                            "type": "Course",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "command.code"
+                                }
+                              },
+                              {
+                                "field": "title",
+                                "value": {
+                                  "path": "command.title"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "CourseOpened",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "command.code"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Rename a course",
+                        "on": "RenameCourse",
+                        "trigger": {
+                          "command": "RenameCourse"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "CourseRenamed"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Course",
+                            "source": "command.code"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Course",
+                            "assignments": [
+                              {
+                                "field": "title",
+                                "value": {
+                                  "left": {
+                                    "path": "command.title"
+                                  },
+                                  "op": "?:",
+                                  "right": {
+                                    "path": "Course.title"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "CourseRenamed",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "Course.code"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Take a seat",
+                        "on": "TakeSeat",
+                        "trigger": {
+                          "command": "TakeSeat"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "SeatTaken"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Course",
+                            "source": "command.code"
+                          },
+                          {
+                            "kind": "resolves",
+                            "type": "Member",
+                            "source": "command.member"
+                          },
+                          {
+                            "kind": "precondition",
+                            "name": "memberExists",
+                            "exprs": [
+                              {
+                                "kind": "isDefined",
+                                "path": "Member"
+                              }
+                            ],
+                            "reason": "No such member"
+                          },
+                          {
+                            "kind": "creates",
+                            "type": "Seat",
+                            "assignments": [
+                              {
+                                "field": "member",
+                                "value": {
+                                  "path": "command.member"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "SeatTaken",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "Course.code"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Give a seat back",
+                        "on": "GiveSeatBack",
+                        "trigger": {
+                          "command": "GiveSeatBack"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "SeatGivenBack"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Course",
+                            "source": "command.code"
+                          },
+                          {
+                            "kind": "precondition",
+                            "name": "seated",
+                            "exprs": [
+                              {
+                                "kind": "exists",
+                                "variable": "s",
+                                "collection": "Course.seats",
+                                "predicate": {
+                                  "left": {
+                                    "path": "s.member"
+                                  },
+                                  "op": "=",
+                                  "right": {
+                                    "path": "command.member"
+                                  }
+                                }
+                              }
+                            ],
+                            "reason": "No such seat"
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "SeatGivenBack",
+                            "assignments": [
+                              {
+                                "field": "code",
+                                "value": {
+                                  "path": "Course.code"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Pass",
+                    "identity": {
+                      "name": "number",
+                      "type": "Code"
+                    },
+                    "fields": [
+                      {
+                        "name": "number",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "course",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "member",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ],
+                    "entities": [],
+                    "operations": [
+                      {
+                        "name": "Use a pass",
+                        "on": "UsePass",
+                        "trigger": {
+                          "command": "UsePass"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "PassUsed"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Pass",
+                            "source": "command.number"
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "PassUsed",
+                            "assignments": [
+                              {
+                                "field": "number",
+                                "value": {
+                                  "path": "Pass.number"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "PassState",
+                        "states": [
+                          {
+                            "name": "issued",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "used",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "issued",
+                            "on": "Issue the passes of a course"
+                          },
+                          {
+                            "from": "issued",
+                            "to": "used",
+                            "on": "Use a pass"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "JoinSchool",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "mail",
+                        "type": "Mail",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "nickname",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "OpenCourse",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "title",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "RenameCourse",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "title",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "TakeSeat",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "member",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "GiveSeatBack",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "member",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "IssuePasses",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "UsePass",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "number",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "MemberJoined",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "CourseOpened",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "CourseRenamed",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "SeatTaken",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "SeatGivenBack",
+                    "fields": [
+                      {
+                        "name": "code",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "PassIssued",
+                    "fields": [
+                      {
+                        "name": "number",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "PassUsed",
+                    "fields": [
+                      {
+                        "name": "number",
+                        "type": "Code",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

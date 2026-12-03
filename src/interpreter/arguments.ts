@@ -20,6 +20,7 @@ import type { ConstructModel, OperationModel } from '../domain/model.js';
 import type { GenerationRef, GenerationStep } from '../emit/generation.js';
 import { clausesOf, designates, fieldsOf, scopeOf, type Clause } from './model.js';
 import type { Ind, State } from './state.js';
+import { patternGenerator, RegexUnsupported } from '../kinds/regex.js';
 
 type Obj = Record<string, unknown>;
 
@@ -225,6 +226,8 @@ function sameKind(index: DomainIndex, ind: Ind, slot: string, type: string | und
 export interface ArgumentRandom {
     int(lo: number, hi: number): number;
     uuid(): string;
+    /** A number in [0, 1): what a text drawn from its pattern needs; a source without it draws a label. */
+    uniform?(): number;
 }
 
 /**
@@ -318,6 +321,14 @@ export function drawnArguments(index: DomainIndex, cmd: ConstructModel | undefin
                 if (t.name === 'datetime') return instant(constraints?.temporal);
                 if (t.name === 'time') return '00:00:00';
                 if (t.name === 'duration') return 'PT0S';
+                // a text whose field states a pattern is drawn from it (`^[0-9A-HJKMNP-TV-Z]{26}$`): a label would be
+                // refused as malformed before any rule is read (R2.4)
+                if (constraints?.pattern && rng.uniform) {
+                    const g = patternGenerator(constraints.pattern);
+                    const maxLength = constraints.maxLength !== undefined && Number.isFinite(constraints.maxLength) ? constraints.maxLength : undefined;
+                    const s = g instanceof RegexUnsupported ? undefined : g.generate(rng as unknown as Parameters<typeof g.generate>[0], { minLength: constraints.minLength, maxLength });
+                    if (s !== undefined) return s;
+                }
                 const text = `value ${rng.int(1, 9999)}`;
                 const long = constraints?.minLength && text.length < constraints.minLength ? text.padEnd(constraints.minLength, 'x') : text;
                 return constraints?.maxLength !== undefined && Number.isFinite(constraints.maxLength) ? long.slice(0, Math.max(1, constraints.maxLength)) : long;

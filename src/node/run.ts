@@ -10,7 +10,8 @@ import { exactDataset } from '../interpreter/index.js';
 import { datasetBundle } from '../emit/bundle.js';
 import { loadSql, storedLoadStatements } from '../emit/loadsql.js';
 import { tableFiles, type Dataset, type TableFormat } from '../emit/dataset.js';
-import type { FileDigests } from '../emit/formats.js';
+import type { FileDigests, InputFile } from '../emit/formats.js';
+import { enrich, type InferencePolicy, type InferenceReport, type Inferrer } from '../infer/index.js';
 import { questionsFromFacts, type Question } from '../verify/questions.js';
 import { certificateDocument, certify, type Certificate } from '../verify/certificate.js';
 import { createNodeEngine } from '../verify/duckdb-node.js';
@@ -38,6 +39,13 @@ export function scenarioRequirements(inputs: Pick<Inputs, 'scenario' | 'scenario
     return { source, requirements };
 }
 
+/** The lock of a scenario's inferences: beside it, `<scenario>.inferences.jsonl`. */
+export function inferencesFile(scenarioFile: string): string {
+    const dir = path.dirname(path.resolve(scenarioFile));
+    const stem = path.basename(scenarioFile).replace(/\.(synth\.json|synth\.ya?ml|synth|json|ya?ml)$/i, '');
+    return path.join(dir, `${stem}.inferences.jsonl`);
+}
+
 export interface GenerateOptions {
     out: string;
     seed?: string;
@@ -50,6 +58,11 @@ export interface GenerateOptions {
      */
     history?: 'exact' | 'planned';
     note?: (m: string) => void;
+    /**
+     * The texts a language model writes (M15), from the lock beside the scenario (`<scenario>.inferences.jsonl`):
+     * `pinned` reads it alone; `live` asks `inferrer` for the texts it lacks and writes them to it. Left out: `off`.
+     */
+    inferences?: { policy: InferencePolicy; inferrer?: Inferrer; model?: string };
 }
 
 export interface GenerateRun {
@@ -63,6 +76,8 @@ export interface GenerateRun {
     /** How the data looks (report.md), when it was certified. */
     report?: DataReport;
     files: string[];
+    /** What the inferences wrote, and the lock they were read from, when the run inferred. */
+    inferences?: { file: string; report: InferenceReport };
 }
 
 /** report.json and report.md, when there is a report. */
@@ -73,7 +88,20 @@ export async function runGenerate(inputs: Inputs, opts: GenerateOptions): Promis
     const format = opts.format ?? 'csv';
     const out = path.resolve(opts.out);
     const drawn = generate(inputs.domain, inputs.scenario, { seed: opts.seed });
-    const dataset = opts.history === 'planned' ? drawn : exactDataset(inputs.domain, inputs.scenario, drawn).dataset;
+    let dataset = opts.history === 'planned' ? drawn : exactDataset(inputs.domain, inputs.scenario, drawn).dataset;
+    // the inferred fields, after the deterministic pass: from the lock, and from the host's model under `live`
+    let inferences: GenerateRun['inferences'];
+    const read: InputFile[] = inputFiles(inputs);
+    if (opts.inferences && opts.inferences.policy !== 'off' && dataset.inferences?.length) {
+        const file = inferencesFile(inputs.scenarioFile ?? path.join(process.cwd(), String(inputs.scenario.name ?? 'scenario')));
+        const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+        const enriched = await enrich(dataset, { policy: opts.inferences.policy, lock: before, inferrer: opts.inferences.inferrer, model: opts.inferences.model });
+        const after = enriched.lock.print();
+        if (opts.inferences.policy === 'live' && after !== before) writeFileSync(file, after);
+        dataset = enriched.dataset;
+        inferences = { file, report: enriched.report };
+        if (after) read.push({ role: 'inferences', file: path.relative(inputs.scenarioFile ? path.dirname(path.resolve(inputs.scenarioFile)) : process.cwd(), file).split(path.sep).join('/'), sha256: nodeSha256(after) });
+    }
     const questions = questionsFromFacts(dataset.facts);
     let certificate: Certificate | undefined;
     let report: DataReport | undefined;
@@ -83,7 +111,7 @@ export async function runGenerate(inputs: Inputs, opts: GenerateOptions): Promis
     const trace = traceability(questions, { ...dataset.manifest, format }, { certificate, requirements: req.requirements, requirementsSource: req.source, scenario: inputs.scenario });
     mkdirSync(out, { recursive: true });
     // the same files the browser packs into its zip (src/emit/bundle.ts), plus load.sql and the map
-    const bundle = datasetBundle(dataset, { questions, scenario: inputs.scenario, format, certificate, inputs: inputFiles(inputs), hash: nodeSha256 });
+    const bundle = datasetBundle(dataset, { questions, scenario: inputs.scenario, format, certificate, inputs: read, hash: nodeSha256 });
     const files = [
         ...bundle.files,
         { path: 'load.sql', text: loadSql({ ...dataset.manifest, format }) },
@@ -91,7 +119,7 @@ export async function runGenerate(inputs: Inputs, opts: GenerateOptions): Promis
         ...reportFiles(report),
     ];
     for (const f of files) writeFileSync(path.join(out, f.path), f.text);
-    return { ok: certificate ? certificate.passed : true, out, format, dataset, questions, certificate: bundle.certificate, trace, ...(report ? { report } : {}), files: files.map(f => f.path) };
+    return { ok: certificate ? certificate.passed : true, out, format, dataset, questions, certificate: bundle.certificate, trace, ...(report ? { report } : {}), files: files.map(f => f.path), ...(inferences ? { inferences } : {}) };
 }
 
 export interface VerifyRun {

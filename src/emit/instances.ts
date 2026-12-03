@@ -6,6 +6,18 @@
  * re-pointing of a duplicate, the history and checks `synthesis show` gathers.
  */
 
+/**
+ * An identity as text: a value of a value type of one member is its compact text, that member's value, so that
+ * `{ "code": "C-1042" }` and `"C-1042"` name one instance (GENERATION-METAMODEL.md, Individual).
+ */
+export function idText(id: unknown): string {
+    if (id && typeof id === 'object' && !Array.isArray(id)) {
+        const own = Object.keys(id).filter(k => !k.startsWith('$'));
+        if (own.length === 1) return String((id as Record<string, unknown>)[own[0]]);
+    }
+    return String(id);
+}
+
 export interface RefLike {
     $ref: string;
     id: unknown;
@@ -20,7 +32,7 @@ export interface IndividualLike {
 
 /** Do the reference and the individual name the same instance? */
 export function namesInstance(ref: RefLike, ind: IndividualLike): boolean {
-    return ind.$entity === ref.$ref && String(ind.$id) === String(ref.id) && (ref.$context === undefined || ind.$context === undefined || ind.$context === ref.$context);
+    return ind.$entity === ref.$ref && idText(ind.$id) === idText(ref.id) && (ref.$context === undefined || ind.$context === undefined || ind.$context === ref.$context);
 }
 
 /** Individuals looked up by reference, under that rule. */
@@ -29,7 +41,7 @@ export class InstanceLookup<T extends IndividualLike> {
 
     constructor(items: Iterable<T>) {
         for (const x of items) {
-            const k = `${x.$entity}\u0000${String(x.$id)}`;
+            const k = `${x.$entity}\u0000${idText(x.$id)}`;
             const list = this.byIdentity.get(k);
             if (list) list.push(x);
             else this.byIdentity.set(k, [x]);
@@ -38,7 +50,7 @@ export class InstanceLookup<T extends IndividualLike> {
 
     /** Every individual the reference names. */
     all(ref: RefLike): T[] {
-        return (this.byIdentity.get(`${ref.$ref}\u0000${String(ref.id)}`) ?? []).filter(x => namesInstance(ref, x));
+        return (this.byIdentity.get(`${ref.$ref}\u0000${idText(ref.id)}`) ?? []).filter(x => namesInstance(ref, x));
     }
 
     /** The individual the reference names: the one of its very `$context` when there is one, else the only one; undefined when none, or several. */

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://specy.ai/schemas/twin/1.json",
+  "openapi": "roster.openapi.json",
+  "model": "roster.domain",
+  "envelope": "data",
+  "errors": {
+    "kinds": {
+      "precondition": {
+        "status": 422
+      },
+      "not-in-state": {
+        "status": 409,
+        "code": "NOT_POSSIBLE_NOW"
+      }
+    },
+    "statuses": [
+      {
+        "code": "_(FREE|TAKEN)$",
+        "status": 409
+      }
+    ],
+    "refusals": {
+      "nicknameIsShort": {
+        "code": "NICKNAME_TOO_LONG"
+      }
+    }
+  },
+  "resources": {
+    "Course": {
+      "members": {
+        "code": "code",
+        "title": "title",
+        "seats": {
+          "from": "seats",
+          "members": {
+            "member": "member"
+          }
+        },
+        "taken": "seats.member"
+      }
+    },
+    "Pass": {
+      "members": {
+        "number": "number",
+        "course": "course",
+        "member": "member",
+        "state": "$state"
+      }
+    }
+  },
+  "operations": {
+    "list_members": {
+      "list": "Member",
+      "where": {
+        "mail": "query.mail"
+      },
+      "orderBy": "code",
+      "limit": "query.limit"
+    },
+    "join_school": {
+      "command": "JoinSchool",
+      "location": "/members/{code}"
+    },
+    "get_member": {
+      "read": "Member",
+      "id": "path.code"
+    },
+    "list_courses": {
+      "list": "Course",
+      "orderBy": "-title"
+    },
+    "open_course": {
+      "command": "OpenCourse",
+      "location": "/courses/{code}"
+    },
+    "get_course": {
+      "read": "Course",
+      "id": "path.code"
+    },
+    "rename_course": {
+      "command": "RenameCourse"
+    },
+    "list_seats": {
+      "list": "Course.seats",
+      "id": "path.code"
+    },
+    "take_seat": {
+      "command": "TakeSeat",
+      "refusals": {
+        "memberExists": {
+          "status": 404,
+          "code": "MEMBER_NOT_FOUND"
+        }
+      }
+    },
+    "give_seat_back": {
+      "command": "GiveSeatBack",
+      "refusals": {
+        "seated": {
+          "status": 204
+        }
+      }
+    },
+    "list_course_passes": {
+      "list": "Pass",
+      "where": {
+        "course": "path.code"
+      }
+    },
+    "issue_passes": {
+      "command": "IssuePasses",
+      "returns": {
+        "list": "Pass",
+        "where": {
+          "course": "path.code"
+        }
+      }
+    },
+    "use_pass": {
+      "command": "UsePass"
+    },
+    "health": {
+      "unbound": "not a matter of the model"
+    }
+  }
+}

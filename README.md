@@ -700,6 +700,100 @@ Fast enough to run on every card the reader opens: on a large story of 2 308 ind
 0.6 ms a card (median; 9 ms for the busiest, 17 operations), after one 64 ms first call that reads the model's
 report.
 
+## The twin: a model served as its API
+
+A system that exists has an OpenAPI description; its domain model says what its operations do. A **twin** answers
+the routes of the first with the second: `POST` applies a command, `GET` reads the state, and a refusal is the
+model's own, with the status and the code the application gives it. No language model, no generated server: the
+interpreter above, behind `fetch`.
+
+```ts
+import { createTwin, checkTwin } from 'specy-synthy/twin';
+
+const findings = checkTwin(model, openapi, twinDocument);     // every route bound or listed, every argument given
+const twin = createTwin(model, { twin: twinDocument, openapi, world: 'empty', seed: 7, asOf: '2026-12-01T08:00:00Z' });
+
+const res = await twin.fetch('https://any.host/api/v1/clients', { method: 'POST', body: JSON.stringify({ legalName: 'Michelin SA', … }) });
+res.status;                                    // 201; 409 with { error: { code: 'CLIENT_SLUG_TAKEN', … } } the second time
+await twin.fetch(new Request(url, { headers: { 'x-twin-session': 'alice' } }));   // a world of her own
+const generation = await twin.snapshot();      // the generation document: individuals and the exact log
+```
+
+`fetch` takes and gives the Fetch API's `Request` and `Response`, so the twin runs wherever they exist: Node, a
+page, a Service Worker, a test that replaces `globalThis.fetch`. Beside it: `command`, `read`, `list`, `advance`,
+`fork`, `snapshot`, `reset`, `session(name)`.
+
+**The twin document** binds each `operationId` to the model (`schema/twin.schema.json`, JSON or YAML):
+
+```json
+{ "$schema": "https://specy.ai/schemas/twin/1.json", "openapi": "docs/api/openapi.json", "model": "trainings.domain",
+  "envelope": "data",
+  "errors": { "code": "\\(([A-Z][A-Z0-9_]*)\\)\\s*$", "statuses": [{ "code": "_NOT_FOUND$", "status": 404 }],
+              "kinds": { "precondition": { "status": 422 }, "malformed": { "status": 400, "code": "VALIDATION_FAILED" } } },
+  "resources": { "SessionSummary": { "of": "Session", "members": { "id": "id", "enrolledCount": "cohort.$count" } } },
+  "operations": {
+    "register_client": { "command": "RegisterClient" },
+    "enroll_learner":  { "command": "EnrollLearner", "refusals": { "notYetEnrolled": { "status": 200 } } },
+    "get_session":     { "read": "Session", "id": "path.id" },
+    "list_sessions":   { "list": "Session", "as": "SessionSummary", "where": { "clientId": "query.clientId" } },
+    "who_am_i":        { "unbound": "authentication is left open" } } }
+```
+
+- An **argument** the binding does not state is looked up under its own name: a path parameter, a member of the
+  body, a query parameter. A source is `path.x`, `query.x`, `header.x`, `body`, `body.a.b`, `mint` (a value of the
+  argument's type from the session's seeded stream), `now`, `today`, a constant, or an object composed member by
+  member. The command's own identity is minted when the request gives none.
+- An instance is **written** as the model holds it, a value of one member as that member, an enum member as its
+  declared value, a reference as the identity it names; a **resource** says otherwise, member by member, through
+  references (`program.title`) and lists (`cohort.$count`, `trainerAssignments.trainerSlug`), `$state` for the
+  state a machine is in.
+- A **refusal** answers with the code the binding states for the rule, else the one read in the model's reason
+  (`errors.code`), else the kind's; its status is the one stated, else the first of `statuses` its code matches,
+  else the kind's (not found 404, malformed 400, a rule or a state 409 unless said). A refusal stated with a
+  success status answers as an accepted step does: the application treats it as nothing to do.
+- A route that is `unbound` answers 501 and says why; a path the description does not declare 404, another
+  method 405 with `Allow`.
+
+`checkTwin(model, openapi, twin)` reads the three against each other (`TWIN-E001`…`E009`, `TWIN-W001`…`W003`): a
+route neither bound nor listed, a command the model does not handle, a required argument nothing gives, a name the
+model does not declare, a required member of a response the resource does not write, kinds and enum values that
+disagree. `bindTwin(model, openapi)` writes a first document from the names alone and lists what they do not
+settle.
+
+**Sessions** are forks of the seeded world, named by a header (`x-twin-session`); two callers do not see each
+other. **The clock** is `manual` by default (it moves when told: reproducible) or `wall` (it follows the host's
+instant, the agenda catching up before each request). Control routes are opt-in, under a prefix the host names
+(`control: '/_twin'`): `GET`/`POST …/clock`, `POST …/reset`, `GET …/snapshot`, `GET …/log?tail=n`, `GET …/due`.
+**The store** is `{ load, save }`: memory by default, a folder with `fileStore(dir)` from `specy-synthy/node`.
+The same seed and the same requests give the same generation, byte for byte, and `interpreter.reexecute` gives it
+back. A twin runs the stubs its host gave it, and no others (`docs/OPERATION_SEMANTICS.md`, R11.5).
+
+```bash
+synthesis twin bind openapi.json shop.domain --out shop.twin.json   # a first document, from the names
+synthesis twin check shop.twin.json                                 # against the model and the description
+synthesis twin shop.domain --twin shop.twin.json --empty --port 4010 --control /_twin
+```
+
+**Texts read when read.** A twin seeded from a scenario with [inferred fields](#inferred-fields) takes
+`inferences: { policy, inferrer, lock, model }`. Under `live`, the first read of one instance asks the host's model
+for the per-row texts of that instance the lock lacks, in one call; a list asks nothing and answers with the
+fallbacks of the instances nobody read. The lock is the memo: a read appends no step and changes no slot, so the
+generation re-executes as it did. `twin.inferences()` gives the lock to keep; a twin started with it under `pinned`
+answers the same reads with no model. A slot a step wrote keeps what the step wrote.
+
+**Services answered by a prompt.** A service operation without a body may be answered by a prompt instead of code:
+`<model>.stubs/<Owner>.<operation>.prompt.md`, where `{name}` is an argument of the call. It stands for an operation
+that returns a text, an enum, a value of one of those, or nothing (the text is then what the service said). Under
+`live` the request waits while the model writes; the answer is the call's `result` in the step, the generation lists
+the stub with the author `inferred`, and `reexecute` asks nobody. Without a model the default stub answers. In a
+program: `interpreter.applyCommandInferring(model, generation, invocation, env, { inferrer })`
+(`docs/OPERATION_SEMANTICS.md`, R11.1, R11.5).
+
+The worked example is the trainings application's, in its own repository: 58 operations, 57 bound, a journey
+through `fetch` that registers a client, a trainer and two learners, schedules a session, enrolls, records
+attendance, completes, and reads back what the log says (`docs/synthesis/twin/journey.mjs`). `npm run bench:twin`
+states requests per second against the length of the log.
+
 ## For agents: skills and the MCP server
 
 The engine is a deterministic program; an agent writes scenarios and never rows. Two skills of the
@@ -1314,6 +1408,74 @@ runs while synthy generates: the files are what the scenario names, so fixtures 
 Faker's releases. A compiled pack pairs cities with postcode shapes at random and takes Faker's
 phone shapes, which are not fiction ranges; the built-in packs stay curated.
 
+## Inferred fields
+
+Some text reads wrong when it is drawn from a word list: the strengths a trainer's evaluation states, a note on a
+payment, a support message that should name its order's state. A scenario may leave such a field to a language
+model, in its `vocabulary` (JSON or YAML; the `.synth` form is not written yet):
+
+```yaml
+vocabulary:
+  infers:
+    - field: TrainerEvaluation.strengths
+      shape: row                       # a text of its own for each row
+      prompt: "The strengths of a trainer whose yearly evaluation concludes {conclusion}, in one sentence."
+    - field: PaymentRecord.notes       # a pool (the default): 5 texts for each currency, each row draws one
+      count: 4
+      prompt: "A short reconciliation note for a payment received in {amount.currency}."
+```
+
+A placeholder reads a field of the row, of its `per` parent (`{Order.status}`), or of the row one declared reference
+reaches (`{order.status}`).
+
+**The model decides no fact.** An inferred field is a leaf: a text field of the entity itself, not an identity, not
+unique, and read by nothing: no invariant, precondition, derivation, operation, condition, outcome, copy or
+grammar. `check` refuses any other (`SYN-E030`) and names the reader. A rule may ask whether the field is defined,
+never what it says: the deterministic pass decides that the text is there, the model writes it.
+
+**`generate()` does not change.** It stays synchronous and pure, and gives every inferred field its fallback (the
+word list or grammar the field would have had), so a dataset is whole without a model and a scenario without
+`infers` writes the bytes it wrote. One function is asynchronous:
+
+```ts
+import { generate, enrich } from 'specy-synthy';
+
+const dataset = generate(model, scenario);
+const { dataset: written, lock, report } = await enrich(dataset, {
+    policy: 'live',                    // off (default) | pinned | live
+    inferrer: async requests => requests.map(r => myModel(r.prompt)),   // the host's: a batch of prompts in, texts out
+    lock: existingLockText,            // <scenario>.inferences.jsonl
+    model: 'the name of my model',     // part of every key
+});
+// lock.print() is the file to keep; report says what was asked, inferred, and left to the fallback
+```
+
+| Policy | Asks the model | A key the lock lacks |
+|---|---|---|
+| `off` | never | the fallback, silently: nothing is inferred |
+| `pinned` | never | the fallback, counted in `report.missing` |
+| `live` | for the keys the lock lacks | asked, and added to the lock |
+
+**The lock** is one JSON line per text, keyed by the digest of the model's name, the field, the prompt and the values
+it carried (per row: the row's identity too). `live` then `pinned` write the same dataset and the same generation,
+byte for byte. The values a prompt carries come from anchored streams, so adding a column or an outcome to the
+scenario changes no key and makes no call. A text that breaks the field's length or pattern is asked again once;
+then the fallback stands, the lock records the refusal, and the manifest counts it (`inferred: { shape, rows,
+fallback, retried }` on the column). In a generation the recipe names the lock by its digest: `canProduceAgain` says
+when it is missing, `produceAgain(generation, model, { inferences: lock })` gives the generation again from it.
+
+**What leaves the machine** is each prompt, with the values of the fields it names. `check` lists them before any
+call is made, with the given file a value comes from, and how many texts a live run asks for at most
+(`inferenceEstimate(dataset)` gives the exact number). `off` and `pinned` send nothing.
+
+```bash
+synthesis check    trainings.domain evaluations.synth.yaml                 # what each prompt sends, how many texts
+synthesis generate trainings.domain evaluations.synth.yaml --inferences pinned --out out/
+```
+
+The command line asks no model: it reads the lock beside the scenario. A program fills it (`enrich` under `live`).
+The worked example is the trainings application's (`docs/synthesis/infer/infer.mjs` in its repository).
+
 ## What synthy enforces
 
 The invertible subset of the domain metamodel: for each construct, how the generator makes
@@ -1363,8 +1525,10 @@ an agreement, a rule the data may break by design).
 - **Anchored randomness.** Each generation site draws from its own seeded stream.
   Adding an outcome or a column leaves every other column byte-identical, so
   fixtures can live in git and diffs stay readable.
-- **The LLM never writes a row.** A skill may write the scenario; the engine is a
-  deterministic program.
+- **A language model decides no fact.** The generator is a deterministic program. A
+  model writes scenarios, vocabulary, and the text of fields no rule reads
+  ([Inferred fields](#inferred-fields)); what it wrote is pinned in a lock, and every
+  run after the first is reproducible. The package ships no model and holds no key.
 
 ## Every example domain passes
 
@@ -1545,6 +1709,20 @@ const synth = writeScenario(scenario, 'synth');                     // the langu
 
 ## Known limits (v0.12)
 
+- **Inferred fields:**
+  - `vocabulary.infers` is read in JSON and YAML; the `.synth` grammar, the scenario's JSON Schema and the
+    metamodel do not hold it yet, and the printer refuses to write one as `.synth` instead of dropping it.
+  - A precondition on the argument of the command that creates the row (`command.strengths is defined`) is not
+    a read of the field, so the field may be inferred; an exact history then runs that precondition on the text.
+  - The fast-check arbitraries take the fallback.
+- **The twin:**
+  - The generator does not yet plan arguments that abide by the rules: on a model whose creation commands have
+    preconditions on what they are given, the exact history of a scenario refuses those commands, and the
+    seeded world lacks their instances. `history: 'planned'` (`--history planned`) seeds the planned world.
+  - The default stub of an operation that returns a value type gives a scalar.
+  - At 100 000 steps an accepted command takes about 8 ms: three arrays as long as the log are copied per step.
+  - A generation that lists a stub with the author `inferred` is ahead of the generation schema, whose
+    `stubs.author` names `agent`, `human` and `default`.
 - **Couplings:** two walks are coupled only when one row is generated `per` the other.
   - A precondition on a row reached through a plain reference restricts which row is referenced.
   - A reaction across a plain reference is reported (`SYN-W011`).

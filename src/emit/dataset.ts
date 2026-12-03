@@ -1,6 +1,7 @@
 import type { Conflict } from '../check/conflicts.js';
 import type { Fact } from '../engine/facts.js';
 import type { InputFile } from './formats.js';
+import type { InferPlan } from '../infer/plan.js';
 
 export type ColumnType = 'string' | 'int' | 'decimal' | 'boolean' | 'uuid' | 'date' | 'datetime' | 'json';
 
@@ -27,6 +28,11 @@ export interface ManifestColumn {
     target?: string;
     /** The values the model allows (an enum's members, a machine's states), as the column stores them. */
     values?: string[];
+    /**
+     * Set when a language model wrote the column's texts (`enrich`, M15): how, the rows that hold an inferred text,
+     * those that keep the fallback, and those whose text was asked twice.
+     */
+    inferred?: { shape: 'pool' | 'row'; rows: number; fallback: number; retried: number };
 }
 
 export function manifestColumn(c: Column): ManifestColumn {
@@ -106,6 +112,12 @@ export interface Dataset {
     refreshes?: { at: Date; projection: string; source: string; operation?: string; rows: Record<string, unknown>[] }[];
     /** Which source row each copy is a copy of, and the fields it copies (in memory only): the generation's same values. */
     copies?: { target: string; source: string; fields: { field: string; from?: string }[]; operation?: string; label?: string; pairs: [string | number, string | number][]; instants?: { copied: Date; selected: Date }[] }[];
+    /** The text fields a language model writes after the run, as the plan resolved them (in memory only): what `enrich` reads. */
+    inferences?: InferPlan[];
+    /** The cells that hold an inferred text, by entity and slot (in memory only): a generation says who wrote them. */
+    inferredCells?: { entity: string; slot: string; ids: Set<string> }[];
+    /** The lock the inferred texts were read from, when `enrich` wrote some (in memory only): the recipe of a generation names it. */
+    inferenceLock?: { sha256: string; model: string; texts: number };
     /** The pins (SYNTH-METAMODEL.md, Pin), by row: their label, description, notes and the values taken from another pin (in memory only). */
     pins?: { key: string; order?: number; entity: string; id: string | number; label?: string; description?: string; notes: { path?: string; label: string; detail?: string; holds?: boolean }[]; taken: { path: string; key: string; entity: string; id: string | number; fromPath: string; description?: string }[]; stated?: Record<string, unknown> }[];
 }

@@ -8,13 +8,13 @@ import { parseExpr, pathsOf, render, type Node } from '../domain/expr.js';
 import { DomainIndex, lowerFirst, parseCardinality } from '../domain/index.js';
 import type { ConstructModel, FieldModel, OperationModel, StateMachineModel, TransitionModel } from '../domain/model.js';
 import type { GenerationEvent, GenerationRef, GenerationStep } from '../emit/generation.js';
-import { compile, Duration, Miss, Unreadable, type Compiled, type Env, type StaticType, type Value } from '../core/expr.js';
+import { compile, Duration, Miss, Unreadable, type Compiled, type Env, type StaticType, type Value, type World } from '../core/expr.js';
 import { Anchor } from '../rng/anchor.js';
 import type { Stream } from '../rng/stream.js';
 import { clausesOf, commandOf, createsOwner, designates, fieldsOf, handlersOf, machinesOf, names, namesStart, scopeOf, type Clause } from './model.js';
 import { idText, keyOf, refOf, State, type BaseSweep, type Ind } from './state.js';
 import { childNamedBy, ownedCollectionName } from '../edits/slots.js';
-import { stubName, type StubCallContext, type StubHost } from './stubs.js';
+import { promptAnswer, stubName, type StubCallContext, type StubHost } from './stubs.js';
 import { standsForStub } from './report.js';
 
 type Obj = Record<string, unknown>;
@@ -92,6 +92,11 @@ export interface Recorded {
      */
     defaults?: ReadonlySet<string>;
     slot?: (entity: string, id: unknown, field: string) => unknown;
+    /**
+     * The stubs a prompt answered, as the generation lists them (author `inferred`): each `operation\u0000sha256`. A
+     * recorded call one of them answered keeps its recorded result (R11.5).
+     */
+    inferred?: ReadonlySet<string>;
 }
 
 /** What one command does: the step (accepted or rejected), the state after it, or a refusal with no step. */
@@ -367,8 +372,12 @@ class StepRun {
         try {
             // 2. arguments (R2.4); a replay without them checks none (R12.8)
             if (!this.lenient) this.checkArguments(cmd, args, this.trial);
-            this.vars.set('command', { type: { k: 'record', name: this.inv.command }, value: args });
-            this.vars.set(lowerFirst(this.inv.command), { type: { k: 'record', name: this.inv.command }, value: args });
+            // an optional field the command leaves out is null, not a value the state does not hold (R2.4): a rule
+            // asks `command.slug is not defined` of it. A try and a replay keep what they were given: there a field
+            // left out is one the reader has not given yet (R2.18), or arguments the log does not record (R12.8).
+            const read: Obj = this.trial || this.lenient ? args : { ...Object.fromEntries(fieldsOf(cmd).filter(f => f.optional && args[f.name] === undefined).map(f => [f.name, null])), ...args };
+            this.vars.set('command', { type: { k: 'record', name: this.inv.command }, value: read });
+            this.vars.set(lowerFirst(this.inv.command), { type: { k: 'record', name: this.inv.command }, value: read });
             for (const p of this.params(this.op)) if (p.name in args) this.vars.set(p.name, { type: p.type, value: args[p.name] });
             // 3. target (R2.5, R2.6)
             const creation = this.lenient && this.inv.replay?.about && this.isEntity(this.owner) ? !this.before.get(this.inv.replay.about) && (createsOwner(this.op, this.owner) || namesStart(this.owner, this.op)) : this.isCreation(args);
@@ -423,6 +432,8 @@ class StepRun {
         const readSet = this.readsOf();
         if (readSet) step.reads = readSet;
         if (this.state.created.length) step.created = [...this.state.created];
+        // what the step took out (a repository's `remove`, a child a stub leaves out), as a refresh records it
+        if (this.state.removed.length) step.removed = [...this.state.removed] as GenerationStep['removed'];
         // a value the model did not compute is labelled (R3.5): the default a creation gives a required slot
         const changes = this.state.changes().map(ch => (this.defaulted.has(ch.path) && this.state.isCreated(ch.target) ? { ...ch, by: 'default' } : ch));
         if (changes.length) step.changes = changes;
@@ -453,7 +464,9 @@ class StepRun {
             // a field that designates an entity by a value of one member takes its compact text too: one identity
             // (GENERATION-METAMODEL.md, Individual); it is read as the value
             const one = this.oneMember(f.type);
-            if (one && (typeof v === 'string' || typeof v === 'number') && [...this.index.entities.values()].some(e => designates(this.index, f, e, scopeOf(this.index, cmd, this.op)))) {
+            // so does a field typed as an identity is, whether or not it designates (`id : Ulid`, the identity an
+            // operation creates under): a generator hands every identity over as its text
+            if (one && (typeof v === 'string' || typeof v === 'number') && [...this.index.entities.values()].some(e => designates(this.index, f, e, scopeOf(this.index, cmd, this.op)) || e.identity?.type === f.type)) {
                 args[f.name] = { [one]: v };
                 const why1 = this.typeProblem(f.type, args[f.name]);
                 if (why1) throw new Rejection({ kind: 'malformed', field: f.name, reason: `${this.inv.command}.${f.name}: ${why1}` } as never);
@@ -526,6 +539,10 @@ class StepRun {
                     if (m !== undefined && m !== null) {
                         const why = this.typeProblem(f.type, m);
                         if (why) return `${t.name}.${f.name}: ${why}`;
+                        // a member keeps the constraints its value type states (R2.4): a `Code` whose text breaks
+                        // the pattern of `Code.value` is not a `Code`
+                        const broken = vt ? this.brokenConstraint(vt, f.name, m) : undefined;
+                        if (broken) return `${t.name}.${f.name} breaks ${broken}`;
                     }
                 }
                 return undefined;
@@ -657,7 +674,8 @@ class StepRun {
             if (typeof v === 'object' && !Array.isArray(v)) {
                 const o = v as Obj;
                 const ref = '$entity' in o ? { $ref: String(o.$entity), id: o.$id } : '$ref' in o ? { $ref: String(o.$ref), id: o.id } : undefined;
-                if (!ref) return undefined;
+                // neither an instance nor a reference: an identity value whose type is a value type (`slug : Slug`)
+                if (!ref) return on.get({ $ref: x, id: v });
                 if (ref.$ref === x) return on.get(ref);
                 const other = on.get(ref);
                 const e = this.index.rowSource(ref.$ref);
@@ -937,6 +955,16 @@ class StepRun {
         }
         this.bind(typeName, ind);
         if (!this.target && typeName === this.owner.name) this.target = ind;
+        // an instance created besides the handler's own (a service's creation, one a turn of a `foreach`) enters its
+        // machines by the start transitions that name the operation (R3.5, R4.3); the handler's own enters with step 8
+        else {
+            for (const sm of machinesOf(t, this.op)) {
+                const start = (sm.transitions ?? []).find(x => x.from === '[*]' && names(x, this.op));
+                if (!start) continue;
+                this.state.setState(t, sm.name, ind, start.to);
+                this.taken.push({ machine: sm.name, from: '[*]', to: start.to, ind, owner: t });
+            }
+        }
     }
 
     /** The value the record gives a creation's slot nothing assigns: the step's `by: default` change, else the given slot. */
@@ -1130,7 +1158,16 @@ class StepRun {
         // a call the default answered keeps the default (R11.7): its recorded result stands, a written stub that the
         // folder holds now answers only the steps appended after it
         const byDefault = !!recordedCall && recordedCall.target === path && recordedCall.stub === path && recordedCall.stubSha256 === undefined && !!this.sc.recorded?.defaults?.has(path);
+        // a call a prompt answered keeps the answer its step records (R11.5): a re-execution asks no model, and needs
+        // neither the prompt nor a host
+        const byInference = !!recordedCall && recordedCall.target === path && recordedCall.stub === path && !byDefault && !!this.sc.recorded?.inferred?.has(`${path}\u0000${(recordedCall as { stubSha256?: string }).stubSha256 ?? ''}`);
+        if (byInference) {
+            const sha = (recordedCall as { stubSha256?: string }).stubSha256;
+            this.calls.push({ target: path, arguments: args, ...('result' in recordedCall! ? { result: recordedCall!.result } : {}), stub: path, ...(sha !== undefined ? { stubSha256: sha } : {}) } as never);
+            return typed ? recordedCall!.result : undefined;
+        }
         if (host?.has(path) && !byDefault) {
+            if (host.inferred?.(path)) return this.promptCall(path, args, returns, typed);
             return this.hostCall(path, path, args, args, v => {
                 const wrong = typed ? this.wrongType(returns!, v) : v !== undefined && v !== null ? 'a value' : undefined;
                 return wrong ? `${wrong}, not ${typed ? `a ${returns}` : 'nothing'}` : undefined;
@@ -1141,6 +1178,35 @@ class StepRun {
         this.calls.push({ target: path, arguments: args, ...(typed ? { result: plain(value) } : {}), stub: path });
         this.stubs.add(path);
         return value;
+    }
+
+    /**
+     * A stub a prompt answers (R11.1): the host gives the text a language model wrote for this call, or suspends
+     * until it has one. The text is the result where the operation returns a text or an enum, the one member of the
+     * value it returns, and for an operation that returns nothing, what the service said: the call records it, and
+     * no rule reads it. A text that is not one of the enum's values rejects the step (`stub-error`).
+     */
+    private promptCall(path: string, args: Obj, returns: string | undefined, typed: boolean): unknown {
+        const rng = new Anchor(this.sc.seed).stream('stub', this.sc.number, this.calls.length);
+        this.written.add(path);
+        const out = this.sc.stubs!.call(path, args, this.stubContext(rng));
+        if (!out.ok) {
+            this.calls.push({ target: path, arguments: args, stub: path });
+            throw new Rejection({ kind: out.kind, reason: out.reason } as never);
+        }
+        const text = typeof out.value === 'string' ? out.value.trim() : out.value;
+        const answer = promptAnswer(this.index, returns);
+        let why: string | undefined;
+        if (typeof text !== 'string' || !text) why = 'no text';
+        else if ('reason' in answer) why = `a text, and ${answer.reason}`;
+        else if (answer.values && !answer.values.includes(text)) why = `${JSON.stringify(text)}, which is none of ${answer.values.join(', ')}`;
+        if (why) {
+            this.calls.push({ target: path, arguments: args, stub: path });
+            throw new Rejection({ kind: 'stub-error', reason: `the model that answers ${path} wrote ${why}` } as never);
+        }
+        const value = !('reason' in answer) && answer.member ? { [answer.member]: text } : text;
+        this.calls.push({ target: path, arguments: args, result: plain(value), stub: path });
+        return typed ? value : undefined;
     }
 
     /** What a written stub receives besides its arguments (R11.3): the step's instant, its number, its command, a random source, the state. */
@@ -1233,6 +1299,14 @@ class StepRun {
             if (!at) throw new Rejection({ kind: 'stub-error', reason: `the stub of ${name} returns a change of ${String(s.target.$ref)} ${String(s.target.id)}, which the state does not hold` } as never);
             const st = this.index.rowSource(at.$entity)!;
             for (const [field, value] of Object.entries(s.slots ?? {})) {
+                // the collection of an aggregate's own children: those the stub returns stay, the others are taken out
+                // (a child is created by `creates`, never by a change)
+                const held = ((this.state.get(at) ?? at) as Obj)[field];
+                if (Array.isArray(held) && held.length && held.every(x => x && typeof x === 'object' && '$entity' in (x as object)) && Array.isArray(value)) {
+                    const kept = new Set(value.map(x => idText(((x ?? {}) as Obj).$id ?? ((x ?? {}) as Obj).id)));
+                    for (const child of held as Ind[]) if (!kept.has(idText(child.$id))) this.state.removeChild(this.state.get(at) ?? at, field, child);
+                    continue;
+                }
                 this.stubSlot(name, st, field, value);
                 this.assign(st, at, field, value, this.state.isCreated(at));
             }
@@ -1749,6 +1823,11 @@ class StepRun {
                     self.noteAll(entity);
                     return target.all(entity);
                 };
+                // a lookup by a slot reads the entity's instances, as `all` filtered would (the step's reads, R3.10)
+                if (prop === 'findBy') return (entity: string, field: string, value: unknown, same: (x: unknown) => boolean) => {
+                    self.noteAll(entity);
+                    return target.findBy(entity, field, value, same);
+                };
                 const v = Reflect.get(target, prop, receiver);
                 return typeof v === 'function' ? v.bind(target) : v;
             },
@@ -1771,9 +1850,14 @@ class StepRun {
             run: env => {
                 const v = parts[0]?.run(env);
                 if (v instanceof Miss) return v;
+                const text = JSON.stringify(v);
+                const same = (x: unknown) => JSON.stringify(x) === text || sameIdentity(x, v);
+                // a state looks the instances up by the slot (the index of its field); any other world is read whole
+                const world = env.world as World & { findBy?: State['findBy'] };
+                if (typeof world.findBy === 'function') return world.findBy(entity, field, v, same);
                 return env.world.all(entity).filter(i => {
                     const x = (i as Obj)[field];
-                    return x !== undefined && (JSON.stringify(x) === JSON.stringify(v) || sameIdentity(x, v));
+                    return x !== undefined && same(x);
                 });
             },
         };
@@ -1833,7 +1917,9 @@ class StepRun {
             const vop = vt?.operations?.find(o => o.name === name);
             if (vt && vop && target) return this.valueOperation(vt, vop, target, args, arg);
         }
-        const service = this.index.services.get(head);
+        // a service, or the port a rule calls it through (`IdGenerator.ulid()`): an SPI interface's operation is a stub's too
+        const port = this.index.inContext(undefined, head);
+        const service = this.index.services.get(head) ?? (port?.kind === 'interface' ? port : undefined);
         const op = service?.operations?.find(o => o.name === fn.slice(dot + 1));
         // an operation a stub stands in for: a stub answers, written or default (R3.9, §11)
         if (service && op && standsForStub(service, op)) {
@@ -1913,9 +1999,14 @@ function toNode(expr: unknown): Node {
     return expr && typeof expr === 'object' && 'k' in (expr as object) ? (expr as Node) : parseExpr(expr);
 }
 
+/** An instance, a reference or an identity value name the same instance. A value that is none of these (an
+ *  `EmailAddress`, a `Money`) has no identity: two of them are the same only when they are equal, which the
+ *  caller has already asked. */
 function sameIdentity(a: unknown, b: unknown): boolean {
-    const id = (x: unknown) => (x && typeof x === 'object' ? ((x as Obj).$id ?? (x as Obj).id) : x);
-    return String(id(a)) === String(id(b));
+    const named = (x: unknown): boolean => !!x && typeof x === 'object' && !Array.isArray(x) && ('$entity' in x || '$ref' in x);
+    if (!named(a) && !named(b)) return false;
+    const id = (x: unknown) => (named(x) ? ((x as Obj).$id ?? (x as Obj).id) : x);
+    return idText(id(a)) === idText(id(b));
 }
 
 function aboutField(index: DomainIndex, f: { name: string; type?: string }, about: Ind): boolean {

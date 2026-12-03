@@ -5,14 +5,14 @@
   "description": "The acceptance test of the interpreter, normative with OPERATION_SEMANTICS.md (§13). Written by conformance/build-operation-semantics-suite.mjs: edit the script, not this file.",
   "conventions": {
     "given": "The state before the case: the fixture’s individuals, then `add`, in the generation’s individuals shape (owned children inside their owner); `log` and `patches` when the case starts from a history; `run` as the generation’s `run` (options and injections); `stubs` by the operation they stand for, with their file, author and source, listed in the generation’s `stubs`; `defaultStubs`, operations a default stub answered in the given log, listed in `stubs` with author `default` (R11.7); `files`, files written next to the generation and not listed, such as a model’s stubs folder (R11.9); clock 2026-03-02T09:00:00Z (a Monday) and seed 7 unless `clock` and `seed` say otherwise. The given recipe has no horizon: a run has one only when `run.options.horizon` gives it. A given state need not be reachable by commands; wrapped in a generation (name, kind `story`, model, recipe), it passes the contract’s validator, which the builder checks.",
-    "actions": "`invoke` applies one command at the current clock (R7.6), or at `at` after running until that instant: `command`, `operation` (its label), `from` (the key of the card it is invoked from), `arguments`. `next`, `runUntilQuiet`, `runUntil` (an instant), `runUntilNothingDue` (R7.6). `inject` raises an external event: `event`, `context`, `payload`, `at` to schedule it. `edit` is a patch: `op`, `target` (a key), `path`, `value`. `evaluate` a safe operation, with the value it must return in `expect.returns`. `checks` evaluates the rules on the state; `report` the executability report; `replay` the given log; `checkProbes` the given log’s probes (R2.16); `runLeftUndone` runs, by the reader’s choice, the item at `index` among those the generator left undone (R1.6, R7.6); `generate` replaces the given state with the generator’s history of the model under an inline `scenario` and a `seed` (§13.3), its steps counted as given; `reexecute` runs an exact log again from the instances before step 1 and compares it with what it holds (R12.9); `exportTests` exports the exact steps of the log as acceptance tests (R12.10), one test per step, the range `from` to `to` when given; `runTests` runs acceptance tests on the interpreter (R12.10), those exported or `tests`, the case’s own, which the runner wraps in a document of the case’s model; `replay` applies the log as it stands, the given steps and those the actions appended, and reports what differs (R12.8); `undo`; `cursor` moves the cursor to a step, so that the next action forks (R12.4); `expect` asserts, between actions, what `then` asserts at the end, its `steps` listing the steps appended so far. `list` asks what a card or a class lists (R2.17): `on` is a key, or `{ entity, context }` for a class; `expect` is the listing, exact and in order, each entry checked on what it gives: `operation`, `owner`, `command` (null for an evaluation), `on` (`instance` or `new`), `from` (the card’s instance when the operation acts on it, else null), `arguments` (what the card fills), `missing` (the required fields neither the card nor the model fills, in declaration order), `generated` (the fields the model fills with a drawn identity, R2.20), `outcome` of trying it (`accepted`, `rejected`, `not-executable`, `undecided` when its target is a field the reader still has to give), `rejection`, `undecided`, `class` and `codes` (the report’s), `handlers` (for a command with several, OPS-N02, named as the report names operations), `issuedBy`, `value` (an evaluation’s). `try` tries a command as `invoke` would give it (R2.18), with in `expect` what it must return: `step`, checked as a step of `then.steps`; `agenda`, the items its commit would add, exact; `offers`; the runner checks that the generation is the same before and after.",
+    "actions": "`invoke` applies one command at the current clock (R7.6), or at `at` after running until that instant: `command`, `operation` (its label), `from` (the key of the card it is invoked from), `arguments`. With `answers`, the step’s prompt stubs act (R11.1), answered by the texts the case records in place of a model: by stub name, one text for every call of the stub, or a list read in the order the stub is asked, an answer asked again included; without `answers` the run has no model. `next`, `runUntilQuiet`, `runUntil` (an instant), `runUntilNothingDue` (R7.6). `inject` raises an external event: `event`, `context`, `payload`, `at` to schedule it. `edit` is a patch: `op`, `target` (a key), `path`, `value`. `evaluate` a safe operation, with the value it must return in `expect.returns`. `checks` evaluates the rules on the state; `report` the executability report; `replay` the given log; `checkProbes` the given log’s probes (R2.16); `runLeftUndone` runs, by the reader’s choice, the item at `index` among those the generator left undone (R1.6, R7.6); `generate` replaces the given state with the generator’s history of the model under an inline `scenario` and a `seed` (§13.3), its steps counted as given; `reexecute` runs an exact log again from the instances before step 1 and compares it with what it holds (R12.9); `exportTests` exports the exact steps of the log as acceptance tests (R12.10), one test per step, the range `from` to `to` when given; `runTests` runs acceptance tests on the interpreter (R12.10), those exported or `tests`, the case’s own, which the runner wraps in a document of the case’s model; `replay` applies the log as it stands, the given steps and those the actions appended, and reports what differs (R12.8); `undo`; `cursor` moves the cursor to a step, so that the next action forks (R12.4); `expect` asserts, between actions, what `then` asserts at the end, its `steps` listing the steps appended so far. `list` asks what a card or a class lists (R2.17): `on` is a key, or `{ entity, context }` for a class; `expect` is the listing, exact and in order, each entry checked on what it gives: `operation`, `owner`, `command` (null for an evaluation), `on` (`instance` or `new`), `from` (the card’s instance when the operation acts on it, else null), `arguments` (what the card fills), `missing` (the required fields neither the card nor the model fills, in declaration order), `generated` (the fields the model fills with a drawn identity, R2.20), `outcome` of trying it (`accepted`, `rejected`, `not-executable`, `undecided` when its target is a field the reader still has to give), `rejection`, `undecided`, `class` and `codes` (the report’s), `handlers` (for a command with several, OPS-N02, named as the report names operations), `issuedBy`, `value` (an evaluation’s). `try` tries a command as `invoke` would give it (R2.18), with in `expect` what it must return: `step`, checked as a step of `then.steps`; `agenda`, the items its commit would add, exact; `offers`; the runner checks that the generation is the same before and after.",
     "keys": "An instance is named by its key, `Entity:id`, or `Context.Entity:id` when two contexts declare the entity. An entity in a payload is written as a reference.",
     "variables": "A value written `?name` is drawn by the interpreter (an identity, a correlation identifier): it is bound where it first appears, the actions and each `expect` being read in order and `then` last, and must be equal wherever it appears again. An action uses only variables an earlier `expect` has bound.",
     "steps": "`then.steps` lists every step the actions appended, in order, and no other. Each expected step lists what it checks; a property it leaves out is not checked, and a property written `null` must be absent or null. `transitions` matches the step’s `transition` or `transitions`. These lists, when given, are exact and in order: `transitions`, `created`, `events`, `calls`; `defects` and `alerts` are exact, in any order; `changes` is a set, and the step may hold changes it does not list; an event’s `payload` lists the fields it checks. `causedBy.event` matches the event’s name or its identifier (R6.3). `reads` is the step’s read set (R12.10), exact, in any order: keys, and `{ all: Entity }` for a class read whole. `rejection.reason` is exact; `rejection.unknown: false` matches a rejection not marked unknown, the property absent or false; `rejection.reasonMentions` lists words the interpreter’s own reason must contain. `offers` are the operations a refusal offers (R2.15), each with its `actions` (R2.19): an output of the interpreter, not of the log. An `about` written as a key matches a reference.",
     "state": "`then.state` lists assertions on the state after the actions: an instance’s slots (a subset; `view: true` for a read-only entity synced by query, which the generation does not hold), `count` of an entity’s instances. Decimals compare as R3.4 says, except with `exact: true`.",
     "agenda": "`then.leftUndone` lists the items a generator left undone (R1.6), listed apart and not due, exact, each with what `then.agenda` checks and `warning`, the code of the warning that announces it. `then.agenda` lists every item still due, in execution order (R6.8), with what it checks: `kind`, `command` or `event` or `projection`, `arguments`, `about`, `due`, `causedBy`, and `context`, the bounded context the item runs in (for a delivery, the consuming one), in a model with several (R1.6).",
     "checks": "`then.checks` lists checks that must be present, as a subset, every rule of the model being evaluated on the state after the actions; `absentChecks` checks that must not be; `undecided` the rules reported as not decided, with their instance count; `notUndecided` rules that must not be reported as not decided. A check’s `source.name` matches as the contract says: a name and a longer one that ends with it after a dot name the same rule [GEN Check].",
-    "stubs": "`then.stubs` lists entries that the generation’s `stubs` must hold, as a subset (R11.7).",
+    "stubs": "`then.stubs` lists entries that the generation’s `stubs` must hold, as a subset (R11.7). `then.absentReport` lists elements the executability report must not hold.",
     "report": "`then.report` lists elements of the executability report: operations as `Owner.\"Label\"` or `Owner.name`, and in every element a name two contexts declare prefixed by its context, `reaction R`, `event E`, `error event E`, `projection E`, `invariant Owner.name`, `machine Owner.Machine`; for each, its class when it has one (`executable`, `with a stub`, `not executable`) and its codes, exactly, as a set (a code an element carries twice counts once); `missing`, the codes for which the entry says what is missing for a plausible default (R11.6). A stub file the report speaks of is the element `stub file ‹path›`. `reportComplete` names the kinds of element whose list is complete.",
     "messages": "`then.messages` lists the run messages (OPS-R01 to OPS-R04); `then.error` a refusal of the action itself, with no step. `then.distinct` lists groups of variables whose values must differ from each other; `then.fork.notKnown` checks the slots a fork names as not held exactly as of its step (R12.7): `includes` must be among them, `excludes` must not; `then.logIncludes` lists step patterns, each of which some step of the whole log, given or appended, must match; `then.logOrder` lists pairs of patterns: every step matching `after` must have a step matching `before` earlier in the log, with the same `causedBy` when `sameCause` and the same instant when `sameInstant`, and some step must match `after`.",
     "acceptance": "`then.acceptance` checks the exported document (R12.10): `stubs`, exact, in any order; `tests`, exact and in order, each with its `given` (`at`, `complete`, `run`, as written; `instances`, the keys of its individuals, exact; `state`, their slots, as `then.state` reads them; `answers`, a subset) and its `steps`, each with its `step`, its `when` as written, and its `then`, whose lists `transitions`, `created`, `removed`, `changes`, `events`, `calls`, `defects` and `alerts` are matched closed and in any order, and `causes` in order. `given.notKnown`, written `{ includes, excludes }`, is checked as `then.fork.notKnown` is. `then.acceptance: null` says no document was written, and `then.exportProblems` lists problems the exporter must report, as a subset, each with what it checks (`severity`, `step`). A property written `null` must be absent. A placeholder is written as the format writes it: `{ \"$bind\": \"?name\" }` binds the name the exporter chose, and `{ \"$now\": … }` and `{ \"$today\": … }` compare by the length of their offset. `then.testResults` lists one result per test run, in order: `passed`, and for a failure the `step` and the `member` of the then that differs.",
@@ -13657,6 +13657,368 @@
                   "fields": [
                     {
                       "name": "requestId",
+                      "type": "uuid"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "reviewing": {
+      "dsl": "module Reviewing {\n    enum Verdict {\n        cleared\n        flagged\n    }\n\n    value Note {\n        fields {\n            text : string\n        }\n    }\n\n    entity Dossier {\n        identity id : uuid\n        fields {\n            subject : string\n            verdict : Verdict optional\n            wording : string optional\n            note : Note optional\n            weight : int default(0)\n        }\n        operations {\n            \"Judge a dossier\" on JudgeDossier {\n                unsafe\n                resolves Dossier from judgeDossier.dossierId\n                sets Dossier { verdict = Reviewer.verdict(Dossier.subject) }\n                emits DossierJudged { dossierId = Dossier.id }\n            }\n            \"Word a dossier\" on WordDossier {\n                unsafe\n                resolves Dossier from wordDossier.dossierId\n                sets Dossier {\n                    wording = Reviewer.wording(Dossier.subject)\n                    note = Reviewer.note(Dossier.subject)\n                }\n                emits DossierWorded { dossierId = Dossier.id }\n            }\n            \"Weigh a dossier\" on WeighDossier {\n                unsafe\n                resolves Dossier from weighDossier.dossierId\n                sets Dossier { weight = Reviewer.weight(Dossier.subject) }\n                emits DossierWeighed { dossierId = Dossier.id }\n            }\n        }\n    }\n\n    infrastructure service Reviewer {\n        operations {\n            verdict(subject: string) : Verdict\n            wording(subject: string) : string\n            note(subject: string) : Note\n            weight(subject: string) : int\n        }\n    }\n\n    command JudgeDossier { identity dossierId : uuid fields { } }\n    command WordDossier { identity dossierId : uuid fields { } }\n    command WeighDossier { identity dossierId : uuid fields { } }\n\n    event DossierJudged { about Dossier caused-by JudgeDossier fields { dossierId : uuid } }\n    event DossierWorded { about Dossier caused-by WordDossier fields { dossierId : uuid } }\n    event DossierWeighed { about Dossier caused-by WeighDossier fields { dossierId : uuid } }\n}\n",
+      "description": "Stubs a prompt answers (R11.1): service operations that return an enum, a text, a value of one text, and an int no prompt answers",
+      "parsed": {
+        "$schema": "https://specy.ai/schemas/domain-model/1.json",
+        "parser": {
+          "name": "specy-domain",
+          "version": "2.1.0"
+        },
+        "modules": [
+          {
+            "name": "Reviewing",
+            "definitions": {
+              "enums": [
+                {
+                  "kind": "enum",
+                  "name": "Verdict",
+                  "values": [
+                    {
+                      "name": "cleared"
+                    },
+                    {
+                      "name": "flagged"
+                    }
+                  ]
+                }
+              ],
+              "values": [
+                {
+                  "kind": "value",
+                  "name": "Note",
+                  "fields": [
+                    {
+                      "name": "text",
+                      "type": "string"
+                    }
+                  ]
+                }
+              ],
+              "entities": [
+                {
+                  "kind": "entity",
+                  "name": "Dossier",
+                  "identity": {
+                    "name": "id",
+                    "type": "uuid"
+                  },
+                  "fields": [
+                    {
+                      "name": "subject",
+                      "type": "string"
+                    },
+                    {
+                      "name": "verdict",
+                      "type": "Verdict",
+                      "constraints": [
+                        "optional"
+                      ]
+                    },
+                    {
+                      "name": "wording",
+                      "type": "string",
+                      "constraints": [
+                        "optional"
+                      ]
+                    },
+                    {
+                      "name": "note",
+                      "type": "Note",
+                      "constraints": [
+                        "optional"
+                      ]
+                    },
+                    {
+                      "name": "weight",
+                      "type": "int",
+                      "constraints": [
+                        "default(0)"
+                      ]
+                    }
+                  ],
+                  "operations": [
+                    {
+                      "name": "Judge a dossier",
+                      "on": "JudgeDossier",
+                      "trigger": {
+                        "command": "JudgeDossier"
+                      },
+                      "safety": "unsafe",
+                      "emits": [
+                        "DossierJudged"
+                      ],
+                      "detail": [
+                        {
+                          "kind": "resolves",
+                          "type": "Dossier",
+                          "source": "judgeDossier.dossierId"
+                        },
+                        {
+                          "kind": "sets",
+                          "type": "Dossier",
+                          "assignments": [
+                            {
+                              "field": "verdict",
+                              "value": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "Reviewer.verdict"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Dossier.subject"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "emits",
+                          "event": "DossierJudged",
+                          "assignments": [
+                            {
+                              "field": "dossierId",
+                              "value": {
+                                "path": "Dossier.id"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Word a dossier",
+                      "on": "WordDossier",
+                      "trigger": {
+                        "command": "WordDossier"
+                      },
+                      "safety": "unsafe",
+                      "emits": [
+                        "DossierWorded"
+                      ],
+                      "detail": [
+                        {
+                          "kind": "resolves",
+                          "type": "Dossier",
+                          "source": "wordDossier.dossierId"
+                        },
+                        {
+                          "kind": "sets",
+                          "type": "Dossier",
+                          "assignments": [
+                            {
+                              "field": "wording",
+                              "value": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "Reviewer.wording"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Dossier.subject"
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            {
+                              "field": "note",
+                              "value": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "Reviewer.note"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Dossier.subject"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "emits",
+                          "event": "DossierWorded",
+                          "assignments": [
+                            {
+                              "field": "dossierId",
+                              "value": {
+                                "path": "Dossier.id"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Weigh a dossier",
+                      "on": "WeighDossier",
+                      "trigger": {
+                        "command": "WeighDossier"
+                      },
+                      "safety": "unsafe",
+                      "emits": [
+                        "DossierWeighed"
+                      ],
+                      "detail": [
+                        {
+                          "kind": "resolves",
+                          "type": "Dossier",
+                          "source": "weighDossier.dossierId"
+                        },
+                        {
+                          "kind": "sets",
+                          "type": "Dossier",
+                          "assignments": [
+                            {
+                              "field": "weight",
+                              "value": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "Reviewer.weight"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Dossier.subject"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "emits",
+                          "event": "DossierWeighed",
+                          "assignments": [
+                            {
+                              "field": "dossierId",
+                              "value": {
+                                "path": "Dossier.id"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "services": [
+                {
+                  "kind": "infrastructure-service",
+                  "name": "Reviewer",
+                  "operations": [
+                    {
+                      "name": "verdict",
+                      "accepts": [
+                        "subject : string"
+                      ],
+                      "returns": "Verdict"
+                    },
+                    {
+                      "name": "wording",
+                      "accepts": [
+                        "subject : string"
+                      ],
+                      "returns": "string"
+                    },
+                    {
+                      "name": "note",
+                      "accepts": [
+                        "subject : string"
+                      ],
+                      "returns": "Note"
+                    },
+                    {
+                      "name": "weight",
+                      "accepts": [
+                        "subject : string"
+                      ],
+                      "returns": "int"
+                    }
+                  ]
+                }
+              ],
+              "commands": [
+                {
+                  "kind": "command",
+                  "name": "JudgeDossier",
+                  "identity": {
+                    "name": "dossierId",
+                    "type": "uuid"
+                  }
+                },
+                {
+                  "kind": "command",
+                  "name": "WordDossier",
+                  "identity": {
+                    "name": "dossierId",
+                    "type": "uuid"
+                  }
+                },
+                {
+                  "kind": "command",
+                  "name": "WeighDossier",
+                  "identity": {
+                    "name": "dossierId",
+                    "type": "uuid"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "kind": "event",
+                  "name": "DossierJudged",
+                  "about": "Dossier",
+                  "causedBy": "JudgeDossier",
+                  "fields": [
+                    {
+                      "name": "dossierId",
+                      "type": "uuid"
+                    }
+                  ]
+                },
+                {
+                  "kind": "event",
+                  "name": "DossierWorded",
+                  "about": "Dossier",
+                  "causedBy": "WordDossier",
+                  "fields": [
+                    {
+                      "name": "dossierId",
+                      "type": "uuid"
+                    }
+                  ]
+                },
+                {
+                  "kind": "event",
+                  "name": "DossierWeighed",
+                  "about": "Dossier",
+                  "causedBy": "WeighDossier",
+                  "fields": [
+                    {
+                      "name": "dossierId",
                       "type": "uuid"
                     }
                   ]
@@ -35444,6 +35806,606 @@
       }
     },
     {
+      "id": "11.26-a-prompt-answers-a-call",
+      "title": "A prompt stub answers a service call with the text a model wrote: the call records it, the stub is listed with the author inferred, and replaying or re-executing the log asks nobody",
+      "rules": [
+        "R11.1",
+        "R11.5",
+        "R11.7",
+        "R11.9",
+        "R12.8",
+        "R12.9"
+      ],
+      "model": "orders",
+      "given": {
+        "fixture": "orders-base",
+        "add": [
+          {
+            "$entity": "Order",
+            "$id": "00000000-0000-4000-8000-0000000000d5",
+            "status": "draft",
+            "totalAmount": {
+              "amount": 200,
+              "currency": "EUR"
+            },
+            "shippingAddress": {
+              "street": "1 Market Street",
+              "city": "Springfield",
+              "zipCode": "12345",
+              "country": "US"
+            },
+            "estimatedDelivery": null,
+            "requiredDeliveryBy": null,
+            "placedAt": "2026-03-02T08:00:00Z",
+            "confirmedAt": null,
+            "shippedAt": null,
+            "deliveredAt": null,
+            "cancelledAt": null,
+            "createdAt": "2026-03-02T08:00:00Z",
+            "customer": {
+              "$ref": "Customer",
+              "id": "00000000-0000-4000-8000-0000000000c1"
+            },
+            "lines": [
+              {
+                "$entity": "OrderLine",
+                "$id": "00000000-0000-4000-8000-0000000000f5",
+                "quantity": 2,
+                "productPrice": {
+                  "amount": 100,
+                  "currency": "EUR"
+                },
+                "total": {
+                  "amount": 200,
+                  "currency": "EUR"
+                },
+                "product": {
+                  "$ref": "Product",
+                  "id": "00000000-0000-4000-8000-0000000000a1"
+                }
+              }
+            ]
+          },
+          {
+            "$entity": "Payment",
+            "$id": "00000000-0000-4000-8000-0000000000b5",
+            "amount": {
+              "amount": 200,
+              "currency": "EUR"
+            },
+            "method": "creditCard",
+            "status": "pending",
+            "processedAt": "2026-03-02T08:10:00Z",
+            "failureReason": null,
+            "createdAt": "2026-03-02T08:10:00Z",
+            "order": {
+              "$ref": "Order",
+              "id": "00000000-0000-4000-8000-0000000000d5"
+            }
+          }
+        ],
+        "files": {
+          "orders.stubs/NotificationService.notifyCustomer.prompt.md": "Write the message sent to customer {customerId}, in one sentence: {message}\n"
+        }
+      },
+      "when": [
+        {
+          "invoke": {
+            "command": "NotifyPaymentRefund",
+            "operation": "Notify customer of refund",
+            "arguments": {
+              "paymentId": "00000000-0000-4000-8000-0000000000b5"
+            },
+            "answers": {
+              "NotificationService.notifyCustomer": "Your refund is on its way."
+            }
+          }
+        },
+        {
+          "replay": {}
+        },
+        {
+          "reexecute": {}
+        }
+      ],
+      "then": {
+        "messages": [],
+        "steps": [
+          {
+            "step": 1,
+            "outcome": "accepted",
+            "calls": [
+              {
+                "target": "NotificationService.notifyCustomer",
+                "arguments": {
+                  "customerId": "00000000-0000-4000-8000-0000000000c1",
+                  "message": "Your refund has been processed"
+                },
+                "result": "Your refund is on its way.",
+                "stub": "NotificationService.notifyCustomer",
+                "stubSha256": "?H"
+              }
+            ],
+            "events": [
+              {
+                "name": "PaymentRefundNotified"
+              }
+            ]
+          }
+        ],
+        "stubs": [
+          {
+            "operation": "NotificationService.notifyCustomer",
+            "file": "orders.stubs/NotificationService.notifyCustomer.prompt.md",
+            "author": "inferred",
+            "sha256": "?H"
+          }
+        ]
+      }
+    },
+    {
+      "id": "11.27-a-prompt-without-a-model",
+      "title": "Where the run has no model, a prompt stub does not act: the default stub answers the call, and is the one listed",
+      "rules": [
+        "R11.1",
+        "R11.6",
+        "R11.7"
+      ],
+      "model": "orders",
+      "given": {
+        "fixture": "orders-base",
+        "add": [
+          {
+            "$entity": "Order",
+            "$id": "00000000-0000-4000-8000-0000000000d5",
+            "status": "draft",
+            "totalAmount": {
+              "amount": 200,
+              "currency": "EUR"
+            },
+            "shippingAddress": {
+              "street": "1 Market Street",
+              "city": "Springfield",
+              "zipCode": "12345",
+              "country": "US"
+            },
+            "estimatedDelivery": null,
+            "requiredDeliveryBy": null,
+            "placedAt": "2026-03-02T08:00:00Z",
+            "confirmedAt": null,
+            "shippedAt": null,
+            "deliveredAt": null,
+            "cancelledAt": null,
+            "createdAt": "2026-03-02T08:00:00Z",
+            "customer": {
+              "$ref": "Customer",
+              "id": "00000000-0000-4000-8000-0000000000c1"
+            },
+            "lines": [
+              {
+                "$entity": "OrderLine",
+                "$id": "00000000-0000-4000-8000-0000000000f5",
+                "quantity": 2,
+                "productPrice": {
+                  "amount": 100,
+                  "currency": "EUR"
+                },
+                "total": {
+                  "amount": 200,
+                  "currency": "EUR"
+                },
+                "product": {
+                  "$ref": "Product",
+                  "id": "00000000-0000-4000-8000-0000000000a1"
+                }
+              }
+            ]
+          },
+          {
+            "$entity": "Payment",
+            "$id": "00000000-0000-4000-8000-0000000000b5",
+            "amount": {
+              "amount": 200,
+              "currency": "EUR"
+            },
+            "method": "creditCard",
+            "status": "pending",
+            "processedAt": "2026-03-02T08:10:00Z",
+            "failureReason": null,
+            "createdAt": "2026-03-02T08:10:00Z",
+            "order": {
+              "$ref": "Order",
+              "id": "00000000-0000-4000-8000-0000000000d5"
+            }
+          }
+        ],
+        "files": {
+          "orders.stubs/NotificationService.notifyCustomer.prompt.md": "Write the message sent to customer {customerId}, in one sentence: {message}\n"
+        }
+      },
+      "when": [
+        {
+          "report": {}
+        },
+        {
+          "invoke": {
+            "command": "NotifyPaymentRefund",
+            "operation": "Notify customer of refund",
+            "arguments": {
+              "paymentId": "00000000-0000-4000-8000-0000000000b5"
+            }
+          }
+        }
+      ],
+      "then": {
+        "absentReport": [
+          "stub file orders.stubs/NotificationService.notifyCustomer.prompt.md"
+        ],
+        "steps": [
+          {
+            "step": 1,
+            "outcome": "accepted",
+            "calls": [
+              {
+                "target": "NotificationService.notifyCustomer",
+                "arguments": {
+                  "customerId": "00000000-0000-4000-8000-0000000000c1",
+                  "message": "Your refund has been processed"
+                },
+                "result": null,
+                "stub": "NotificationService.notifyCustomer",
+                "stubSha256": null
+              }
+            ]
+          }
+        ],
+        "stubs": [
+          {
+            "operation": "NotificationService.notifyCustomer",
+            "author": "default",
+            "file": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "11.28-what-a-prompt-answers",
+      "title": "A prompt answers with one value of an enum, a text, or a value of one text, written under its member; each answer is the call’s result and what the operation assigns",
+      "rules": [
+        "R11.1",
+        "R11.5",
+        "R11.7"
+      ],
+      "model": "reviewing",
+      "given": {
+        "add": [
+          {
+            "$entity": "Dossier",
+            "$id": "00000000-0000-4000-8000-0000000000d1",
+            "subject": "Subject A",
+            "verdict": null,
+            "wording": null,
+            "note": null,
+            "weight": 0
+          }
+        ],
+        "files": {
+          "reviewing.stubs/Reviewer.verdict.prompt.md": "Is {subject} cleared or flagged?\n",
+          "reviewing.stubs/Reviewer.wording.prompt.md": "Describe {subject} in a few words.\n",
+          "reviewing.stubs/Reviewer.note.prompt.md": "A note about {subject}.\n"
+        }
+      },
+      "when": [
+        {
+          "invoke": {
+            "command": "JudgeDossier",
+            "operation": "Judge a dossier",
+            "arguments": {
+              "dossierId": "00000000-0000-4000-8000-0000000000d1"
+            },
+            "answers": {
+              "Reviewer.verdict": "flagged"
+            }
+          }
+        },
+        {
+          "invoke": {
+            "command": "WordDossier",
+            "operation": "Word a dossier",
+            "arguments": {
+              "dossierId": "00000000-0000-4000-8000-0000000000d1"
+            },
+            "answers": {
+              "Reviewer.wording": "A careful subject",
+              "Reviewer.note": "Seen twice this year"
+            }
+          }
+        },
+        {
+          "reexecute": {}
+        }
+      ],
+      "then": {
+        "messages": [],
+        "steps": [
+          {
+            "step": 1,
+            "outcome": "accepted",
+            "calls": [
+              {
+                "target": "Reviewer.verdict",
+                "arguments": {
+                  "subject": "Subject A"
+                },
+                "result": "flagged",
+                "stub": "Reviewer.verdict"
+              }
+            ],
+            "changes": [
+              {
+                "target": "Dossier:00000000-0000-4000-8000-0000000000d1",
+                "path": "verdict",
+                "from": null,
+                "to": "flagged"
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "outcome": "accepted",
+            "calls": [
+              {
+                "target": "Reviewer.wording",
+                "arguments": {
+                  "subject": "Subject A"
+                },
+                "result": "A careful subject",
+                "stub": "Reviewer.wording"
+              },
+              {
+                "target": "Reviewer.note",
+                "arguments": {
+                  "subject": "Subject A"
+                },
+                "result": {
+                  "text": "Seen twice this year"
+                },
+                "stub": "Reviewer.note"
+              }
+            ]
+          }
+        ],
+        "state": [
+          {
+            "instance": "Dossier:00000000-0000-4000-8000-0000000000d1",
+            "slots": {
+              "verdict": "flagged",
+              "wording": "A careful subject",
+              "note": {
+                "text": "Seen twice this year"
+              }
+            }
+          }
+        ],
+        "stubs": [
+          {
+            "operation": "Reviewer.verdict",
+            "author": "inferred"
+          },
+          {
+            "operation": "Reviewer.wording",
+            "author": "inferred"
+          },
+          {
+            "operation": "Reviewer.note",
+            "author": "inferred"
+          }
+        ]
+      }
+    },
+    {
+      "id": "11.29-an-answer-that-is-no-value-of-the-enum",
+      "title": "An answer that is none of the enum’s values is asked again once; a second one rejects the step as a stub-error, the call recorded without a result",
+      "rules": [
+        "R11.1",
+        "R11.5",
+        "R2.9"
+      ],
+      "model": "reviewing",
+      "given": {
+        "add": [
+          {
+            "$entity": "Dossier",
+            "$id": "00000000-0000-4000-8000-0000000000d1",
+            "subject": "Subject A",
+            "verdict": null,
+            "wording": null,
+            "note": null,
+            "weight": 0
+          },
+          {
+            "$entity": "Dossier",
+            "$id": "00000000-0000-4000-8000-0000000000d2",
+            "subject": "Subject A",
+            "verdict": null,
+            "wording": null,
+            "note": null,
+            "weight": 0
+          }
+        ],
+        "files": {
+          "reviewing.stubs/Reviewer.verdict.prompt.md": "Is {subject} cleared or flagged?\n",
+          "reviewing.stubs/Reviewer.wording.prompt.md": "Describe {subject} in a few words.\n",
+          "reviewing.stubs/Reviewer.note.prompt.md": "A note about {subject}.\n"
+        }
+      },
+      "when": [
+        {
+          "invoke": {
+            "command": "JudgeDossier",
+            "operation": "Judge a dossier",
+            "arguments": {
+              "dossierId": "00000000-0000-4000-8000-0000000000d1"
+            },
+            "answers": {
+              "Reviewer.verdict": [
+                "probably fine",
+                "cleared"
+              ]
+            }
+          }
+        },
+        {
+          "invoke": {
+            "command": "JudgeDossier",
+            "operation": "Judge a dossier",
+            "arguments": {
+              "dossierId": "00000000-0000-4000-8000-0000000000d2"
+            },
+            "answers": {
+              "Reviewer.verdict": [
+                "probably fine",
+                "who knows"
+              ]
+            }
+          }
+        }
+      ],
+      "then": {
+        "steps": [
+          {
+            "step": 1,
+            "outcome": "accepted",
+            "calls": [
+              {
+                "target": "Reviewer.verdict",
+                "arguments": {
+                  "subject": "Subject A"
+                },
+                "result": "cleared",
+                "stub": "Reviewer.verdict"
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "outcome": "rejected",
+            "rejection": {
+              "kind": "stub-error",
+              "reasonMentions": [
+                "Reviewer.verdict"
+              ]
+            },
+            "calls": [
+              {
+                "target": "Reviewer.verdict",
+                "arguments": {
+                  "subject": "Subject A"
+                },
+                "result": null,
+                "stub": "Reviewer.verdict"
+              }
+            ],
+            "events": []
+          }
+        ],
+        "state": [
+          {
+            "instance": "Dossier:00000000-0000-4000-8000-0000000000d1",
+            "slots": {
+              "verdict": "cleared"
+            }
+          },
+          {
+            "instance": "Dossier:00000000-0000-4000-8000-0000000000d2",
+            "slots": {
+              "verdict": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "11.30-a-prompt-for-what-no-text-answers",
+      "title": "A prompt for an operation that returns a number is reported and not used: the default stub answers",
+      "rules": [
+        "R11.1",
+        "R11.9",
+        "R11.6"
+      ],
+      "codes": [
+        "OPS-W15"
+      ],
+      "model": "reviewing",
+      "given": {
+        "add": [
+          {
+            "$entity": "Dossier",
+            "$id": "00000000-0000-4000-8000-0000000000d1",
+            "subject": "Subject A",
+            "verdict": null,
+            "wording": null,
+            "note": null,
+            "weight": 0
+          }
+        ],
+        "files": {
+          "reviewing.stubs/Reviewer.weight.prompt.md": "How heavy is {subject}?\n"
+        }
+      },
+      "when": [
+        {
+          "report": {}
+        },
+        {
+          "invoke": {
+            "command": "WeighDossier",
+            "operation": "Weigh a dossier",
+            "arguments": {
+              "dossierId": "00000000-0000-4000-8000-0000000000d1"
+            },
+            "answers": {
+              "Reviewer.weight": "12"
+            }
+          }
+        }
+      ],
+      "then": {
+        "report": [
+          {
+            "element": "stub file reviewing.stubs/Reviewer.weight.prompt.md",
+            "codes": [
+              "OPS-W15"
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "step": 1,
+            "outcome": "accepted",
+            "calls": [
+              {
+                "target": "Reviewer.weight",
+                "arguments": {
+                  "subject": "Subject A"
+                },
+                "result": "?W",
+                "stub": "Reviewer.weight",
+                "stubSha256": null
+              }
+            ]
+          }
+        ],
+        "stubs": [
+          {
+            "operation": "Reviewer.weight",
+            "author": "default",
+            "file": null
+          }
+        ]
+      }
+    },
+    {
       "id": "12.10-re-executing-a-run",
       "title": "Re-executing the interpreter’s own log, a reaction included, gives the same steps and the same individuals",
       "rules": [
@@ -38639,7 +39601,7 @@
     }
   ],
   "coverage": {
-    "cases": 182,
+    "cases": 187,
     "bySection": {
       "2": 38,
       "3": 21,
@@ -38650,7 +39612,7 @@
       "8": 11,
       "9": 2,
       "10": 13,
-      "11": 25,
+      "11": 30,
       "12": 24
     },
     "rules": {
@@ -38740,7 +39702,8 @@
         "11.11-a-stub-that-imports",
         "11.12-a-stub-without-a-default-function",
         "11.22-a-stub-with-an-enum",
-        "11.23-a-stub-with-a-parameter-property"
+        "11.23-a-stub-with-a-parameter-property",
+        "11.29-an-answer-that-is-no-value-of-the-enum"
       ],
       "R2.10": [
         "2.02-refused-by-a-precondition",
@@ -38971,7 +39934,8 @@
         "12.06-a-generated-history-with-calendar-deadlines",
         "12.07-a-generated-history-reading-the-latest",
         "12.09-a-generated-history-with-a-machine-of-its-own",
-        "11.25-a-replay-keeps-the-default-that-answered"
+        "11.25-a-replay-keeps-the-default-that-answered",
+        "11.26-a-prompt-answers-a-call"
       ],
       "R3.1": [
         "3.01-names-and-a-call-that-issues-a-command",
@@ -39022,7 +39986,9 @@
         "10.07-a-default-stub-that-decides",
         "10.08-a-written-stub",
         "11.03-default-stubs",
-        "11.04-what-a-default-lacks"
+        "11.04-what-a-default-lacks",
+        "11.27-a-prompt-without-a-model",
+        "11.30-a-prompt-for-what-no-text-answers"
       ],
       "R11.7": [
         "3.14-stub-and-undeclared-call",
@@ -39035,6 +40001,9 @@
         "11.21-a-projection-stub-that-fails",
         "11.24-two-versions-of-one-stub",
         "11.25-a-replay-keeps-the-default-that-answered",
+        "11.26-a-prompt-answers-a-call",
+        "11.27-a-prompt-without-a-model",
+        "11.28-what-a-prompt-answers",
         "12.18-a-stubs-result-is-given-not-asserted"
       ],
       "R5.10": [
@@ -39218,7 +40187,10 @@
         "11.22-a-stub-with-an-enum",
         "11.23-a-stub-with-a-parameter-property",
         "11.13-a-stub-keeps-nothing-between-calls",
-        "11.21-a-projection-stub-that-fails"
+        "11.21-a-projection-stub-that-fails",
+        "11.26-a-prompt-answers-a-call",
+        "11.28-what-a-prompt-answers",
+        "11.29-an-answer-that-is-no-value-of-the-enum"
       ],
       "R12.7": [
         "12.08-a-fork-from-an-inexact-step",
@@ -39244,13 +40216,21 @@
         "11.19-an-operation-stub",
         "11.20-repository-stubs",
         "11.21-a-projection-stub-that-fails",
-        "11.24-two-versions-of-one-stub"
+        "11.24-two-versions-of-one-stub",
+        "11.26-a-prompt-answers-a-call",
+        "11.30-a-prompt-for-what-no-text-answers"
       ],
       "R11.1": [
         "11.18-a-function-stub",
-        "11.19-an-operation-stub"
+        "11.19-an-operation-stub",
+        "11.26-a-prompt-answers-a-call",
+        "11.27-a-prompt-without-a-model",
+        "11.28-what-a-prompt-answers",
+        "11.29-an-answer-that-is-no-value-of-the-enum",
+        "11.30-a-prompt-for-what-no-text-answers"
       ],
       "R12.9": [
+        "11.26-a-prompt-answers-a-call",
         "12.10-re-executing-a-run",
         "12.11-re-executing-a-generated-history",
         "12.12-a-step-that-records-a-wrong-change",
@@ -39458,7 +40438,8 @@
         "11.15-stubs-in-the-folder",
         "11.16-two-files-for-one-stub",
         "11.20-repository-stubs",
-        "11.21-a-projection-stub-that-fails"
+        "11.21-a-projection-stub-that-fails",
+        "11.30-a-prompt-for-what-no-text-answers"
       ]
     },
     "ordersOperations": {

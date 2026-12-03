@@ -4,6 +4,7 @@
  * whole thing is arithmetically possible. Building the plan *is* the
  * soundness and feasibility check; the generator refuses to run without one.
  */
+import { planInferences, type InferPlan } from '../infer/plan.js';
 import type { ConstructModel, ReferenceModel, StateMachineModel, TransitionModel } from '../domain/model.js';
 import { DomainIndex, lowerFirst, parseCardinality, NUMERIC_PRIMITIVES, TEMPORAL_PRIMITIVES, type ResolvedPath } from '../domain/index.js';
 import { asEquality, parseExpr } from '../domain/expr.js';
@@ -316,6 +317,8 @@ export interface Plan {
     instances: Map<string, InstanceTable>;
     /** Which kind, pattern or heuristic makes each text field (src/engine/typed.ts). */
     typed: TypedFields;
+    /** The text fields a language model writes after the run (src/infer/plan.ts); the run gives each its fallback. */
+    inferences: InferPlan[];
 }
 
 const DAY = 86_400_000;
@@ -1304,13 +1307,17 @@ export function buildPlan(index: DomainIndex, scenario: Scenario, conflicts: Con
     const realism = planRealism(index, scenario, byName, conflicts, ownerOf);
     if (!conflicts.ok) return undefined;
 
+    // the text fields a language model writes (M15): leaves no rule reads, checked here, written after the run
+    const inferences = planInferences(index, scenario, byName, conflicts, (ep, column) => ownerOf(ep, column).given);
+    if (!conflicts.ok) return undefined;
+
     const coupling = planCoupling(index, byName, result.order, conflicts, latencySeconds);
     if (!conflicts.ok) return undefined;
 
     const invariants = planInvariants(index, byName);
     pinsAgainstOutcomes(byName, conflicts);
     if (!conflicts.ok) return undefined;
-    return { order: result.order, byName, horizon, asOf, decimals, alpha, nullRate, dwellMs, coupling, rejections, recurringEvents: scenario.options?.recurringEvents ?? 'all', invariants, ...realism, instances, typed };
+    return { order: result.order, byName, horizon, asOf, decimals, alpha, nullRate, dwellMs, coupling, rejections, recurringEvents: scenario.options?.recurringEvents ?? 'all', invariants, inferences, ...realism, instances, typed };
 }
 
 /** A cron schedule of minutes and hours as runs every `everyMs` from `atMinutes` after midnight UTC, else undefined. */

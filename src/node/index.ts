@@ -7,9 +7,11 @@
  */
 export { InputError, loadDomain, loadScenario, loadScenarioText, loadInputs, readOutputFolder, findParser, findSynthParser, parseDiagnostics } from './inputs.js';
 export type { Inputs, InputOptions, OutputFolder, Diagnostic } from './inputs.js';
-export { runGenerate, verifyDirectory, refreshTrace, scenarioRequirements } from './run.js';
+export { runGenerate, verifyDirectory, refreshTrace, scenarioRequirements, inferencesFile } from './run.js';
 export type { GenerateOptions, GenerateRun, VerifyRun } from './run.js';
 export { exportFixtures, ExportRefused, EXPORT_TARGETS, seedNames, dbtSql, dbtTest, tableEdn, questionsEdn } from './export.js';
 export type { ExportOptions, ExportResult, ExportTarget } from './export.js';
 export { readRequirements, readRequirementsFile } from './sysreq.js';
 export { serveMcp, handle as handleMcpMessage, PROTOCOL_VERSIONS } from '../mcp/server.js';
+export { fileStore, serveTwin, answer as answerTwin, loadTwinFiles, readTwinFile } from './twin.js';
+export type { TwinFiles } from './twin.js';

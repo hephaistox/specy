@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * synthesis check    [<domain>] <scenario> [--json]
- * synthesis generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--history exact|planned] [--json]
+ * synthesis generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--history exact|planned] [--inferences off|pinned] [--json]
  * synthesis verify   <out-dir> [--json]
  * synthesis trace    <out-dir> [--json]
  * synthesis export   <out-dir> --to files|dbt|edn|postgres|parquet|evalpack --dest DIR [--format csv|json] [--prefix P] [--force] [--json]
@@ -13,6 +13,9 @@
  * synthesis generation [<domain>] [<scenario>] [--name N] [--seed S] [--out FILE] [--individuals all|none] [--model-id ID] [--model-file PATH]
  *                  [--model-sha256 HEX] [--scenario-file PATH] [--created-at ISO] [--checks facts|rules|none] [--view FILE] [--count N] [--reference-count N] [--months N] [--json]
  * synthesis show     <generation.json> <Entity> <id> [--context C] [--json]
+ * synthesis twin     <domain> [<scenario>] --twin FILE [--openapi FILE] [--port 4010] [--empty] [--seed S] [--as-of ISO] [--clock manual|wall] [--control PREFIX] [--store DIR]
+ * synthesis twin bind  <openapi> <domain> [--out FILE] [--json]
+ * synthesis twin check <twin> <domain> [--openapi FILE] [--json]
  * synthesis mcp      (a Model Context Protocol server on stdio)
  *
  * <domain> is the model as `specy-domain parse` writes it (JSON or YAML, 1.1.0 or
@@ -43,7 +46,7 @@ import { formatTrace } from './verify/trace.js';
 import { InputError, inputFiles, isSynth, nodeSha256, loadDomain, loadInputs, loadScenario, readJson, readOutputFolder, type InputOptions, type Inputs } from './node/inputs.js';
 import { allIndividuals, checksOf, findIndividuals, generationName, historyOf, instantText, mergeView, toGeneration, type Generation, type GenerationRef, type GenerationStep } from './emit/generation.js';
 import { canProduceAgain, produceAgain, toRecipeForm } from './edits/replay.js';
-import { refreshTrace, runGenerate, verifyDirectory } from './node/run.js';
+import { inferencesFile, refreshTrace, runGenerate, verifyDirectory } from './node/run.js';
 import { exportFixtures, ExportRefused, EXPORT_TARGETS, type ExportTarget } from './node/export.js';
 import { codegen, CODEGEN_TARGETS, type CodegenTarget } from './codegen/index.js';
 import { serveMcp } from './mcp/server.js';
@@ -67,7 +70,7 @@ interface Args {
 }
 
 /** Flags that never take a value, so `--dry-run <positional>` keeps the positional. */
-const BOOLEAN_FLAGS = new Set(['json', 'dry-run', 'verify', 'help', 'version', 'force', 'all']);
+const BOOLEAN_FLAGS = new Set(['json', 'dry-run', 'verify', 'help', 'version', 'force', 'all', 'empty']);
 
 function parseArgs(argv: string[]): Args {
     const [command = '', ...rest] = argv;
@@ -100,7 +103,7 @@ function parseArgs(argv: string[]): Args {
 const USAGE = `specy-synthy ${VERSION}
 
   synthesis check    [<domain>] <scenario> [--json]
-  synthesis generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--history exact|planned] [--json]
+  synthesis generate [<domain>] <scenario> [--out DIR] [--seed S] [--format csv|json] [--no-verify] [--dry-run] [--history exact|planned] [--inferences off|pinned] [--json]
                   the tables hold what a system running the model holds after the planned history (--history exact, the
                   default); --history planned writes the generator's rows, as the scenario drew them
   synthesis verify   <out-dir> [--json]
@@ -135,6 +138,18 @@ const USAGE = `specy-synthy ${VERSION}
                   those of <model>.stubs/, next to the generation file (else the model), or in DIR (the folder that
                   holds <model>.stubs/, or that folder itself); a stub's file is listed relative to the generation's
                   folder, and a listed file that is not there is said
+  synthesis twin     <domain> [<scenario>] --twin FILE [--openapi FILE] [--port 4010] [--host H] [--empty | --generation FILE]
+                  [--seed S] [--as-of ISO] [--clock manual|wall] [--control PREFIX] [--store DIR] [--stubs DIR]
+                  [--history exact|planned] [--inferences off|pinned] [--force] [--json]
+                  the model served as its API: the routes of an OpenAPI description, each bound by the twin document to
+                  a command, a read or a list. The world is seeded once (the scenario, else the starter one; --empty:
+                  nothing; --generation: a document), then each request is the interpreter's. --control /_twin adds
+                  the clock, reset, snapshot, log and due routes; a header x-twin-session names a session of its own.
+                  --inferences pinned answers the scenario's inferred fields with the texts of <scenario>.inferences.jsonl.
+  synthesis twin bind  <openapi> <domain> [--out FILE] [--context C] [--json]
+                  a first twin document from the names (an operationId and a command, a path and an entity)
+  synthesis twin check <twin> [<domain>] [--openapi FILE] [--json]
+                  the twin document read against the model and the description (TWIN-E…, TWIN-W…); exit 1 on an error
   synthesis report   <domain> [--stubs DIR] [--all] [--json]
                   the executability report (docs/OPERATION_SEMANTICS.md §10): each operation, reaction, event,
                   projection, invariant and machine, executable, with a stub, or not, and why; the written stubs
@@ -215,10 +230,14 @@ function printConflicts(conflicts: Conflict[]): void {
 
 function finishCheck(report: CheckReport, json: boolean, command: string, extra: Record<string, unknown> = {}): number {
     const errors = report.conflicts.filter(c => c.severity === 'error').length;
-    if (json) emit({ command, ok: report.ok, conflicts: report.conflicts, summary: report.summary, ...extra });
+    if (json) emit({ command, ok: report.ok, conflicts: report.conflicts, summary: report.summary, ...(report.inferences?.length ? { inferences: report.inferences } : {}), ...extra });
     else {
         printConflicts(report.conflicts);
         if (report.summary) console.log(JSON.stringify(report.summary, null, 2));
+    }
+    // what a language model would be asked and sent (M15), before any call is made: `off` and `pinned` send nothing
+    for (const f of report.inferences ?? []) {
+        log(`infer ${f.field} (${f.shape}): ${f.texts}; each prompt sends ${f.sends.length ? f.sends.map(s => `${s.from}${s.given ? ` (from ${s.given})` : ''}`).join(', ') : 'no value of the row'}`);
     }
     log(report.ok ? `OK: scenario is sound and feasible (${report.conflicts.length} warning(s)).` : `FAILED: ${errors} conflict(s).`);
     return report.ok ? EXIT.ok : EXIT.conflict;
@@ -265,7 +284,11 @@ async function main(argv: string[]): Promise<number> {
             if (history !== 'exact' && history !== 'planned') usage(`--history needs exact or planned, got "${history}"`);
             let run: Awaited<ReturnType<typeof runGenerate>>;
             try {
-                run = await runGenerate(inputs, { out, seed, format: format as TableFormat, verify: args.flags.verify !== false, history, note: m => log(`note: ${m}`) });
+                // the texts a language model wrote (M15): read from the lock beside the scenario; the command line asks no model
+                const inferences = typeof args.flags.inferences === 'string' ? args.flags.inferences : 'off';
+                if (inferences === 'live') usage('--inferences live asks a model, and the command line has none: call `enrich` from a program with an inferrer, then generate with --inferences pinned');
+                if (inferences !== 'off' && inferences !== 'pinned') usage(`--inferences needs off or pinned, got "${inferences}"`);
+                run = await runGenerate(inputs, { out, seed, format: format as TableFormat, verify: args.flags.verify !== false, history, note: m => log(`note: ${m}`), ...(inferences === 'pinned' ? { inferences: { policy: 'pinned' as const, ...(typeof args.flags['inference-model'] === 'string' ? { model: args.flags['inference-model'] } : {}) } } : {}) });
             } catch (e) {
                 if (e instanceof InfeasibleScenario) {
                     if (json) emit({ command: 'generate', ok: false, conflicts: e.conflicts });
@@ -285,6 +308,10 @@ async function main(argv: string[]): Promise<number> {
             printConflicts(dataset.warnings);
             for (const t of dataset.tables) log(`  ${t.name.padEnd(24)} ${String(t.rows.length).padStart(8)} rows  ${t.columns.length} columns`);
             log(`  ${dataset.facts.length} facts → ${run.questions.length} questions written to ${out} (${format})`);
+            if (run.inferences) {
+                for (const f of run.inferences.report.fields) log(`  ${f.field}: ${f.inferred} of ${f.rows} rows hold an inferred text (${f.shape}), ${f.fallback} keep the fallback`);
+                if (run.inferences.report.missing) log(`  note: ${path.basename(run.inferences.file)} lacks ${run.inferences.report.missing} text(s): their rows keep the fallback`);
+            } else if (dataset.inferences?.length) log(`  note: ${dataset.inferences.length} inferred field(s) hold their fallback: --inferences pinned reads the lock beside the scenario`);
             if (certificate) reportCertificate(certificate);
             if (run.trace.requirements.length) log(`  traceability: ${traceLine(run.trace.summary)}`);
             if (json) {
@@ -300,6 +327,7 @@ async function main(argv: string[]): Promise<number> {
                     verified: certificate !== undefined,
                     certificate,
                     traceability: run.trace,
+                    ...(run.inferences ? { inferences: { file: run.inferences.file, ...run.inferences.report } } : {}),
                 });
             }
             log(`done in ${Date.now() - t0} ms${certificate ? '' : ' (not verified)'}`);
@@ -482,6 +510,9 @@ async function main(argv: string[]): Promise<number> {
         case 'stub-types':
             return stubTypesCommand(args, json);
 
+        case 'twin':
+            return twinCommand(args, json);
+
         case 'mcp':
             await serveMcp({ parser: typeof args.flags.parser === 'string' ? args.flags.parser : undefined });
             return EXIT.ok;
@@ -626,7 +657,10 @@ async function generationCommand(args: Args, json: boolean): Promise<number> {
     // the history the generator planned, run through the interpreter (phase 9): unless --history planned asks for the plan
     const historyFlag = typeof f.history === 'string' ? f.history : 'exact';
     if (historyFlag !== 'exact' && historyFlag !== 'planned') usage(`--history needs exact or planned, got "${historyFlag}"`);
-    const exact = historyFlag === 'exact' ? (await import('./interpreter/index.js')).exactOption(inputs.domain, inputs.scenario) : undefined;
+    // the model's written stubs, next to the model unless --stubs names their folder (R11.9): the planned history runs
+    // with them, so that a rule a stub answers (a derived slug, a minted identifier) is decided as a run decides it
+    const stubEnv = inputs.domainFile ? stubPlaces(inputs.domainFile, outFile ?? path.resolve(process.cwd(), 'generation.json'), f) : {};
+    const exact = historyFlag === 'exact' ? (await import('./interpreter/index.js')).exactOption(inputs.domain, inputs.scenario, stubEnv) : undefined;
     const gen = toGeneration(dataset, inputs.domain, {
         name,
         ...(exact ? { exact } : {}),
@@ -857,6 +891,109 @@ async function reportCommand(args: Args, json: boolean): Promise<number> {
         for (const m of e.messages) console.log(`    ${m.code}  ${m.message}`);
     }
     log(`report: ${counts.executable} executable, ${counts['with a stub']} with a stub, ${counts['not executable']} not executable (of ${entries.filter(e => e.class).length} classified elements; ${entries.length - shown.length} without a code not shown${args.flags.all ? '' : ', --all lists them'})`);
+    return EXIT.ok;
+}
+
+/**
+ * `synthesis twin <domain> [<scenario>] --twin FILE`: the model served as its API (ROADMAP, M14), on a port, until
+ * interrupted. `twin bind <openapi> <domain>` writes a first twin document from the names; `twin check <twin>
+ * <domain>` reads one against the model and the description.
+ */
+async function twinCommand(args: Args, json: boolean): Promise<number> {
+    const f = args.flags;
+    const { bindTwin, checkTwin, createTwin, summarizeTwin } = await import('./twin/index.js');
+    const { fileStore, loadTwinFiles, readTwinFile, serveTwin } = await import('./node/twin.js');
+    const printFindings = (findings: { code: string; severity: string; operation?: string; at?: string; message: string }[]) => {
+        for (const x of findings) log(`[${x.severity}] ${x.code}${x.at ? ` ${x.at}` : ''}: ${x.message}`);
+    };
+    const [first, second, third] = args.positional;
+
+    if (first === 'bind') {
+        if (!second || !third) usage('twin bind needs <openapi> <domain>');
+        const domain = loadDomain(third, inputOptions(f));
+        const openapi = readTwinFile(path.resolve(second));
+        const out = typeof f.out === 'string' ? path.resolve(f.out) : undefined;
+        const from = out ? path.dirname(out) : process.cwd();
+        const doc = bindTwin(domain, openapi, { openapi: relativeTo(from, path.resolve(second)), model: relativeTo(from, path.resolve(third)), ...(typeof f.context === 'string' ? { context: f.context } : {}) });
+        const findings = checkTwin(domain, openapi, doc);
+        const text = JSON.stringify(doc, null, 2) + '\n';
+        if (out) {
+            mkdirSync(path.dirname(out), { recursive: true });
+            writeFileSync(out, text);
+        } else if (!json) process.stdout.write(text);
+        const s = summarizeTwin(openapi, doc);
+        if (json) emit({ command: 'twin bind', ok: true, ...(out ? { out } : { document: doc }), summary: s, findings });
+        else printFindings(findings);
+        log(`twin bind: ${s.operations} operations, ${s.commands} commands, ${s.reads} reads, ${s.lists} lists, ${s.unbound} left unbound; ${findings.filter(x => x.severity === 'error').length} to complete${out ? ` → ${out}` : ''}`);
+        return EXIT.ok;
+    }
+
+    if (first === 'check') {
+        if (!second) usage('twin check needs <twin> [<domain>]');
+        const files = loadTwinFiles(second, typeof f.openapi === 'string' ? { openapi: f.openapi } : {});
+        const domainFile = third ?? files.modelFile;
+        if (!domainFile) usage('twin check needs <domain>: the twin document names no model');
+        const domain = loadDomain(domainFile, inputOptions(f));
+        const findings = checkTwin(domain, files.openapi, files.document);
+        const errors = findings.filter(x => x.severity === 'error').length;
+        const s = summarizeTwin(files.openapi, files.document);
+        if (json) emit({ command: 'twin check', ok: errors === 0, summary: s, findings });
+        else printFindings(findings);
+        log(`${errors ? 'FAILED' : 'OK'}: ${s.operations} operations, ${s.commands} commands, ${s.reads} reads, ${s.lists} lists, ${s.evaluations} evaluated, ${s.unbound} unbound; ${errors} error(s), ${findings.length - errors} warning(s).`);
+        return errors ? EXIT.conflict : EXIT.ok;
+    }
+
+    if (!first) usage('twin needs <domain> [<scenario>] --twin FILE, or twin bind <openapi> <domain>, or twin check <twin> <domain>');
+    if (typeof f.twin !== 'string') usage('twin needs --twin FILE, the twin document (synthesis twin bind writes a first one)');
+    const files = loadTwinFiles(f.twin, typeof f.openapi === 'string' ? { openapi: f.openapi } : {});
+    const inputs = second ? loadInputs({ domain: first, scenario: second }, inputOptions(f)) : undefined;
+    const domain = inputs?.domain ?? loadDomain(first, inputOptions(f));
+    const findings = checkTwin(domain, files.openapi, files.document);
+    printFindings(findings);
+    if (findings.some(x => x.severity === 'error') && f.force !== true) {
+        log(`FAILED: the twin document has ${findings.filter(x => x.severity === 'error').length} error(s); --force serves it as it is.`);
+        return EXIT.conflict;
+    }
+    const clock = typeof f.clock === 'string' ? f.clock : 'manual';
+    if (clock !== 'manual' && clock !== 'wall') usage(`--clock needs manual or wall, got "${clock}"`);
+    // the model's written stubs, next to the model unless --stubs names their folder (R11.9); never a request's (R11.5)
+    const env = stubPlaces(first, files.documentFile, f);
+    const seed = typeof f.seed === 'string' ? f.seed : undefined;
+    const asOf = typeof f['as-of'] === 'string' ? f['as-of'] : undefined;
+    const generation = typeof f.generation === 'string' ? (readJson(path.resolve(f.generation), 'generation') as Generation) : undefined;
+    const history = typeof f.history === 'string' ? f.history : 'exact';
+    if (history !== 'exact' && history !== 'planned') usage(`--history needs exact or planned, got "${history}"`);
+    // the texts a language model wrote for the scenario's inferred fields (M15, M16): read from the lock beside the
+    // scenario; the command line asks no model, so an instance whose text the lock lacks answers with its fallback
+    const inferences = typeof f.inferences === 'string' ? f.inferences : 'off';
+    if (inferences === 'live') usage('--inferences live asks a model, and the command line has none: create the twin from a program with an inferrer (createTwin), then serve its lock with --inferences pinned');
+    if (inferences !== 'off' && inferences !== 'pinned') usage(`--inferences needs off or pinned, got "${inferences}"`);
+    const lockFile = inferences === 'pinned' && inputs?.scenarioFile ? inferencesFile(inputs.scenarioFile) : undefined;
+    if (inferences === 'pinned' && (!lockFile || !existsSync(lockFile))) log(`note: --inferences pinned reads ${lockFile ? path.basename(lockFile) : 'the lock beside the scenario'}, which is not there: every inferred field answers with its fallback`);
+    const twin = createTwin(domain, {
+        twin: files.document,
+        openapi: files.openapi,
+        ...(generation ? { generation } : f.empty === true ? { world: 'empty' as const } : { ...(inputs ? { parsed: inputs.scenario } : {}), ...(history === 'planned' ? { history: 'planned' as const } : {}) }),
+        ...(lockFile && existsSync(lockFile) ? { inferences: { policy: 'pinned' as const, lock: readFileSync(lockFile, 'utf8'), ...(typeof f['inference-model'] === 'string' ? { model: f['inference-model'] } : {}) } } : {}),
+        ...(seed !== undefined ? { seed } : {}),
+        ...(asOf ? { asOf } : {}),
+        env,
+        clock,
+        ...(typeof f.control === 'string' ? { control: f.control } : {}),
+        ...(typeof f.store === 'string' ? { store: fileStore(path.resolve(f.store)) } : {}),
+    });
+    const world = await twin.snapshot();
+    const s = summarizeTwin(files.openapi, files.document);
+    const served = await serveTwin(twin, { port: numberFlag(f, 'port') ?? 4010, ...(typeof f.host === 'string' ? { host: f.host } : {}) });
+    const base = (files.document.base ?? twin.api.base) || '/';
+    const url = `http://${typeof f.host === 'string' ? f.host : '127.0.0.1'}:${served.port}${base}`;
+    if (json) emit({ command: 'twin', ok: true, url, port: served.port, summary: s, world: { individuals: allIndividuals(world).length, steps: world.log?.length ?? 0, seed: world.recipe.seed, clock: await twin.clock() } });
+    log(`twin: ${url} — ${s.commands} commands, ${s.reads} reads, ${s.lists} lists, ${s.unbound} unbound of ${s.operations} operations; world of ${allIndividuals(world).length} individuals and ${world.log?.length ?? 0} steps, seed ${world.recipe.seed ?? '0'}, ${clock} clock at ${await twin.clock()}${typeof f.control === 'string' ? `; control routes under ${f.control}` : ''}`);
+    await new Promise<void>(resolve => {
+        process.once('SIGINT', resolve);
+        process.once('SIGTERM', resolve);
+    });
+    await served.close();
     return EXIT.ok;
 }
 

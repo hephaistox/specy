@@ -55,6 +55,11 @@ export { evaluateChecks, evaluateNextPreconditions, evaluateStepPreconditions } 
  * `checkProbes`, `evaluate`, `agenda`, `offers`, `readView`, and the executability report (`report`, §10).
  */
 export * as interpreter from './interpreter/index.js';
+/**
+ * The twin (ROADMAP, M14): a model served as its API. `twin.createTwin(model, { twin, openapi })` answers the routes
+ * of an OpenAPI description through `fetch(request)`; `specy-synthy/twin` is the same module on its own.
+ */
+export * as twin from './twin/index.js';
 // the stripper of stub sources both hosts use (Node's and the browser's Web Worker): erasable TypeScript only
 export { stripTypes } from './interpreter/strip.js';
 export { executabilityReport } from './interpreter/report.js';
@@ -67,7 +72,13 @@ export { applyPatch, applyToIndividuals, readPath, clockOf } from './edits/apply
 export type { Patch, ApplyResult, ApplyOptions, Dangling } from './edits/apply.js';
 export { undoStep, undoLastPatch, removePatch } from './edits/undo.js';
 export type { UndoResult } from './edits/undo.js';
-export { produceAgain, toRecipeForm, canProduceAgain } from './edits/replay.js';
+export { produceAgain, toRecipeForm, canProduceAgain, inferencesOf } from './edits/replay.js';
+/**
+ * Inferred fields (ROADMAP, M15): `enrich(dataset, { inferrer, policy, lock })` replaces the text fields a scenario
+ * declares `infer` by what a language model writes from each row's values, or by what the lock recorded.
+ */
+export { enrich, enrichPinned, inferenceEstimate, inferenceCells, askInferences, InferenceLock, inferenceKey } from './infer/index.js';
+export type { EnrichOptions, EnrichResult, FieldInferences, InferencePolicy, InferenceReport, InferenceRequest, Inferrer, LockEntry, InferPlan } from './infer/index.js';
 export { duplicatePatch } from './edits/duplicate.js';
 export { proposeIndividual } from './edits/propose.js';
 export { timeline, Timeline, describeStep, markOf } from './edits/timeline.js';

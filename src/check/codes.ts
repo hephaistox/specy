@@ -225,6 +225,13 @@ const ENTRIES: CodeInfo[] = [
         remedies: ['Copy from an entity of the context the read-only entity is sourced from.', 'Drop the population of the projection: its rows are its source\'s.', 'Drop the schedule of a synchronous query: its references point at the source.'],
         section: 'Copy',
     }),
+    e('SYN-E030', {
+        title: 'a field a language model cannot write',
+        means: 'A field declared `infer` is not a leaf: it is not a text field of the entity itself, it is the identity or unique, a rule or another declaration reads what it says, or its prompt reads a value the row does not reach. A language model writes text nothing depends on; it decides no fact.',
+        causes: ['`infer` on a field an invariant, a precondition, a derivation or an operation reads', '`infer` on an enum, a number, a date, a reference or a member of a value type', 'a prompt that reads `{a.b.c}` through two references, a collection, or another inferred field', 'a condition, a grammar\'s `by`, a copy or an outcome of the scenario that names the field'],
+        remedies: ['Infer a string field no rule reads. A rule may ask whether the field is defined, never what it says.', 'Give a field a rule reads a word list or a grammar: the generator draws it.', 'Read in a prompt a field of the row, of its per parent (`{Parent.field}`), or of the row one declared reference reaches (`{reference.field}`).'],
+        section: 'Vocabulary',
+    }),
     w('SYN-W001', {
         title: 'invariant or agreement not read',
         means: 'An invariant or agreement uses a form synthy cannot evaluate; it is neither enforced nor checked.',

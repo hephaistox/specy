@@ -1,0 +1,161 @@
+// Test fixture: what a model whose identities are value types asks of the interpreter (test/roster.test.ts).
+// A course is named by its code, a value of one member; a seat is a child a course holds, named by its member's
+// code, so two courses may hold a seat of the same name; a pass is created for each seat by a service.
+organization Academy :: "Test fixture: identities typed by a value, ports, children and services that create" {
+    context School :: "Courses and their rosters" {
+        module Rosters {
+            requires { Numbers }
+
+            value Code { fields { value : string required pattern("^[a-z0-9]+(-[a-z0-9]+)*$") maxLength(24) } }
+            value Mail { fields { value : string required } }
+
+            spi interface Numbers :: "Fresh codes." {
+                describes Counter
+                next() : Code
+            }
+            infrastructure service Counter {
+                described-by Numbers
+                operations {
+                    next() : Code
+                }
+            }
+
+            entity Member {
+                identity code : Code
+                fields {
+                    code : Code required
+                    mail : Mail required
+                    nickname : string optional
+                }
+                operations {
+                    "Join the school" on JoinSchool {
+                        unsafe
+                        precondition codeIsFree { isEmpty(MemberRepository.getById(command.code)) } rejects "The code is taken"
+                        precondition mailIsFree { isEmpty(MemberRepository.findByMail(command.mail)) } rejects "The mail is taken"
+                        precondition nicknameIsShort { command.nickname is not defined or size(command.nickname) <= 8 } rejects "The nickname is too long"
+                        creates Member {
+                            code = command.code
+                            mail = command.mail
+                            nickname = command.nickname
+                        }
+                        emits MemberJoined { code = command.code }
+                    }
+                }
+            }
+
+            repository MemberRepository for Member {
+                store(member : Member)
+                getById(code : Code) : Member
+                findByMail(mail : Mail) : Member
+                search() : list<Member>
+            }
+
+            aggregate Course {
+                identity code : Code
+                fields {
+                    code : Code required
+                    title : string required
+                }
+                entities { Seat }
+                references {
+                    seats : Seat 0..N
+                }
+                operations {
+                    "Open a course" on OpenCourse {
+                        unsafe
+                        creates Course {
+                            code = command.code
+                            title = command.title
+                        }
+                        emits CourseOpened { code = command.code }
+                    }
+                    "Rename a course" on RenameCourse {
+                        unsafe
+                        resolves Course from command.code
+                        sets Course { title = command.title ?: Course.title }
+                        emits CourseRenamed { code = Course.code }
+                    }
+                    "Take a seat" on TakeSeat {
+                        unsafe
+                        resolves Course from command.code
+                        resolves Member from command.member
+                        precondition memberExists { Member is defined } rejects "No such member"
+                        creates Seat {
+                            member = command.member
+                        }
+                        emits SeatTaken { code = Course.code }
+                    }
+                    "Give a seat back" on GiveSeatBack {
+                        unsafe
+                        resolves Course from command.code
+                        precondition seated { exists s in Course.seats where s.member = command.member } rejects "No such seat"
+                        emits SeatGivenBack { code = Course.code }
+                    }
+                }
+            }
+
+            entity Seat {
+                identity member : Code
+                fields {
+                    member : Code required
+                }
+            }
+
+            aggregate Pass {
+                identity number : Code
+                fields {
+                    number : Code required
+                    course : Code required
+                    member : Code required
+                }
+                operations {
+                    "Use a pass" on UsePass {
+                        unsafe
+                        resolves Pass from command.number
+                        emits PassUsed { number = Pass.number }
+                    }
+                }
+                states {
+                    machine PassState {
+                        state issued
+                        final used
+                        [*]    --> issued on "Issue the passes of a course"
+                        issued --> used   on "Use a pass"
+                    }
+                }
+            }
+
+            domain service PassDesk :: "Issues the passes of a course, one a seat." {
+                operations {
+                    "Issue the passes of a course" on IssuePasses {
+                        unsafe
+                        resolves Course from command.code
+                        foreach Course.seats as seat {
+                            creates Pass {
+                                number = Numbers.next()
+                                course = command.code
+                                member = seat.member
+                            }
+                            emits PassIssued { number = Pass.number }
+                        }
+                    }
+                }
+            }
+
+            command JoinSchool { identity id : uuid fields { code : Code required  mail : Mail required  nickname : string optional } }
+            command OpenCourse { identity id : uuid fields { code : Code required  title : string required } }
+            command RenameCourse { identity id : uuid fields { code : Code required  title : string optional } }
+            command TakeSeat { identity id : uuid fields { code : Code required  member : Code required } }
+            command GiveSeatBack { identity id : uuid fields { code : Code required  member : Code required } }
+            command IssuePasses { identity id : uuid fields { code : Code required } }
+            command UsePass { identity id : uuid fields { number : Code required } }
+            event MemberJoined { fields { code : Code required } }
+            event CourseOpened { fields { code : Code required } }
+            event CourseRenamed { fields { code : Code required } }
+            event SeatTaken { fields { code : Code required } }
+            event SeatGivenBack { fields { code : Code required } }
+            event PassIssued { fields { number : Code required } }
+            event PassUsed { fields { number : Code required } }
+        }
+    }
+}
