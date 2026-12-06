@@ -120,6 +120,36 @@ describe('M5 outcomes on a billing domain', () => {
         await certifies(ds);
     });
 
+    it('places a date inside a value type in its periods, and leaves the clock a field of the row', async () => {
+        // an invoice with a service period (a value of two dates) and a fee: the curve is keyed by the period's first day
+        const domain = billing();
+        const defs = domain.modules![0].definitions as unknown as Record<string, { name: string; fields: unknown[] }[]>;
+        defs.values = [{ kind: 'value', name: 'ServicePeriod', fields: [{ name: 'from', type: 'date' }, { name: 'to', type: 'date' }] } as never];
+        defs.entities.find(e => e.name === 'Invoice')!.fields.push({ name: 'service', type: 'ServicePeriod' }, { name: 'fee', type: 'decimal', constraints: ['min(0)'] });
+        const values = { '2025-01': 3000, '2025-02': 9000, '2025-03': 6000 };
+        const counts = { '2025-01': 50, '2025-02': 150, '2025-03': 100 };
+        const s = scenario([{ kind: 'curve', measure: 'Invoice.fee', by: 'Invoice.service.from', period: 'month', values, counts }]);
+        const report = check(domain, s);
+        expect(report.conflicts.filter(c => c.code.startsWith('SYN-E')).map(c => c.message)).toEqual([]);
+        const invoice = report.plan!.byName.get('Invoice')!;
+        expect(invoice.clock).toBe('createdAt');
+        expect(invoice.periods).toBeUndefined();
+        expect(invoice.axes.map(a => [a.by, a.byColumn, a.clock])).toEqual([['service.from', 'service_from', false]]);
+        const ds = generate(domain, s);
+        const sums: Record<string, number> = {};
+        const rows: Record<string, number> = {};
+        for (const x of table(ds, 'Invoice')) {
+            const k = periodKey(x.service_from as Date, 'month');
+            sums[k] = Math.round(((sums[k] ?? 0) + (x.fee as number)) * 100) / 100;
+            rows[k] = (rows[k] ?? 0) + 1;
+        }
+        expect(sums).toEqual(values);
+        expect(rows).toEqual(counts);
+        // every question names a column of the table, never a path
+        for (const f of ds.facts as unknown as Record<string, unknown>[]) for (const k of ['column', 'byColumn', 'afterColumn', 'childColumn', 'parentColumn']) expect(String(f[k] ?? '')).not.toContain('.');
+        await certifies(ds);
+    });
+
     it('refuses a second axis on a field the walk sets, and a curve on a rollup child', () => {
         const r = check(billing(), scenario([
             { kind: 'rate', predicate: 'Invoice.priority', by: 'Invoice.createdAt', period: 'month', values: { '2025-01': 0.5 } },

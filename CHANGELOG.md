@@ -77,6 +77,18 @@
 - **Not done here**: the generation schema's `stubs.author` (owned by metamodels) does not name `inferred`
   yet; a generation that lists an inferred stub does not pass that schema.
 
+### Fixed (found while writing the trainings scenario, 2026-12-06)
+- **A curve or a rate by a date inside a value type** (`by Session.schedule.startDate`) was accepted by `check`,
+  then generated rows that ignored it: the path became the entity's clock, which is a field of the row itself, so
+  the date was never placed in its periods and two questions of the certificate named the path where a column was
+  expected. Such a date is now placed in its periods as any other time axis, and the clock stays the field the
+  walk starts on (or the synthetic `_at`).
+- **A copy whose source is an identity held as a value type** (`Session.programSlug from Session.program.slug`,
+  both a `Slug`) left the column empty: a row keeps its identity as one value, which was written where the value
+  type was expected. The value's single member now takes it, and the plausibility question reads the identity's
+  column (`r."slug"`, not `r."slug_value"`). An identity whose value type has several members is refused
+  (`SYN-E025`).
+
 ### Fixed (found while building the twin, 2026-12-02)
 - **A command's argument keeps the constraints of its value type** (R2.4): a `Code` whose text breaks the pattern
   of `Code.value` is `malformed`; it was accepted.

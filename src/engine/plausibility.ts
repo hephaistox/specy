@@ -149,7 +149,8 @@ function copyCheck(ep: EntityPlan, field: string, rule: Rule, index: DomainIndex
     const r = index.resolve(field);
     const j = referenceJoin(plan, copy.via, aliasOf);
     if (!r || !j) return undefined;
-    const pairs = columnsUnder(ep, index, r.segments).map(c => ({ own: `t.${q(c.name)}`, source: `${j.alias}.${q([...copy.segments, ...c.path.slice(r.segments.length)].join('_'))}` }));
+    // the target's identity is one column under its own name, whatever the value type the field holds
+    const pairs = columnsUnder(ep, index, r.segments).map(c => ({ own: `t.${q(c.name)}`, source: `${j.alias}.${q(copy.member !== undefined ? copy.segments[0] : [...copy.segments, ...c.path.slice(r.segments.length)].join('_'))}` }));
     if (!pairs.length) return undefined;
     const joins = [j.join, scope.join].filter((x, i) => x && (i === 0 || !scope.join.includes(j.join))).join(' ');
     const parts = [scope.where, `(${pairs.map(p => `${p.source} IS NOT NULL`).join(' OR ')})`, `(${pairs.map(p => `${p.own} IS DISTINCT FROM ${p.source}`).join(' OR ')})`].filter(Boolean);

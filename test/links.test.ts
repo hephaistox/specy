@@ -167,6 +167,54 @@ describe('a copy through a reference', () => {
     });
 });
 
+/**
+ * The orders model whose customers are identified by a number held as a value type, which each order also carries
+ * (`Order.customerNumber : CustomerNumber`); with `members` above 1 the value type has more than its number.
+ */
+function numberedDomain(members = 1): DomainModel {
+    const domain = clone(ordersDomain());
+    const number = { kind: 'value', name: 'CustomerNumber', fields: [{ name: 'value', type: 'string', constraints: ['pattern(^C[0-9]{8}$)'] }, ...(members > 1 ? [{ name: 'series', type: 'string' }] : [])] };
+    const visit = (o: unknown): void => {
+        if (!o || typeof o !== 'object') return;
+        if (Array.isArray(o)) return o.forEach(visit);
+        const c = o as Record<string, unknown>;
+        if (Array.isArray(c.values) && c.values.some(v => (v as { kind?: string })?.kind === 'value')) c.values.push(number);
+        if (c.kind === 'entity' && c.name === 'Customer') c.identity = { name: 'id', type: 'CustomerNumber' };
+        if (c.kind === 'aggregate' && c.name === 'Order') (c.fields as unknown[]).push({ name: 'customerNumber', type: 'CustomerNumber' });
+        Object.values(c).forEach(visit);
+    };
+    visit(domain);
+    return domain;
+}
+
+describe('a copy of an identity held as a value type', () => {
+    const number: Distribution = { field: 'Order.customerNumber', shape: 'from', source: 'Order.customer.id' };
+
+    it("gives every order its customer's number, the value's member taking the identity, and the certificate asks it on the identity's column", async () => {
+        const domain = numberedDomain();
+        const s = scenario({ distributions: [number] });
+        expect(errors(s, domain)).toEqual([]);
+        const ds = generate(domain, s);
+        const orders = table(ds, 'Order').rows;
+        expect(table(ds, 'Order').columns.map(c => c.name)).toContain('customerNumber_value');
+        for (const o of orders) {
+            expect(o.customerNumber_value).toMatch(/^C[0-9]{8}$/);
+            expect(o.customerNumber_value).toBe(o.customer_id);
+        }
+        expect(new Set(orders.map(o => o.customerNumber_value)).size).toBeGreaterThan(100);
+        const cert = await certify(ds, await createNodeEngine());
+        expect(cert.hard.filter(r => !r.passed).map(r => r.description)).toEqual([]);
+        const q = cert.plausibility.find(x => x.description.startsWith("Order.customerNumber from Order.customer.id: every row carries its Customer's value"));
+        expect(q).toMatchObject({ passed: true, expected: 0 });
+        expect(q!.sql).toContain('JOIN "Customer" r ON t."customer_id" = r."id"');
+        expect(q!.sql).toContain('t."customerNumber_value" IS DISTINCT FROM r."id"');
+    });
+
+    it('refuses an identity whose value type has several members: a row keeps it as one value (SYN-E025)', () => {
+        expect(codes(scenario({ distributions: [number] }), 'SYN-E025', numberedDomain(2))).toEqual(['from does not fit Order.customerNumber: Customer.id is the identity, which a row keeps as one value, and CustomerNumber has 2 members.']);
+    });
+});
+
 describe('a condition through a reference', () => {
     // the customer's country, not its status: the walk's `place` precondition lets only active customers order, so the model
     // leaves a rule on `Order.customer.status = suspended` no row to select

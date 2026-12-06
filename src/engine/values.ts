@@ -368,6 +368,8 @@ function copied(ctx: GenContext, site: FieldSite | undefined, field: string, dra
     const linked = site!.linked!(copy.via.reference);
     const v = linked ? getPath(linked, copy.segments) : undefined;
     if (v === undefined || v === null) return drawn;
+    // the target's identity, a scalar in its row, as the value type the field holds
+    if (copy.member !== undefined) return { [copy.member]: v };
     return typeof v === 'object' ? structuredClone(v) : v;
 }
 

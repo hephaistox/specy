@@ -63,6 +63,11 @@ export interface Copy {
     segments: string[];
     /** The field is a value type: every member is copied (and asked about). */
     value: boolean;
+    /**
+     * The source is the target's identity while the field is the identity's value type: the row keeps its identity
+     * as one scalar (`segments`), which the value's single member, named here, takes.
+     */
+    member?: string;
 }
 
 export interface Rule {
@@ -365,11 +370,25 @@ export function planRealism(index: DomainIndex, scenario: Scenario, byName: Map<
             refuse(`the source is a ${(onTarget ?? sr).leaf.raw} while the field is a ${r.leaf.raw}`);
             return undefined;
         }
+        // the target's identity is one scalar in its row whatever its type: a value type of one member is that member
+        let segments = onTarget.segments;
+        let member: string | undefined;
+        const identity = index.rowSource(hop.via.target)?.identity;
+        const idType = identity && segments[0] === identity.name ? index.typeOf(identity.type) : undefined;
+        if (identity && idType?.kind === 'value') {
+            const members = index.values.get(idType.name)?.fields ?? [];
+            if (members.length !== 1) {
+                refuse(`${hop.via.target}.${identity.name} is the identity, which a row keeps as one value, and ${idType.name} has ${members.length} members`, `Copy a field of ${hop.via.target} other than its identity.`);
+                return undefined;
+            }
+            if (segments.length === 1) member = members[0].name;
+            segments = [identity.name];
+        }
         if (!byName.get(hop.via.target)) {
             neverApplies(`no ${hop.via.target} is generated, so ${ep.name}.${hop.via.reference} stays empty`);
             return undefined;
         }
-        return { source, via: hop.via, segments: onTarget.segments, value: r.leaf.kind === 'value' };
+        return { source, via: hop.via, segments, value: r.leaf.kind === 'value', ...(member !== undefined ? { member } : {}) };
     };
 
     // --- word lists --------------------------------------------------------------

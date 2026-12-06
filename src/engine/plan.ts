@@ -747,7 +747,9 @@ export function buildPlan(index: DomainIndex, scenario: Scenario, conflicts: Con
             }
             return hit;
         }
-        const isClock = ep.clockSource === 'declared' ? ep.clock === byField : !ep.periods;
+        // the clock is a field of the row itself (the instant its walk starts): a date inside a value type is placed
+        // in its periods as any other axis, and never becomes the clock
+        const isClock = by.segments.length === 1 && (ep.clockSource === 'declared' ? ep.clock === byField : !ep.periods);
         if (!isClock) {
             const managed = ep.machine ? managedOf(ep, index) : new Set<string>();
             if (managed.has(by.segments[0]) || byField === ep.stateField) {
