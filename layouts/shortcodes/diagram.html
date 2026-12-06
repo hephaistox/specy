@@ -5,15 +5,15 @@
     {{< diagram name="domain-concept" >}}
     {{< diagram name="domain-concept" height="720px" >}}
 
-  The shortcode reads site.Data.diagrams.<name>, embeds it as an inline
+  The shortcode reads hugo.Data.diagrams.<name>, embeds it as an inline
   JSON <script> block, and mounts the engine against a unique container id.
   This keeps everything in one HTML response — no extra fetch, no CORS.
 */}}
 {{- $name   := .Get "name" -}}
 {{- $height := .Get "height" | default "600px" -}}
-{{- $data   := index site.Data.diagrams $name -}}
+{{- $data   := index hugo.Data.diagrams $name -}}
 {{- if not $data -}}
-  {{- errorf "[diagram shortcode] no data found at site.Data.diagrams.%s — did you put the JSON in data/diagrams/%s.json?" $name $name -}}
+  {{- errorf "[diagram shortcode] no data found at hugo.Data.diagrams.%s — did you put the JSON in data/diagrams/%s.json?" $name $name -}}
 {{- end -}}
 {{- $id     := printf "diagram-%s" $name -}}
 {{- $dataId := printf "%s-data" $id -}}

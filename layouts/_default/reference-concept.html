@@ -26,7 +26,7 @@
                  var accentColor = '#E46863';
                  var defaultEdgeStyle = { stroke: accentColor, strokeWidth: 2 };
 
-                 var conceptNodes = JSON.parse({{ index .Site.Data.mindmaps .File.ContentBaseName | jsonify }});
+                 var conceptNodes = JSON.parse({{ index hugo.Data.mindmaps .File.ContentBaseName | jsonify }});
 
                  function determineCenterHandle(node) {
                      var x = node.position.x, y = node.position.y;
