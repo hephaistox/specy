@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
   "parser": {
     "name": "specy-synth",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "name": "OrdersLinks",
   "description": "Six months of orders shipped to their customer's address, billed in pounds for British customers, with payment failure texts that follow the order's state.",

@@ -2441,7 +2441,7 @@ var SCHEMAS = {
         }
       },
       "expression": {
-        "description": "An expression tree: objects with `kind` (paren, not, if, conditional, every, exists, forall, isDefined, isNotDefined, isNull, isNotNull, in, notIn, matches, contains, duration, call, null, string, number, boolean, named), binary nodes `{ left, op, right }`, dot paths `{ path }` (always a name: a quoted text is `{ kind: string, value }` from parser 2.0.0), literals `{ value }`, array literals `{ first, more }`, and among a call's `args` a named argument `{ kind: named, name, value }` (parser 2.0.0; 1.x wrote a comparison, or `namedArgs`).",
+        "description": "An expression tree: objects with `kind` (paren, not, if, conditional, every, exists, forall, isDefined, isNotDefined, isNull, isNotNull, in, notIn, matches, contains, duration, call, null, string, number, boolean, named, opaque), binary nodes `{ left, op, right }`, dot paths `{ path }` (always a name: a quoted text is `{ kind: string, value }` from parser 2.0.0), literals `{ value }`, array literals `{ first, more }`, and among a call's `args` a named argument `{ kind: named, name, value }` (parser 2.0.0; 1.x wrote a comparison, or `namedArgs`). `{ kind: opaque, text }` is an expression worded as the code or a reading words it, which nobody evaluates: an observed context only (parser 2.2.0).",
         "type": [
           "object",
           "string",
@@ -2521,6 +2521,14 @@ var SCHEMAS = {
           },
           "shortname": {
             "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "observed"
+            ],
+            "description": "The conformance level the context states for everything written in it (DOMAIN-METAMODEL.md, Conformance levels); absent = strict. Under observed, an identity, a read-only entity's source, a query's repository and return, a compensation's command, a repository's entity, an external event's source, a temporal event's anchor and an enum's values may be absent, and a type or an expression may be opaque (parser 2.2.0)."
           },
           "description": {
             "type": "string"
@@ -2851,10 +2859,11 @@ var SCHEMAS = {
           },
           "from": {
             "type": "string",
-            "description": "external event: the source context or system."
+            "description": "external event: the source context or system. Absent only in an observed context (the finding no-source)."
           },
           "anchor": {
-            "$ref": "#/$defs/anchor"
+            "$ref": "#/$defs/anchor",
+            "description": "temporal event: what it fires from. Absent only in an observed context (the finding no-anchor)."
           },
           "guard": {
             "$ref": "#/$defs/expression"
@@ -2870,7 +2879,7 @@ var SCHEMAS = {
           },
           "for": {
             "type": "string",
-            "description": "repository: the entity or aggregate it persists."
+            "description": "repository: the entity or aggregate it persists. Absent only in an observed context (the finding no-entity)."
           },
           "readOnly": {
             "type": "boolean"
@@ -2966,7 +2975,8 @@ var SCHEMAS = {
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "description": 'The type as its DSL text: `decimal`, `list<Money>`. A name that needs quoting stays quoted (`list<@"Basket.Line">`); a type the language has no word for is `opaque "\u2026"`, an observed context only (parser 2.2.0).'
           },
           "optional": {
             "type": "boolean"
@@ -2993,6 +3003,7 @@ var SCHEMAS = {
       },
       "identity": {
         "type": "object",
+        "description": "Absent only in an observed context, where its absence is the finding no-identity.",
         "properties": {
           "name": {
             "type": "string"
@@ -3087,7 +3098,7 @@ var SCHEMAS = {
             "items": {
               "type": "string"
             },
-            "description": "Parameters as `name : Type[?]`."
+            "description": 'Parameters as `name : Type[?]`; a name that needs quoting is written `@"\u2026"`.'
           },
           "returns": {
             "type": "string"

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
  * Regenerate the parsed example domains the tests run on:
- *   test/fixtures/domains/<name>.domain.json   every .domain under ../metamodels/examples
+ *   test/fixtures/domains/<name>.domain.json   every .domain under ../metamodels/examples, but examples/observed:
+ *                                              a model extracted from code is a description, with opaque expressions
+ *                                              and clauses left out, and nothing here runs one (DOMAIN-METAMODEL.md,
+ *                                              Conformance levels)
  *   examples/orders/orders.domain.json         the orders example, also the README's input
  *   examples/orders/orders.domain              the orders model, so orders.synth resolves next to it
  *   examples/orders/orders.synth               the orders scenario, copied from metamodels
@@ -45,8 +48,14 @@ const walk = dir => readdirSync(dir).flatMap(f => {
 });
 mkdirSync(out, { recursive: true });
 let failed = 0;
+// A fixture is named after its file alone, so an observed orders.domain would also replace the orders example.
+const observed = file => path.relative(path.join(skill, 'examples'), file).split(path.sep).includes('observed');
 for (const file of walk(path.join(skill, 'examples')).sort()) {
     const name = path.basename(file, '.domain');
+    if (observed(file)) {
+        console.error(`skipped ${path.relative(skill, file)}: an observed model`);
+        continue;
+    }
     const r = spawnSync(process.execPath, [cli, 'parse', file, '--strict', '--pretty'], { encoding: 'utf8', maxBuffer: 1 << 28 });
     if (r.status !== 0) {
         console.error(`FAILED ${path.relative(skill, file)}\n${r.stderr.trim()}`);
