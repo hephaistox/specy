@@ -1412,6 +1412,96 @@ step for step.
 
 ---
 
+## M17 — Guarded effects · planned (written 2026-12-08)
+
+**Status (2026-12-08).** Nothing built. The language has the construct since parser 2.3.0 (metamodels,
+unreleased there): `creates`, `sets`, `emits` and a call may end with `when { predicate }`, and so may an
+`emits` on a transition; the parsed form carries the predicate as `when` on the clause (DOMAIN-METAMODEL.md,
+Guarded effect; `domain.ebnf`, rule 28; MODEL-FORMATS.md, Guarded effects in the parsed form). The fixtures
+regenerated from 2.3.0 hold guarded clauses (`test/fixtures/domains/all-constructs.domain.json`) and the
+tests pass, because none of them depends on what a guard decides.
+
+**What is wrong today.** Nothing in synthesis reads `when`. The interpreter's `effects` (`src/interpreter/step.ts`)
+runs a guarded `creates`, `sets` or call whatever its guard says and queues a guarded `emits` as any other;
+the generator's `stepEffect` (`src/engine/walk.ts`) does the same for a walked transition; the report calls
+the operation executable. A model with a guard therefore runs to a wrong state with no message. MODEL-FORMATS
+asks a tool that runs a model to evaluate `when` or refuse the model: synthesis does neither.
+
+**Goal.** A guarded effect happens when its guard holds and not otherwise, in the interpreter, in the
+generator's histories and in what the report says, with the semantics written before the code.
+
+**Scope.**
+- **First, alone if the rest waits: say so.** A new not-executable code, OPS-N11, "‹clause› of ‹operation›
+  is guarded, which this build does not evaluate", raised by the report for every clause that carries `when`,
+  and the same refusal by `run` and by the generator's walk. It is removed by the next item. A few lines, and
+  it ends the silent wrong answer.
+- **The semantics** (`docs/OPERATION_SEMANTICS.md`), as the metamodel states them:
+  - R3.2: the guard of a `creates`, a `sets` or a call is evaluated at the clause's position, on the state
+    the previous clauses left, before any of its right-hand sides or arguments. False: the clause does
+    nothing, no right-hand side is evaluated, no callee runs, no stub is invoked and the step records no
+    call. The step goes on: a guard never refuses.
+  - R6.1: an `emits` raises its event when its guard holds; the guard is evaluated with the payload, on the
+    state after the transitions, with the bindings the clause ran with (the variable of a `foreach`). The
+    same for an `emits` a transition declares (D14). An event not raised triggers no reaction and is absent
+    from the step's events.
+  - R3.3 gains two rows: the guard of a `creates`, `sets` or call reads the state left by the previous
+    clauses; the guard of an `emits` reads the state after the transitions.
+  - R3.1: a guard resolves names as the clause it guards does.
+  - R3.12: a guarded call that does not happen contributes none of its callee's effects or events.
+  - **D30, to decide.** What a guard that is neither true nor false does. Recommended: an unknown guard
+    does not hold, as a `where` selects (D25) and a reaction's guard fires (R6.5); a guard that reads what
+    the document does not hold refuses the step as unknown, as a `foreach` over a collection not held does
+    (R3.7), because the state after the step could not be stated. Alternatives for Appendix C: unknown
+    refuses, as a precondition (D5); not held does not fire, as a reaction's guard (D16).
+  - Appendix A.1 records the grammar change as built in 2.3.0; A.2 lists this milestone under Open until
+    it is done.
+- **The interpreter** (`src/interpreter/step.ts`): the guard in `effects` before `creates`, `sets` and
+  `call`; for `emits`, kept with the pending clause and evaluated where the payload is, for
+  `transitionEmits` too. A guard goes through the paths its clause's expressions already take: the
+  command-reading test (`readsCommand`) and the step's read set (`reads`, D28), so that a given exported
+  from a step holds what its guards read. `BUILT_CHANGES` gains `D30`.
+- **The report** (`src/interpreter/report.ts`): a guard is read as an effect expression, so a name it does
+  not resolve is OPS-N03 and a function it calls with no declaration is OPS-N04, on the clause that carries
+  it. What an operation may emit, create or set stays the list of its clauses, guarded or not: OPS-D04, the
+  offers of R2.15 (`offers.ts`) and the events a reaction may wait for read "may", not "does". An operation
+  stub replaces the effect clauses with their guards (R11.1): nothing to add to the stub contract or to
+  `stub-types.ts`.
+- **The generator** (`src/engine/walk.ts`, `stepEffect` and the walk that fires a path): a guard is
+  evaluated against what the walk knows, as an assignment's right-hand side is. True, the clause counts as
+  today; false, it is left out; not evaluable, the fields of a guarded `sets` become opaque, as a
+  right-hand side the walk cannot evaluate makes them, and a guarded `emits` gets a warning of the family
+  of SYN-W022 (a precondition the walk cannot check). The alignment of §13.3 must hold on a model with
+  guards: a history the generator wrote, replayed through the interpreter, raises the same events.
+- **To audit, expecting no change:** `src/interpreter/arguments.ts` (what a replayed command's arguments
+  are derived from: a guarded `creates` or `sets` is a source only where its guard held), `operations.ts`,
+  `model.ts`, `src/edits/timeline.ts`, `src/emit/generation.ts`. No schema changes: a step already
+  records the events it raised, the slots it set and the calls it made, and an acceptance test's closed
+  then (D27) already asserts that an event is absent.
+- **`opaque` guards.** An `observed` model may write `when { opaque "…" }`. Synthesis reads no `opaque`
+  expression anywhere yet and the fixture sync skips observed models. Until that is taken up as a whole,
+  an opaque guard makes its clause not executable, with the words of the guard in the message, and an
+  operation stub is the way to run it.
+- **Conformance** (`conformance/`): guarded clauses in `operation-semantics.shop.domain`, and cases for
+  each rule above: a guard true and false on each of the four clauses; inside a `foreach`, per item; an
+  `emits` written before the `sets` that makes its guard true, which is raised; a guard on a transition's
+  `emits`; a false call that invokes no stub and records no call; an unknown guard; a guard not held; an
+  operation whose effects are all guarded and all false, accepted with no change.
+- **Parser floor.** `MIN_PARSER_VERSION` stays 1.1.0: older output has no guard to misread.
+
+**Done when.** The new conformance cases pass and the earlier ones are unchanged; `synthesis report` on
+`all-constructs` names no OPS-N11; a generation of a model with guarded effects re-executes step for
+step (`reexecute`, R12.9) and its exported acceptance tests run from their givens (R12.10); the generator's
+replay cases (12.04 to 12.09) have a counterpart on a model with a guarded `sets` and a guarded `emits`;
+`specy run` and `specy report` from the metamodels repository pass against the built CLI.
+
+**Depends on.** Parser 2.3.0 (metamodels). Independent of M14 to M16, which evaluate no clause themselves:
+the twin and the inferred stubs get the guard through the interpreter.
+
+**Effort.** About three days: half a day for OPS-N11, one for the semantics, the interpreter and the
+report with their cases, one and a half for the generator and its alignment.
+
+---
+
 ## Later / backlog
 
 - Streaming generation for 10M+ rows with per-batch anchoring.
@@ -1476,3 +1566,6 @@ constructs arrive in three encodings at once; M8 goes before M9 so the questions
 M14 → M15 → M16. The twin goes first: it touches no principle, and its `fetch` and its session are the
 shape M16's lazy inference has to fit. M15 stands alone and may run beside M14, since it only adds a pass
 after `generate`.
+
+M17 depends on none of them. Its first scope item (OPS-N11, saying that a guard is not evaluated) goes
+before any release that reads parser 2.3.0's output; the rest may follow.
