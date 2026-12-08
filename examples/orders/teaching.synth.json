@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
   "parser": {
     "name": "specy-synth",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "name": "OrdersTeaching",
   "description": "The example the object diagrams use: three orders, three states (delivered, confirmed, cancelled), two customers, three products, one payment each.",

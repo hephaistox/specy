@@ -3120,7 +3120,8 @@ var SCHEMAS = {
             "type": "array",
             "items": {
               "type": "object"
-            }
+            },
+            "description": "The clauses of the body, in order, each with its `kind`: precondition, postcondition, resolves, creates, sets, emits, serviceCall, foreach, returns. An effect clause (creates, sets, emits, serviceCall) may carry `when`, an expression: the guard it happens under (DOMAIN-METAMODEL.md, Guarded effect; since parser 2.3.0)."
           }
         },
         "required": [
@@ -3214,7 +3215,7 @@ var SCHEMAS = {
                   "items": {
                     "type": "object"
                   },
-                  "description": "The events the transition raises when it is taken, after its operation's own: emits clauses, `{ kind: emits, event, assignments }`."
+                  "description": "The events the transition raises when it is taken, after its operation's own: emits clauses, `{ kind: emits, event, assignments, when }`, `when` being the guard of a guarded one."
                 }
               },
               "required": [

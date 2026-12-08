@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "organizations": [
     {
@@ -702,6 +702,30 @@
                                 ],
                                 "reason": "Cannot place an empty order"
                               }
+                            ],
+                            "emits": [
+                              {
+                                "kind": "emits",
+                                "event": "OrderPlaced",
+                                "assignments": [
+                                  {
+                                    "field": "orderId",
+                                    "value": {
+                                      "path": "id"
+                                    }
+                                  }
+                                ],
+                                "when": {
+                                  "left": {
+                                    "path": "total.value"
+                                  },
+                                  "op": ">",
+                                  "right": {
+                                    "kind": "number",
+                                    "value": "0"
+                                  }
+                                }
+                              }
                             ]
                           },
                           {
@@ -1091,7 +1115,9 @@
                         },
                         "safety": "unsafe",
                         "emits": [
-                          "OrderPlaced"
+                          "OrderPlaced",
+                          "OrderRejected",
+                          "OrderRejected"
                         ],
                         "detail": [
                           {
@@ -1121,6 +1147,133 @@
                                 }
                               }
                             ]
+                          },
+                          {
+                            "kind": "creates",
+                            "type": "OrderLine",
+                            "assignments": [
+                              {
+                                "field": "amount",
+                                "value": {
+                                  "kind": "number",
+                                  "value": "0"
+                                }
+                              }
+                            ],
+                            "when": {
+                              "kind": "call",
+                              "path": {
+                                "path": "isEmpty"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "path": "Order.lines"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Order",
+                            "assignments": [
+                              {
+                                "field": "placedAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ],
+                            "when": {
+                              "kind": "isNotDefined",
+                              "path": "Order.placedAt"
+                            }
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "OrderRejected",
+                            "assignments": [
+                              {
+                                "field": "orderId",
+                                "value": {
+                                  "path": "Order.id"
+                                }
+                              },
+                              {
+                                "field": "reason",
+                                "value": {
+                                  "kind": "string",
+                                  "value": "empty"
+                                }
+                              }
+                            ],
+                            "when": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "isEmpty"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Order.lines"
+                                    }
+                                  ]
+                                }
+                              },
+                              "op": "and",
+                              "right": {
+                                "left": {
+                                  "path": "Order.total.value"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "kind": "number",
+                                  "value": "0"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "OrderRejected",
+                            "when": {
+                              "kind": "isNotDefined",
+                              "path": "Order.total"
+                            }
+                          },
+                          {
+                            "kind": "serviceCall",
+                            "path": "StripeAdapter.refund",
+                            "args": {
+                              "args": [
+                                {
+                                  "kind": "named",
+                                  "name": "ref",
+                                  "value": {
+                                    "path": "Order.id"
+                                  }
+                                }
+                              ]
+                            },
+                            "description": "Nothing is owed on an empty order",
+                            "when": {
+                              "kind": "call",
+                              "path": {
+                                "path": "isEmpty"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "path": "Order.lines"
+                                  }
+                                ]
+                              }
+                            }
                           }
                         ]
                       }

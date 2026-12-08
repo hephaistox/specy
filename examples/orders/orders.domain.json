@@ -2,7 +2,7 @@
   "$schema": "https://specy.ai/schemas/domain-model/1.json",
   "parser": {
     "name": "specy-domain",
-    "version": "2.2.0"
+    "version": "2.3.0"
   },
   "modules": [
     {
