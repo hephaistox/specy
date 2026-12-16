@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Specy — Layout Mockup</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset ───────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #f3f1ed;
+      --bg-warm:     #fffdf8;
+      --surface:     #ffffff;
+      --border:      #e0dfda;
+      --border-warm: #f2d8c6;
+      --ink:         #142235;
+      --ink-mid:     #2d3746;
+      --ink-light:   #6b7280;
+      --accent:      #F65D60;
+      --accent-soft: rgba(246, 93, 96, 0.08);
+      --accent-hover: rgba(246, 93, 96, 0.14);
+
+      --font-body:    'IBM Plex Sans Condensed', system-ui, sans-serif;
+      --font-heading: 'Cormorant Garamond', 'Times New Roman', serif;
+
+      --header-h:    52px;
+      --panel-w:     280px;
+      --radius:      12px;
+      --radius-sm:   8px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Layout shell ────────────────────────────────────────── */
+    .app {
+      display: grid;
+      grid-template-rows: var(--header-h) 1fr;
+      grid-template-columns: var(--panel-w) 1fr;
+      height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .header__logo svg {
+      height: 26px;
+      display: block;
+    }
+
+    .header__title {
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 17px;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .header__actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .header__btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-mid);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .header__btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .header__btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ── Left panel ──────────────────────────────────────────── */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .panel::-webkit-scrollbar { width: 4px; }
+    .panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── Section headers inside the panel ────────────────────── */
+    .panel-section {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-section:last-child {
+      border-bottom: none;
+    }
+
+    .panel-section__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 8px;
+    }
+
+    .panel-section__label {
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-light);
+    }
+
+    .panel-section__count {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-light);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 1px 7px;
+    }
+
+    /* ── Tree ────────────────────────────────────────────────── */
+    .tree {
+      list-style: none;
+      padding: 0 8px 12px;
+    }
+
+    .tree ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .tree-item {
+      position: relative;
+    }
+
+    .tree-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.12s ease;
+      user-select: none;
+    }
+
+    .tree-row:hover {
+      background: var(--accent-soft);
+    }
+
+    .tree-row.active {
+      background: var(--accent-hover);
+    }
+
+    .tree-row.active .tree-label {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tree-toggle {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.15s ease;
+    }
+
+    .tree-toggle svg {
+      width: 10px;
+      height: 10px;
+      stroke: var(--ink-light);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tree-toggle.collapsed {
+      transform: rotate(-90deg);
+    }
+
+    .tree-icon {
+      width: 16px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tree-icon svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tree-icon--org  { color: var(--ink); }
+    .tree-icon--bc   { color: #7c6f5b; }
+    .tree-icon--model { color: #4a7c6f; }
+    .tree-icon--element { color: var(--ink-light); }
+    .tree-icon--diagram { color: var(--accent); }
+
+    .tree-label {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tree-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-light);
+      flex-shrink: 0;
+    }
+
+    /* Indentation via nesting */
+    .tree > .tree-item > ul { padding-left: 12px; }
+    .tree > .tree-item > ul > .tree-item > ul { padding-left: 16px; }
+    .tree > .tree-item > ul > .tree-item > ul > .tree-item > ul { padding-left: 20px; }
+
+    /* Vertical guide lines */
+    .tree > .tree-item > ul > .tree-item {
+      position: relative;
+    }
+    .tree > .tree-item > ul > .tree-item::before {
+      content: '';
+      position: absolute;
+      left: -4px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border);
+    }
+    .tree > .tree-item > ul > .tree-item:last-child::before {
+      bottom: calc(100% - 16px);
+    }
+
+    /* Collapsed children */
+    .tree-item.collapsed > ul {
+      display: none;
+    }
+
+    /* ── Main canvas ─────────────────────────────────────────── */
+    .canvas {
+      position: relative;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* Dot grid background */
+    .canvas::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, #d3d3d3 1px, transparent 1px);
+      background-size: 30px 30px;
+      opacity: 0.7;
+    }
+
+    /* Placeholder content */
+    .canvas__placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 1;
+    }
+
+    .canvas__placeholder-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(22, 32, 44, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .canvas__placeholder-icon svg {
+      width: 28px;
+      height: 28px;
+      stroke: var(--accent);
+      fill: none;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .canvas__placeholder-title {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .canvas__placeholder-sub {
+      font-size: 13px;
+      color: var(--ink-light);
+      max-width: 280px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ── Breadcrumb in canvas ────────────────────────────────── */
+    .canvas__breadcrumb {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--ink-light);
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(8px);
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .canvas__breadcrumb span {
+      color: var(--ink-mid);
+      font-weight: 500;
+    }
+
+    .canvas__breadcrumb .sep {
+      color: var(--border);
+      font-weight: 300;
+      margin: 0 2px;
+    }
+
+    /* ── Panel resize handle (decorative) ────────────────────── */
+    .panel__resize {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      cursor: col-resize;
+      z-index: 5;
+    }
+
+    .panel__resize:hover {
+      background: var(--accent);
+      opacity: 0.3;
+    }
+
+    /* ── Subtle animation on load ────────────────────────────── */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-section {
+      animation: fadeSlideIn 0.3s ease both;
+    }
+
+    .panel-section:nth-child(2) {
+      animation-delay: 0.05s;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ═══ Header ═══ -->
+  <header class="header">
+    <div class="header__logo">
+      <svg width="201" height="57" viewBox="0 0 201 57" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55.9826 56.04V17.16H77.6306C78.8466 17.16 79.9506 17.464 80.9426 18.072C81.9666 18.68 82.7666 19.48 83.3426 20.472C83.9506 21.464 84.2546 22.568 84.2546 23.784V38.376C84.2546 39.592 83.9506 40.696 83.3426 41.688C82.7666 42.68 81.9666 43.48 80.9426 44.088C79.9506 44.696 78.8466 45 77.6306 45H62.2706V56.04H55.9826ZM62.8466 38.712H77.3906C77.5506 38.712 77.6786 38.664 77.7746 38.568C77.9026 38.44 77.9666 38.296 77.9666 38.136V24.024C77.9666 23.864 77.9026 23.736 77.7746 23.64C77.6786 23.512 77.5506 23.448 77.3906 23.448H62.8466C62.6866 23.448 62.5426 23.512 62.4146 23.64C62.3186 23.736 62.2706 23.864 62.2706 24.024V38.136C62.2706 38.296 62.3186 38.44 62.4146 38.568C62.5426 38.664 62.6866 38.712 62.8466 38.712ZM94.3376 45C93.1216 45 92.0176 44.696 91.0256 44.088C90.0336 43.48 89.2336 42.68 88.6256 41.688C88.0176 40.696 87.7136 39.592 87.7136 38.376V23.784C87.7136 22.568 88.0176 21.464 88.6256 20.472C89.2336 19.48 90.0336 18.68 91.0256 18.072C92.0176 17.464 93.1216 17.16 94.3376 17.16H109.362C110.578 17.16 111.682 17.464 112.674 18.072C113.698 18.68 114.498 19.48 115.074 20.472C115.682 21.464 115.986 22.568 115.986 23.784V34.248H94.0016V38.136C94.0016 38.296 94.0496 38.44 94.1456 38.568C94.2736 38.664 94.4176 38.712 94.5776 38.712H115.986V45H94.3376ZM94.0016 28.584H109.698V24.024C109.698 23.864 109.634 23.736 109.506 23.64C109.41 23.512 109.282 23.448 109.122 23.448H94.5776C94.4176 23.448 94.2736 23.512 94.1456 23.64C94.0496 23.736 94.0016 23.864 94.0016 24.024V28.584ZM126.447 45C125.231 45 124.127 44.696 123.135 44.088C122.143 43.48 121.343 42.68 120.735 41.688C120.127 40.696 119.823 39.592 119.823 38.376V23.784C119.823 22.568 120.127 21.464 120.735 20.472C121.343 19.48 122.143 18.68 123.135 18.072C124.127 17.464 125.231 17.16 126.447 17.16H148.047V23.448H126.687C126.527 23.448 126.383 23.512 126.255 23.64C126.159 23.736 126.111 23.864 126.111 24.024V38.136C126.111 38.296 126.159 38.44 126.255 38.568C126.383 38.664 126.527 38.712 126.687 38.712H148.095V45H126.447ZM157.422 55.32V48.984H174.174C174.334 48.984 174.462 48.92 174.558 48.792C174.686 48.696 174.75 48.568 174.75 48.408V45H159.39C158.206 45 157.102 44.696 156.078 44.088C155.086 43.48 154.286 42.68 153.678 41.688C153.07 40.696 152.766 39.592 152.766 38.376V17.256H159.054V38.136C159.054 38.296 159.102 38.44 159.198 38.568C159.326 38.664 159.47 38.712 159.63 38.712H174.174C174.334 38.712 174.462 38.664 174.558 38.568C174.686 38.44 174.75 38.296 174.75 38.136V17.256H181.038V48.696C181.038 49.912 180.75 51.016 180.174 52.008C179.598 53.032 178.798 53.832 177.774 54.408C176.782 55.016 175.678 55.32 174.462 55.32H157.422Z" fill="#1E1E1E"/>
+        <path d="M50 20H43V17H26V24H50V45H19V35H26V38H43V31H19V10H50V20Z" fill="#F65E5E"/>
+        <path d="M7 48H15V55H0V0H15V7H7V48Z" fill="#F65E5E"/>
+        <path d="M201 55H186V48H194V7H186V0H201V55Z" fill="#F65E5E"/>
+      </svg>
+    </div>
+
+    <div class="header__title">Domain Concept Model</div>
+
+    <div class="header__actions">
+      <button class="header__btn">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Add
+      </button>
+      <button class="header__btn">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        Search
+      </button>
+      <span style="width:1px;height:24px;background:var(--border);margin:0 4px;"></span>
+      <button class="header__btn">
+        <svg viewBox="0 0 24 24"><path d="M3 21V5a2 2 0 012-2h6v18H3zM11 21V9h5a2 2 0 012 2v10h-7zM18 21v-7h3v7h-3z"/><path d="M6 7h2M6 10h2M6 13h2M6 16h2M13 12h2M13 15h2"/></svg>
+        Specy
+      </button>
+      <button class="header__btn">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══ Left panel ═══ -->
+  <nav class="panel" style="position:relative;">
+    <div class="panel__resize"></div>
+
+    <!-- Models section -->
+    <div class="panel-section">
+      <div class="panel-section__header">
+        <span class="panel-section__label">Model Explorer</span>
+      </div>
+
+      <ul class="tree">
+        <!-- Bounded Context: Domain Modeling -->
+        <li class="tree-item">
+          <div class="tree-row">
+            <div class="tree-toggle" onclick="this.classList.toggle('collapsed'); this.closest('.tree-item').classList.toggle('collapsed')">
+              <svg viewBox="0 0 10 10"><path d="M2 3l3 4 3-4"/></svg>
+            </div>
+            <div class="tree-icon tree-icon--bc">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <span class="tree-label" style="font-weight:600;">Domain Modeling</span>
+            <span class="tree-badge">BC</span>
+          </div>
+
+          <ul>
+            <!-- Model: Domain Concept Model -->
+            <li class="tree-item">
+              <div class="tree-row">
+                <div class="tree-toggle" onclick="this.classList.toggle('collapsed'); this.closest('.tree-item').classList.toggle('collapsed')">
+                  <svg viewBox="0 0 10 10"><path d="M2 3l3 4 3-4"/></svg>
+                </div>
+                <div class="tree-icon tree-icon--model">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                </div>
+                <span class="tree-label">Domain Concept Model</span>
+                <span class="tree-badge">Model</span>
+              </div>
+
+              <ul>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Name</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Definition &amp; Purpose</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Identity</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Key Attributes</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Behavior &amp; Lifecycle</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Scenarios &amp; Examples</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Invariants &amp; Rules</span>
+                  </div>
+                </li>
+                <li class="tree-item">
+                  <div class="tree-row" style="padding-left:12px;">
+                    <div class="tree-icon tree-icon--element">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                    </div>
+                    <span class="tree-label">Relationships</span>
+                  </div>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+
+        <!-- Bounded Context: Strategic Design -->
+        <li class="tree-item collapsed">
+          <div class="tree-row">
+            <div class="tree-toggle collapsed" onclick="this.classList.toggle('collapsed'); this.closest('.tree-item').classList.toggle('collapsed')">
+              <svg viewBox="0 0 10 10"><path d="M2 3l3 4 3-4"/></svg>
+            </div>
+            <div class="tree-icon tree-icon--bc">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <span class="tree-label" style="font-weight:600;">Strategic Design</span>
+            <span class="tree-badge">BC</span>
+          </div>
+          <ul>
+            <li class="tree-item">
+              <div class="tree-row">
+                <div class="tree-icon tree-icon--model">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                </div>
+                <span class="tree-label" style="color:var(--ink-light); font-style:italic;">No models yet</span>
+              </div>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Diagrams section (at org level, outside BCs) -->
+    <div class="panel-section">
+      <div class="panel-section__header">
+        <span class="panel-section__label">Diagrams</span>
+        <span class="panel-section__count">1</span>
+      </div>
+
+      <ul class="tree">
+        <li class="tree-item">
+          <div class="tree-row active">
+            <div class="tree-icon tree-icon--diagram">
+              <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 7v10M16 7v10M2 12h20"/></svg>
+            </div>
+            <span class="tree-label">Domain Concept Model</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+  </nav>
+
+  <!-- ═══ Main canvas ═══ -->
+  <main class="canvas">
+    <div class="canvas__breadcrumb">
+      <span>Specy</span>
+      <span class="sep">/</span>
+      <span style="color:var(--accent);">Domain Concept Model</span>
+    </div>
+
+    <div class="canvas__placeholder">
+      <div class="canvas__placeholder-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 7v10M16 7v10M2 12h20"/></svg>
+      </div>
+      <div class="canvas__placeholder-title">Diagram Canvas</div>
+      <div class="canvas__placeholder-sub">
+        The React Flow diagram will render here.<br>
+        Select a diagram from the panel to view it.
+      </div>
+    </div>
+  </main>
+
+</div>
+
+</body>
+</html>

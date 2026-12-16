@@ -1,0 +1,153 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   GroupNode — foldable group box (header strip + plain body)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.group-node {
+  border: 1.5px solid var(--ds-stone-300, #c4c4c4);
+  border-radius: 10px;
+  /* Opaque for legibility: group boxes are stacked under the edge layer and
+     the leaf nodes (LEAF_NODE_Z in utils/group-projection.ts), so the body
+     never hides an edge, even in nested groups. */
+  background: var(--ds-surface-alt, #f6f7f8);
+  display: flex;
+  flex-direction: column;
+  cursor: grab;
+  transition: border-color 0.15s ease;
+}
+
+/* A group whose menu is open is lifted above its members (NodeShell.css) so
+   the dropdown can overlap them; let them show through meanwhile. */
+.react-flow__node:has(.node-action-menu--open) > .group-node:not(.group-node--l1) {
+  background: transparent;
+}
+
+.group-node:hover,
+.react-flow__node.selected .group-node,
+.react-flow__node.is-highlighted .group-node {
+  border-color: var(--node-accent);
+}
+
+.group-node__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 10px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-default, #e3e6e9);
+  border-radius: 8px 8px 0 0;
+}
+
+.group-node--l1 .group-node__header {
+  height: 100%;
+  border-bottom: none;
+  border-radius: 8px;
+}
+
+.group-node__title-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-node__kind {
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-subtle, #7a8a98);
+  line-height: 1.1;
+}
+
+.group-node__title {
+  font-family: 'IBM Plex Sans Condensed', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-size: 11pt;
+  font-weight: 700;
+  color: #0f1f34;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group-node__subtitle {
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 8pt;
+  color: #5a6373;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 1 | 2 | 3 segmented level control */
+
+.group-node__levels {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--border-strong, #c8c5bf);
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.group-node__level {
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  color: #3a3f46;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.group-node__level + .group-node__level {
+  border-left: 1px solid var(--border-strong, #c8c5bf);
+}
+
+.group-node__level:hover:not(.is-active) {
+  background: #f5f4f1;
+}
+
+.group-node__level.is-active {
+  background: var(--ds-red-400, #f65e5e);
+  color: #ffffff;
+  cursor: default;
+}
+
+/* Kind accents (software-architecture containers) */
+
+.group-node--kind-container {
+  border-color: var(--ds-blue-200, #9fb1d6);
+}
+
+/* The system in focus (software-architecture): a C4 system boundary. Dashed
+   like .er-frame, a wider header, and folded it reads as a solid system box. */
+
+.group-node--kind-system {
+  border: 2px dashed var(--ds-blue-400, #5b7bb5);
+  border-radius: 14px;
+  /* Tinted apart from the container boxes nested in it. */
+  background: #eef2f9;
+}
+
+.group-node--kind-system .group-node__title {
+  font-size: 13pt;
+}
+
+.group-node--kind-system.group-node--l1 {
+  border-style: solid;
+  background: #eef2f9;
+}
+
+.group-node--kind-system.group-node--l1 .group-node__header {
+  background: transparent;
+}
+
+.group-node--kind-container.group-node--l1 {
+  background: #ffffff;
+}

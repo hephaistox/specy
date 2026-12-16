@@ -1,0 +1,161 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   NodeShell — shared hover behaviors for every diagram node
+   (bolder outline, edge handles, resize controls)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Accent color — override per-diagram via a parent CSS custom property */
+.node-shell {
+  --node-accent: var(--accent-color, #E8707A);
+}
+
+/* ── Base layout — fill the ReactFlow node wrapper so handles sit
+   exactly on the node edges, not offset by internal sizing ── */
+
+.node-shell {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+.node-shell:hover,
+.react-flow__node.selected .node-shell {
+  --node-border-color: var(--node-accent);
+}
+
+/* ── Edge handles — hidden by default, shown on hover ── */
+
+/* Move handles inside the node boundary instead of straddling the edge */
+.node-shell .react-flow__handle-left   { left:   1px; transform: translateY(-50%); }
+.node-shell .react-flow__handle-right  { right:  1px; transform: translateY(-50%); }
+.node-shell .react-flow__handle-top    { top:    1px; transform: translateX(-50%); }
+.node-shell .react-flow__handle-bottom { bottom: 1px; transform: translateX(-50%); }
+
+.node-shell__handle {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--node-accent);
+  background: #ffffff;
+  box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+  cursor: crosshair;
+  transition: scale 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.node-shell:hover .node-shell__handle {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.node-shell__handle:hover {
+  scale: 1.25;
+  background: var(--node-accent);
+}
+
+/* ── Resize controls — hidden by default, shown on node hover ── */
+
+.node-shell__resize-line {
+  border-color: var(--node-accent) !important;
+  border-radius: 16px !important;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.node-shell__resize-handle {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 3px !important;
+  background: #ffffff !important;
+  border: 2px solid var(--node-accent) !important;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.react-flow__node:hover .node-shell__resize-line,
+.react-flow__node:hover .node-shell__resize-handle {
+  opacity: 1;
+}
+
+/* Corner resize handles — 1px inside the node border, not centered on it */
+.node-shell__resize-handle.top-left     { left: 1px !important;  top: 1px !important;    transform: none !important; }
+.node-shell__resize-handle.top-right    { right: 1px !important; top: 1px !important;    transform: none !important; }
+.node-shell__resize-handle.bottom-left  { left: 1px !important;  bottom: 1px !important; transform: none !important; }
+.node-shell__resize-handle.bottom-right { right: 1px !important; bottom: 1px !important; transform: none !important; }
+
+/* The corner action menu lives where the top-left resize knob would be —
+   drop that one knob (three corners + four edge lines remain). */
+.react-flow__node:has(.node-action-menu--corner) .node-shell__resize-handle.top-left {
+  display: none !important;
+}
+
+/* React Flow sets each node's z-index inline; lift a node while its menu is
+   open so the dropdown isn't hidden under a later sibling — above every leaf
+   (LEAF_NODE_Z + selection, see utils/group-projection.ts). */
+.react-flow__node:has(.node-action-menu--open) {
+  z-index: 10000 !important;
+}
+
+/* ── Highlight (action menu: highlight incoming / outgoing / isolate) ── */
+
+.react-flow__node.is-dimmed {
+  opacity: 0.18;
+  transition: opacity 0.15s ease;
+}
+
+.react-flow__edge.is-dimmed {
+  opacity: 0.12;
+  transition: opacity 0.15s ease;
+}
+
+.react-flow__node.is-highlighted .node-shell {
+  --node-border-color: var(--node-accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Editable edges — shared pointer-events overrides and control-point styles
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ReactFlow sets pointer-events:none on edge SVG wrappers via the rule
+   `.react-flow .react-flow__edges svg`.  Override so clicks can reach
+   the <g> / interaction-path children inside each edge SVG. The
+   interaction path has no stroke paint, so `stroke` (its 20 px band, whatever
+   the paint) — not `all`, which also made the area between a curved edge
+   and its chord (the path's "fill") swallow clicks. */
+.react-flow .react-flow__edges svg {
+  pointer-events: auto !important;
+}
+.react-flow__edge-interaction {
+  pointer-events: stroke !important;
+}
+
+/* Raise edges (which contain control-point circles) above the edge labels so
+   control points are not hidden behind label text, and above every group box
+   (opaque) but below the leaf nodes — the full stacking order is documented
+   on LEAF_NODE_Z in utils/group-projection.ts. */
+.react-flow__edges {
+  z-index: 2000 !important;
+}
+
+/* ── Edge control-point circles — hidden by default ── */
+
+.react-flow__edge circle {
+  opacity: 0 !important;
+  filter: drop-shadow(0 0 1px rgba(0,0,0,.25));
+  transition: opacity 0.15s ease;
+}
+
+/* Show on edge hover or when edge is selected */
+.react-flow__edge:hover circle,
+.react-flow__edge.selected circle {
+  opacity: 1 !important;
+}
+
+/* ── Edge hover — thicken stroke ── */
+
+.react-flow__edge-path {
+  transition: stroke-width 0.15s ease;
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke-width: 3;
+}

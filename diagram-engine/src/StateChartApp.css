@@ -1,0 +1,148 @@
+
+/* `state-machine` renderer (UML statechart) — ported from the Navigator's
+   .specy-state / .specy-state-invs / .specy-sm-initial / .specy-handle CSS
+   (app/app.css until app commit 021b22d), expressed with the design tokens
+   in styles/ds-tokens.css
+   (hex fallbacks so the bundle works without the token sheet). */
+
+.specy-statechart,
+.specy-statechart .diagram-wrapper {
+  width: 100%;
+  height: 100%;
+}
+.specy-statechart .react-flow {
+  background: var(--bg-alt, #f6f7f8);
+}
+/* DiagramRenderer draws a generic lines background; the statechart brings its
+   own dots one (id "sm-dots") and hides the generic one. */
+.specy-statechart .react-flow__background:not(:has(pattern[id$='sm-dots'])) {
+  display: none;
+}
+
+/* ── State box ─────────────────────────────────────────────────────────── */
+.specy-state {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  background: var(--ds-white, #ffffff);
+  border: 1.5px solid var(--ds-blue-700, #172741);
+  border-radius: 10px;
+  font-family: var(--font-sans, 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+  color: var(--fg-default, #172741);
+  cursor: grab;
+  overflow: hidden;
+}
+.specy-state.final {
+  box-shadow: inset 0 0 0 2px var(--ds-white, #ffffff), inset 0 0 0 3px var(--ds-blue-700, #172741);
+}
+.specy-state-name {
+  height: 30px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  font-size: 11.5px;
+  font-weight: var(--weight-semi, 600);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.specy-state.final .specy-state-name {
+  padding: 0 16px;
+}
+.specy-state-invs {
+  border-top: 1px solid var(--border-default, #e3e6e9);
+  padding: 2px 0 3px;
+}
+.specy-state.final .specy-state-invs {
+  margin: 0 3px 3px;
+}
+.specy-state-inv {
+  height: 16px;
+  line-height: 15px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  text-align: center;
+  font-family: var(--font-mono, 'Fira Code', 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 9.5px;
+  font-style: italic;
+  color: var(--ds-red-500, #a13e3e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.specy-statechart .react-flow__node.selected .specy-state {
+  outline: 2px solid var(--fg-accent, #f65e5e);
+  outline-offset: 2px;
+}
+
+/* ── Initial pseudo-state ──────────────────────────────────────────────── */
+.specy-sm-initial {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ds-navy-900, #172741);
+}
+
+/* ── Handles: invisible 1×1, only there to anchor the edges ────────────── */
+.specy-statechart .specy-handle {
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+/* ── Transitions ───────────────────────────────────────────────────────── */
+.specy-statechart .react-flow__edge-path.specy-sm-edge {
+  stroke: var(--ds-blue-700, #172741);
+  stroke-width: 1.2;
+  fill: none;
+}
+.specy-statechart .react-flow__edge:hover .react-flow__edge-path.specy-sm-edge,
+.specy-statechart .react-flow__edge.selected .react-flow__edge-path.specy-sm-edge,
+.specy-statechart .react-flow__edge-path.specy-sm-edge.selected {
+  stroke-width: 2;
+}
+.specy-sm-arrow {
+  fill: var(--ds-blue-700, #172741);
+  stroke: none;
+}
+.specy-sm-label {
+  position: absolute;
+  font-family: var(--font-mono, 'Fira Code', 'SF Mono', Menlo, Consolas, monospace);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  color: var(--fg-muted, #4b5d6c);
+  background: rgba(246, 247, 248, 0.92);
+  padding: 2px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── Controls (Navigator look) ─────────────────────────────────────────── */
+.specy-statechart .react-flow__controls {
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(26, 42, 54, 0.08));
+}
+.specy-statechart .react-flow__controls-button {
+  background: var(--ds-white, #ffffff);
+  border-bottom: 1px solid var(--border-default, #e3e6e9);
+  fill: var(--fg-muted, #4b5d6c);
+  width: 22px;
+  height: 22px;
+}
+.specy-statechart .react-flow__controls-button:hover {
+  background: var(--bg-alt, #f6f7f8);
+}
+
+/* Restore React Flow's default edge-layer hit-testing inside this renderer.
+   NodeShell.css (editable edges) globally raises .react-flow__edges above the
+   nodes and gives the edge <svg> pointer events, which would swallow clicks,
+   drags and double-clicks on the cards. */
+.specy-statechart .react-flow .react-flow__edges svg { pointer-events: none !important; }
+.specy-statechart .react-flow__edges { z-index: 0 !important; }

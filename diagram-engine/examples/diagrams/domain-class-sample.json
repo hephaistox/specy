@@ -1,0 +1,906 @@
+{
+  "version": 1,
+  "model": {
+    "id": "acme.mobility.rides",
+    "name": "rides",
+    "metamodel": "domain-class",
+    "elements": [
+      {
+        "id": "acme.mobility.rides.RideRequest",
+        "type": "aggregate",
+        "data": {
+          "name": "RideRequest",
+          "description": "A passenger asking to be driven from a pickup to a drop-off location.",
+          "module": "rides",
+          "identity": "id: RideRequestId",
+          "fields": [
+            {
+              "name": "passenger",
+              "type": "PassengerId",
+              "optional": false
+            },
+            {
+              "name": "pickup",
+              "type": "Location",
+              "optional": false
+            },
+            {
+              "name": "dropoff",
+              "type": "Location",
+              "optional": false
+            },
+            {
+              "name": "status",
+              "type": "RideStatus",
+              "optional": false
+            },
+            {
+              "name": "requestedAt",
+              "type": "Instant",
+              "optional": false
+            }
+          ],
+          "operations": [
+            {
+              "label": "Request ride",
+              "sig": "(RequestRide): RideRequested"
+            },
+            {
+              "label": "Cancel",
+              "sig": "(CancelRide): RideCancelled"
+            }
+          ],
+          "invariants": [
+            "pickup differs from dropoff"
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideOffer",
+        "type": "entity",
+        "data": {
+          "name": "RideOffer",
+          "description": "A price and driver proposed for a ride request.",
+          "module": "rides",
+          "identity": "id: OfferId",
+          "fields": [
+            {
+              "name": "driver",
+              "type": "DriverId",
+              "optional": false
+            },
+            {
+              "name": "price",
+              "type": "Money",
+              "optional": false
+            },
+            {
+              "name": "expiresAt",
+              "type": "Instant",
+              "optional": false
+            }
+          ],
+          "operations": [
+            {
+              "label": "Accept",
+              "sig": "(): OfferAccepted"
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideAssignment",
+        "type": "entity",
+        "data": {
+          "name": "RideAssignment",
+          "description": "The driver actually assigned to a ride.",
+          "module": "rides",
+          "identity": "id: AssignmentId",
+          "fields": [
+            {
+              "name": "driver",
+              "type": "DriverId",
+              "optional": false
+            },
+            {
+              "name": "acceptedAt",
+              "type": "Instant",
+              "optional": false
+            },
+            {
+              "name": "eta",
+              "type": "Duration",
+              "optional": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.Location",
+        "type": "value",
+        "data": {
+          "name": "Location",
+          "description": "A geographic point with an optional human label.",
+          "module": "rides",
+          "fields": [
+            {
+              "name": "lat",
+              "type": "Decimal",
+              "optional": false
+            },
+            {
+              "name": "lng",
+              "type": "Decimal",
+              "optional": false
+            },
+            {
+              "name": "label",
+              "type": "String",
+              "optional": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideStatus",
+        "type": "enum",
+        "data": {
+          "name": "RideStatus",
+          "module": "rides",
+          "values": [
+            "requested",
+            "offered",
+            "assigned",
+            "inProgress",
+            "completed",
+            "cancelled"
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideMatching",
+        "type": "domain-service",
+        "data": {
+          "name": "RideMatching",
+          "description": "Finds the best driver for a ride request.",
+          "module": "rides",
+          "operations": [
+            {
+              "label": "Match ride",
+              "sig": "(RideRequestId): RideOffer"
+            },
+            {
+              "label": "Rank drivers",
+              "sig": "(Location): List<DriverId>"
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideBooking",
+        "type": "application-service",
+        "data": {
+          "name": "RideBooking",
+          "description": "Use cases of the passenger booking flow.",
+          "module": "rides",
+          "operations": [
+            {
+              "label": "Book ride",
+              "sig": "(BookRide): RideRequestId"
+            },
+            {
+              "label": "Cancel ride",
+              "sig": "(RideRequestId): void"
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideBookingApi",
+        "type": "interface",
+        "data": {
+          "name": "RideBookingApi",
+          "description": "HTTP surface of the booking use cases.",
+          "module": "rides",
+          "exposes": [
+            "POST /rides",
+            "DELETE /rides/{id}",
+            "GET /rides/{id}"
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.TimeWindow",
+        "type": "value",
+        "data": {
+          "name": "TimeWindow",
+          "module": "rides",
+          "fields": [
+            {
+              "name": "from",
+              "type": "Instant",
+              "optional": false
+            },
+            {
+              "name": "to",
+              "type": "Instant",
+              "optional": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.CancellationReason",
+        "type": "enum",
+        "data": {
+          "name": "CancellationReason",
+          "module": "rides",
+          "values": [
+            "passengerChangedMind",
+            "driverNoShow",
+            "priceTooHigh"
+          ]
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "r0",
+        "type": "contains",
+        "sourceElementId": "acme.mobility.rides.RideRequest",
+        "targetElementId": "acme.mobility.rides.RideOffer",
+        "data": {
+          "label": "CONTAINS"
+        }
+      },
+      {
+        "id": "r1",
+        "type": "contains",
+        "sourceElementId": "acme.mobility.rides.RideRequest",
+        "targetElementId": "acme.mobility.rides.RideAssignment",
+        "data": {
+          "label": "CONTAINS"
+        }
+      },
+      {
+        "id": "r2",
+        "type": "attribute-type",
+        "sourceElementId": "acme.mobility.rides.RideRequest",
+        "targetElementId": "acme.mobility.rides.Location",
+        "data": {
+          "label": "pickup"
+        }
+      },
+      {
+        "id": "r3",
+        "type": "attribute-type",
+        "sourceElementId": "acme.mobility.rides.RideRequest",
+        "targetElementId": "acme.mobility.rides.RideStatus",
+        "data": {
+          "label": "status"
+        }
+      },
+      {
+        "id": "r4",
+        "type": "attribute-type",
+        "sourceElementId": "acme.mobility.rides.RideOffer",
+        "targetElementId": "acme.mobility.billing.Money",
+        "data": {
+          "label": "price"
+        }
+      },
+      {
+        "id": "r5",
+        "type": "calls",
+        "sourceElementId": "acme.mobility.rides.RideMatching",
+        "targetElementId": "acme.mobility.rides.RideRequest",
+        "data": {
+          "label": "CALLS"
+        }
+      },
+      {
+        "id": "r6",
+        "type": "delegates-to",
+        "sourceElementId": "acme.mobility.rides.RideBooking",
+        "targetElementId": "acme.mobility.rides.RideMatching",
+        "data": {
+          "label": "DELEGATES TO"
+        }
+      },
+      {
+        "id": "r7",
+        "type": "describes",
+        "sourceElementId": "acme.mobility.rides.RideBookingApi",
+        "targetElementId": "acme.mobility.rides.RideBooking",
+        "data": {
+          "label": "DESCRIBES"
+        }
+      }
+    ]
+  },
+  "diagram": {
+    "id": "acme.mobility.rides#class",
+    "name": "rides",
+    "layout": {
+      "engine": "dagre",
+      "rankdir": "LR",
+      "nodesep": 26,
+      "ranksep": 80
+    },
+    "nodes": [
+      {
+        "id": "acme.mobility.rides.RideRequest",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideRequest"
+          },
+          "name": "RideRequest",
+          "kind": "aggregate",
+          "kindLabel": "A",
+          "kindTitle": "Aggregate",
+          "kindShort": "Aggregate",
+          "color": "#172741",
+          "description": "A passenger asking to be driven from a pickup to a drop-off location.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "RideRequestId",
+                  "cls": "id",
+                  "title": "identity id: RideRequestId"
+                },
+                {
+                  "left": "passenger",
+                  "right": "PassengerId",
+                  "title": "passenger: PassengerId"
+                },
+                {
+                  "left": "pickup",
+                  "right": "Location",
+                  "title": "pickup: Location"
+                },
+                {
+                  "left": "dropoff",
+                  "right": "Location",
+                  "title": "dropoff: Location"
+                },
+                {
+                  "left": "status",
+                  "right": "RideStatus",
+                  "title": "status: RideStatus"
+                },
+                {
+                  "left": "requestedAt",
+                  "right": "Instant",
+                  "title": "requestedAt: Instant"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "Request ride",
+                  "right": "(RequestRide): RideRequested",
+                  "cls": "op",
+                  "title": "Request ride (RequestRide): RideRequested"
+                },
+                {
+                  "left": "Cancel",
+                  "right": "(CancelRide): RideCancelled",
+                  "cls": "op",
+                  "title": "Cancel (CancelRide): RideCancelled"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ pickup differs from dropoff }",
+                  "cls": "inv",
+                  "title": "invariant pickup differs from dropoff"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideOffer",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideOffer"
+          },
+          "name": "RideOffer",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "A price and driver proposed for a ride request.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "OfferId",
+                  "cls": "id",
+                  "title": "identity id: OfferId"
+                },
+                {
+                  "left": "driver",
+                  "right": "DriverId",
+                  "title": "driver: DriverId"
+                },
+                {
+                  "left": "price",
+                  "right": "Money",
+                  "title": "price: Money"
+                },
+                {
+                  "left": "expiresAt",
+                  "right": "Instant",
+                  "title": "expiresAt: Instant"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "Accept",
+                  "right": "(): OfferAccepted",
+                  "cls": "op",
+                  "title": "Accept (): OfferAccepted"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideAssignment",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideAssignment"
+          },
+          "name": "RideAssignment",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "The driver actually assigned to a ride.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "AssignmentId",
+                  "cls": "id",
+                  "title": "identity id: AssignmentId"
+                },
+                {
+                  "left": "driver",
+                  "right": "DriverId",
+                  "title": "driver: DriverId"
+                },
+                {
+                  "left": "acceptedAt",
+                  "right": "Instant",
+                  "title": "acceptedAt: Instant"
+                },
+                {
+                  "left": "eta",
+                  "right": "Duration?",
+                  "title": "eta: Duration"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.Location",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.Location"
+          },
+          "name": "Location",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "A geographic point with an optional human label.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "lat",
+                  "right": "Decimal",
+                  "title": "lat: Decimal"
+                },
+                {
+                  "left": "lng",
+                  "right": "Decimal",
+                  "title": "lng: Decimal"
+                },
+                {
+                  "left": "label",
+                  "right": "String?",
+                  "title": "label: String"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideStatus",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideStatus"
+          },
+          "name": "RideStatus",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum",
+          "color": "#b7a480",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "requested",
+                  "cls": "lit"
+                },
+                {
+                  "left": "offered",
+                  "cls": "lit"
+                },
+                {
+                  "left": "assigned",
+                  "cls": "lit"
+                },
+                {
+                  "left": "inProgress",
+                  "cls": "lit"
+                },
+                {
+                  "left": "completed",
+                  "cls": "lit"
+                },
+                {
+                  "left": "cancelled",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideMatching",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideMatching"
+          },
+          "name": "RideMatching",
+          "kind": "domain-service",
+          "kindLabel": "S",
+          "kindTitle": "Domain Service",
+          "kindShort": "Domain svc",
+          "color": "#1e416e",
+          "description": "Finds the best driver for a ride request.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "Match ride",
+                  "right": "(RideRequestId): RideOffer",
+                  "cls": "op",
+                  "title": "Match ride (RideRequestId): RideOffer"
+                },
+                {
+                  "left": "Rank drivers",
+                  "right": "(Location): List<DriverId>",
+                  "cls": "op",
+                  "title": "Rank drivers (Location): List<DriverId>"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideBooking",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideBooking"
+          },
+          "name": "RideBooking",
+          "kind": "application-service",
+          "kindLabel": "As",
+          "kindTitle": "Application Service",
+          "kindShort": "App svc",
+          "color": "#2a5a98",
+          "description": "Use cases of the passenger booking flow.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "Book ride",
+                  "right": "(BookRide): RideRequestId",
+                  "cls": "op",
+                  "title": "Book ride (BookRide): RideRequestId"
+                },
+                {
+                  "left": "Cancel ride",
+                  "right": "(RideRequestId): void",
+                  "cls": "op",
+                  "title": "Cancel ride (RideRequestId): void"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.RideBookingApi",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.RideBookingApi"
+          },
+          "name": "RideBookingApi",
+          "kind": "interface",
+          "kindLabel": "I",
+          "kindTitle": "Interface",
+          "kindShort": "Interface",
+          "color": "#3b5468",
+          "description": "HTTP surface of the booking use cases.",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "POST /rides",
+                  "cls": "op",
+                  "title": "POST /rides"
+                },
+                {
+                  "left": "DELETE /rides/{id}",
+                  "cls": "op",
+                  "title": "DELETE /rides/{id}"
+                },
+                {
+                  "left": "GET /rides/{id}",
+                  "cls": "op",
+                  "title": "GET /rides/{id}"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "ghost:acme.mobility.billing.Money",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.billing",
+            "elementId": "acme.mobility.billing.Money"
+          },
+          "name": "Money",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "color": "#8d7e63",
+          "module": "billing"
+        }
+      },
+      {
+        "id": "acme.mobility.rides.TimeWindow",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.TimeWindow"
+          },
+          "name": "TimeWindow",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "from",
+                  "right": "Instant",
+                  "title": "from: Instant"
+                },
+                {
+                  "left": "to",
+                  "right": "Instant",
+                  "title": "to: Instant"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "acme.mobility.rides.CancellationReason",
+        "type": "class-card",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "elementId": "acme.mobility.rides.CancellationReason"
+          },
+          "name": "CancellationReason",
+          "kind": "enum",
+          "kindLabel": "En",
+          "kindTitle": "Enum (Referential)",
+          "kindShort": "Enum",
+          "color": "#b7a480",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "passengerChangedMind",
+                  "cls": "lit"
+                },
+                {
+                  "left": "driverNoShow",
+                  "cls": "lit"
+                },
+                {
+                  "left": "priceTooHigh",
+                  "cls": "lit"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e0",
+        "source": "acme.mobility.rides.RideRequest",
+        "target": "acme.mobility.rides.RideOffer",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r0"
+          },
+          "label": "CONTAINS",
+          "strong": true,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e1",
+        "source": "acme.mobility.rides.RideRequest",
+        "target": "acme.mobility.rides.RideAssignment",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r1"
+          },
+          "label": "CONTAINS",
+          "strong": true,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e2",
+        "source": "acme.mobility.rides.RideRequest",
+        "target": "acme.mobility.rides.Location",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r2"
+          },
+          "label": "pickup",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e3",
+        "source": "acme.mobility.rides.RideRequest",
+        "target": "acme.mobility.rides.RideStatus",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r3"
+          },
+          "label": "status",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e4",
+        "source": "acme.mobility.rides.RideOffer",
+        "target": "ghost:acme.mobility.billing.Money",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r4"
+          },
+          "label": "price",
+          "strong": false,
+          "quiet": true
+        }
+      },
+      {
+        "id": "e5",
+        "source": "acme.mobility.rides.RideMatching",
+        "target": "acme.mobility.rides.RideRequest",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r5"
+          },
+          "label": "CALLS",
+          "strong": false,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e6",
+        "source": "acme.mobility.rides.RideBooking",
+        "target": "acme.mobility.rides.RideMatching",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r6"
+          },
+          "label": "DELEGATES TO",
+          "strong": false,
+          "quiet": false
+        }
+      },
+      {
+        "id": "e7",
+        "source": "acme.mobility.rides.RideBookingApi",
+        "target": "acme.mobility.rides.RideBooking",
+        "type": "class-edge",
+        "data": {
+          "modelRef": {
+            "modelId": "acme.mobility.rides",
+            "relationId": "r7"
+          },
+          "label": "DESCRIBES",
+          "strong": false,
+          "quiet": false
+        }
+      }
+    ]
+  }
+}

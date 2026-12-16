@@ -1,0 +1,2090 @@
+{
+  "version": 1,
+  "model": {
+    "id": "Orders.instances.order-6eaf7f84",
+    "name": "Order #6eaf7f84 and its neighbourhood",
+    "metamodel": "domain-instance",
+    "elements": [
+      {
+        "id": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "type": "entity-instance",
+        "data": {
+          "of": "Order",
+          "ofKind": "entity",
+          "label": "order #6eaf7f84",
+          "identity": {
+            "name": "id",
+            "value": "6eaf7f84-1044-4dea-957a-085568935065"
+          },
+          "state": {
+            "machine": "OrderLifecycle",
+            "field": "status",
+            "value": "delivered"
+          },
+          "slots": [
+            {
+              "name": "status",
+              "type": "OrderStatus",
+              "valueKind": "enum",
+              "value": "delivered"
+            },
+            {
+              "name": "totalAmount",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "395.51 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "395.51"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "shippingAddress",
+              "type": "Address",
+              "valueKind": "value",
+              "value": "104 Cedar Close, London, E11 6LY, GB",
+              "members": [
+                {
+                  "name": "street",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "104 Cedar Close"
+                },
+                {
+                  "name": "city",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "London"
+                },
+                {
+                  "name": "zipCode",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "E11 6LY"
+                },
+                {
+                  "name": "country",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "GB"
+                }
+              ]
+            },
+            {
+              "name": "estimatedDelivery",
+              "type": "date",
+              "valueKind": "date",
+              "value": "2025-07-30"
+            },
+            {
+              "name": "requiredDeliveryBy",
+              "type": "date",
+              "valueKind": "date",
+              "value": "2025-11-21"
+            },
+            {
+              "name": "placedAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-18 11:34"
+            },
+            {
+              "name": "confirmedAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-18 12:27"
+            },
+            {
+              "name": "shippedAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-18 18:25"
+            },
+            {
+              "name": "deliveredAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-19 19:08"
+            },
+            {
+              "name": "cancelledAt",
+              "type": "datetime",
+              "valueKind": "null",
+              "value": null
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-18 11:34"
+            },
+            {
+              "name": "customer",
+              "type": "Customer",
+              "valueKind": "ref",
+              "value": "Chloé Lambert",
+              "target": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac"
+            },
+            {
+              "name": "lines",
+              "type": "OrderLine",
+              "valueKind": "owned",
+              "value": "5 lines",
+              "targets": [
+                "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+                "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+                "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+                "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+                "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5"
+              ]
+            }
+          ],
+          "history": [
+            {
+              "from": "[*]",
+              "to": "draft",
+              "on": "Place a new order",
+              "at": "2025-02-18 11:34:24"
+            },
+            {
+              "from": "draft",
+              "to": "confirmed",
+              "on": "Confirm an order after payment",
+              "at": "2025-02-18 12:27:36"
+            },
+            {
+              "from": "confirmed",
+              "to": "shipped",
+              "on": "Ship a confirmed order",
+              "at": "2025-02-18 18:25:29"
+            },
+            {
+              "from": "shipped",
+              "to": "delivered",
+              "on": "Deliver a shipped order",
+              "at": "2025-02-19 19:08:33"
+            }
+          ],
+          "checks": [
+            {
+              "label": "totalAmount = Σ lines.total",
+              "holds": true,
+              "detail": "395.51 = 115.51 + 52.17 + 58.44 + 146.92 + 22.47"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac",
+        "type": "entity-instance",
+        "data": {
+          "of": "Customer",
+          "ofKind": "entity",
+          "label": "Chloé Lambert",
+          "identity": {
+            "name": "id",
+            "value": "a23def62-c6bd-432e-999d-8bd9a2f37bac"
+          },
+          "slots": [
+            {
+              "name": "name",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Chloé Lambert"
+            },
+            {
+              "name": "email",
+              "type": "EmailAddress",
+              "valueKind": "value",
+              "value": "chloe.lambert511@example.com",
+              "members": [
+                {
+                  "name": "value",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "chloe.lambert511@example.com"
+                }
+              ]
+            },
+            {
+              "name": "status",
+              "type": "CustomerStatus",
+              "valueKind": "enum",
+              "value": "active"
+            },
+            {
+              "name": "birthDate",
+              "type": "date",
+              "valueKind": "date",
+              "value": "1981-08-29"
+            },
+            {
+              "name": "shippingAddress",
+              "type": "Address",
+              "valueKind": "value",
+              "value": "137 chemin des Vignes, Paris, 75020, FR",
+              "members": [
+                {
+                  "name": "street",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "137 chemin des Vignes"
+                },
+                {
+                  "name": "city",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "Paris"
+                },
+                {
+                  "name": "zipCode",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "75020"
+                },
+                {
+                  "name": "country",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "FR"
+                }
+              ]
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-10 03:45"
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+        "type": "value-instance",
+        "data": {
+          "of": "OrderLine",
+          "ofKind": "value",
+          "label": "lines[1]",
+          "slots": [
+            {
+              "name": "productId",
+              "type": "Product",
+              "valueKind": "ref",
+              "value": "Rowan Throw",
+              "target": "Product:a2e801f0-ed50-463f-8f52-1128bc752e8b"
+            },
+            {
+              "name": "quantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "1"
+            },
+            {
+              "name": "productPrice",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "115.51 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "115.51"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "115.51 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "115.51"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "label": "total = productPrice × quantity",
+              "holds": true,
+              "detail": "115.51 = 115.51 × 1"
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+        "type": "value-instance",
+        "data": {
+          "of": "OrderLine",
+          "ofKind": "value",
+          "label": "lines[2]",
+          "slots": [
+            {
+              "name": "productId",
+              "type": "Product",
+              "valueKind": "ref",
+              "value": "Ivy Hamper",
+              "target": "Product:5ec04211-833d-4098-b6e9-919bd302fdf9"
+            },
+            {
+              "name": "quantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "3"
+            },
+            {
+              "name": "productPrice",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "17.39 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "17.39"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "52.17 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "52.17"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "label": "total = productPrice × quantity",
+              "holds": true,
+              "detail": "52.17 = 17.39 × 3"
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+        "type": "value-instance",
+        "data": {
+          "of": "OrderLine",
+          "ofKind": "value",
+          "label": "lines[3]",
+          "slots": [
+            {
+              "name": "productId",
+              "type": "Product",
+              "valueKind": "ref",
+              "value": "Rowan Apron",
+              "target": "Product:70cf736d-a075-4abf-980c-75d746fea273"
+            },
+            {
+              "name": "quantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "6"
+            },
+            {
+              "name": "productPrice",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "9.74 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "9.74"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "58.44 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "58.44"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "label": "total = productPrice × quantity",
+              "holds": true,
+              "detail": "58.44 = 9.74 × 6"
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+        "type": "value-instance",
+        "data": {
+          "of": "OrderLine",
+          "ofKind": "value",
+          "label": "lines[4]",
+          "slots": [
+            {
+              "name": "productId",
+              "type": "Product",
+              "valueKind": "ref",
+              "value": "Juniper Scarf",
+              "target": "Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f"
+            },
+            {
+              "name": "quantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "4"
+            },
+            {
+              "name": "productPrice",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "36.73 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "36.73"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "146.92 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "146.92"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "label": "total = productPrice × quantity",
+              "holds": true,
+              "detail": "146.92 = 36.73 × 4"
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5",
+        "type": "value-instance",
+        "data": {
+          "of": "OrderLine",
+          "ofKind": "value",
+          "label": "lines[5]",
+          "slots": [
+            {
+              "name": "productId",
+              "type": "Product",
+              "valueKind": "ref",
+              "value": "Alder Hamper",
+              "target": "Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde"
+            },
+            {
+              "name": "quantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "3"
+            },
+            {
+              "name": "productPrice",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "7.49 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "7.49"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "total",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "22.47 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "22.47"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            }
+          ],
+          "checks": [
+            {
+              "label": "total = productPrice × quantity",
+              "holds": true,
+              "detail": "22.47 = 7.49 × 3"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Payment:08a3b129-3645-4753-aebd-0784da73c7af",
+        "type": "entity-instance",
+        "data": {
+          "of": "Payment",
+          "ofKind": "entity",
+          "label": "payment #08a3b129",
+          "identity": {
+            "name": "id",
+            "value": "08a3b129-3645-4753-aebd-0784da73c7af"
+          },
+          "state": {
+            "machine": "PaymentLifecycle",
+            "field": "status",
+            "value": "captured"
+          },
+          "slots": [
+            {
+              "name": "amount",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "395.51 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "395.51"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "method",
+              "type": "PaymentMethod",
+              "valueKind": "enum",
+              "value": "paypal"
+            },
+            {
+              "name": "status",
+              "type": "PaymentStatus",
+              "valueKind": "enum",
+              "value": "captured"
+            },
+            {
+              "name": "processedAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-18 11:54"
+            },
+            {
+              "name": "failureReason",
+              "type": "string",
+              "valueKind": "str",
+              "value": "fragile parcel"
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime",
+              "valueKind": "date",
+              "value": "2025-02-18 11:54"
+            },
+            {
+              "name": "order",
+              "type": "Order",
+              "valueKind": "ref",
+              "value": "order #6eaf7f84",
+              "target": "Order:6eaf7f84-1044-4dea-957a-085568935065"
+            }
+          ],
+          "history": [
+            {
+              "from": "[*]",
+              "to": "pending",
+              "on": "Process payment for an order",
+              "at": "2025-02-18 11:54:31"
+            },
+            {
+              "from": "pending",
+              "to": "captured",
+              "on": "Process payment for an order",
+              "at": "2025-02-18 12:06:24"
+            }
+          ],
+          "checks": [
+            {
+              "label": "amount = order.totalAmount",
+              "holds": true,
+              "detail": "395.51 = 395.51"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Product:a2e801f0-ed50-463f-8f52-1128bc752e8b",
+        "type": "entity-instance",
+        "data": {
+          "of": "Product",
+          "ofKind": "entity",
+          "label": "Rowan Throw",
+          "identity": {
+            "name": "id",
+            "value": "a2e801f0-ed50-463f-8f52-1128bc752e8b"
+          },
+          "slots": [
+            {
+              "name": "name",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Rowan Throw"
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Tracking product packaging cheers guarantee waiting advice"
+            },
+            {
+              "name": "price",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "376.85 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "376.85"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "rating",
+              "type": "int",
+              "valueKind": "num",
+              "value": "4"
+            },
+            {
+              "name": "available",
+              "type": "boolean",
+              "valueKind": "bool",
+              "value": "true"
+            },
+            {
+              "name": "stockQuantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "66"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Product:5ec04211-833d-4098-b6e9-919bd302fdf9",
+        "type": "entity-instance",
+        "data": {
+          "of": "Product",
+          "ofKind": "entity",
+          "label": "Ivy Hamper",
+          "identity": {
+            "name": "id",
+            "value": "5ec04211-833d-4098-b6e9-919bd302fdf9"
+          },
+          "slots": [
+            {
+              "name": "name",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Ivy Hamper"
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "valueKind": "null",
+              "value": null
+            },
+            {
+              "name": "price",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "775.57 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "775.57"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "rating",
+              "type": "int",
+              "valueKind": "num",
+              "value": "3"
+            },
+            {
+              "name": "available",
+              "type": "boolean",
+              "valueKind": "bool",
+              "value": "true"
+            },
+            {
+              "name": "stockQuantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "34"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Product:70cf736d-a075-4abf-980c-75d746fea273",
+        "type": "entity-instance",
+        "data": {
+          "of": "Product",
+          "ofKind": "entity",
+          "label": "Rowan Apron",
+          "identity": {
+            "name": "id",
+            "value": "70cf736d-a075-4abf-980c-75d746fea273"
+          },
+          "slots": [
+            {
+              "name": "name",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Rowan Apron"
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Tracking return guarantee packaging fragile available quick gift"
+            },
+            {
+              "name": "price",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "823.06 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "823.06"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "rating",
+              "type": "int",
+              "valueKind": "num",
+              "value": "2"
+            },
+            {
+              "name": "available",
+              "type": "boolean",
+              "valueKind": "bool",
+              "value": "false"
+            },
+            {
+              "name": "stockQuantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "72"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f",
+        "type": "entity-instance",
+        "data": {
+          "of": "Product",
+          "ofKind": "entity",
+          "label": "Juniper Scarf",
+          "identity": {
+            "name": "id",
+            "value": "9b78c0e0-7636-4de2-8f1d-15edfc94666f"
+          },
+          "slots": [
+            {
+              "name": "name",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Juniper Scarf"
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "valueKind": "null",
+              "value": null
+            },
+            {
+              "name": "price",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "351.47 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "351.47"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "rating",
+              "type": "int",
+              "valueKind": "null",
+              "value": null
+            },
+            {
+              "name": "available",
+              "type": "boolean",
+              "valueKind": "bool",
+              "value": "true"
+            },
+            {
+              "name": "stockQuantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "18"
+            }
+          ]
+        }
+      },
+      {
+        "id": "Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde",
+        "type": "entity-instance",
+        "data": {
+          "of": "Product",
+          "ofKind": "entity",
+          "label": "Alder Hamper",
+          "identity": {
+            "name": "id",
+            "value": "172f9fa1-9e71-499e-a8f5-cd5d6196edde"
+          },
+          "slots": [
+            {
+              "name": "name",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Alder Hamper"
+            },
+            {
+              "name": "description",
+              "type": "string",
+              "valueKind": "str",
+              "value": "Packaging pleased update careful"
+            },
+            {
+              "name": "price",
+              "type": "Money",
+              "valueKind": "value",
+              "value": "67.90 EUR",
+              "members": [
+                {
+                  "name": "amount",
+                  "type": "decimal",
+                  "valueKind": "num",
+                  "value": "67.9"
+                },
+                {
+                  "name": "currency",
+                  "type": "string",
+                  "valueKind": "str",
+                  "value": "EUR"
+                }
+              ]
+            },
+            {
+              "name": "rating",
+              "type": "int",
+              "valueKind": "num",
+              "value": "5"
+            },
+            {
+              "name": "available",
+              "type": "boolean",
+              "valueKind": "bool",
+              "value": "true"
+            },
+            {
+              "name": "stockQuantity",
+              "type": "int",
+              "valueKind": "num",
+              "value": "4"
+            }
+          ]
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "r0",
+        "type": "references",
+        "sourceElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "targetElementId": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac",
+        "data": {
+          "label": "customer"
+        }
+      },
+      {
+        "id": "r1",
+        "type": "owns",
+        "sourceElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "targetElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+        "data": {
+          "label": "lines[1]"
+        }
+      },
+      {
+        "id": "r2",
+        "type": "owns",
+        "sourceElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "targetElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+        "data": {
+          "label": "lines[2]"
+        }
+      },
+      {
+        "id": "r3",
+        "type": "owns",
+        "sourceElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "targetElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+        "data": {
+          "label": "lines[3]"
+        }
+      },
+      {
+        "id": "r4",
+        "type": "owns",
+        "sourceElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "targetElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+        "data": {
+          "label": "lines[4]"
+        }
+      },
+      {
+        "id": "r5",
+        "type": "owns",
+        "sourceElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "targetElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5",
+        "data": {
+          "label": "lines[5]"
+        }
+      },
+      {
+        "id": "r6",
+        "type": "references",
+        "sourceElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+        "targetElementId": "Product:a2e801f0-ed50-463f-8f52-1128bc752e8b",
+        "data": {
+          "label": "productId"
+        }
+      },
+      {
+        "id": "r7",
+        "type": "references",
+        "sourceElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+        "targetElementId": "Product:5ec04211-833d-4098-b6e9-919bd302fdf9",
+        "data": {
+          "label": "productId"
+        }
+      },
+      {
+        "id": "r8",
+        "type": "references",
+        "sourceElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+        "targetElementId": "Product:70cf736d-a075-4abf-980c-75d746fea273",
+        "data": {
+          "label": "productId"
+        }
+      },
+      {
+        "id": "r9",
+        "type": "references",
+        "sourceElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+        "targetElementId": "Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f",
+        "data": {
+          "label": "productId"
+        }
+      },
+      {
+        "id": "r10",
+        "type": "references",
+        "sourceElementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5",
+        "targetElementId": "Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde",
+        "data": {
+          "label": "productId"
+        }
+      },
+      {
+        "id": "r11",
+        "type": "references",
+        "sourceElementId": "Payment:08a3b129-3645-4753-aebd-0784da73c7af",
+        "targetElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "data": {
+          "label": "order"
+        }
+      },
+      {
+        "id": "r12",
+        "type": "same-value",
+        "sourceElementId": "Payment:08a3b129-3645-4753-aebd-0784da73c7af",
+        "targetElementId": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "data": {
+          "label": "totalAmount = amount"
+        }
+      }
+    ]
+  },
+  "diagram": {
+    "id": "Orders.instances.order-6eaf7f84#objects",
+    "name": "Order #6eaf7f84 and its neighbourhood",
+    "layout": {
+      "engine": "dagre",
+      "rankdir": "LR",
+      "nodesep": 26,
+      "ranksep": 90,
+      "groupHeader": 44,
+      "groupPadding": 14,
+      "handles": "auto"
+    },
+    "nodes": [
+      {
+        "id": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "type": "aggregate-boundary",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Order:6eaf7f84-1044-4dea-957a-085568935065"
+          },
+          "name": "order #6eaf7f84",
+          "subtitle": "Order",
+          "kind": "entity",
+          "kindLabel": "Boundary",
+          "color": "#F65E5E",
+          "level": 3
+        }
+      },
+      {
+        "id": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "type": "instance-card",
+        "parentId": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "extent": "parent",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Order:6eaf7f84-1044-4dea-957a-085568935065"
+          },
+          "name": "order #6eaf7f84",
+          "of": "Order",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "state": "delivered",
+          "description": "A customer order",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "6eaf7f84-1044-4dea-957a-085568935065",
+                  "cls": "id",
+                  "val": "id",
+                  "title": "id = 6eaf7f84-1044-4dea-957a-085568935065"
+                },
+                {
+                  "left": "status",
+                  "right": "delivered",
+                  "val": "enum",
+                  "title": "status: OrderStatus = delivered"
+                },
+                {
+                  "left": "totalAmount",
+                  "right": "395.51 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 395.51 · currency = EUR"
+                },
+                {
+                  "left": "shippingAddress",
+                  "right": "104 Cedar Close, London, E11 6LY, GB",
+                  "val": "value",
+                  "title": "Address · street = 104 Cedar Close · city = London · zipCode = E11 6LY · country = GB"
+                },
+                {
+                  "left": "estimatedDelivery",
+                  "right": "2025-07-30",
+                  "val": "date",
+                  "title": "estimatedDelivery: date = 2025-07-30"
+                },
+                {
+                  "left": "requiredDeliveryBy",
+                  "right": "2025-11-21",
+                  "val": "date",
+                  "title": "requiredDeliveryBy: date = 2025-11-21"
+                },
+                {
+                  "left": "placedAt",
+                  "right": "2025-02-18 11:34",
+                  "val": "date",
+                  "title": "placedAt: datetime = 2025-02-18 11:34"
+                },
+                {
+                  "left": "confirmedAt",
+                  "right": "2025-02-18 12:27",
+                  "val": "date",
+                  "title": "confirmedAt: datetime = 2025-02-18 12:27"
+                },
+                {
+                  "left": "shippedAt",
+                  "right": "2025-02-18 18:25",
+                  "val": "date",
+                  "title": "shippedAt: datetime = 2025-02-18 18:25"
+                },
+                {
+                  "left": "deliveredAt",
+                  "right": "2025-02-19 19:08",
+                  "val": "date",
+                  "title": "deliveredAt: datetime = 2025-02-19 19:08"
+                },
+                {
+                  "left": "cancelledAt",
+                  "right": "—",
+                  "val": "null",
+                  "title": "cancelledAt: datetime — not set"
+                },
+                {
+                  "left": "createdAt",
+                  "right": "2025-02-18 11:34",
+                  "val": "date",
+                  "title": "createdAt: datetime = 2025-02-18 11:34"
+                },
+                {
+                  "left": "customer",
+                  "right": "Chloé Lambert",
+                  "val": "ref",
+                  "target": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac",
+                  "title": "customer: Customer → Chloé Lambert"
+                },
+                {
+                  "left": "lines",
+                  "right": "5 lines",
+                  "val": "owned",
+                  "title": "lines: OrderLine (5 drawn)"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "[*] → draft",
+                  "right": "2025-02-18 11:34",
+                  "cls": "hist",
+                  "title": "Place a new order"
+                },
+                {
+                  "left": "draft → confirmed",
+                  "right": "2025-02-18 12:27",
+                  "cls": "hist",
+                  "title": "Confirm an order after payment"
+                },
+                {
+                  "left": "confirmed → shipped",
+                  "right": "2025-02-18 18:25",
+                  "cls": "hist",
+                  "title": "Ship a confirmed order"
+                },
+                {
+                  "left": "shipped → delivered",
+                  "right": "2025-02-19 19:08",
+                  "cls": "hist",
+                  "title": "Deliver a shipped order"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ totalAmount = Σ lines.total }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "395.51 = 115.51 + 52.17 + 58.44 + 146.92 + 22.47"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+        "type": "instance-card",
+        "parentId": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "extent": "parent",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1"
+          },
+          "name": "lines[1]",
+          "of": "OrderLine",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "productId",
+                  "right": "Rowan Throw",
+                  "val": "ref",
+                  "target": "ghost:Product:a2e801f0-ed50-463f-8f52-1128bc752e8b",
+                  "title": "productId: Product → Rowan Throw"
+                },
+                {
+                  "left": "quantity",
+                  "right": "1",
+                  "val": "num",
+                  "title": "quantity: int = 1"
+                },
+                {
+                  "left": "productPrice",
+                  "right": "115.51 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 115.51 · currency = EUR"
+                },
+                {
+                  "left": "total",
+                  "right": "115.51 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 115.51 · currency = EUR"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ total = productPrice × quantity }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "115.51 = 115.51 × 1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+        "type": "instance-card",
+        "parentId": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "extent": "parent",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2"
+          },
+          "name": "lines[2]",
+          "of": "OrderLine",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "productId",
+                  "right": "Ivy Hamper",
+                  "val": "ref",
+                  "target": "ghost:Product:5ec04211-833d-4098-b6e9-919bd302fdf9",
+                  "title": "productId: Product → Ivy Hamper"
+                },
+                {
+                  "left": "quantity",
+                  "right": "3",
+                  "val": "num",
+                  "title": "quantity: int = 3"
+                },
+                {
+                  "left": "productPrice",
+                  "right": "17.39 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 17.39 · currency = EUR"
+                },
+                {
+                  "left": "total",
+                  "right": "52.17 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 52.17 · currency = EUR"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ total = productPrice × quantity }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "52.17 = 17.39 × 3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+        "type": "instance-card",
+        "parentId": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "extent": "parent",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3"
+          },
+          "name": "lines[3]",
+          "of": "OrderLine",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "productId",
+                  "right": "Rowan Apron",
+                  "val": "ref",
+                  "target": "ghost:Product:70cf736d-a075-4abf-980c-75d746fea273",
+                  "title": "productId: Product → Rowan Apron"
+                },
+                {
+                  "left": "quantity",
+                  "right": "6",
+                  "val": "num",
+                  "title": "quantity: int = 6"
+                },
+                {
+                  "left": "productPrice",
+                  "right": "9.74 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 9.74 · currency = EUR"
+                },
+                {
+                  "left": "total",
+                  "right": "58.44 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 58.44 · currency = EUR"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ total = productPrice × quantity }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "58.44 = 9.74 × 6"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+        "type": "instance-card",
+        "parentId": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "extent": "parent",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4"
+          },
+          "name": "lines[4]",
+          "of": "OrderLine",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "productId",
+                  "right": "Juniper Scarf",
+                  "val": "ref",
+                  "target": "ghost:Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f",
+                  "title": "productId: Product → Juniper Scarf"
+                },
+                {
+                  "left": "quantity",
+                  "right": "4",
+                  "val": "num",
+                  "title": "quantity: int = 4"
+                },
+                {
+                  "left": "productPrice",
+                  "right": "36.73 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 36.73 · currency = EUR"
+                },
+                {
+                  "left": "total",
+                  "right": "146.92 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 146.92 · currency = EUR"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ total = productPrice × quantity }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "146.92 = 36.73 × 4"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5",
+        "type": "instance-card",
+        "parentId": "boundary:Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "extent": "parent",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5"
+          },
+          "name": "lines[5]",
+          "of": "OrderLine",
+          "kind": "value",
+          "kindLabel": "V",
+          "kindTitle": "Value Type",
+          "kindShort": "Value Type",
+          "color": "#8d7e63",
+          "description": "",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "productId",
+                  "right": "Alder Hamper",
+                  "val": "ref",
+                  "target": "ghost:Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde",
+                  "title": "productId: Product → Alder Hamper"
+                },
+                {
+                  "left": "quantity",
+                  "right": "3",
+                  "val": "num",
+                  "title": "quantity: int = 3"
+                },
+                {
+                  "left": "productPrice",
+                  "right": "7.49 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 7.49 · currency = EUR"
+                },
+                {
+                  "left": "total",
+                  "right": "22.47 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 22.47 · currency = EUR"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ total = productPrice × quantity }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "22.47 = 7.49 × 3"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac",
+        "type": "instance-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac"
+          },
+          "name": "Chloé Lambert",
+          "of": "Customer",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "description": "A customer who places orders",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "a23def62-c6bd-432e-999d-8bd9a2f37bac",
+                  "cls": "id",
+                  "val": "id",
+                  "title": "id = a23def62-c6bd-432e-999d-8bd9a2f37bac"
+                },
+                {
+                  "left": "name",
+                  "right": "Chloé Lambert",
+                  "val": "str",
+                  "title": "name: string = Chloé Lambert"
+                },
+                {
+                  "left": "email",
+                  "right": "chloe.lambert511@example.com",
+                  "val": "value",
+                  "title": "EmailAddress · value = chloe.lambert511@example.com"
+                },
+                {
+                  "left": "status",
+                  "right": "active",
+                  "val": "enum",
+                  "title": "status: CustomerStatus = active"
+                },
+                {
+                  "left": "birthDate",
+                  "right": "1981-08-29",
+                  "val": "date",
+                  "title": "birthDate: date = 1981-08-29"
+                },
+                {
+                  "left": "shippingAddress",
+                  "right": "137 chemin des Vignes, Paris, 75020, FR",
+                  "val": "value",
+                  "title": "Address · street = 137 chemin des Vignes · city = Paris · zipCode = 75020 · country = FR"
+                },
+                {
+                  "left": "createdAt",
+                  "right": "2025-02-10 03:45",
+                  "val": "date",
+                  "title": "createdAt: datetime = 2025-02-10 03:45"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "Payment:08a3b129-3645-4753-aebd-0784da73c7af",
+        "type": "instance-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Payment:08a3b129-3645-4753-aebd-0784da73c7af"
+          },
+          "name": "payment #08a3b129",
+          "of": "Payment",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "kindShort": "Entity",
+          "color": "#F65E5E",
+          "state": "captured",
+          "description": "A payment associated with an order",
+          "compartments": [
+            {
+              "rows": [
+                {
+                  "left": "id",
+                  "right": "08a3b129-3645-4753-aebd-0784da73c7af",
+                  "cls": "id",
+                  "val": "id",
+                  "title": "id = 08a3b129-3645-4753-aebd-0784da73c7af"
+                },
+                {
+                  "left": "amount",
+                  "right": "395.51 EUR",
+                  "val": "value",
+                  "title": "Money · amount = 395.51 · currency = EUR"
+                },
+                {
+                  "left": "method",
+                  "right": "paypal",
+                  "val": "enum",
+                  "title": "method: PaymentMethod = paypal"
+                },
+                {
+                  "left": "status",
+                  "right": "captured",
+                  "val": "enum",
+                  "title": "status: PaymentStatus = captured"
+                },
+                {
+                  "left": "processedAt",
+                  "right": "2025-02-18 11:54",
+                  "val": "date",
+                  "title": "processedAt: datetime = 2025-02-18 11:54"
+                },
+                {
+                  "left": "failureReason",
+                  "right": "fragile parcel",
+                  "val": "str",
+                  "title": "failureReason: string = fragile parcel"
+                },
+                {
+                  "left": "createdAt",
+                  "right": "2025-02-18 11:54",
+                  "val": "date",
+                  "title": "createdAt: datetime = 2025-02-18 11:54"
+                },
+                {
+                  "left": "order",
+                  "right": "order #6eaf7f84",
+                  "val": "ref",
+                  "target": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+                  "title": "order: Order → order #6eaf7f84"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "[*] → pending",
+                  "right": "2025-02-18 11:54",
+                  "cls": "hist",
+                  "title": "Process payment for an order"
+                },
+                {
+                  "left": "pending → captured",
+                  "right": "2025-02-18 12:06",
+                  "cls": "hist",
+                  "title": "Process payment for an order"
+                }
+              ]
+            },
+            {
+              "rows": [
+                {
+                  "left": "{ amount = order.totalAmount }",
+                  "cls": "inv",
+                  "val": "ok",
+                  "title": "395.51 = 395.51"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "ghost:Product:a2e801f0-ed50-463f-8f52-1128bc752e8b",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Product:a2e801f0-ed50-463f-8f52-1128bc752e8b"
+          },
+          "name": "Rowan Throw",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "color": "#F65E5E",
+          "module": "Product"
+        }
+      },
+      {
+        "id": "ghost:Product:5ec04211-833d-4098-b6e9-919bd302fdf9",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Product:5ec04211-833d-4098-b6e9-919bd302fdf9"
+          },
+          "name": "Ivy Hamper",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "color": "#F65E5E",
+          "module": "Product"
+        }
+      },
+      {
+        "id": "ghost:Product:70cf736d-a075-4abf-980c-75d746fea273",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Product:70cf736d-a075-4abf-980c-75d746fea273"
+          },
+          "name": "Rowan Apron",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "color": "#F65E5E",
+          "module": "Product"
+        }
+      },
+      {
+        "id": "ghost:Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f"
+          },
+          "name": "Juniper Scarf",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "color": "#F65E5E",
+          "module": "Product"
+        }
+      },
+      {
+        "id": "ghost:Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde",
+        "type": "ghost-card",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "elementId": "Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde"
+          },
+          "name": "Alder Hamper",
+          "kind": "entity",
+          "kindLabel": "E",
+          "kindTitle": "Entity",
+          "color": "#F65E5E",
+          "module": "Product"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e0",
+        "source": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "target": "Customer:a23def62-c6bd-432e-999d-8bd9a2f37bac",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r0"
+          },
+          "label": "customer",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e1",
+        "source": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "target": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r1"
+          },
+          "label": "lines[1]",
+          "rel": "owns"
+        }
+      },
+      {
+        "id": "e2",
+        "source": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "target": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r2"
+          },
+          "label": "lines[2]",
+          "rel": "owns"
+        }
+      },
+      {
+        "id": "e3",
+        "source": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "target": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r3"
+          },
+          "label": "lines[3]",
+          "rel": "owns"
+        }
+      },
+      {
+        "id": "e4",
+        "source": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "target": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r4"
+          },
+          "label": "lines[4]",
+          "rel": "owns"
+        }
+      },
+      {
+        "id": "e5",
+        "source": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "target": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r5"
+          },
+          "label": "lines[5]",
+          "rel": "owns"
+        }
+      },
+      {
+        "id": "e6",
+        "source": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#1",
+        "target": "ghost:Product:a2e801f0-ed50-463f-8f52-1128bc752e8b",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r6"
+          },
+          "label": "productId",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e7",
+        "source": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#2",
+        "target": "ghost:Product:5ec04211-833d-4098-b6e9-919bd302fdf9",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r7"
+          },
+          "label": "productId",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e8",
+        "source": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#3",
+        "target": "ghost:Product:70cf736d-a075-4abf-980c-75d746fea273",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r8"
+          },
+          "label": "productId",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e9",
+        "source": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#4",
+        "target": "ghost:Product:9b78c0e0-7636-4de2-8f1d-15edfc94666f",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r9"
+          },
+          "label": "productId",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e10",
+        "source": "OrderLine:Order:6eaf7f84-1044-4dea-957a-085568935065#5",
+        "target": "ghost:Product:172f9fa1-9e71-499e-a8f5-cd5d6196edde",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r10"
+          },
+          "label": "productId",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e11",
+        "source": "Payment:08a3b129-3645-4753-aebd-0784da73c7af",
+        "target": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r11"
+          },
+          "label": "order",
+          "rel": "references"
+        }
+      },
+      {
+        "id": "e12",
+        "source": "Payment:08a3b129-3645-4753-aebd-0784da73c7af",
+        "target": "Order:6eaf7f84-1044-4dea-957a-085568935065",
+        "type": "instance-link",
+        "data": {
+          "modelRef": {
+            "modelId": "Orders.instances.order-6eaf7f84",
+            "relationId": "r12"
+          },
+          "label": "same Money",
+          "rel": "same-value"
+        }
+      }
+    ]
+  }
+}

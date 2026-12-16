@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "model": {
+    "id": "business-loan.BL.Loan.From-disbursement-to-closure",
+    "name": "Loan · From disbursement to closure",
+    "metamodel": "state-machine",
+    "elements": [
+      {
+        "id": "[*]",
+        "type": "initial",
+        "data": {}
+      },
+      {
+        "id": "disbursed",
+        "type": "state",
+        "data": {
+          "name": "disbursed",
+          "description": "",
+          "invariants": [],
+          "initial": true,
+          "final": false
+        }
+      },
+      {
+        "id": "performing",
+        "type": "state",
+        "data": {
+          "name": "performing",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "delinquent",
+        "type": "state",
+        "data": {
+          "name": "delinquent",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "defaulted",
+        "type": "state",
+        "data": {
+          "name": "defaulted",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "restructured",
+        "type": "state",
+        "data": {
+          "name": "restructured",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "closed",
+        "type": "state",
+        "data": {
+          "name": "closed",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": true
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "t0",
+        "type": "transition",
+        "sourceElementId": "[*]",
+        "targetElementId": "disbursed",
+        "data": {
+          "operation": "Disburse loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t1",
+        "type": "transition",
+        "sourceElementId": "disbursed",
+        "targetElementId": "performing",
+        "data": {
+          "operation": "Match payment",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t2",
+        "type": "transition",
+        "sourceElementId": "performing",
+        "targetElementId": "delinquent",
+        "data": {
+          "operation": "Detect missed payments",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t3",
+        "type": "transition",
+        "sourceElementId": "performing",
+        "targetElementId": "closed",
+        "data": {
+          "operation": "Close loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t4",
+        "type": "transition",
+        "sourceElementId": "delinquent",
+        "targetElementId": "performing",
+        "data": {
+          "operation": "Match payment",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t5",
+        "type": "transition",
+        "sourceElementId": "delinquent",
+        "targetElementId": "defaulted",
+        "data": {
+          "operation": "Declare default",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t6",
+        "type": "transition",
+        "sourceElementId": "defaulted",
+        "targetElementId": "performing",
+        "data": {
+          "operation": "Cure default",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t7",
+        "type": "transition",
+        "sourceElementId": "defaulted",
+        "targetElementId": "closed",
+        "data": {
+          "operation": "Close loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t8",
+        "type": "transition",
+        "sourceElementId": "performing",
+        "targetElementId": "restructured",
+        "data": {
+          "operation": "Restructure loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t9",
+        "type": "transition",
+        "sourceElementId": "delinquent",
+        "targetElementId": "restructured",
+        "data": {
+          "operation": "Restructure loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t10",
+        "type": "transition",
+        "sourceElementId": "restructured",
+        "targetElementId": "performing",
+        "data": {
+          "operation": "Match payment",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t11",
+        "type": "transition",
+        "sourceElementId": "restructured",
+        "targetElementId": "delinquent",
+        "data": {
+          "operation": "Detect missed payments",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t12",
+        "type": "transition",
+        "sourceElementId": "restructured",
+        "targetElementId": "closed",
+        "data": {
+          "operation": "Close loan",
+          "guard": ""
+        }
+      }
+    ]
+  },
+  "diagram": {
+    "id": "business-loan.BL.Loan.From-disbursement-to-closure#statechart",
+    "name": "Loan · From disbursement to closure",
+    "layout": {
+      "engine": "dagre",
+      "rankdir": "TB",
+      "nodesep": 55,
+      "ranksep": 65
+    },
+    "nodes": [
+      {
+        "id": "[*]",
+        "type": "sm-initial",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "[*]"
+          }
+        }
+      },
+      {
+        "id": "disbursed",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "disbursed"
+          },
+          "name": "disbursed",
+          "description": "",
+          "invariants": [],
+          "initial": true,
+          "final": false
+        }
+      },
+      {
+        "id": "performing",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "performing"
+          },
+          "name": "performing",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "delinquent",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "delinquent"
+          },
+          "name": "delinquent",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "defaulted",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "defaulted"
+          },
+          "name": "defaulted",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "restructured",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "restructured"
+          },
+          "name": "restructured",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": false
+        }
+      },
+      {
+        "id": "closed",
+        "type": "sm-state",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "elementId": "closed"
+          },
+          "name": "closed",
+          "description": "",
+          "invariants": [],
+          "initial": false,
+          "final": true
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "t0",
+        "source": "[*]",
+        "target": "disbursed",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t0"
+          },
+          "operation": "Disburse loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t1",
+        "source": "disbursed",
+        "target": "performing",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t1"
+          },
+          "operation": "Match payment",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t2",
+        "source": "performing",
+        "target": "delinquent",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t2"
+          },
+          "operation": "Detect missed payments",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t3",
+        "source": "performing",
+        "target": "closed",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t3"
+          },
+          "operation": "Close loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t4",
+        "source": "delinquent",
+        "target": "performing",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t4"
+          },
+          "operation": "Match payment",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t5",
+        "source": "delinquent",
+        "target": "defaulted",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t5"
+          },
+          "operation": "Declare default",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t6",
+        "source": "defaulted",
+        "target": "performing",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t6"
+          },
+          "operation": "Cure default",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t7",
+        "source": "defaulted",
+        "target": "closed",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t7"
+          },
+          "operation": "Close loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t8",
+        "source": "performing",
+        "target": "restructured",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t8"
+          },
+          "operation": "Restructure loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t9",
+        "source": "delinquent",
+        "target": "restructured",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t9"
+          },
+          "operation": "Restructure loan",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t10",
+        "source": "restructured",
+        "target": "performing",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t10"
+          },
+          "operation": "Match payment",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t11",
+        "source": "restructured",
+        "target": "delinquent",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t11"
+          },
+          "operation": "Detect missed payments",
+          "guard": ""
+        }
+      },
+      {
+        "id": "t12",
+        "source": "restructured",
+        "target": "closed",
+        "type": "sm-transition",
+        "data": {
+          "modelRef": {
+            "modelId": "business-loan.BL.Loan.From-disbursement-to-closure",
+            "relationId": "t12"
+          },
+          "operation": "Close loan",
+          "guard": ""
+        }
+      }
+    ]
+  }
+}

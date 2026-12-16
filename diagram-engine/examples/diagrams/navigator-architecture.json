@@ -1,0 +1,2313 @@
+{
+  "version": 1,
+  "model": {
+    "id": "url-shortener-architecture",
+    "name": "Sniplink — software architecture",
+    "metamodel": "software-architecture",
+    "elements": [
+      {
+        "id": "Visitor",
+        "type": "person",
+        "data": {
+          "name": "Visitor",
+          "kind": "person",
+          "kindLabel": "Person",
+          "subtitle": "An anonymous consumer who follows a short link in a browser"
+        }
+      },
+      {
+        "id": "Publisher",
+        "type": "person",
+        "data": {
+          "name": "Publisher",
+          "kind": "person",
+          "kindLabel": "Person",
+          "subtitle": "A registered user who shortens URLs, manages links, and reads analytics"
+        }
+      },
+      {
+        "id": "Developer",
+        "type": "person",
+        "data": {
+          "name": "Developer",
+          "kind": "person",
+          "kindLabel": "Person",
+          "subtitle": "A third-party integrator who drives Sniplink through its public HTTP API"
+        }
+      },
+      {
+        "id": "Sniplink",
+        "type": "system",
+        "data": {
+          "name": "Sniplink",
+          "kind": "system",
+          "kindLabel": "System",
+          "subtitle": "The Sniplink platform: link shortening, redirect, analytics, safety, API",
+          "level": 3,
+          "foldedWidth": 320,
+          "description": "The Sniplink platform: link shortening, redirect, analytics, safety, API",
+          "satisfies": [
+            "REQ-NFR-008",
+            "REQ-NFR-009",
+            "REQ-NFR-020"
+          ],
+          "realizes": [],
+          "boundedContexts": [
+            "LinkShortening",
+            "SafetyScanning",
+            "Redirecting",
+            "Analytics",
+            "ApiAccess",
+            "CustomDomains"
+          ]
+        }
+      },
+      {
+        "id": "EdgeApi",
+        "type": "container",
+        "data": {
+          "name": "EdgeApi",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Clojure/Ring + Reitit",
+          "level": 3,
+          "foldedWidth": 240,
+          "description": "Edge HTTP service: link write-side, public API, custom domains",
+          "technology": "Clojure/Ring + Reitit",
+          "provides": [
+            "LinkCommands",
+            "LinkQueries",
+            "PublicApi"
+          ],
+          "requires": [],
+          "satisfies": [
+            "REQ-NFR-005",
+            "REQ-NFR-008"
+          ],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "RedirectEdge",
+        "type": "container",
+        "data": {
+          "name": "RedirectEdge",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Rust/Axum",
+          "level": 3,
+          "foldedWidth": 240,
+          "description": "Low-latency redirect service on the consumer hot path",
+          "technology": "Rust/Axum",
+          "provides": [
+            "RedirectApi"
+          ],
+          "requires": [],
+          "satisfies": [
+            "REQ-NFR-001",
+            "REQ-NFR-004",
+            "REQ-NFR-006"
+          ],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "SafetyWorker",
+        "type": "container",
+        "data": {
+          "name": "SafetyWorker",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Clojure",
+          "level": 3,
+          "foldedWidth": 240,
+          "description": "Safety scanning + periodic re-scan worker",
+          "technology": "Clojure",
+          "provides": [
+            "SafetyScanning"
+          ],
+          "requires": [],
+          "satisfies": [
+            "REQ-SAF-001",
+            "REQ-SAF-009"
+          ],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "AnalyticsService",
+        "type": "container",
+        "data": {
+          "name": "AnalyticsService",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Clojure + ClickHouse client",
+          "level": 3,
+          "foldedWidth": 242,
+          "description": "Click-analytics aggregation + read API",
+          "technology": "Clojure + ClickHouse client",
+          "provides": [
+            "AnalyticsQueries",
+            "ClickIngest"
+          ],
+          "requires": [],
+          "satisfies": [
+            "REQ-ANA-003",
+            "REQ-NFR-011",
+            "REQ-NFR-019"
+          ],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "Console",
+        "type": "container",
+        "data": {
+          "name": "Console",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "TypeScript/React SPA",
+          "align": "left",
+          "attributes": [
+            "Publisher web console (SPA): create links, manage, read analytics"
+          ],
+          "description": "Publisher web console (SPA): create links, manage, read analytics",
+          "technology": "TypeScript/React SPA",
+          "provides": [],
+          "requires": [],
+          "satisfies": [],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "EventBus",
+        "type": "container",
+        "data": {
+          "name": "EventBus",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Kafka",
+          "level": 3,
+          "foldedWidth": 240,
+          "description": "Event broker for first-class async channels",
+          "technology": "Kafka",
+          "provides": [],
+          "requires": [],
+          "satisfies": [],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "LinkDb",
+        "type": "container",
+        "data": {
+          "name": "LinkDb",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "PostgreSQL",
+          "align": "left",
+          "attributes": [
+            "Relational store for links, domains, API clients"
+          ],
+          "description": "Relational store for links, domains, API clients",
+          "technology": "PostgreSQL",
+          "provides": [],
+          "requires": [],
+          "satisfies": [],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "AnalyticsDb",
+        "type": "container",
+        "data": {
+          "name": "AnalyticsDb",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "ClickHouse",
+          "align": "left",
+          "attributes": [
+            "Columnar store for click aggregates"
+          ],
+          "description": "Columnar store for click aggregates",
+          "technology": "ClickHouse",
+          "provides": [],
+          "requires": [],
+          "satisfies": [],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "SafetyCache",
+        "type": "container",
+        "data": {
+          "name": "SafetyCache",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Redis",
+          "align": "left",
+          "attributes": [
+            "Cache of recent safety verdicts (degraded-mode fallback)"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "satisfies",
+                "value": "REQ-NFR-014"
+              }
+            ]
+          },
+          "description": "Cache of recent safety verdicts (degraded-mode fallback)",
+          "technology": "Redis",
+          "provides": [],
+          "requires": [],
+          "satisfies": [
+            "REQ-NFR-014"
+          ],
+          "realizes": [],
+          "system": "Sniplink"
+        }
+      },
+      {
+        "id": "LinkController",
+        "type": "component",
+        "data": {
+          "name": "LinkController",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«LinkShortening»",
+          "attributes": [
+            "HTTP edge for link lifecycle commands & queries"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "LinkCommands, LinkQueries"
+              },
+              {
+                "key": "requires",
+                "value": "SafetyScanning"
+              },
+              {
+                "key": "publishes",
+                "value": "LinkShortened, LinkDeactivated → linkEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Link Shortening\", \"Link Management\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-LNK-001, REQ-LNK-003"
+              }
+            ]
+          },
+          "description": "HTTP edge for link lifecycle commands & queries",
+          "container": "EdgeApi",
+          "boundedContext": "LinkShortening"
+        }
+      },
+      {
+        "id": "ApiGateway",
+        "type": "component",
+        "data": {
+          "name": "ApiGateway",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«ApiAccess»",
+          "attributes": [
+            "Authentication, per-publisher rate limiting, and API translation"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "PublicApi"
+              },
+              {
+                "key": "requires",
+                "value": "LinkCommands, AnalyticsQueries"
+              },
+              {
+                "key": "realizes",
+                "value": "\"API Access\", \"API Gateway\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-API-002, REQ-API-003, REQ-NFR-007, REQ-NFR-010"
+              }
+            ]
+          },
+          "description": "Authentication, per-publisher rate limiting, and API translation",
+          "container": "EdgeApi",
+          "boundedContext": "ApiAccess"
+        }
+      },
+      {
+        "id": "DomainManager",
+        "type": "component",
+        "data": {
+          "name": "DomainManager",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«CustomDomains»",
+          "attributes": [
+            "Custom-domain setup, DNS verification, SSL orchestration"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "CustomDomainProvisioning"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Custom Domains\", \"Domain Management\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-DOM-001, REQ-DOM-002, REQ-DOM-003"
+              }
+            ]
+          },
+          "description": "Custom-domain setup, DNS verification, SSL orchestration",
+          "container": "EdgeApi",
+          "boundedContext": "CustomDomains"
+        }
+      },
+      {
+        "id": "RedirectResolver",
+        "type": "component",
+        "data": {
+          "name": "RedirectResolver",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«Redirecting»",
+          "attributes": [
+            "Resolves a slug to a redirect decision with safety gating"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "RedirectApi"
+              },
+              {
+                "key": "requires",
+                "value": "LinkQueries, SafetyScanning"
+              },
+              {
+                "key": "publishes",
+                "value": "ClickRecorded → clickEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Redirect\", \"Click Handling\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-RED-001, REQ-RED-003, REQ-NFR-001"
+              }
+            ]
+          },
+          "description": "Resolves a slug to a redirect decision with safety gating",
+          "container": "RedirectEdge",
+          "boundedContext": "Redirecting"
+        }
+      },
+      {
+        "id": "SafetyScanner",
+        "type": "component",
+        "data": {
+          "name": "SafetyScanner",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«SafetyScanning»",
+          "attributes": [
+            "Scans URLs, caches verdicts, and re-scans periodically"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "SafetyScanning"
+              },
+              {
+                "key": "requires",
+                "value": "ThreatLookup"
+              },
+              {
+                "key": "publishes",
+                "value": "UrlFlaggedAsUnsafe → linkEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Link Safety Scanning\", \"Safety Scanning\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-SAF-001, REQ-NFR-014, REQ-NFR-015"
+              }
+            ]
+          },
+          "description": "Scans URLs, caches verdicts, and re-scans periodically",
+          "container": "SafetyWorker",
+          "boundedContext": "SafetyScanning"
+        }
+      },
+      {
+        "id": "ClickAggregator",
+        "type": "component",
+        "data": {
+          "name": "ClickAggregator",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«Analytics»",
+          "attributes": [
+            "Subscribes to click events and maintains per-link aggregates"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "ClickIngest"
+              },
+              {
+                "key": "subscribes",
+                "value": "clickEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Auto-Channel Analytics\", \"Analytics\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-ANA-004, REQ-ANA-006, REQ-NFR-011"
+              }
+            ]
+          },
+          "description": "Subscribes to click events and maintains per-link aggregates",
+          "container": "AnalyticsService",
+          "boundedContext": "Analytics"
+        }
+      },
+      {
+        "id": "AnalyticsReader",
+        "type": "component",
+        "data": {
+          "name": "AnalyticsReader",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«Analytics»",
+          "attributes": [
+            "Serves aggregated, channel-attributed analytics reads"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "AnalyticsQueries"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Auto-Channel Analytics\", \"Analytics\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-ANA-003, REQ-ANA-007"
+              }
+            ]
+          },
+          "description": "Serves aggregated, channel-attributed analytics reads",
+          "container": "AnalyticsService",
+          "boundedContext": "Analytics"
+        }
+      },
+      {
+        "id": "linkEvents",
+        "type": "channel",
+        "data": {
+          "name": "linkEvents",
+          "kind": "channel",
+          "kindLabel": "Channel",
+          "align": "left",
+          "subtitle": "on EventBus",
+          "attributes": [
+            "Link lifecycle + safety-flag fan-out"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "carries",
+                "value": "LinkShortened, LinkDeactivated, UrlFlaggedAsUnsafe"
+              }
+            ]
+          },
+          "description": "Link lifecycle + safety-flag fan-out",
+          "broker": "EventBus"
+        }
+      },
+      {
+        "id": "clickEvents",
+        "type": "channel",
+        "data": {
+          "name": "clickEvents",
+          "kind": "channel",
+          "kindLabel": "Channel",
+          "align": "left",
+          "subtitle": "on EventBus",
+          "attributes": [
+            "Recorded clicks fanned out to analytics (one-to-many)"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "carries",
+                "value": "ClickRecorded"
+              }
+            ]
+          },
+          "description": "Recorded clicks fanned out to analytics (one-to-many)",
+          "broker": "EventBus"
+        }
+      },
+      {
+        "id": "GoogleSafeBrowsing",
+        "type": "externalSystem",
+        "data": {
+          "name": "GoogleSafeBrowsing",
+          "kind": "externalSystem",
+          "kindLabel": "External system",
+          "align": "left",
+          "subtitle": "Google Safe Browsing — external URL threat-intelligence API",
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "ThreatLookup"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Link Safety Scanning\""
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "AcmeCdn",
+        "type": "externalSystem",
+        "data": {
+          "name": "AcmeCdn",
+          "kind": "externalSystem",
+          "kindLabel": "External system",
+          "align": "left",
+          "subtitle": "Edge CDN / TLS terminator fronting the redirect hot path (also serves custom-domain certs)",
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "EdgeRouting"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "LetsEncrypt",
+        "type": "externalSystem",
+        "data": {
+          "name": "LetsEncrypt",
+          "kind": "externalSystem",
+          "kindLabel": "External system",
+          "align": "left",
+          "subtitle": "ACME certificate authority used to provision SSL for verified custom domains",
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "AcmeIssuance"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Custom Domains\""
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "c1",
+        "type": "connect",
+        "sourceElementId": "Visitor",
+        "targetElementId": "AcmeCdn",
+        "data": {
+          "interface": "EdgeRouting",
+          "protocol": "HTTPS",
+          "style": "sync",
+          "description": "Consumers hit the CDN/TLS edge first (TLS 1.2+, REQ-NFR-008)"
+        }
+      },
+      {
+        "id": "c2",
+        "type": "connect",
+        "sourceElementId": "AcmeCdn",
+        "targetElementId": "RedirectEdge",
+        "data": {
+          "interface": "RedirectApi",
+          "protocol": "HTTP/2",
+          "style": "sync",
+          "description": "CDN forwards the slug to the redirect service"
+        }
+      },
+      {
+        "id": "c3",
+        "type": "connect",
+        "sourceElementId": "Publisher",
+        "targetElementId": "Console",
+        "data": {
+          "protocol": "HTTPS",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c4",
+        "type": "connect",
+        "sourceElementId": "Developer",
+        "targetElementId": "EdgeApi",
+        "data": {
+          "interface": "PublicApi",
+          "protocol": "REST/JSON",
+          "style": "sync",
+          "description": "Third-party developers drive the public API directly (REQ-API-001)"
+        }
+      },
+      {
+        "id": "c5",
+        "type": "connect",
+        "sourceElementId": "Console",
+        "targetElementId": "EdgeApi",
+        "data": {
+          "interface": "LinkCommands",
+          "protocol": "REST/JSON",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c6",
+        "type": "connect",
+        "sourceElementId": "Console",
+        "targetElementId": "EdgeApi",
+        "data": {
+          "interface": "LinkQueries",
+          "protocol": "REST/JSON",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c7",
+        "type": "connect",
+        "sourceElementId": "Console",
+        "targetElementId": "AnalyticsService",
+        "data": {
+          "interface": "AnalyticsQueries",
+          "protocol": "REST/JSON",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c8",
+        "type": "connect",
+        "sourceElementId": "ApiGateway",
+        "targetElementId": "LinkController",
+        "data": {
+          "interface": "LinkCommands",
+          "protocol": "in-process",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c9",
+        "type": "connect",
+        "sourceElementId": "ApiGateway",
+        "targetElementId": "AnalyticsReader",
+        "data": {
+          "interface": "AnalyticsQueries",
+          "protocol": "gRPC",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c10",
+        "type": "connect",
+        "sourceElementId": "LinkController",
+        "targetElementId": "SafetyScanner",
+        "data": {
+          "interface": "SafetyScanning",
+          "protocol": "gRPC",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c11",
+        "type": "connect",
+        "sourceElementId": "RedirectResolver",
+        "targetElementId": "LinkController",
+        "data": {
+          "interface": "LinkQueries",
+          "protocol": "gRPC",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c12",
+        "type": "connect",
+        "sourceElementId": "RedirectResolver",
+        "targetElementId": "SafetyScanner",
+        "data": {
+          "interface": "SafetyScanning",
+          "protocol": "gRPC",
+          "style": "sync",
+          "description": "Cached safety status only — stays within the 200ms p95 budget (REQ-NFR-001)"
+        }
+      },
+      {
+        "id": "c13",
+        "type": "connect",
+        "sourceElementId": "SafetyScanner",
+        "targetElementId": "GoogleSafeBrowsing",
+        "data": {
+          "interface": "ThreatLookup",
+          "protocol": "HTTPS/REST",
+          "style": "async",
+          "description": "External threat lookup; circuit-broken with cache fallback (REQ-NFR-014, REQ-NFR-015)"
+        }
+      },
+      {
+        "id": "c14",
+        "type": "connect",
+        "sourceElementId": "SafetyScanner",
+        "targetElementId": "SafetyCache",
+        "data": {
+          "protocol": "RESP",
+          "style": "sync",
+          "description": "Read/write the verdict cache backing degraded-mode operation (REQ-NFR-014)"
+        }
+      },
+      {
+        "id": "c15",
+        "type": "connect",
+        "sourceElementId": "DomainManager",
+        "targetElementId": "LetsEncrypt",
+        "data": {
+          "interface": "AcmeIssuance",
+          "protocol": "ACME/HTTPS",
+          "style": "async",
+          "description": "Provision SSL for a verified custom domain (REQ-DOM-003)"
+        }
+      },
+      {
+        "id": "c16",
+        "type": "connect",
+        "sourceElementId": "ClickAggregator",
+        "targetElementId": "AnalyticsService",
+        "data": {
+          "interface": "ClickIngest",
+          "protocol": "Kafka",
+          "style": "async",
+          "description": "Click ingestion fan-out (one-to-many) via the clickEvents channel (REQ-ANA-004)"
+        }
+      },
+      {
+        "id": "c17",
+        "type": "connect",
+        "sourceElementId": "LinkController",
+        "targetElementId": "LinkDb",
+        "data": {
+          "protocol": "JDBC",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c18",
+        "type": "connect",
+        "sourceElementId": "DomainManager",
+        "targetElementId": "LinkDb",
+        "data": {
+          "protocol": "JDBC",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c19",
+        "type": "connect",
+        "sourceElementId": "ApiGateway",
+        "targetElementId": "LinkDb",
+        "data": {
+          "protocol": "JDBC",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c20",
+        "type": "connect",
+        "sourceElementId": "AnalyticsReader",
+        "targetElementId": "AnalyticsDb",
+        "data": {
+          "protocol": "HTTP/native",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "c21",
+        "type": "connect",
+        "sourceElementId": "ClickAggregator",
+        "targetElementId": "AnalyticsDb",
+        "data": {
+          "protocol": "HTTP/native",
+          "style": "sync",
+          "description": ""
+        }
+      },
+      {
+        "id": "p1",
+        "type": "publishes",
+        "sourceElementId": "LinkController",
+        "targetElementId": "linkEvents",
+        "data": {
+          "messages": [
+            "LinkShortened",
+            "LinkDeactivated"
+          ]
+        }
+      },
+      {
+        "id": "p2",
+        "type": "publishes",
+        "sourceElementId": "RedirectResolver",
+        "targetElementId": "clickEvents",
+        "data": {
+          "messages": [
+            "ClickRecorded"
+          ]
+        }
+      },
+      {
+        "id": "p3",
+        "type": "publishes",
+        "sourceElementId": "SafetyScanner",
+        "targetElementId": "linkEvents",
+        "data": {
+          "messages": [
+            "UrlFlaggedAsUnsafe"
+          ]
+        }
+      },
+      {
+        "id": "s1",
+        "type": "subscribes",
+        "sourceElementId": "ClickAggregator",
+        "targetElementId": "clickEvents",
+        "data": {}
+      }
+    ]
+  },
+  "diagram": {
+    "id": "url-shortener-architecture#architecture",
+    "name": "Sniplink — software architecture",
+    "layout": {
+      "engine": "dagre",
+      "rankdir": "TB",
+      "nodesep": 40,
+      "ranksep": 90,
+      "handles": "auto"
+    },
+    "nodes": [
+      {
+        "id": "node-Visitor",
+        "type": "er-concept",
+        "style": {
+          "width": 190
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "Visitor"
+          },
+          "name": "Visitor",
+          "kind": "person",
+          "kindLabel": "Person",
+          "subtitle": "An anonymous consumer who follows a short link in a browser"
+        }
+      },
+      {
+        "id": "node-Publisher",
+        "type": "er-concept",
+        "style": {
+          "width": 190
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "Publisher"
+          },
+          "name": "Publisher",
+          "kind": "person",
+          "kindLabel": "Person",
+          "subtitle": "A registered user who shortens URLs, manages links, and reads analytics"
+        }
+      },
+      {
+        "id": "node-Developer",
+        "type": "er-concept",
+        "style": {
+          "width": 190
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "Developer"
+          },
+          "name": "Developer",
+          "kind": "person",
+          "kindLabel": "Person",
+          "subtitle": "A third-party integrator who drives Sniplink through its public HTTP API"
+        }
+      },
+      {
+        "id": "node-Sniplink",
+        "type": "er-group",
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "Sniplink"
+          },
+          "name": "Sniplink",
+          "kind": "system",
+          "kindLabel": "System",
+          "subtitle": "The Sniplink platform: link shortening, redirect, analytics, safety, API",
+          "level": 3,
+          "foldedWidth": 320
+        }
+      },
+      {
+        "id": "node-EdgeApi",
+        "type": "er-group",
+        "parentId": "node-Sniplink",
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "EdgeApi"
+          },
+          "name": "EdgeApi",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Clojure/Ring + Reitit",
+          "level": 3,
+          "foldedWidth": 240
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-RedirectEdge",
+        "type": "er-group",
+        "parentId": "node-Sniplink",
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "RedirectEdge"
+          },
+          "name": "RedirectEdge",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Rust/Axum",
+          "level": 3,
+          "foldedWidth": 240
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-SafetyWorker",
+        "type": "er-group",
+        "parentId": "node-Sniplink",
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "SafetyWorker"
+          },
+          "name": "SafetyWorker",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Clojure",
+          "level": 3,
+          "foldedWidth": 240
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-AnalyticsService",
+        "type": "er-group",
+        "parentId": "node-Sniplink",
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "AnalyticsService"
+          },
+          "name": "AnalyticsService",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Clojure + ClickHouse client",
+          "level": 3,
+          "foldedWidth": 242
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-Console",
+        "type": "er-concept",
+        "parentId": "node-Sniplink",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "Console"
+          },
+          "name": "Console",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "TypeScript/React SPA",
+          "align": "left",
+          "attributes": [
+            "Publisher web console (SPA): create links, manage, read analytics"
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-EventBus",
+        "type": "er-group",
+        "parentId": "node-Sniplink",
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "EventBus"
+          },
+          "name": "EventBus",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Kafka",
+          "level": 3,
+          "foldedWidth": 240
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-LinkDb",
+        "type": "er-concept",
+        "parentId": "node-Sniplink",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "LinkDb"
+          },
+          "name": "LinkDb",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "PostgreSQL",
+          "align": "left",
+          "attributes": [
+            "Relational store for links, domains, API clients"
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-AnalyticsDb",
+        "type": "er-concept",
+        "parentId": "node-Sniplink",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "AnalyticsDb"
+          },
+          "name": "AnalyticsDb",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "ClickHouse",
+          "align": "left",
+          "attributes": [
+            "Columnar store for click aggregates"
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-SafetyCache",
+        "type": "er-concept",
+        "parentId": "node-Sniplink",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "SafetyCache"
+          },
+          "name": "SafetyCache",
+          "kind": "container",
+          "kindLabel": "Container",
+          "subtitle": "Redis",
+          "align": "left",
+          "attributes": [
+            "Cache of recent safety verdicts (degraded-mode fallback)"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "satisfies",
+                "value": "REQ-NFR-014"
+              }
+            ]
+          }
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-LinkController",
+        "type": "er-concept",
+        "parentId": "node-EdgeApi",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "LinkController"
+          },
+          "name": "LinkController",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«LinkShortening»",
+          "attributes": [
+            "HTTP edge for link lifecycle commands & queries"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "LinkCommands, LinkQueries"
+              },
+              {
+                "key": "requires",
+                "value": "SafetyScanning"
+              },
+              {
+                "key": "publishes",
+                "value": "LinkShortened, LinkDeactivated → linkEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Link Shortening\", \"Link Management\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-LNK-001, REQ-LNK-003"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:LinkShortening"
+          },
+          "actions": [
+            {
+              "label": "Open module \"LinkShortening\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-ApiGateway",
+        "type": "er-concept",
+        "parentId": "node-EdgeApi",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "ApiGateway"
+          },
+          "name": "ApiGateway",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«ApiAccess»",
+          "attributes": [
+            "Authentication, per-publisher rate limiting, and API translation"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "PublicApi"
+              },
+              {
+                "key": "requires",
+                "value": "LinkCommands, AnalyticsQueries"
+              },
+              {
+                "key": "realizes",
+                "value": "\"API Access\", \"API Gateway\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-API-002, REQ-API-003, REQ-NFR-007, REQ-NFR-010"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:ApiAccess"
+          },
+          "actions": [
+            {
+              "label": "Open module \"ApiAccess\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-DomainManager",
+        "type": "er-concept",
+        "parentId": "node-EdgeApi",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "DomainManager"
+          },
+          "name": "DomainManager",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«CustomDomains»",
+          "attributes": [
+            "Custom-domain setup, DNS verification, SSL orchestration"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "CustomDomainProvisioning"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Custom Domains\", \"Domain Management\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-DOM-001, REQ-DOM-002, REQ-DOM-003"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:CustomDomains"
+          },
+          "actions": [
+            {
+              "label": "Open module \"CustomDomains\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-RedirectResolver",
+        "type": "er-concept",
+        "parentId": "node-RedirectEdge",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "RedirectResolver"
+          },
+          "name": "RedirectResolver",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«Redirecting»",
+          "attributes": [
+            "Resolves a slug to a redirect decision with safety gating"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "RedirectApi"
+              },
+              {
+                "key": "requires",
+                "value": "LinkQueries, SafetyScanning"
+              },
+              {
+                "key": "publishes",
+                "value": "ClickRecorded → clickEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Redirect\", \"Click Handling\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-RED-001, REQ-RED-003, REQ-NFR-001"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:Redirect"
+          },
+          "actions": [
+            {
+              "label": "Open module \"Redirect\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-SafetyScanner",
+        "type": "er-concept",
+        "parentId": "node-SafetyWorker",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "SafetyScanner"
+          },
+          "name": "SafetyScanner",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«SafetyScanning»",
+          "attributes": [
+            "Scans URLs, caches verdicts, and re-scans periodically"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "SafetyScanning"
+              },
+              {
+                "key": "requires",
+                "value": "ThreatLookup"
+              },
+              {
+                "key": "publishes",
+                "value": "UrlFlaggedAsUnsafe → linkEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Link Safety Scanning\", \"Safety Scanning\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-SAF-001, REQ-NFR-014, REQ-NFR-015"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:LinkSafetyScanning"
+          },
+          "actions": [
+            {
+              "label": "Open module \"LinkSafetyScanning\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-ClickAggregator",
+        "type": "er-concept",
+        "parentId": "node-AnalyticsService",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "ClickAggregator"
+          },
+          "name": "ClickAggregator",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«Analytics»",
+          "attributes": [
+            "Subscribes to click events and maintains per-link aggregates"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "ClickIngest"
+              },
+              {
+                "key": "subscribes",
+                "value": "clickEvents"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Auto-Channel Analytics\", \"Analytics\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-ANA-004, REQ-ANA-006, REQ-NFR-011"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:AutoChannelAnalytics"
+          },
+          "actions": [
+            {
+              "label": "Open module \"AutoChannelAnalytics\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-AnalyticsReader",
+        "type": "er-concept",
+        "parentId": "node-AnalyticsService",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "AnalyticsReader"
+          },
+          "name": "AnalyticsReader",
+          "kind": "component",
+          "kindLabel": "Component",
+          "align": "left",
+          "subtitle": "«Analytics»",
+          "attributes": [
+            "Serves aggregated, channel-attributed analytics reads"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "AnalyticsQueries"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Auto-Channel Analytics\", \"Analytics\""
+              },
+              {
+                "key": "satisfies",
+                "value": "REQ-ANA-003, REQ-ANA-007"
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:AutoChannelAnalytics"
+          },
+          "actions": [
+            {
+              "label": "Open module \"AutoChannelAnalytics\"",
+              "navigate": true
+            }
+          ]
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-linkEvents",
+        "type": "er-concept",
+        "parentId": "node-EventBus",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "linkEvents"
+          },
+          "name": "linkEvents",
+          "kind": "channel",
+          "kindLabel": "Channel",
+          "align": "left",
+          "subtitle": "on EventBus",
+          "attributes": [
+            "Link lifecycle + safety-flag fan-out"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "carries",
+                "value": "LinkShortened, LinkDeactivated, UrlFlaggedAsUnsafe"
+              }
+            ]
+          }
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-clickEvents",
+        "type": "er-concept",
+        "parentId": "node-EventBus",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "clickEvents"
+          },
+          "name": "clickEvents",
+          "kind": "channel",
+          "kindLabel": "Channel",
+          "align": "left",
+          "subtitle": "on EventBus",
+          "attributes": [
+            "Recorded clicks fanned out to analytics (one-to-many)"
+          ],
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "carries",
+                "value": "ClickRecorded"
+              }
+            ]
+          }
+        },
+        "extent": "parent"
+      },
+      {
+        "id": "node-GoogleSafeBrowsing",
+        "type": "er-concept",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "GoogleSafeBrowsing"
+          },
+          "name": "GoogleSafeBrowsing",
+          "kind": "externalSystem",
+          "kindLabel": "External system",
+          "align": "left",
+          "subtitle": "Google Safe Browsing — external URL threat-intelligence API",
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "ThreatLookup"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Link Safety Scanning\""
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:LinkSafetyScanning"
+          },
+          "actions": [
+            {
+              "label": "Open module \"LinkSafetyScanning\"",
+              "navigate": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "node-AcmeCdn",
+        "type": "er-concept",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "AcmeCdn"
+          },
+          "name": "AcmeCdn",
+          "kind": "externalSystem",
+          "kindLabel": "External system",
+          "align": "left",
+          "subtitle": "Edge CDN / TLS terminator fronting the redirect hot path (also serves custom-domain certs)",
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "EdgeRouting"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "node-LetsEncrypt",
+        "type": "er-concept",
+        "style": {
+          "width": 230
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "elementId": "LetsEncrypt"
+          },
+          "name": "LetsEncrypt",
+          "kind": "externalSystem",
+          "kindLabel": "External system",
+          "align": "left",
+          "subtitle": "ACME certificate authority used to provision SSL for verified custom domains",
+          "body": {
+            "kind": "kv",
+            "rows": [
+              {
+                "key": "provides",
+                "value": "AcmeIssuance"
+              },
+              {
+                "key": "realizes",
+                "value": "\"Custom Domains\""
+              }
+            ]
+          },
+          "domainRef": {
+            "id": "mod:url-shortener:urlShortener:CustomDomains"
+          },
+          "actions": [
+            {
+              "label": "Open module \"CustomDomains\"",
+              "navigate": true
+            }
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-c1",
+        "source": "node-Visitor",
+        "target": "node-AcmeCdn",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c1"
+          },
+          "relationIds": [
+            "c1"
+          ],
+          "label": "EdgeRouting · HTTPS",
+          "description": "EdgeRouting: HTTPS (sync) — Consumers hit the CDN/TLS edge first (TLS 1.2+, REQ-NFR-008)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c2",
+        "source": "node-AcmeCdn",
+        "target": "node-RedirectEdge",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c2"
+          },
+          "relationIds": [
+            "c2"
+          ],
+          "label": "RedirectApi · HTTP/2",
+          "description": "RedirectApi: HTTP/2 (sync) — CDN forwards the slug to the redirect service",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c3",
+        "source": "node-Publisher",
+        "target": "node-Console",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c3"
+          },
+          "relationIds": [
+            "c3"
+          ],
+          "label": "HTTPS",
+          "description": "HTTPS (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c4",
+        "source": "node-Developer",
+        "target": "node-EdgeApi",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c4"
+          },
+          "relationIds": [
+            "c4"
+          ],
+          "label": "PublicApi · REST/JSON",
+          "description": "PublicApi: REST/JSON (sync) — Third-party developers drive the public API directly (REQ-API-001)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c5",
+        "source": "node-Console",
+        "target": "node-EdgeApi",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c5"
+          },
+          "relationIds": [
+            "c5",
+            "c6"
+          ],
+          "label": "LinkCommands / LinkQueries · RE…",
+          "description": "LinkCommands: REST/JSON (sync)\nLinkQueries: REST/JSON (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c7",
+        "source": "node-Console",
+        "target": "node-AnalyticsService",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c7"
+          },
+          "relationIds": [
+            "c7"
+          ],
+          "label": "AnalyticsQueries · REST/JSON",
+          "description": "AnalyticsQueries: REST/JSON (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c8",
+        "source": "node-ApiGateway",
+        "target": "node-LinkController",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c8"
+          },
+          "relationIds": [
+            "c8"
+          ],
+          "label": "LinkCommands · in-process",
+          "description": "LinkCommands: in-process (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c9",
+        "source": "node-ApiGateway",
+        "target": "node-AnalyticsReader",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c9"
+          },
+          "relationIds": [
+            "c9"
+          ],
+          "label": "AnalyticsQueries · gRPC",
+          "description": "AnalyticsQueries: gRPC (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c10",
+        "source": "node-LinkController",
+        "target": "node-SafetyScanner",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c10"
+          },
+          "relationIds": [
+            "c10"
+          ],
+          "label": "SafetyScanning · gRPC",
+          "description": "SafetyScanning: gRPC (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c11",
+        "source": "node-RedirectResolver",
+        "target": "node-LinkController",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c11"
+          },
+          "relationIds": [
+            "c11"
+          ],
+          "label": "LinkQueries · gRPC",
+          "description": "LinkQueries: gRPC (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c12",
+        "source": "node-RedirectResolver",
+        "target": "node-SafetyScanner",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c12"
+          },
+          "relationIds": [
+            "c12"
+          ],
+          "label": "SafetyScanning · gRPC",
+          "description": "SafetyScanning: gRPC (sync) — Cached safety status only — stays within the 200ms p95 budget (REQ-NFR-001)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c13",
+        "source": "node-SafetyScanner",
+        "target": "node-GoogleSafeBrowsing",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6,
+          "strokeDasharray": "6 4"
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c13"
+          },
+          "relationIds": [
+            "c13"
+          ],
+          "label": "ThreatLookup · HTTPS/REST",
+          "description": "ThreatLookup: HTTPS/REST (async) — External threat lookup; circuit-broken with cache fallback (REQ-NFR-014, REQ-NFR-015)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c14",
+        "source": "node-SafetyScanner",
+        "target": "node-SafetyCache",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c14"
+          },
+          "relationIds": [
+            "c14"
+          ],
+          "label": "RESP",
+          "description": "RESP (sync) — Read/write the verdict cache backing degraded-mode operation (REQ-NFR-014)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c15",
+        "source": "node-DomainManager",
+        "target": "node-LetsEncrypt",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6,
+          "strokeDasharray": "6 4"
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c15"
+          },
+          "relationIds": [
+            "c15"
+          ],
+          "label": "AcmeIssuance · ACME/HTTPS",
+          "description": "AcmeIssuance: ACME/HTTPS (async) — Provision SSL for a verified custom domain (REQ-DOM-003)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c17",
+        "source": "node-LinkController",
+        "target": "node-LinkDb",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c17"
+          },
+          "relationIds": [
+            "c17"
+          ],
+          "label": "JDBC",
+          "description": "JDBC (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c18",
+        "source": "node-DomainManager",
+        "target": "node-LinkDb",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c18"
+          },
+          "relationIds": [
+            "c18"
+          ],
+          "label": "JDBC",
+          "description": "JDBC (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c19",
+        "source": "node-ApiGateway",
+        "target": "node-LinkDb",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c19"
+          },
+          "relationIds": [
+            "c19"
+          ],
+          "label": "JDBC",
+          "description": "JDBC (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c20",
+        "source": "node-AnalyticsReader",
+        "target": "node-AnalyticsDb",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c20"
+          },
+          "relationIds": [
+            "c20"
+          ],
+          "label": "HTTP/native",
+          "description": "HTTP/native (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-c21",
+        "source": "node-ClickAggregator",
+        "target": "node-AnalyticsDb",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.8
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "c21"
+          },
+          "relationIds": [
+            "c21"
+          ],
+          "label": "HTTP/native",
+          "description": "HTTP/native (sync)",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-p1",
+        "source": "node-LinkController",
+        "target": "node-linkEvents",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6,
+          "strokeDasharray": "6 4"
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "p1"
+          },
+          "relationIds": [
+            "p1"
+          ],
+          "label": "publishes LinkShortened, LinkDe…",
+          "description": "publishes LinkShortened, LinkDeactivated to linkEvents",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-p2",
+        "source": "node-RedirectResolver",
+        "target": "node-clickEvents",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6,
+          "strokeDasharray": "6 4"
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "p2"
+          },
+          "relationIds": [
+            "p2"
+          ],
+          "label": "publishes ClickRecorded",
+          "description": "publishes ClickRecorded to clickEvents",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-p3",
+        "source": "node-SafetyScanner",
+        "target": "node-linkEvents",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6,
+          "strokeDasharray": "6 4"
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "p3"
+          },
+          "relationIds": [
+            "p3"
+          ],
+          "label": "publishes UrlFlaggedAsUnsafe",
+          "description": "publishes UrlFlaggedAsUnsafe to linkEvents",
+          "points": []
+        }
+      },
+      {
+        "id": "edge-s1",
+        "source": "node-ClickAggregator",
+        "target": "node-clickEvents",
+        "type": "er-edge",
+        "markerEnd": "url(#er-arrow)",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6,
+          "strokeDasharray": "6 4"
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "url-shortener-architecture",
+            "relationId": "s1"
+          },
+          "relationIds": [
+            "s1"
+          ],
+          "label": "subscribes",
+          "description": "subscribes to clickEvents",
+          "points": []
+        }
+      }
+    ]
+  }
+}

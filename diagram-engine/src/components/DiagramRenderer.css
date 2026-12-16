@@ -1,0 +1,98 @@
+/* Stacking inside the viewport (see LEAF_NODE_Z in utils/group-projection.ts):
+   group boxes 0 + depth (+1000 selected) < edge labels 1500 < edges 2000
+   (NodeShell.css) < connection line 2500 < leaf nodes 3000 (+1000 selected) <
+   a node with its menu open 10000 < the selection menu. `:where` keeps the
+   label rule overridable by any class (the selection menu lives in the label
+   layer too). */
+
+:where(.diagram-wrapper .react-flow__edgelabel-renderer) > * {
+  z-index: 1500;
+}
+
+.diagram-wrapper .react-flow__connectionline {
+  z-index: 2500;
+}
+
+/* Edges are stacked above the group boxes, so an edge crossing a group's
+   header would take the clicks meant for its menu, its 1 | 2 | 3 control or
+   its title. An edge reacts through its invisible band (interaction path)
+   only, and that band — like the invisible reconnect anchors at its ends —
+   is clipped away over every group header and folded group box (the
+   per-instance <clipPath> DiagramRenderer writes, named by
+   --specy-edge-hit-clip on the wrapper). Elsewhere edges stay selectable.
+   Edges drawn without a band (no interaction path) keep their line. */
+.diagram-wrapper .react-flow__edge-interaction,
+.diagram-wrapper .react-flow__edgeupdater {
+  clip-path: var(--specy-edge-hit-clip, none);
+}
+.diagram-wrapper .react-flow__edge:has(.react-flow__edge-interaction) .react-flow__edge-path {
+  pointer-events: none;
+}
+.diagram-wrapper__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Group level panel — sets every group to one level (rendered only when the
+   diagram has groups) */
+
+.group-level-panel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 12px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(26, 42, 54, 0.08));
+  font-family: 'IBM Plex Sans Condensed', 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  color: var(--fg-muted, #4b5d6c);
+}
+
+.group-level-panel__label {
+  margin-right: 2px;
+}
+
+.group-level-panel__button {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border-strong, #cdd2d7);
+  border-radius: 4px;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fg-default, #172741);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+.group-level-panel__button:hover {
+  border-color: var(--ds-red-400, #f65e5e);
+  color: var(--ds-red-400, #f65e5e);
+}
+
+.group-level-panel__button.is-active {
+  border-color: var(--ds-red-400, #f65e5e);
+  background: var(--ds-red-400, #f65e5e);
+  color: #ffffff;
+}
+
+.group-level-panel__button--wide {
+  width: auto;
+  margin-left: 6px;
+  padding: 0 8px;
+  font-weight: 500;
+}
+
+/* Auto-laid-out diagrams stay invisible until their measured layout is fitted
+   (the seed arrangement is never shown). */
+.diagram-wrapper.is-measuring .react-flow__viewport {
+  opacity: 0;
+}
