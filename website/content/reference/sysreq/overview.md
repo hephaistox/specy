@@ -7,7 +7,7 @@ description: "Every concept in the Specy system-requirement metamodel at a glanc
 
 Each layer below gives a one-sentence definition of every concept and a link to its detailed page. System requirements are the parent layer of the provenance chain — the domain model references them via `satisfies`, and they reference the PRD via `source`.
 
-The full, authoritative specification is the [SysReq metamodel](/reference/sysreq/metamodel/), served verbatim from [`SYSTEM-REQ-METAMODEL.md`](https://github.com/specy-ai/skills/blob/main/src/metamodels/SYSTEM-REQ-METAMODEL.md) in the [specy-ai/skills](https://github.com/specy-ai/skills/) repository. The diagram below maps every concept and its relations in one place; each node jumps to its definition in the specification.
+The full, authoritative specification is the [SysReq metamodel](/reference/sysreq/metamodel/), served verbatim from [`SYSTEM-REQ-METAMODEL.md`](https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/SYSTEM-REQ-METAMODEL.md) in the [specy-ai/specy](https://github.com/specy-ai/specy/tree/main/metamodels) repository. The diagram below maps every concept and its relations in one place; each node jumps to its definition in the specification.
 
 {{< metamodel-diagram layer="sysreq" >}}
 

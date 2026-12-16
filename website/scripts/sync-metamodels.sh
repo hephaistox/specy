@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sync the metamodel specification pages of the reference section from the canonical sources in the
-# sibling `metamodels` repo (https://github.com/specy-ai/metamodels). For each layer (prd, sysreq, domain, architecture, data-operation, enterprise-architecture):
+# sibling `metamodels` repo (https://github.com/specy-ai/specy/tree/main/metamodels). For each layer (prd, sysreq, domain, architecture, data-operation, enterprise-architecture):
 #   - src/metamodels/<NAME>-METAMODEL.md → content/reference/<layer>/metamodel.md    (verbatim, behind front matter)
 #                                        → content/reference/<layer>/metamodel-md.md (companion page serving the verbatim
 #                                          markdown at /reference/<layer>/metamodel.md through the `markdown` output format)
@@ -12,7 +12,7 @@ set -euo pipefail
 SITE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 METAMODELS_DIR="${1:-${SPECY_METAMODELS:-$SITE_DIR/../metamodels}}"
 ONLY=" ${*:2} "
-GITHUB="https://github.com/specy-ai/metamodels/blob/main/src/metamodels"
+GITHUB="https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels"
 mkdir -p "$SITE_DIR/assets/diagrams"
 
 # sync LAYER ALIAS_SLUGS SRC_MD SRC_SVG DIAGRAM_BUILDER TITLE DESCRIPTION   (ALIAS_SLUGS: comma-separated root slugs)

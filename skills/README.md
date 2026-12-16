@@ -3,7 +3,7 @@
 > **The most critical aspect of software is the domain concepts it handles. Specy explicitly defines and structures these concepts to transform them directly into code.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-da7756.svg)](https://github.com/specy-ai/skills)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-da7756.svg)](https://github.com/specy-ai/specy/tree/main/skills)
 [![Skills](https://img.shields.io/badge/skills-11-success.svg)](#skills)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
@@ -16,7 +16,7 @@ Specy is a Domain-Driven Design toolkit that ships as a **Claude Code plugin** (
 - **`.domain`** — the domain model in DDD notation (the *how*)
 - **`.arch`** — the software architecture in a C4-inspired notation (the *with what*: systems, containers, components, contracts)
 
-The languages themselves — metamodels, grammars, JSON Schemas, the Langium parsers and the `specy` CLI that converts any model between DSL, JSON, YAML and Markdown — live in the sibling [metamodels](https://github.com/specy-ai/metamodels) repository. The [Specy app](https://github.com/specy-ai/app) navigates a model instance and renders its diagrams.
+The languages themselves — metamodels, grammars, JSON Schemas, the Langium parsers and the `specy` CLI that converts any model between DSL, JSON, YAML and Markdown — live in the sibling [metamodels](https://github.com/specy-ai/specy/tree/main/metamodels) repository. The [Specy app](https://github.com/specy-ai/specy/tree/main/app) navigates a model instance and renders its diagrams.
 
 ## Why Specy?
 
@@ -25,7 +25,7 @@ Domain knowledge — concepts, their relationships, their structure, behavior, l
 
 ![Domain concept mindmap](./domain-concept.png)
 
-Specy fixes this by making domain knowledge **explicit, comprehensive, traceable, and executable.** Engineered for scale and carefully crafted by humans, [Specy’s meta-model](https://github.com/specy-ai/metamodels/blob/main/src/metamodels/DOMAIN-METAMODEL.md) provides the structural depth required to seamlessly map large, highly complex, and reactive software systems.
+Specy fixes this by making domain knowledge **explicit, comprehensive, traceable, and executable.** Engineered for scale and carefully crafted by humans, [Specy’s meta-model](https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/DOMAIN-METAMODEL.md) provides the structural depth required to seamlessly map large, highly complex, and reactive software systems.
 
 ### The Bi-Directional Chain of Truth
 Specy captures the structure, behavior, and interactions of your software in a unified model. Define it once, and every element stays linked along a continuous, bi-directional pipeline:
@@ -41,13 +41,12 @@ Why not just prompt your way through development? Because prompts are ephemeral 
 ## Quick start
 
 ```bash
-git clone https://github.com/specy-ai/metamodels.git   # the languages: the build copies grammars, metamodels, schemas and examples from it
-git clone https://github.com/specy-ai/skills.git && cd skills
+git clone https://github.com/specy-ai/specy.git && cd specy/skills   # the monorepo: skills/ beside metamodels/, which the build copies from
 ./src/skills/build.sh          # build the `specy` plugin → dist/ (reads ../metamodels, or $SPECY_METAMODELS)
 ./install-skills-for-user.sh   # install into ~/.claude/skills/specy
 ```
 
-The built plugin is committed in `dist/`, so installing it needs neither clone: `claude plugin marketplace add specy-ai/skills && claude plugin install specy`.
+The built plugin is committed in `dist/`, so installing it needs no clone: `claude plugin marketplace add specy-ai/specy && claude plugin install specy@specy`.
 
 Then, in Claude Code:
 
@@ -62,7 +61,7 @@ specy:domain-build-fixtures      # certified synthetic data in a project's tests
 specy:domain-stubs        # make a model runnable: model-change proposals, then stubs for what it does not express
 ```
 
-Full options in [Setup](#setup); browse complete models in the metamodels repo's [`examples/`](https://github.com/specy-ai/metamodels/tree/main/examples).
+Full options in [Setup](#setup); browse complete models in the metamodels repo's [`examples/`](https://github.com/specy-ai/specy/tree/main/metamodels/examples).
 
 ## See it work
 
@@ -450,7 +449,7 @@ A `.arch` file has one of two roots. **`architecture`** describes one system in 
 
 </details>
 
-One system in focus (`architecture` root), trimmed from [`examples/url-shortener/url-shortener.arch`](https://github.com/specy-ai/metamodels/blob/main/examples/url-shortener/url-shortener.arch):
+One system in focus (`architecture` root), trimmed from [`examples/url-shortener/url-shortener.arch`](https://github.com/specy-ai/specy/blob/main/metamodels/examples/url-shortener/url-shortener.arch):
 
 ```
 architecture Sniplink :: "Sniplink URL-shortening platform — software architecture" {
@@ -511,7 +510,7 @@ architecture Sniplink :: "Sniplink URL-shortening platform — software architec
 }
 ```
 
-A system landscape (`organization` root), trimmed from [`examples/retail-media/retail-media.arch`](https://github.com/specy-ai/metamodels/blob/main/examples/retail-media/retail-media.arch), whose concept names resolve against [`retail-media.domain`](https://github.com/specy-ai/metamodels/blob/main/examples/retail-media/retail-media.domain):
+A system landscape (`organization` root), trimmed from [`examples/retail-media/retail-media.arch`](https://github.com/specy-ai/specy/blob/main/metamodels/examples/retail-media/retail-media.arch), whose concept names resolve against [`retail-media.domain`](https://github.com/specy-ai/specy/blob/main/metamodels/examples/retail-media/retail-media.domain):
 
 ```
 organization RetailMediaCo
@@ -554,7 +553,7 @@ organization RetailMediaCo
 }
 ```
 
-The [Specy app](https://github.com/specy-ai/app) renders an `architecture` file as a foldable C4 diagram and an `organization` file as a landscape of its systems.
+The [Specy app](https://github.com/specy-ai/specy/tree/main/app) renders an `architecture` file as a foldable C4 diagram and an `organization` file as a landscape of its systems.
 
 ### Synthetic-data scenarios (`.synth`)
 
@@ -613,7 +612,7 @@ scenario OrdersH1_2025 :: "Six months of e-commerce orders" {
 
 </details>
 
-The metamodel is [`SYNTH-METAMODEL.md`](https://github.com/specy-ai/metamodels/blob/main/src/metamodels/SYNTH-METAMODEL.md), the grammar [`synth.ebnf`](https://github.com/specy-ai/metamodels/blob/main/src/grammars/synth.ebnf). The same scenario is also stored as **JSON or YAML**, for programs and language models: one document in three encodings, described by the JSON Schema [`synth-scenario.schema.json`](https://github.com/specy-ai/metamodels/blob/main/src/schemas/synth-scenario.schema.json) and converted between them without loss (metamodel, [Storage formats](https://github.com/specy-ai/metamodels/blob/main/src/metamodels/SYNTH-METAMODEL.md#storage-formats)). `specy-synth parse -f json|yaml` writes that document from a `.synth` (see [Parsers, formats and LSP](#parsers-formats-and-lsp)).
+The metamodel is [`SYNTH-METAMODEL.md`](https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/SYNTH-METAMODEL.md), the grammar [`synth.ebnf`](https://github.com/specy-ai/specy/blob/main/metamodels/src/grammars/synth.ebnf). The same scenario is also stored as **JSON or YAML**, for programs and language models: one document in three encodings, described by the JSON Schema [`synth-scenario.schema.json`](https://github.com/specy-ai/specy/blob/main/metamodels/src/schemas/synth-scenario.schema.json) and converted between them without loss (metamodel, [Storage formats](https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/SYNTH-METAMODEL.md#storage-formats)). `specy-synth parse -f json|yaml` writes that document from a `.synth` (see [Parsers, formats and LSP](#parsers-formats-and-lsp)).
 
 ## Folder Structure
 
@@ -654,7 +653,7 @@ skills/
 └── LICENSE                       # MIT
 ```
 
-The languages live next door, in [metamodels](https://github.com/specy-ai/metamodels): `src/grammars/` (EBNF), `src/metamodels/` (the metamodel of each language and `MODEL-FORMATS.md`), `src/schemas/` (JSON Schemas), `src/langium/` (parsers, converters, LSP and the `specy` CLI), `src/tree-sitters/` and `examples/`. The navigator is the [app](https://github.com/specy-ai/app) repository.
+The languages live next door, in [metamodels](https://github.com/specy-ai/specy/tree/main/metamodels): `src/grammars/` (EBNF), `src/metamodels/` (the metamodel of each language and `MODEL-FORMATS.md`), `src/schemas/` (JSON Schemas), `src/langium/` (parsers, converters, LSP and the `specy` CLI), `src/tree-sitters/` and `examples/`. The navigator is the [app](https://github.com/specy-ai/specy/tree/main/app) repository.
 
 ### Key directories
 
@@ -742,7 +741,7 @@ In your target project, Specy files live under `specy/` at the project root.
 
 ## Parsers, formats and LSP
 
-The [metamodels](https://github.com/specy-ai/metamodels) repository ships [Langium](https://langium.org/)-based parsers for the five languages — `.domain`, `.prd`, `.sysreq`, `.arch`, `.synth` — on one shared service set (so a `.synth` scenario resolves its dot-paths into the `.domain` it names with `domain-source`), a language server, and format converters. Its `specy` CLI reads and writes every model as **DSL, JSON, YAML or Markdown** (`specy convert`, `specy validate`, `specy detect`); the `specy:model-formats` skill drives that loop from Claude Code. `specy-domain parse` renders a `.domain` to JSON, YAML or Markdown; `specy-synth parse` writes the scenario document synthy reads.
+The [metamodels](https://github.com/specy-ai/specy/tree/main/metamodels) repository ships [Langium](https://langium.org/)-based parsers for the five languages — `.domain`, `.prd`, `.sysreq`, `.arch`, `.synth` — on one shared service set (so a `.synth` scenario resolves its dot-paths into the `.domain` it names with `domain-source`), a language server, and format converters. Its `specy` CLI reads and writes every model as **DSL, JSON, YAML or Markdown** (`specy convert`, `specy validate`, `specy detect`); the `specy:model-formats` skill drives that loop from Claude Code. `specy-domain parse` renders a `.domain` to JSON, YAML or Markdown; `specy-synth parse` writes the scenario document synthy reads.
 
 ```bash
 cd ../metamodels
@@ -752,7 +751,7 @@ cd ../metamodels
 ./parse-domain.sh examples/ecommerce/v2/orders.domain -f yaml > orders.yaml
 ```
 
-The full reference — every command and flag, the JSON output, the diagnostics — is in that repository's [README](https://github.com/specy-ai/metamodels#readme).
+The full reference — every command and flag, the JSON output, the diagnostics — is in that repository's [README](https://github.com/specy-ai/specy/tree/main/metamodels#readme).
 
 ## Contributing
 
@@ -777,8 +776,8 @@ src/skills/build.sh                          # Build all skills
 src/skills/build.sh domain-extract-from-code # Build a single skill
 ```
 
-The pre-commit hook blocks commits if `dist/` is out of date with `src/`. The build reads the sibling [metamodels](https://github.com/specy-ai/metamodels) checkout (`../metamodels`, or `$SPECY_METAMODELS`).
+The pre-commit hook blocks commits if `dist/` is out of date with `src/`. The build reads the sibling [metamodels](https://github.com/specy-ai/specy/tree/main/metamodels) checkout (`../metamodels`, or `$SPECY_METAMODELS`).
 
 ### Changing a language
 
-Grammars, metamodels, schemas and examples live in [metamodels](https://github.com/specy-ai/metamodels). Change them there — the EBNF, the Langium and tree-sitter grammars and the metamodel prose together, every example still validating — then rebuild the plugin here and commit the regenerated `dist/`.
+Grammars, metamodels, schemas and examples live in [metamodels](https://github.com/specy-ai/specy/tree/main/metamodels). Change them there — the EBNF, the Langium and tree-sitter grammars and the metamodel prose together, every example still validating — then rebuild the plugin here and commit the regenerated `dist/`.

@@ -14,6 +14,15 @@ part of it, one folder per component.
 | [`website/`](website/) | specy.ai: documentation and reference pages, the published metamodels and JSON Schemas | Hugo, Tailwind, Cloudflare Workers | MIT |
 | [`eval/`](eval/) | Evaluation harness: how much of a real application's domain model the tools recover from its code alone | Node | MIT |
 
+## Install the Claude Code plugin
+
+The `specy` plugin is built into `skills/dist/` and committed, so installing it needs no clone:
+
+```bash
+claude plugin marketplace add specy-ai/specy
+claude plugin install specy@specy
+```
+
 ## Dependencies
 
 `A ──▶ B` reads "A depends on B". Solid lines are build or code dependencies; dotted lines are looser
@@ -100,7 +109,7 @@ never from a committed file.
 
 ## History
 
-Each folder was imported from its own repository (`specy-ai/<name>`; `eval/` was `specy-ai/specy-eval`)
+Each folder was imported from its own repository (`specy-ai/<name>`; `eval/` was `specy-ai/specy-eval`), now archived,
 by a subtree merge: one merge commit per folder places that repository's files under it, after its history
 was cleaned of what is not public. `git log --follow <file>` and `git blame` reach the original commits.
 `app/` is the exception: it was imported as a snapshot of `specy-ai/app` (one commit), whose history stays

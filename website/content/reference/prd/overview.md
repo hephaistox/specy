@@ -7,7 +7,7 @@ description: "Every concept in the Specy product-requirement metamodel at a glan
 
 Each layer below gives a one-sentence definition of every concept and a link to its detailed page. The PRD is the top of the provenance chain — *Product → System Requirement → Domain → Code* — so every concept here is eventually answerable by a testable EARS statement downstream.
 
-The full, authoritative specification is the [PRD metamodel](/reference/prd/metamodel/), served verbatim from [`PRODUCT-REQ-METAMODEL.md`](https://github.com/specy-ai/skills/blob/main/src/metamodels/PRODUCT-REQ-METAMODEL.md) in the [specy-ai/skills](https://github.com/specy-ai/skills/) repository. The diagram below maps every concept and its relations in one place; each node jumps to its definition in the specification.
+The full, authoritative specification is the [PRD metamodel](/reference/prd/metamodel/), served verbatim from [`PRODUCT-REQ-METAMODEL.md`](https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/PRODUCT-REQ-METAMODEL.md) in the [specy-ai/specy](https://github.com/specy-ai/specy/tree/main/metamodels) repository. The diagram below maps every concept and its relations in one place; each node jumps to its definition in the specification.
 
 {{< metamodel-diagram layer="prd" >}}
 

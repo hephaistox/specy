@@ -20,7 +20,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DIST_DIR="$REPO_ROOT/dist"
 
 # The grammars, metamodels, JSON Schemas and examples live in the sibling metamodels repo
-# (https://github.com/specy-ai/metamodels), checked out next to this one; SPECY_METAMODELS
+# (https://github.com/specy-ai/specy/tree/main/metamodels), checked out next to this one; SPECY_METAMODELS
 # overrides its location. The build copies from there into each skill, so dist/ stays self-contained.
 # From a git worktree (e.g. .claude/worktrees/<name>), "next to this one" means next to the main
 # checkout, found through the git common dir.
@@ -43,7 +43,7 @@ done
 if [[ -z "$METAMODELS_DIR" ]]; then
   echo "ERROR: metamodels checkout not found; looked in:" >&2
   printf '         %s\n' "${METAMODELS_CANDIDATES[@]}" >&2
-  echo "       clone https://github.com/specy-ai/metamodels next to this repo, or set SPECY_METAMODELS" >&2
+  echo "       it is the metamodels/ folder of the specy monorepo (https://github.com/specy-ai/specy); or set SPECY_METAMODELS" >&2
   exit 1
 fi
 

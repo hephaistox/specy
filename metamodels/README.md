@@ -84,9 +84,9 @@ File names carry the encoding: `<name>.domain`, `<name>.domain.json`, `<name>.do
 
 - **One document, four encodings**: `specy convert` and `specy validate`. Markdown follows the conventions of [`MODEL-FORMATS.md`](./src/metamodels/MODEL-FORMATS.md), which a person or a language model can write loosely: the reader transpiles what it recognizes to the DSL, the parser validates it, and what it could not place is reported line by line.
 - **Editor integration**: diagnostics, syntax validation and AST navigation through LSP (VS Code extension entry point in `src/extension/main.ts`; Neovim through `vim.lsp.config`). In a `.synth` file an unknown entity, field, state or enum member is an error naming what was expected and the closest candidate.
-- **Parser CLI** (`specy-domain`): parses a `.domain` into JSON, YAML or Markdown, or validates it. The JSON opens with `$schema` and a `parser: { name, version }` header, so consumers such as [synthy](https://github.com/specy-ai/synthy) can pin the shape they understand.
+- **Parser CLI** (`specy-domain`): parses a `.domain` into JSON, YAML or Markdown, or validates it. The JSON opens with `$schema` and a `parser: { name, version }` header, so consumers such as [synthy](https://github.com/specy-ai/specy/tree/main/synthesis) can pin the shape they understand.
 - **Scenario CLI** (`specy-synth`): parses a `.synth` against its `domain-source` into the scenario document synthy reads, as JSON or YAML, or validates it. Semantic rules carry the conflict code synthy would raise (`SYN-E006`, …).
-- **Browser bundle** (`npm run build:browser`): `out/browser/specy-domain-langium.js`, an IIFE exposing `window.SpecyDomainLangium`, vendored by the [Specy app](https://github.com/specy-ai/app).
+- **Browser bundle** (`npm run build:browser`): `out/browser/specy-domain-langium.js`, an IIFE exposing `window.SpecyDomainLangium`, vendored by the [Specy app](https://github.com/specy-ai/specy/tree/main/app).
 
 ### Build
 
@@ -149,11 +149,11 @@ This repository is the one the others build on. Each expects the others as **sib
 
 | Repository | Builds on metamodels for | Location |
 |---|---|---|
-| [skills](https://github.com/specy-ai/skills) | the Claude Code plugin copies the grammars, metamodels, schemas and examples into each skill at build time | `../metamodels` (`SPECY_METAMODELS`) |
-| [app](https://github.com/specy-ai/app) | vendors the browser bundle of the parsers; its check scripts read `examples/` | `../metamodels` (`SPECY_METAMODELS`) |
-| [website](https://github.com/specy-ai/website) | publishes the metamodels verbatim at specy.ai/reference and serves the JSON Schemas at their `$id` | `../metamodels` (`SPECY_METAMODELS`) |
-| [synthy](https://github.com/specy-ai/synthy) | regenerates its test fixtures from `examples/` with the `specy-domain` CLI and ships a copy of the scenario schema | `../metamodels` (`SPECY_METAMODELS`) |
-| [diagram-engine](https://github.com/specy-ai/diagram-engine) | independent: renders the diagrams derived from a model | |
+| [skills](https://github.com/specy-ai/specy/tree/main/skills) | the Claude Code plugin copies the grammars, metamodels, schemas and examples into each skill at build time | `../metamodels` (`SPECY_METAMODELS`) |
+| [app](https://github.com/specy-ai/specy/tree/main/app) | vendors the browser bundle of the parsers; its check scripts read `examples/` | `../metamodels` (`SPECY_METAMODELS`) |
+| [website](https://github.com/specy-ai/specy/tree/main/website) | publishes the metamodels verbatim at specy.ai/reference and serves the JSON Schemas at their `$id` | `../metamodels` (`SPECY_METAMODELS`) |
+| [synthy](https://github.com/specy-ai/specy/tree/main/synthesis) | regenerates its test fixtures from `examples/` with the `specy-domain` CLI and ships a copy of the scenario schema | `../metamodels` (`SPECY_METAMODELS`) |
+| [diagram-engine](https://github.com/specy-ai/specy/tree/main/diagram-engine) | independent: renders the diagrams derived from a model | |
 
 ## Contributing
 

@@ -7,7 +7,7 @@ markdownUrl: "/reference/domain/metamodel.md"
 metamodel:
   layer: "domain"
   file: "DOMAIN-METAMODEL.md"
-  source: "https://github.com/specy-ai/metamodels/blob/main/src/metamodels/DOMAIN-METAMODEL.md"
+  source: "https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/DOMAIN-METAMODEL.md"
   diagram: "diagrams/domain-metamodel.svg"
   download: "specy-domain-metamodel.svg"
 ---

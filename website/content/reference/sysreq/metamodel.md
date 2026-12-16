@@ -7,7 +7,7 @@ markdownUrl: "/reference/sysreq/metamodel.md"
 metamodel:
   layer: "sysreq"
   file: "SYSTEM-REQ-METAMODEL.md"
-  source: "https://github.com/specy-ai/metamodels/blob/main/src/metamodels/SYSTEM-REQ-METAMODEL.md"
+  source: "https://github.com/specy-ai/specy/blob/main/metamodels/src/metamodels/SYSTEM-REQ-METAMODEL.md"
   diagram: "diagrams/sysreq-metamodel.svg"
   download: "specy-sysreq-metamodel.svg"
 ---

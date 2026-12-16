@@ -48,7 +48,7 @@ The Tailwind CLI (`npm run build:css`) writes `static/css/styles.css` for the de
   - `partials/` — `head.html`, `header.html`, `footer.html`, `blog-tag.html`, `examples-nav.html`, `reference-nav.html`
   - `shortcodes/diagram.html` — invoked from reference/example pages to embed mermaid-style diagrams
 - `assets/css/main.css` — master stylesheet (design system + Tailwind directives)
-- `static/js/specy-diagram-engine.js` — the Specy Diagram Engine bundle, **synced via `./sync-diagram-engine.sh`** from the sibling `../diagram-engine/dist/` (github.com/specy-ai/diagram-engine); do not edit directly. `static/js/specy-mindmap.js` is its older predecessor.
+- `static/js/specy-diagram-engine.js` — the Specy Diagram Engine bundle, **synced via `./sync-diagram-engine.sh`** from the sibling `../diagram-engine/dist/` (github.com/specy-ai/specy/tree/main/diagram-engine); do not edit directly. `static/js/specy-mindmap.js` is its older predecessor.
 - `static/img/` — SVG logos and feature icons
 
 ### Design System (in `assets/css/main.css`)

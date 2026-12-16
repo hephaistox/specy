@@ -6,8 +6,8 @@
     "name": "Jeremie Grodziski",
     "email": "jeremie@defsquare.com"
   },
-  "homepage": "https://github.com/specy-ai/skills",
-  "repository": "https://github.com/specy-ai/skills",
+  "homepage": "https://github.com/specy-ai/specy/tree/main/skills",
+  "repository": "https://github.com/specy-ai/specy",
   "license": "MIT",
   "keywords": [
     "ddd",
