@@ -1,0 +1,86 @@
+{
+  "stage": "1-codegraph",
+  "model": {
+    "modules": 599,
+    "moduleEdges": 6147
+  },
+  "validate": {
+    "exit": 0,
+    "conforms": true
+  },
+  "metricsPass": {
+    "exit": 0
+  },
+  "cycles": {
+    "module": {
+      "exit": 3,
+      "components": 2
+    },
+    "type": {
+      "exit": 0,
+      "components": 0
+    }
+  },
+  "layering": [
+    {
+      "rule": "domain imports only domain",
+      "checked": 330,
+      "violations": 0
+    },
+    {
+      "rule": "application never imports infra",
+      "checked": 2468,
+      "violations": 5
+    },
+    {
+      "rule": "infra never imports web, api or handlers",
+      "checked": 199,
+      "violations": 0
+    }
+  ],
+  "explainEstimate": {
+    "kind": "codegraph.explainEstimate/1",
+    "models": {
+      "leaf": "openai/gpt-5.6-luna",
+      "rollup": "openai/gpt-5.6-luna"
+    },
+    "depth": 1,
+    "units": 1848,
+    "layers": 30,
+    "calls": 1812,
+    "promptTokens": 3219807,
+    "completionTokens": 2048740,
+    "byLevel": {
+      "operation": {
+        "calls": 608,
+        "promptTokens": 1076482,
+        "completionTokens": 441520,
+        "units": 644
+      },
+      "type": {
+        "calls": 610,
+        "promptTokens": 1113592,
+        "completionTokens": 792980,
+        "units": 610
+      },
+      "module": {
+        "calls": 594,
+        "promptTokens": 1029733,
+        "completionTokens": 814240,
+        "units": 594
+      }
+    },
+    "byStatus": {
+      "llm": 1812,
+      "template": 36,
+      "reuse": 0,
+      "skip-scope": 0,
+      "skip-budget": 0
+    },
+    "assumptions": {
+      "promptTokens": "characters of the rendered prompts / 4",
+      "completionTokens": "measured on a live run: operation 470, type 530, module 530 tokens per block asked for, plus 120 per word and 125 per glossary entry asked to define (gpt-5.6-luna, reasoning included)",
+      "excluded": "repair re-asks, rate-limit retries"
+    }
+  }
+}

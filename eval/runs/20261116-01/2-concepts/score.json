@@ -1,0 +1,237 @@
+{
+  "stage": "2-concepts",
+  "conventions": {
+    "childlessAggregateIsEntity": true
+  },
+  "typesExplained": 610,
+  "typesOutsideTests": 548,
+  "overall": {
+    "reference": 137,
+    "typeExists": 134,
+    "conceptAgrees": 129,
+    "existsRate": 0.978,
+    "agreement": 0.963
+  },
+  "perKind": {
+    "enum": {
+      "reference": 7,
+      "typeExists": 7,
+      "conceptAgrees": 6,
+      "existsRate": 1,
+      "agreement": 0.857
+    },
+    "value": {
+      "reference": 15,
+      "typeExists": 14,
+      "conceptAgrees": 14,
+      "existsRate": 0.933,
+      "agreement": 1
+    },
+    "entity": {
+      "reference": 15,
+      "typeExists": 15,
+      "conceptAgrees": 12,
+      "existsRate": 1,
+      "agreement": 0.8
+    },
+    "command": {
+      "reference": 47,
+      "typeExists": 47,
+      "conceptAgrees": 46,
+      "existsRate": 1,
+      "agreement": 0.979
+    },
+    "event": {
+      "reference": 51,
+      "typeExists": 50,
+      "conceptAgrees": 50,
+      "existsRate": 0.98,
+      "agreement": 1
+    },
+    "aggregate": {
+      "reference": 1,
+      "typeExists": 1,
+      "conceptAgrees": 1,
+      "existsRate": 1,
+      "agreement": 1
+    },
+    "query": {
+      "reference": 1,
+      "typeExists": 0,
+      "conceptAgrees": 0,
+      "existsRate": 0,
+      "agreement": null
+    }
+  },
+  "confusion": {
+    "enum": {
+      "enum": 6,
+      "unknown": 1
+    },
+    "value": {
+      "valueType": 14
+    },
+    "entity": {
+      "entity": 12,
+      "aggregate": 2,
+      "unknown": 1
+    },
+    "command": {
+      "command": 46,
+      "interface": 1
+    },
+    "event": {
+      "event": 50
+    },
+    "aggregate": {
+      "aggregate": 1
+    }
+  },
+  "disagreements": [
+    {
+      "reference": "enum QuestionKind",
+      "concept": "unknown",
+      "confidence": 0.42,
+      "file": "domain/shared-kernel/questionnaire.ts"
+    },
+    {
+      "reference": "command AddContentLink",
+      "concept": "interface",
+      "confidence": 0.94,
+      "file": "domain/catalog/commands.ts"
+    },
+    {
+      "reference": "entity Trainer",
+      "concept": "aggregate",
+      "confidence": 0.98,
+      "file": "domain/people/trainer.ts"
+    },
+    {
+      "reference": "entity AttestationDeFormation",
+      "concept": "unknown",
+      "confidence": 0.91,
+      "file": "domain/scheduling/compliance/attestation-de-formation.ts"
+    },
+    {
+      "reference": "entity PaymentRecord",
+      "concept": "aggregate",
+      "confidence": 0.97,
+      "file": "domain/accounting/payment-record.ts"
+    }
+  ],
+  "absent": [
+    "value QuestionnaireSection",
+    "query compensation",
+    "event EmargementOpened"
+  ],
+  "store": {
+    "kind": "codegraph.insightsSummary/1",
+    "store": "/home/jeremie/specy-eval/runs/20261116-01/1-codegraph/model.insights.db",
+    "header": {
+      "t": "header",
+      "kind": "codegraph.insights/1",
+      "generatedBy": "@codegraph/insights",
+      "promptVersion": "2",
+      "metamodel": "specy.domain/3",
+      "models": {
+        "leaf": "openai/gpt-5.6-luna",
+        "rollup": "openai/gpt-5.6-luna"
+      },
+      "provider": "openrouter",
+      "depth": 1,
+      "source": {
+        "paths": [
+          "1-codegraph/model.jsonl"
+        ],
+        "langs": [
+          "ts"
+        ],
+        "view": {
+          "name": "all",
+          "filters": []
+        }
+      }
+    },
+    "stats": {
+      "records": 1853,
+      "failures": 0,
+      "byLevel": {
+        "operation": 644,
+        "type": 610,
+        "module": 599
+      },
+      "byOrigin": {
+        "llm": 1817,
+        "template": 36
+      },
+      "byConcept": {
+        "aggregate": 4,
+        "applicationService": 1,
+        "command": 57,
+        "entity": 14,
+        "enum": 35,
+        "event": 63,
+        "infrastructureService": 14,
+        "interface": 21,
+        "notDomain": 313,
+        "repository": 44,
+        "unknown": 19,
+        "valueType": 25
+      },
+      "usage": {
+        "promptTokens": 4137159,
+        "completionTokens": 1675591,
+        "cost": 2.34268004
+      },
+      "withoutWords": 0
+    },
+    "runs": [
+      {
+        "id": 1,
+        "startedAt": "2026-11-16T14:42:37.815Z",
+        "finishedAt": "2026-11-16T15:32:56.519Z",
+        "provider": "openrouter",
+        "models": {
+          "leaf": "openai/gpt-5.6-luna",
+          "rollup": "openai/gpt-5.6-luna"
+        },
+        "depth": 1,
+        "counts": {
+          "llm": 1816,
+          "template": 36,
+          "reused": 0,
+          "failed": 1,
+          "calls": 1811
+        },
+        "usage": {
+          "promptTokens": 4134737,
+          "completionTokens": 1674825,
+          "cost": 2.3416982299999973
+        }
+      },
+      {
+        "id": 2,
+        "startedAt": "2026-11-16T15:33:12.503Z",
+        "finishedAt": "2026-11-16T15:33:36.656Z",
+        "provider": "openrouter",
+        "models": {
+          "leaf": "openai/gpt-5.6-luna",
+          "rollup": "openai/gpt-5.6-luna"
+        },
+        "depth": 1,
+        "counts": {
+          "llm": 2,
+          "template": 36,
+          "reused": 1815,
+          "failed": 0,
+          "calls": 2
+        },
+        "usage": {
+          "promptTokens": 4604,
+          "completionTokens": 2158,
+          "cost": 0.00280765
+        }
+      }
+    ]
+  }
+}

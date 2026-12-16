@@ -1,0 +1,936 @@
+organization Trainings :: "Training-organisation back-office (sessions, learners, Qualiopi compliance, payments)" {
+
+    // NOTE: classification to confirm — package cluster src/domain/people: clients, learners, trainers, managers and the administrator are registered and maintained with the same simple rules
+    subdomain PeopleDirectory supporting :: "Who the organisation deals with: client companies, learners, trainers, managers and administrators"
+
+context People (ppl) :: "Directory of clients, learners, trainers, managers and administrators" {
+
+    requirements-source "people.sysreq"
+    models PeopleDirectory
+
+    map {
+        upstream Scheduling : OHS
+        upstream Compliance : OHS
+        upstream Catalog : OHS
+        upstream Accounting : OHS
+    }
+
+    module People :: "People and organisations" {
+
+        exposes {
+            PeopleApi
+        }
+
+        requires {
+            ClientPersistence
+            LearnerPersistence
+            TrainerPersistence
+            ManagerPersistence
+            AdminPersistence
+        }
+
+        // =============================================================================
+        // Interfaces
+        // =============================================================================
+
+        // source: src/application/handlers/people/index.ts
+        api interface PeopleApi :: "What consumers of the directory may call" {
+            satisfies [REQ-PPL-001]
+            exposes Client.registerClient
+            exposes Client.updateClientDetails
+            exposes Learner.registerLearner
+            exposes Learner.updateLearnerIdentity
+            exposes Trainer.registerTrainer
+            exposes Trainer.updateTrainerIdentity
+            exposes Trainer.storeTrainerSignature
+            exposes Trainer.removeTrainerSignature
+            exposes Manager.registerManager
+            exposes Manager.updateManagerIdentity
+            exposes Manager.storeManagerSignature
+            exposes Manager.removeManagerSignature
+            exposes Admin.rotateAdminPassword
+        }
+
+        // source: src/domain/people/repository.ts
+        spi interface ClientPersistence :: "What the domain needs from persistence for clients" {
+            satisfies [REQ-PPL-016]
+            describes ClientRepository
+            load(id: Ulid) : Client
+            save(client: Client)
+            findByRegistrationNumber(registrationNumber: RegistrationNumber) : Client
+            findAll() : list<Client>
+        }
+
+        // source: src/domain/people/repository.ts
+        spi interface LearnerPersistence :: "What the domain needs from persistence for learners" {
+            satisfies [REQ-PPL-016]
+            describes LearnerRepository
+            load(slug: Slug) : Learner
+            save(learner: Learner)
+            findByClient(clientId: Ulid) : list<Learner>
+            findAll() : list<Learner>
+        }
+
+        // source: src/domain/people/repository.ts
+        spi interface TrainerPersistence :: "What the domain needs from persistence for trainers" {
+            satisfies [REQ-PPL-016]
+            describes TrainerRepository
+            load(slug: Slug) : Trainer
+            save(trainer: Trainer)
+            findByEmail(email: EmailAddress) : Trainer
+            findAll() : list<Trainer>
+        }
+
+        // source: src/domain/people/repository.ts
+        spi interface ManagerPersistence :: "What the domain needs from persistence for managers" {
+            satisfies [REQ-PPL-016]
+            describes ManagerRepository
+            load(slug: Slug) : Manager
+            save(manager: Manager)
+            findByEmail(email: EmailAddress) : Manager
+            findAll() : list<Manager>
+        }
+
+        // source: src/domain/people/repository.ts
+        spi interface AdminPersistence :: "What the domain needs from persistence for administrators" {
+            satisfies [REQ-PPL-016]
+            describes AdminRepository
+            load(username: string) : Admin
+            save(admin: Admin)
+            findByUsername(username: string) : Admin
+        }
+
+        // =============================================================================
+        // Enums
+        // =============================================================================
+
+        // source: src/domain/people/registration-number.ts
+        enum RegistrationKind :: "Which register entry identifies a client company" {
+            satisfies [REQ-PPL-015]
+            siret = "SIRET" :: "One establishment: 14 digits"
+            siren = "SIREN" :: "The legal unit itself: 9 digits"
+        }
+
+        // =============================================================================
+        // Value Objects
+        // =============================================================================
+
+        // source: src/domain/shared-kernel/ulid.ts
+        value Ulid :: "A 26-character Crockford base32 identifier" {
+            satisfies [REQ-PPL-015]
+            fields {
+                value : string pattern("^[0-9A-HJKMNP-TV-Z]{26}$")
+            }
+        }
+
+        // source: src/domain/shared-kernel/slug.ts
+        value Slug :: "A human-readable identifier: lowercase letters, digits and single hyphens" {
+            satisfies [REQ-PPL-015]
+            fields {
+                value : string minLength(1) maxLength(80) pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
+            }
+        }
+
+        // source: src/domain/shared-kernel/email-address.ts
+        value EmailAddress :: "A valid email address, its domain lower-cased" {
+            satisfies [REQ-PPL-015]
+            fields {
+                value : string maxLength(254) pattern("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+            }
+        }
+
+        // source: src/domain/people/registration-number.ts
+        value RegistrationNumber :: "A client company's SIRET or SIREN; the kind is read from the length" {
+            satisfies [REQ-PPL-015]
+            fields {
+                kind : RegistrationKind
+                value : string pattern("^([0-9]{14}|[0-9]{9})$")
+            }
+
+            invariants {
+                kindMatchesLength :: "A SIRET has 14 digits and a SIREN has 9" {
+                    (kind = siret and size(value) = 14) or (kind = siren and size(value) = 9)
+                    enforcement rejection
+                }
+            }
+        }
+
+        // source: src/domain/shared-kernel/signature-image.ts
+        // NOTE: the PNG bytes are modelled as a string: the grammar has no binary type
+        value SignatureImage :: "A hand-drawn signature exported as a PNG of at most 256 KiB" {
+            satisfies [REQ-PPL-015, REQ-PPL-013]
+            fields {
+                png : string
+            }
+
+            invariants {
+                signatureImageNotTooLarge :: "A signature image must not exceed 262144 bytes" {
+                    size(png) <= 262144
+                    enforcement rejection
+                }
+            }
+        }
+
+        // source: src/domain/people/stored-signature.ts
+        value StoredSignature :: "The signature a manager stored once and for all, printed on the conventions they sign" {
+            satisfies [REQ-PPL-009]
+            fields {
+                image : SignatureImage
+                storedAt : datetime
+            }
+        }
+
+        // source: src/domain/people/trainer-signature.ts
+        value TrainerSignature :: "The signature a trainer stored once and for all, reproduced on the documents they sign" {
+            satisfies [REQ-PPL-005]
+            fields {
+                image : SignatureImage
+                storedAt : datetime
+            }
+        }
+
+        // =============================================================================
+        // Entities
+        // =============================================================================
+
+        // source: src/domain/people/client.ts
+        entity Client :: "A client company that buys training sessions" {
+            satisfies [REQ-PPL-001, REQ-PPL-002]
+            identity id : Ulid
+            duplicate detection { registrationNumber }
+            fields {
+                legalName : string
+                registrationNumber : RegistrationNumber immutable
+                billingAddress : string
+                contactFirstName : string
+                contactLastName : string
+                contactEmail : EmailAddress
+                contactPhone : string optional
+                contactTitle : string optional :: "The contact's role, shown as the signatory's capacity on the convention"
+            }
+
+            operations {
+                "Register a client" on RegisterClient {
+                    satisfies [REQ-PPL-001]
+                    unsafe
+                    resolves Client from registerClient.registrationNumber
+
+                    precondition registrationNumberNotRegistered :: "A company is registered once, under its SIRET or SIREN" {
+                        Client is not defined
+                    } rejects "A client is already registered under this registration number"
+
+                    creates Client {
+                        id = registerClient.id
+                        legalName = registerClient.legalName
+                        registrationNumber = registerClient.registrationNumber
+                        billingAddress = registerClient.billingAddress
+                        contactFirstName = registerClient.contactFirstName
+                        contactLastName = registerClient.contactLastName
+                        contactEmail = registerClient.contactEmail
+                        contactPhone = registerClient.contactPhone
+                        contactTitle = registerClient.contactTitle
+                    }
+
+                    emits ClientRegistered {
+                        id = Client.id
+                    }
+                }
+
+                "Update the client details" on UpdateClientDetails {
+                    satisfies [REQ-PPL-003]
+                    unsafe
+                    resolves Client from updateClientDetails.id
+
+                    precondition clientExists :: "The client must exist" {
+                        Client is defined
+                    } rejects "Client not found"
+
+                    sets Client {
+                        legalName = updateClientDetails.legalName ?: legalName
+                        billingAddress = updateClientDetails.billingAddress ?: billingAddress
+                        contactFirstName = updateClientDetails.contactFirstName ?: contactFirstName
+                        contactLastName = updateClientDetails.contactLastName ?: contactLastName
+                        contactEmail = updateClientDetails.contactEmail ?: contactEmail
+                        contactPhone = updateClientDetails.contactPhone ?: contactPhone
+                        contactTitle = updateClientDetails.contactTitle ?: contactTitle
+                    }
+
+                    emits ClientDetailsUpdated {
+                        id = Client.id
+                    }
+                }
+            }
+        }
+
+        // source: src/domain/people/learner.ts
+        entity Learner :: "A person who attends sessions, employed by a client" {
+            satisfies [REQ-PPL-004]
+            identity slug : Slug
+            fields {
+                firstName : string
+                lastName : string
+                email : EmailAddress
+                clientId : Ulid
+                matricule : string maxLength(50)
+            }
+            references {
+                client : Client 1..1
+            }
+
+            operations {
+                "Register a learner" on RegisterLearner {
+                    satisfies [REQ-PPL-004]
+                    unsafe
+                    resolves Learner from registerLearner.slug
+                    resolves Client from registerLearner.clientId
+
+                    precondition learnerSlugNotTaken :: "No learner may already use this slug" {
+                        Learner is not defined
+                    } rejects "A learner with this slug already exists"
+
+                    precondition learnerClientExists :: "The learner's client must exist" {
+                        Client is defined
+                    } rejects "Client not found"
+
+                    creates Learner {
+                        slug = registerLearner.slug
+                        firstName = registerLearner.firstName
+                        lastName = registerLearner.lastName
+                        email = registerLearner.email
+                        clientId = registerLearner.clientId
+                        matricule = registerLearner.matricule
+                    }
+
+                    emits LearnerRegistered {
+                        slug = Learner.slug
+                    }
+                }
+
+                "Update the learner identity" on UpdateLearnerIdentity {
+                    satisfies [REQ-PPL-004]
+                    unsafe
+                    resolves Learner from updateLearnerIdentity.slug
+
+                    precondition learnerExists :: "The learner must exist" {
+                        Learner is defined
+                    } rejects "Learner not found"
+
+                    sets Learner {
+                        firstName = updateLearnerIdentity.firstName ?: firstName
+                        lastName = updateLearnerIdentity.lastName ?: lastName
+                        email = updateLearnerIdentity.email ?: email
+                        clientId = updateLearnerIdentity.clientId ?: clientId
+                        matricule = updateLearnerIdentity.matricule ?: matricule
+                    }
+
+                    emits LearnerIdentityUpdated {
+                        slug = Learner.slug
+                    }
+                }
+            }
+        }
+
+        // source: src/domain/people/trainer.ts
+        entity Trainer :: "A person who teaches sessions" {
+            satisfies [REQ-PPL-005]
+            identity slug : Slug
+            fields {
+                firstName : string
+                lastName : string
+                email : EmailAddress
+                signature : TrainerSignature optional :: "Reproduced on every attendance sheet of the trainer's sessions"
+            }
+
+            operations {
+                "Register a trainer" on RegisterTrainer {
+                    satisfies [REQ-PPL-005, REQ-PPL-006]
+                    unsafe
+                    resolves Trainer from registerTrainer.email
+
+                    precondition trainerEmailNotTaken :: "A trainer is registered once per email" {
+                        Trainer is not defined
+                    } rejects "A trainer with this email is already registered"
+
+                    creates Trainer {
+                        slug = registerTrainer.slug
+                        firstName = registerTrainer.firstName
+                        lastName = registerTrainer.lastName
+                        email = registerTrainer.email
+                    }
+
+                    emits TrainerRegistered {
+                        slug = Trainer.slug
+                    }
+                }
+
+                "Update the trainer identity" on UpdateTrainerIdentity {
+                    satisfies [REQ-PPL-005]
+                    unsafe
+                    resolves Trainer from updateTrainerIdentity.slug
+
+                    precondition trainerExists :: "The trainer must exist" {
+                        Trainer is defined
+                    } rejects "Trainer not found"
+
+                    sets Trainer {
+                        firstName = updateTrainerIdentity.firstName ?: firstName
+                        lastName = updateTrainerIdentity.lastName ?: lastName
+                        email = updateTrainerIdentity.email ?: email
+                    }
+
+                    emits TrainerIdentityUpdated {
+                        slug = Trainer.slug
+                    }
+                }
+
+                "Store the trainer signature" on StoreTrainerSignature {
+                    satisfies [REQ-PPL-007]
+                    unsafe
+                    resolves Trainer from storeTrainerSignature.slug
+
+                    precondition trainerExists :: "The trainer must exist" {
+                        Trainer is defined
+                    } rejects "Trainer not found"
+
+                    sets Trainer {
+                        signature = storeTrainerSignature.signature
+                    }
+
+                    emits TrainerSignatureStored {
+                        slug = Trainer.slug
+                    }
+                }
+
+                "Remove the trainer signature" on RemoveTrainerSignature {
+                    satisfies [REQ-PPL-007, REQ-PPL-014]
+                    unsafe
+                    resolves Trainer from removeTrainerSignature.slug
+
+                    precondition trainerExists :: "The trainer must exist" {
+                        Trainer is defined
+                    } rejects "Trainer not found"
+
+                    precondition trainerHasSignature :: "There must be a stored signature to remove" {
+                        Trainer.signature is defined
+                    } rejects "The trainer has no stored signature to remove"
+
+                    // NOTE: sets cannot clear a field (the grammar has no null literal): the stored signature becomes absent and the sheets' trainer box is signed on paper
+
+                    emits TrainerSignatureRemoved {
+                        slug = Trainer.slug
+                    }
+                }
+            }
+        }
+
+        // source: src/domain/people/manager.ts
+        entity Manager :: "A founder of the organisation, entitled to sign conventions; has no login" {
+            satisfies [REQ-PPL-008]
+            identity slug : Slug
+            fields {
+                firstName : string
+                lastName : string
+                email : EmailAddress
+                title : string :: "The capacity printed after the name on the convention, e.g. Gérant"
+                signature : StoredSignature optional :: "Printed in the organisme box of every convention this manager signs"
+            }
+
+            operations {
+                "Register a manager" on RegisterManager {
+                    satisfies [REQ-PPL-008, REQ-PPL-010, REQ-PPL-012]
+                    unsafe
+                    resolves Manager from registerManager.slug
+
+                    precondition managerSlugNotTaken :: "No manager may already use this slug" {
+                        Manager is not defined
+                    } rejects "A manager with this slug already exists"
+
+                    // UNCLEAR: no manager may already be registered with the same email, and one person keeps the same slug and email in every role: registering under a trainer's or learner's email with another slug, or under their slug with another email, is refused as an identity conflict (needs lookups by email across three aggregates)
+
+                    creates Manager {
+                        slug = registerManager.slug
+                        firstName = registerManager.firstName
+                        lastName = registerManager.lastName
+                        email = registerManager.email
+                        title = registerManager.title
+                    }
+
+                    emits ManagerRegistered {
+                        slug = Manager.slug
+                    }
+                }
+
+                "Update the manager identity" on UpdateManagerIdentity {
+                    satisfies [REQ-PPL-008]
+                    unsafe
+                    resolves Manager from updateManagerIdentity.slug
+
+                    precondition managerExists :: "The manager must exist" {
+                        Manager is defined
+                    } rejects "Manager not found"
+
+                    precondition titleNotBlank :: "A manager needs a title" {
+                        size(updateManagerIdentity.title) > 0
+                    } rejects "A manager needs a title (the capacity printed on the convention)"
+
+                    sets Manager {
+                        firstName = updateManagerIdentity.firstName ?: firstName
+                        lastName = updateManagerIdentity.lastName ?: lastName
+                        email = updateManagerIdentity.email ?: email
+                        title = updateManagerIdentity.title ?: title
+                    }
+
+                    emits ManagerIdentityUpdated {
+                        slug = Manager.slug
+                    }
+                }
+
+                "Store the manager signature" on StoreManagerSignature {
+                    satisfies [REQ-PPL-009]
+                    unsafe
+                    resolves Manager from storeManagerSignature.slug
+
+                    precondition managerExists :: "The manager must exist" {
+                        Manager is defined
+                    } rejects "Manager not found"
+
+                    sets Manager {
+                        signature = storeManagerSignature.signature
+                    }
+
+                    emits ManagerSignatureStored {
+                        slug = Manager.slug
+                    }
+                }
+
+                "Remove the manager signature" on RemoveManagerSignature {
+                    satisfies [REQ-PPL-009, REQ-PPL-017]
+                    unsafe
+                    resolves Manager from removeManagerSignature.slug
+
+                    precondition managerExists :: "The manager must exist" {
+                        Manager is defined
+                    } rejects "Manager not found"
+
+                    precondition managerHasSignature :: "There must be a stored signature to remove" {
+                        Manager.signature is defined
+                    } rejects "The manager has no stored signature to remove"
+
+                    // NOTE: sets cannot clear a field (the grammar has no null literal): the stored signature becomes absent and the conventions' organisme box is signed on paper
+
+                    emits ManagerSignatureRemoved {
+                        slug = Manager.slug
+                    }
+                }
+            }
+
+            invariants {
+                titleNotBlank :: "A manager always has a title" {
+                    size(title) > 0
+                    enforcement rejection
+                }
+            }
+        }
+
+        // source: src/domain/people/admin.ts
+        // NOTE: password hashing is done by a PasswordHasher adapter outside the domain (infrastructure)
+        entity Admin :: "A back-office administrator" {
+            satisfies [REQ-PPL-011, REQ-PPL-018]
+            identity username : string
+            fields {
+                passwordHash : string
+            }
+
+            operations {
+                "Rotate the administrator password" on RotateAdminPassword {
+                    satisfies [REQ-PPL-011]
+                    unsafe
+                    resolves Admin from rotateAdminPassword.username
+
+                    precondition adminExists :: "The administrator must exist" {
+                        Admin is defined
+                    } rejects "Administrator not found"
+
+                    precondition newHashNotBlank :: "The new password hash must not be empty" {
+                        size(rotateAdminPassword.newPasswordHash) > 0
+                    } rejects "The new password must not be empty"
+
+                    sets Admin {
+                        passwordHash = rotateAdminPassword.newPasswordHash
+                    }
+
+                    emits AdminPasswordRotated {
+                        username = Admin.username
+                    }
+                }
+            }
+
+            invariants {
+                usernameFormat :: "A username is 3 to 50 lowercase letters, digits, hyphens or underscores" {
+                    username matches "^[a-z0-9_-]{3,50}$"
+                    enforcement rejection
+                }
+                passwordHashNotBlank :: "An administrator always has a non-empty password hash" {
+                    size(passwordHash) > 0
+                    enforcement rejection
+                }
+            }
+        }
+
+        // =============================================================================
+        // Repositories
+        // =============================================================================
+
+        // source: src/domain/people/repository.ts
+        repository ClientRepository for Client {
+            satisfies [REQ-PPL-016]
+            described-by ClientPersistence
+            load(id: Ulid) : Client
+            save(client: Client)
+            findByRegistrationNumber(registrationNumber: RegistrationNumber) : Client
+            findAll() : list<Client>
+        }
+
+        // source: src/domain/people/repository.ts
+        repository LearnerRepository for Learner {
+            satisfies [REQ-PPL-016]
+            described-by LearnerPersistence
+            load(slug: Slug) : Learner
+            save(learner: Learner)
+            findByClient(clientId: Ulid) : list<Learner>
+            findAll() : list<Learner>
+        }
+
+        // source: src/domain/people/repository.ts
+        repository TrainerRepository for Trainer {
+            satisfies [REQ-PPL-016]
+            described-by TrainerPersistence
+            load(slug: Slug) : Trainer
+            save(trainer: Trainer)
+            findByEmail(email: EmailAddress) : Trainer
+            findAll() : list<Trainer>
+        }
+
+        // source: src/domain/people/repository.ts
+        repository ManagerRepository for Manager {
+            satisfies [REQ-PPL-016]
+            described-by ManagerPersistence
+            load(slug: Slug) : Manager
+            save(manager: Manager)
+            findByEmail(email: EmailAddress) : Manager
+            findAll() : list<Manager>
+        }
+
+        // source: src/domain/people/repository.ts
+        repository AdminRepository for Admin {
+            satisfies [REQ-PPL-016]
+            described-by AdminPersistence
+            load(username: string) : Admin
+            save(admin: Admin)
+            findByUsername(username: string) : Admin
+        }
+
+        // =============================================================================
+        // Commands
+        // =============================================================================
+
+        // source: src/domain/people/commands.ts
+        command RegisterClient :: "Register a client company" {
+            satisfies [REQ-PPL-001]
+            identity correlationId : Ulid
+            fields {
+                id : Ulid
+                legalName : string
+                registrationNumber : string :: "SIRET (14 digits) or SIREN (9 digits)"
+                billingAddress : string
+                contactFirstName : string
+                contactLastName : string
+                contactEmail : string
+                contactPhone : string optional
+                contactTitle : string optional
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command UpdateClientDetails :: "Change the details of a client" {
+            satisfies [REQ-PPL-003]
+            identity correlationId : Ulid
+            fields {
+                id : Ulid
+                legalName : string optional
+                billingAddress : string optional
+                contactFirstName : string optional
+                contactLastName : string optional
+                contactEmail : string optional
+                contactPhone : string optional
+                contactTitle : string optional
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command RegisterTrainer :: "Register a trainer" {
+            satisfies [REQ-PPL-005]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                firstName : string
+                lastName : string
+                email : string
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command UpdateTrainerIdentity :: "Change the identity of a trainer" {
+            satisfies [REQ-PPL-005]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                firstName : string optional
+                lastName : string optional
+                email : string optional
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command StoreTrainerSignature :: "Store (or replace) the trainer's drawn signature" {
+            satisfies [REQ-PPL-007]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                signature : TrainerSignature
+                storedAt : datetime
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command RemoveTrainerSignature :: "Remove the trainer's stored signature" {
+            satisfies [REQ-PPL-007]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command RegisterManager :: "Register a founder as a manager" {
+            satisfies [REQ-PPL-008]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                firstName : string
+                lastName : string
+                email : string
+                title : string :: "The capacity printed after the name on the convention"
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command UpdateManagerIdentity :: "Change the identity of a manager" {
+            satisfies [REQ-PPL-008]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                firstName : string optional
+                lastName : string optional
+                email : string optional
+                title : string optional
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command StoreManagerSignature :: "Store (or replace) the manager's drawn signature" {
+            satisfies [REQ-PPL-009]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                signature : StoredSignature
+                storedAt : datetime
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command RemoveManagerSignature :: "Remove the manager's stored signature" {
+            satisfies [REQ-PPL-009]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command RegisterLearner :: "Register a learner" {
+            satisfies [REQ-PPL-004]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                firstName : string
+                lastName : string
+                email : string
+                clientId : Ulid
+                matricule : string
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command UpdateLearnerIdentity :: "Change the identity of a learner" {
+            satisfies [REQ-PPL-004]
+            identity correlationId : Ulid
+            fields {
+                slug : string
+                firstName : string optional
+                lastName : string optional
+                email : string optional
+                clientId : Ulid optional
+                matricule : string optional
+            }
+        }
+
+        // source: src/domain/people/commands.ts
+        command RotateAdminPassword :: "Replace an administrator's password hash" {
+            satisfies [REQ-PPL-011]
+            identity correlationId : Ulid
+            fields {
+                username : string
+                newPasswordHash : string
+            }
+        }
+
+        // =============================================================================
+        // Events
+        // =============================================================================
+
+        // source: src/domain/people/events.ts
+        event ClientRegistered :: "A client was registered" {
+            satisfies [REQ-PPL-001]
+            about Client
+            caused-by RegisterClient
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event ClientDetailsUpdated :: "The details of a client changed" {
+            satisfies [REQ-PPL-003]
+            about Client
+            caused-by UpdateClientDetails
+            fields {
+                id : Ulid
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event TrainerRegistered :: "A trainer was registered" {
+            satisfies [REQ-PPL-005]
+            about Trainer
+            caused-by RegisterTrainer
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event TrainerIdentityUpdated :: "The identity of a trainer changed" {
+            satisfies [REQ-PPL-005]
+            about Trainer
+            caused-by UpdateTrainerIdentity
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event TrainerSignatureStored :: "A trainer stored a signature" {
+            satisfies [REQ-PPL-007]
+            about Trainer
+            caused-by StoreTrainerSignature
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event TrainerSignatureRemoved :: "A trainer's signature was removed" {
+            satisfies [REQ-PPL-007]
+            about Trainer
+            caused-by RemoveTrainerSignature
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event ManagerRegistered :: "A manager was registered" {
+            satisfies [REQ-PPL-008]
+            about Manager
+            caused-by RegisterManager
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event ManagerIdentityUpdated :: "The identity of a manager changed" {
+            satisfies [REQ-PPL-008]
+            about Manager
+            caused-by UpdateManagerIdentity
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event ManagerSignatureStored :: "A manager stored a signature" {
+            satisfies [REQ-PPL-009]
+            about Manager
+            caused-by StoreManagerSignature
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event ManagerSignatureRemoved :: "A manager's signature was removed" {
+            satisfies [REQ-PPL-009]
+            about Manager
+            caused-by RemoveManagerSignature
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event LearnerRegistered :: "A learner was registered" {
+            satisfies [REQ-PPL-004]
+            about Learner
+            caused-by RegisterLearner
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event LearnerIdentityUpdated :: "The identity of a learner changed" {
+            satisfies [REQ-PPL-004]
+            about Learner
+            caused-by UpdateLearnerIdentity
+            fields {
+                slug : string
+            }
+        }
+
+        // source: src/domain/people/events.ts
+        event AdminPasswordRotated :: "An administrator's password was replaced" {
+            satisfies [REQ-PPL-011]
+            about Admin
+            caused-by RotateAdminPassword
+            fields {
+                username : string
+            }
+        }
+
+    } // module People
+
+} // context People
+
+} // organization Trainings

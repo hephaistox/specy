@@ -1,0 +1,513 @@
+requirements "compliance" scoped-to Compliance {
+
+  module "Use cases" {
+
+    REQ-CMP-001 "Compliance use cases are exposed" : ubiquitous
+      :: "Single public surface of the compliance module."
+      "The system shall expose to its consumers the use cases to issue and sign conventions, issue attestations, create and submit surveys and needs assessments, evaluate learners and send convocations and certificates."
+      priority must
+
+    REQ-CMP-002 "Issue a convention de formation" : event-driven
+      :: "One tripartite convention exists per session."
+      "When a convention is issued for a session, the system shall create it unsigned with a snapshot of the programme and the session price, email it to the client contact, and record that it was issued."
+      priority must
+
+    REQ-CMP-003 "Sign the convention for the organisation" : event-driven
+      :: "Both parties must sign."
+      "When the organisation signs a convention, the system shall keep the signature date, move the convention to fully signed if the client already signed, and record the signature."
+      priority must
+
+    REQ-CMP-004 "Sign the convention for the client" : event-driven
+      :: "Both parties must sign."
+      "When the client signs a convention, the system shall keep the signature date, move the convention to fully signed if the organisation already signed, and record the signature."
+      priority must
+
+    REQ-CMP-005 "Convention signature lifecycle" : state-driven
+      :: "The convention progresses only forward."
+      "While a convention is draft, organisation-signed or client-signed, when the missing party signs, the system shall move the convention toward fully signed, which is final."
+      priority must
+
+    REQ-CMP-006 "Issue an attestation" : event-driven
+      :: "Attestation of attended hours is Qualiopi evidence."
+      "When an attestation is issued for a learner, the system shall keep it with the attended hours and the programme snapshot, email it to the learner and record the issue."
+      priority must
+
+    REQ-CMP-007 "Issue attestations on completion" : event-driven
+      :: "Attestations are automatic after completion."
+      "When a session is completed, the system shall issue an attestation for each enrolled learner who has none yet, with the hours computed from the half-days signed."
+      priority must
+
+    REQ-CMP-008 "Create the satisfaction surveys" : event-driven
+      :: "Document 3 of the Qualiopi dossier."
+      "When the surveys of a session are created, the system shall create one pending survey per enrolled learner who has none, email each learner a personal link and record the document as sent."
+      priority must
+
+    REQ-CMP-009 "Submit a satisfaction survey" : event-driven
+      :: "Submitted surveys are immutable evidence."
+      "When a learner submits a survey, the system shall keep the ratings and feedback, mark the survey submitted and its register entry complete, and record the submission."
+      priority must
+
+    REQ-CMP-010 "Create the needs assessments" : event-driven
+      :: "Document 1 of the Qualiopi dossier, based on the programme questionnaire."
+      "When the needs assessments of a session are created, the system shall create one pending assessment per enrolled learner who has none, email each a personal link and record the document as sent."
+      priority must
+
+    REQ-CMP-011 "Submit a needs assessment" : event-driven
+      :: "Answers re-render faithfully even if the questionnaire later changes."
+      "When a learner submits a needs assessment, the system shall keep the answers with the questionnaire as it was asked, mark it submitted and its register entry complete, and record the submission."
+      priority must
+
+    REQ-CMP-012 "Evaluate a learner" : event-driven
+      :: "Document 4, filled by the trainer."
+      "When a trainer evaluates a learner of a session, the system shall keep the skill scores and written assessment, mark the register entry complete and record the evaluation."
+      priority must
+
+    REQ-CMP-013 "Track the Qualiopi documents" : ubiquitous
+      :: "The register is legal audit evidence."
+      "The system shall keep for each session a register of the five Qualiopi documents per enrolled learner, with their sending and completion dates and the key of their rendered PDF, whose state never regresses."
+      priority must
+
+    REQ-CMP-014 "Send the convocations" : event-driven
+      :: "Document 2 of the Qualiopi dossier."
+      "When convocations are sent for a planned session, the system shall render and email a convocation to each enrolled learner, record each as sent in the register and record that the convocations were sent."
+      priority must
+
+    REQ-CMP-015 "Send the certificates" : event-driven
+      :: "Document 5 of the Qualiopi dossier."
+      "When certificates are sent for a completed session, the system shall render and email a certificate to each learner, record each as sent in the register and record that the certificates were sent."
+      priority must
+
+    REQ-CMP-016 "Consult compliance records" : ubiquitous
+      :: "Read side of the compliance records."
+      "The system shall let consumers retrieve the convention and the document register of a session and list its attestations."
+      priority must
+
+  }
+
+  module "Structure" {
+
+    REQ-CMP-017 "Persistence of aggregates" : ubiquitous
+      :: "The domain is independent of the storage technology."
+      "The system shall persist and retrieve the aggregates of this context through the persistence ports the domain requires."
+      priority must
+
+    REQ-CMP-018 "External integrations" : ubiquitous
+      :: "Vendor products are interchangeable behind ports."
+      "The system shall reach external products (email, document rendering, accounting) only through the ports the domain requires."
+      priority must
+
+    REQ-CMP-019 "Domain vocabulary and invariants" : ubiquitous
+      :: "Enumerations, value objects and read-only copies of data owned elsewhere define the language of the context."
+      "The system shall use the shared vocabulary, value types and reference data of this context consistently and shall enforce their validity rules."
+      priority must
+
+  }
+
+  module "Business rules" {
+
+    REQ-CMP-020 "EntreeDocument: A completed entry records when it was completed" : ubiquitous
+      :: "Invariant completedEntryHasCompletionDate of EntreeDocument, enforced by rejection."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall ensure that a completed entry records when it was completed."
+      priority must
+
+    REQ-CMP-021 "EntreeDocument: A pending entry has neither been sent nor completed" : ubiquitous
+      :: "Invariant pendingEntryHasNoCompletionDate of EntreeDocument, enforced by rejection."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall ensure that a pending entry has neither been sent nor completed."
+      priority must
+
+    REQ-CMP-022 "EntreeDocument: The convocation and the certificate are receive-only: they stop at sent" : ubiquitous
+      :: "Invariant receiveOnlyDocumentsAreNeverCompleted of EntreeDocument, enforced by rejection."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall ensure that the convocation and the certificate are receive-only: they stop at sent."
+      priority must
+
+    REQ-CMP-023 "EntreeDocument: The trainer's evaluation of the learner is never emailed" : ubiquitous
+      :: "Invariant trainerFilledDocumentIsNeverSent of EntreeDocument, enforced by rejection."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall ensure that the trainer's evaluation of the learner is never emailed."
+      priority must
+
+    REQ-CMP-024 "Reaction AutoIssueAttestationsOnCompletion" : event-driven
+      :: "Reactive rule: the only way an event causes a command."
+      source "src/application/policies/auto-issue-attestations.ts"
+      "When SessionCompleted occurs, the system shall issue the command IssueAttestation: Once a session is completed, every enrolled learner without an attestation gets one."
+      priority must
+
+    REQ-CMP-025 "ConventionDeFormation: The session must exist" : unwanted
+      :: "Guard sessionMustExist of 'Issue a convention'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'The session must exist' is not met when 'Issue a convention' is requested, then the system shall reject the request with the message 'Session not found'."
+      priority must
+
+    REQ-CMP-026 "ConventionDeFormation: The session's programme must exist" : unwanted
+      :: "Guard programMustExist of 'Issue a convention'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'The session's programme must exist' is not met when 'Issue a convention' is requested, then the system shall reject the request with the message 'Programme not found'."
+      priority must
+
+    REQ-CMP-027 "ConventionDeFormation: A convention is issued once per session" : unwanted
+      :: "Guard oneConventionPerSession of 'Issue a convention'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'A convention is issued once per session' is not met when 'Issue a convention' is requested, then the system shall reject the request with the message 'A convention has already been issued for this session'."
+      priority must
+
+    REQ-CMP-028 "ConventionDeFormation: The convention must exist" : unwanted
+      :: "Guard conventionMustExist of 'Sign the convention for the organisation'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'The convention must exist' is not met when 'Sign the convention for the organisation' is requested, then the system shall reject the request with the message 'Convention not found'."
+      priority must
+
+    REQ-CMP-029 "ConventionDeFormation: The organisation signs once" : unwanted
+      :: "Guard orgNotYetSigned of 'Sign the convention for the organisation'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'The organisation signs once' is not met when 'Sign the convention for the organisation' is requested, then the system shall reject the request with the message 'The convention has already been signed by the organisation'."
+      priority must
+
+    REQ-CMP-030 "ConventionDeFormation: The convention must exist" : unwanted
+      :: "Guard conventionMustExist of 'Sign the convention for the client'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'The convention must exist' is not met when 'Sign the convention for the client' is requested, then the system shall reject the request with the message 'Convention not found'."
+      priority must
+
+    REQ-CMP-031 "ConventionDeFormation: The client signs once" : unwanted
+      :: "Guard clientNotYetSigned of 'Sign the convention for the client'."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "If the rule 'The client signs once' is not met when 'Sign the convention for the client' is requested, then the system shall reject the request with the message 'The convention has already been signed by the client'."
+      priority must
+
+    REQ-CMP-032 "ConventionDeFormation: initial state draft" : event-driven
+      :: "Initial transition of the ConventionDeFormation lifecycle."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "When 'Issue a convention' is performed, the system shall put the ConventionDeFormation in the state draft."
+      priority must
+
+    REQ-CMP-033 "ConventionDeFormation: draft to orgSigned" : state-driven
+      :: "Lifecycle transition of the ConventionDeFormation."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "While the ConventionDeFormation is in the state draft, when 'Sign the convention for the organisation' is performed, the system shall move it to the state orgSigned."
+      priority must
+
+    REQ-CMP-034 "ConventionDeFormation: draft to clientSigned" : state-driven
+      :: "Lifecycle transition of the ConventionDeFormation."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "While the ConventionDeFormation is in the state draft, when 'Sign the convention for the client' is performed, the system shall move it to the state clientSigned."
+      priority must
+
+    REQ-CMP-035 "ConventionDeFormation: orgSigned to fullySigned" : state-driven
+      :: "Lifecycle transition of the ConventionDeFormation."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "While the ConventionDeFormation is in the state orgSigned, when 'Sign the convention for the client' is performed, the system shall move it to the state fullySigned."
+      priority must
+
+    REQ-CMP-036 "ConventionDeFormation: clientSigned to fullySigned" : state-driven
+      :: "Lifecycle transition of the ConventionDeFormation."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "While the ConventionDeFormation is in the state clientSigned, when 'Sign the convention for the organisation' is performed, the system shall move it to the state fullySigned."
+      priority must
+
+    REQ-CMP-037 "ConventionDeFormation: A fully signed convention carries both signature dates" : ubiquitous
+      :: "Invariant fullySignedHasBothSignatures of ConventionDeFormation, enforced by rejection."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "The system shall ensure that a fully signed convention carries both signature dates."
+      priority must
+
+    REQ-CMP-038 "AttestationDeFormation: The learner must exist" : unwanted
+      :: "Guard learnerMustExist of 'Issue an attestation'."
+      source "src/domain/scheduling/compliance/attestation-de-formation.ts"
+      "If the rule 'The learner must exist' is not met when 'Issue an attestation' is requested, then the system shall reject the request with the message 'Learner not found'."
+      priority must
+
+    REQ-CMP-039 "AttestationDeFormation: Attended hours cannot be negative" : unwanted
+      :: "Guard hoursNotNegative of 'Issue an attestation'."
+      source "src/domain/scheduling/compliance/attestation-de-formation.ts"
+      "If the rule 'Attended hours cannot be negative' is not met when 'Issue an attestation' is requested, then the system shall reject the request with the message 'The attended hours must be zero or more'."
+      priority must
+
+    REQ-CMP-040 "SatisfactionSurvey: The session must exist" : unwanted
+      :: "Guard sessionMustExist of 'Create the surveys of a session'."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "If the rule 'The session must exist' is not met when 'Create the surveys of a session' is requested, then the system shall reject the request with the message 'Session not found'."
+      priority must
+
+    REQ-CMP-041 "SatisfactionSurvey: The survey must exist" : unwanted
+      :: "Guard surveyMustExist of 'Submit a survey'."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "If the rule 'The survey must exist' is not met when 'Submit a survey' is requested, then the system shall reject the request with the message 'Survey not found'."
+      priority must
+
+    REQ-CMP-042 "SatisfactionSurvey: A survey is submitted once" : unwanted
+      :: "Guard notYetSubmitted of 'Submit a survey'."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "If the rule 'A survey is submitted once' is not met when 'Submit a survey' is requested, then the system shall reject the request with the message 'The survey has already been submitted'."
+      priority must
+
+    REQ-CMP-043 "SatisfactionSurvey: The trainer is rated on exactly the four criteria" : unwanted
+      :: "Guard fourTrainerRatings of 'Submit a survey'."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "If the rule 'The trainer is rated on exactly the four criteria' is not met when 'Submit a survey' is requested, then the system shall reject the request with the message 'Incomplete trainer ratings'."
+      priority must
+
+    REQ-CMP-044 "SatisfactionSurvey: The content is rated on exactly the five criteria" : unwanted
+      :: "Guard fiveContentRatings of 'Submit a survey'."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "If the rule 'The content is rated on exactly the five criteria' is not met when 'Submit a survey' is requested, then the system shall reject the request with the message 'Incomplete content ratings'."
+      priority must
+
+    REQ-CMP-045 "SatisfactionSurvey: initial state pending" : event-driven
+      :: "Initial transition of the SatisfactionSurvey lifecycle."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "When 'Create the surveys of a session' is performed, the system shall put the SatisfactionSurvey in the state pending."
+      priority must
+
+    REQ-CMP-046 "SatisfactionSurvey: pending to submitted" : state-driven
+      :: "Lifecycle transition of the SatisfactionSurvey."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "While the SatisfactionSurvey is in the state pending, when 'Submit a survey' is performed, the system shall move it to the state submitted."
+      priority must
+
+    REQ-CMP-047 "SatisfactionSurvey: A submitted survey carries its date and general feedback" : ubiquitous
+      :: "Invariant submittedSurveyIsComplete of SatisfactionSurvey, enforced by rejection."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "The system shall ensure that a submitted survey carries its date and general feedback."
+      priority must
+
+    REQ-CMP-048 "EvaluationDesBesoins: The session must exist" : unwanted
+      :: "Guard sessionMustExist of 'Create the needs assessments of a session'."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "If the rule 'The session must exist' is not met when 'Create the needs assessments of a session' is requested, then the system shall reject the request with the message 'Session not found'."
+      priority must
+
+    REQ-CMP-049 "EvaluationDesBesoins: The session's programme must exist" : unwanted
+      :: "Guard programMustExist of 'Create the needs assessments of a session'."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "If the rule 'The session's programme must exist' is not met when 'Create the needs assessments of a session' is requested, then the system shall reject the request with the message 'Programme not found'."
+      priority must
+
+    REQ-CMP-050 "EvaluationDesBesoins: The programme must define its needs questionnaire before the assessment is sent" : unwanted
+      :: "Guard questionnaireDefined of 'Create the needs assessments of a session'."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "If the rule 'The programme must define its needs questionnaire before the assessment is sent' is not met when 'Create the needs assessments of a session' is requested, then the system shall reject the request with the message 'The programme defines no needs questionnaire: define it before sending the needs assessment'."
+      priority must
+
+    REQ-CMP-051 "EvaluationDesBesoins: The needs assessment must exist" : unwanted
+      :: "Guard evaluationMustExist of 'Submit a needs assessment'."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "If the rule 'The needs assessment must exist' is not met when 'Submit a needs assessment' is requested, then the system shall reject the request with the message 'Needs assessment not found'."
+      priority must
+
+    REQ-CMP-052 "EvaluationDesBesoins: A needs assessment is submitted once" : unwanted
+      :: "Guard notYetSubmitted of 'Submit a needs assessment'."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "If the rule 'A needs assessment is submitted once' is not met when 'Submit a needs assessment' is requested, then the system shall reject the request with the message 'The needs assessment has already been submitted'."
+      priority must
+
+    REQ-CMP-053 "EvaluationDesBesoins: The answers section is required" : unwanted
+      :: "Guard answersProvided of 'Submit a needs assessment'."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "If the rule 'The answers section is required' is not met when 'Submit a needs assessment' is requested, then the system shall reject the request with the message 'The needs assessment requires its answers'."
+      priority must
+
+    REQ-CMP-054 "EvaluationDesBesoins: initial state pending" : event-driven
+      :: "Initial transition of the EvaluationDesBesoins lifecycle."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "When 'Create the needs assessments of a session' is performed, the system shall put the EvaluationDesBesoins in the state pending."
+      priority must
+
+    REQ-CMP-055 "EvaluationDesBesoins: pending to submitted" : state-driven
+      :: "Lifecycle transition of the EvaluationDesBesoins."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "While the EvaluationDesBesoins is in the state pending, when 'Submit a needs assessment' is performed, the system shall move it to the state submitted."
+      priority must
+
+    REQ-CMP-056 "LearnerEvaluation: The session must exist" : unwanted
+      :: "Guard sessionMustExist of 'Evaluate a learner'."
+      source "src/domain/scheduling/compliance/learner-evaluation.ts"
+      "If the rule 'The session must exist' is not met when 'Evaluate a learner' is requested, then the system shall reject the request with the message 'Session not found'."
+      priority must
+
+    REQ-CMP-057 "LearnerEvaluation: Only a trainer of the session evaluates its learners" : unwanted
+      :: "Guard trainerMustBeAssigned of 'Evaluate a learner'."
+      source "src/domain/scheduling/compliance/learner-evaluation.ts"
+      "If the rule 'Only a trainer of the session evaluates its learners' is not met when 'Evaluate a learner' is requested, then the system shall reject the request with the message 'This trainer is not assigned to the session'."
+      priority must
+
+    REQ-CMP-058 "LearnerEvaluation: A learner is evaluated once per session" : unwanted
+      :: "Guard notYetEvaluated of 'Evaluate a learner'."
+      source "src/domain/scheduling/compliance/learner-evaluation.ts"
+      "If the rule 'A learner is evaluated once per session' is not met when 'Evaluate a learner' is requested, then the system shall reject the request with the message 'An evaluation for this learner in this session already exists'."
+      priority must
+
+    REQ-CMP-059 "LearnerEvaluation: An evaluation scores at least one skill" : unwanted
+      :: "Guard hasSkillScores of 'Evaluate a learner'."
+      source "src/domain/scheduling/compliance/learner-evaluation.ts"
+      "If the rule 'An evaluation scores at least one skill' is not met when 'Evaluate a learner' is requested, then the system shall reject the request with the message 'An evaluation requires at least one skill score'."
+      priority must
+
+    REQ-CMP-060 "LearnerEvaluation: An evaluation has a written assessment" : unwanted
+      :: "Guard hasWrittenAssessment of 'Evaluate a learner'."
+      source "src/domain/scheduling/compliance/learner-evaluation.ts"
+      "If the rule 'An evaluation has a written assessment' is not met when 'Evaluate a learner' is requested, then the system shall reject the request with the message 'The written assessment must not be empty'."
+      priority must
+
+    REQ-CMP-061 "RegistreDocumentsQualiopi: Only documents emailed to the learner can be marked sent" : unwanted
+      :: "Guard documentIsEmailable of 'recordSent'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'Only documents emailed to the learner can be marked sent' is not met when 'recordSent' is requested, then the system shall reject the request with the message 'This document is trainer-filled and is never emailed'."
+      priority must
+
+    REQ-CMP-062 "RegistreDocumentsQualiopi: Only documents with a completion step can be completed" : unwanted
+      :: "Guard documentIsCompletable of 'recordCompleted'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'Only documents with a completion step can be completed' is not met when 'recordCompleted' is requested, then the system shall reject the request with the message 'This document is receive-only and has no completion step'."
+      priority must
+
+    REQ-CMP-063 "RegistreDocumentsQualiopi: The session must exist" : unwanted
+      :: "Guard sessionMustExist of 'Send the convocations'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'The session must exist' is not met when 'Send the convocations' is requested, then the system shall reject the request with the message 'Session not found'."
+      priority must
+
+    REQ-CMP-064 "RegistreDocumentsQualiopi: Convocations are sent while the session is planned" : unwanted
+      :: "Guard sessionMustBePlanned of 'Send the convocations'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'Convocations are sent while the session is planned' is not met when 'Send the convocations' is requested, then the system shall reject the request with the message 'Convocations can only be sent while the session is planned'."
+      priority must
+
+    REQ-CMP-065 "RegistreDocumentsQualiopi: The session's programme must exist" : unwanted
+      :: "Guard programMustExist of 'Send the convocations'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'The session's programme must exist' is not met when 'Send the convocations' is requested, then the system shall reject the request with the message 'Programme not found'."
+      priority must
+
+    REQ-CMP-066 "RegistreDocumentsQualiopi: The session's client must exist" : unwanted
+      :: "Guard clientMustExist of 'Send the convocations'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'The session's client must exist' is not met when 'Send the convocations' is requested, then the system shall reject the request with the message 'Client not found'."
+      priority must
+
+    REQ-CMP-067 "RegistreDocumentsQualiopi: The session must exist" : unwanted
+      :: "Guard sessionMustExist of 'Send the certificates'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'The session must exist' is not met when 'Send the certificates' is requested, then the system shall reject the request with the message 'Session not found'."
+      priority must
+
+    REQ-CMP-068 "RegistreDocumentsQualiopi: Certificates are sent once the session is completed" : unwanted
+      :: "Guard sessionMustBeDone of 'Send the certificates'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'Certificates are sent once the session is completed' is not met when 'Send the certificates' is requested, then the system shall reject the request with the message 'Certificates can only be sent once the session is completed'."
+      priority must
+
+    REQ-CMP-069 "RegistreDocumentsQualiopi: The session's programme must exist" : unwanted
+      :: "Guard programMustExist of 'Send the certificates'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'The session's programme must exist' is not met when 'Send the certificates' is requested, then the system shall reject the request with the message 'Programme not found'."
+      priority must
+
+    REQ-CMP-070 "RegistreDocumentsQualiopi: The session's client must exist" : unwanted
+      :: "Guard clientMustExist of 'Send the certificates'."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "If the rule 'The session's client must exist' is not met when 'Send the certificates' is requested, then the system shall reject the request with the message 'Client not found'."
+      priority must
+
+  }
+
+  module "Non-functional requirements" {
+
+    REQ-CMP-071 "Technical constraint (compliance) — " : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category compliance."
+      "The system shall satisfy this technical constraint: an administrator may receive a blind copy of any email sent, or redirect it wholesale to a test address; a redirected send is a test and is never recorded in the Qualiopi register because the register is legal audit evidence (email delivery policy — infrastructure)."
+      priority must
+
+    REQ-CMP-073 "Technical constraint (resilience) — ConventionDeFormation" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category resilience."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "The system shall satisfy this technical constraint: the convention PDF is rendered when the client exists, and a rendering failure is logged without blocking the issue (infrastructure)."
+      priority must
+
+    REQ-CMP-076 "Technical constraint (operability) — SatisfactionSurvey" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "The system shall satisfy this technical constraint: a PDF of the survey is generated afterwards, stored and the filler notified (infrastructure)."
+      priority must
+
+    REQ-CMP-079 "Technical constraint (operability) — EvaluationDesBesoins" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "The system shall satisfy this technical constraint: a PDF of the answers is generated afterwards, stored and the filler notified (infrastructure)."
+      priority must
+
+    REQ-CMP-080 "Technical constraint (operability) — LearnerEvaluation" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/scheduling/compliance/learner-evaluation.ts"
+      "The system shall satisfy this technical constraint: a PDF of the evaluation is generated afterwards and stored; the learner is not notified (infrastructure)."
+      priority must
+
+    REQ-CMP-084 "Technical constraint (operability) — RegistreDocumentsQualiopi" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall satisfy this technical constraint: an enrolled learner who no longer exists is skipped."
+      priority must
+
+  }
+
+  module "Rules the domain grammar cannot express" {
+
+    REQ-CMP-072 "Business rule to clarify (ConventionDeFormation)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/convention-de-formation.ts"
+      "The system shall apply this business rule: the signing manager is the one chosen in the command (who must exist), else the session's manager, else the programme's manager when they exist, else the only registered manager; with several managers and no choice the issue is refused ('choose who signs this convention'); with none, the organisation's fixed representative signs (resolution over the managers directory)."
+      priority should
+
+    REQ-CMP-074 "Business rule to clarify (SatisfactionSurvey)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "The system shall apply this business rule: one survey is created per enrolled learner who has none yet, each with a personal link valid 30 days emailed to the learner, and the register records the survey document as sent for that learner (per-learner loop with existence check)."
+      priority should
+
+    REQ-CMP-075 "Business rule to clarify (SatisfactionSurvey)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+      "The system shall apply this business rule: each rating list must cover exactly the expected criteria — trainer: subject_knowledge, pedagogical_quality, answer_quality, availability; content: content_richness, presentation_layout, illustrative_examples, exercise_interest, theory_practice_balance — with no missing, unexpected or duplicate criterion (set equality between a list and a fixed set)."
+      priority should
+
+    REQ-CMP-077 "Business rule to clarify (EvaluationDesBesoins)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "The system shall apply this business rule: one assessment is created per enrolled learner who has none yet, each with a personal link valid 90 days emailed to the learner, and the register records the document as sent for that learner (per-learner loop with existence check)."
+      priority should
+
+    REQ-CMP-078 "Business rule to clarify (EvaluationDesBesoins)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+      "The system shall apply this business rule: the answers must satisfy the questionnaire they answer — every mandatory question answered, text answers as text, single choices among the offered options, multiple choices as a list of offered options, scale answers with one offered level per item (answer validation against a questionnaire)."
+      priority should
+
+    REQ-CMP-081 "Business rule to clarify (RegistreDocumentsQualiopi)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall apply this business rule: an entry already complete is left untouched (state never regresses); a missing entry is created pending then transitioned (upsert on learner + document)."
+      priority should
+
+    REQ-CMP-082 "Business rule to clarify (RegistreDocumentsQualiopi)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall apply this business rule: completing an already complete entry is a no-op (idempotent); a missing entry is created pending then completed (upsert on learner + document)."
+      priority should
+
+    REQ-CMP-083 "Business rule to clarify (RegistreDocumentsQualiopi)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall apply this business rule: an empty key changes nothing; the key is independent of the entry state and never cleared (upsert on learner + document)."
+      priority should
+
+    REQ-CMP-085 "Business rule to clarify (RegistreDocumentsQualiopi)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+      "The system shall apply this business rule: a certificate is sent to each learner who holds an attestation for the session, with the learning objectives of the attestation's programme snapshot (loop over the session's attestations)."
+      priority should
+
+  }
+
+}

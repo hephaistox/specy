@@ -1,0 +1,188 @@
+requirements "catalog" scoped-to Catalog {
+
+  module "Use cases" {
+
+    REQ-CAT-001 "Catalogue use cases are exposed" : ubiquitous
+      :: "The catalogue is driven through a single public surface."
+      "The system shall expose to its consumers the use cases to create, update and remove programmes, manage their content links, their needs questionnaire and their manager."
+      priority must
+
+    REQ-CAT-002 "Create a programme" : event-driven
+      :: "Only slug and title are mandatory; every descriptive field is optional."
+      "When the creation of a programme is requested with a slug and a title, the system shall add the programme to the catalogue and record that it was created."
+      priority must
+
+    REQ-CAT-003 "Update programme details" : event-driven
+      :: "The slug identifies the programme and is never patchable."
+      "When an update of a programme is requested, the system shall change the descriptive details that are given, keep the others, never change the slug, and record that the details were updated."
+      priority must
+
+    REQ-CAT-004 "Add a content link" : event-driven
+      :: "Content links give learners resources (slides, video, repository, document, exercise)."
+      "When a content link is added to a programme, the system shall append it to the programme links and record that it was added."
+      priority must
+
+    REQ-CAT-005 "Remove a content link" : event-driven
+      :: "Links are addressed by url."
+      "When a content link is removed from a programme, the system shall delete the link identified by its url and record that it was removed."
+      priority must
+
+    REQ-CAT-006 "Reorder content links" : event-driven
+      :: "The order of resources is meaningful to learners."
+      "When the content links of a programme are reordered, the system shall present them in the requested order and record that they were reordered."
+      priority must
+
+    REQ-CAT-007 "Define the needs questionnaire" : event-driven
+      :: "The questionnaire drives the Qualiopi needs assessment (document 1) sent to learners."
+      "When a needs questionnaire is defined for a programme, the system shall replace the previous questionnaire with the new one and record that it was defined."
+      priority must
+
+    REQ-CAT-008 "Remove the needs questionnaire" : event-driven
+      :: "Without questionnaire the needs assessment cannot be sent."
+      "When the needs questionnaire of a programme is removed, the system shall leave the programme without questionnaire and record that it was removed."
+      priority must
+
+    REQ-CAT-009 "Assign a programme manager" : event-driven
+      :: "The founder who signs conventions is chosen per programme."
+      "When a manager is assigned to a programme, the system shall keep that manager as the signatory of the conventions of the programme sessions unless a session names another, and record the assignment."
+      priority must
+
+    REQ-CAT-010 "Unassign the programme manager" : event-driven
+      :: "Sessions then fall back to the organisation choice."
+      "When the manager of a programme is unassigned, the system shall leave the programme without own manager and record the change."
+      priority must
+
+    REQ-CAT-011 "Remove a programme" : event-driven
+      :: "A programme leaves the catalogue with its planned sessions, never with a completed one."
+      "When the removal of a programme is requested, the system shall remove the programme from the catalogue together with its planned sessions and record the removal."
+      priority must
+
+    REQ-CAT-012 "Consult the catalogue" : ubiquitous
+      :: "Read side of the catalogue."
+      "The system shall let consumers retrieve one programme by slug, and list programmes as summaries, optionally filtered by a text search over title, description and objectives."
+      priority must
+
+  }
+
+  module "Structure" {
+
+    REQ-CAT-013 "Persistence of aggregates" : ubiquitous
+      :: "The domain is independent of the storage technology."
+      "The system shall persist and retrieve the aggregates of this context through the persistence ports the domain requires."
+      priority must
+
+    REQ-CAT-014 "Domain vocabulary and invariants" : ubiquitous
+      :: "Enumerations, value objects and read-only copies of data owned elsewhere define the language of the context."
+      "The system shall use the shared vocabulary, value types and reference data of this context consistently and shall enforce their validity rules."
+      priority must
+
+  }
+
+  module "Business rules" {
+
+    REQ-CAT-015 "Question: A choice question offers at least two distinct options and no items or levels" : ubiquitous
+      :: "Invariant choiceQuestionHasOptions of Question, enforced by rejection."
+      source "src/domain/shared-kernel/questionnaire.ts"
+      "The system shall ensure that a choice question offers at least two distinct options and no items or levels."
+      priority must
+
+    REQ-CAT-016 "Question: A scale question has at least one item and two levels, and no options" : ubiquitous
+      :: "Invariant scaleQuestionHasItemsAndLevels of Question, enforced by rejection."
+      source "src/domain/shared-kernel/questionnaire.ts"
+      "The system shall ensure that a scale question has at least one item and two levels, and no options."
+      priority must
+
+    REQ-CAT-017 "Question: A free-text question takes no options, items or levels" : ubiquitous
+      :: "Invariant freeTextQuestionTakesNoChoices of Question, enforced by rejection."
+      source "src/domain/shared-kernel/questionnaire.ts"
+      "The system shall ensure that a free-text question takes no options, items or levels."
+      priority must
+
+    REQ-CAT-018 "Section: A section needs at least one question" : ubiquitous
+      :: "Invariant sectionHasQuestions of Section, enforced by rejection."
+      source "src/domain/shared-kernel/questionnaire.ts"
+      "The system shall ensure that a section needs at least one question."
+      priority must
+
+    REQ-CAT-019 "Questionnaire: A questionnaire needs at least one section" : ubiquitous
+      :: "Invariant questionnaireHasSections of Questionnaire, enforced by rejection."
+      source "src/domain/shared-kernel/questionnaire.ts"
+      "The system shall ensure that a questionnaire needs at least one section."
+      priority must
+
+    REQ-CAT-020 "Program: A programme holds each url at most once" : unwanted
+      :: "Guard contentLinkUnique of 'Add a content link'."
+      source "src/domain/catalog/program.ts"
+      "If the rule 'A programme holds each url at most once' is not met when 'Add a content link' is requested, then the system shall reject the request with the message 'A content link with this url already exists in this program'."
+      priority must
+
+    REQ-CAT-021 "Program: The url to remove must be one of the programme's links" : unwanted
+      :: "Guard contentLinkPresent of 'Remove a content link'."
+      source "src/domain/catalog/program.ts"
+      "If the rule 'The url to remove must be one of the programme's links' is not met when 'Remove a content link' is requested, then the system shall reject the request with the message 'No content link with this url found in this program'."
+      priority must
+
+    REQ-CAT-022 "Program: The new order must list exactly the current urls, each once" : unwanted
+      :: "Guard sameUrlsInNewOrder of 'Reorder the content links'."
+      source "src/domain/catalog/program.ts"
+      "If the rule 'The new order must list exactly the current urls, each once' is not met when 'Reorder the content links' is requested, then the system shall reject the request with the message 'Reorder list must contain exactly the same urls as the current content links'."
+      priority must
+
+  }
+
+  module "Non-functional requirements" {
+
+    REQ-CAT-023 "Technical constraint (operability) — " : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      "The system shall satisfy this technical constraint: programme full-text search over title, description and objectives is a persistence concern (infrastructure)."
+      priority must
+
+    REQ-CAT-025 "Technical constraint (operability) — ProgramSummary" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/application/handlers/catalog/remove-program.ts"
+      "The system shall satisfy this technical constraint: removing a program also removes its planned sessions — done by the use case across contexts (see Scheduling: RemoveSession); no event reaction exists in code."
+      priority must
+
+    REQ-CAT-027 "Technical constraint (operability) — Program" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/catalog/program.ts"
+      "The system shall satisfy this technical constraint: the questionnaire becomes absent (no null literal in the grammar); the needs assessment can no longer be sent until a new one is defined."
+      priority could
+
+    REQ-CAT-028 "Technical constraint (operability) — Program" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/catalog/program.ts"
+      "The system shall satisfy this technical constraint: the manager becomes absent (no null literal in the grammar); sessions fall back to the organisation's choice."
+      priority could
+
+  }
+
+  module "Rules the domain grammar cannot express" {
+
+    REQ-CAT-024 "Business rule to clarify (Questionnaire)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/shared-kernel/questionnaire.ts"
+      "The system shall apply this business rule: question identifiers must be unique across all sections of a questionnaire (uniqueness across nested collections cannot be expressed)."
+      priority should
+
+    REQ-CAT-026 "Business rule to clarify (Program)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/catalog/program.ts"
+      "The system shall apply this business rule: the ordered url list must be a permutation of the current urls — no duplicates and no unknown url (set equality between two collections cannot be expressed)."
+      priority should
+
+    REQ-CAT-029 "Business rule to clarify (Program)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/catalog/program.ts"
+      "The system shall apply this business rule: removing a programme is refused when any of its sessions is completed, has a convention de formation or a recorded payment, and otherwise takes all its sessions with it (cross-context rule spanning Scheduling, Compliance and Accounting)."
+      priority should
+
+    REQ-CAT-030 "Business rule to clarify (Program)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/catalog/program.ts"
+      "The system shall apply this business rule: content link urls must be unique within a programme (uniqueness over a nested collection cannot be expressed as an invariant; enforced by the AddContentLink precondition only)."
+      priority should
+
+  }
+
+}

@@ -1,0 +1,21 @@
+# The snapshot is rebuilt from the subject's repository at the commit in subject.json.
+subjects/*/source/
+subjects/*/reference/
+
+# A run keeps its scores and reports; the bulky or rebuildable artifacts stay local.
+runs/*/1-codegraph/model.jsonl
+runs/*/1-codegraph/model.db
+runs/*/1-codegraph/*.insights.db*
+runs/*/1-codegraph/model.insights.jsonl
+runs/*/1-codegraph/deps-module.json
+runs/*/1-codegraph/cycles-type.json
+runs/*/1-codegraph/domain-facts.json
+runs/*/1-codegraph/vocabulary.json
+# An arm's in/ holds copies of the codegraph outputs above.
+runs/**/in/model.jsonl
+runs/**/in/model.insights.jsonl
+runs/**/in/domain-facts.json
+runs/**/work/
+runs/**/transcript.jsonl
+node_modules/
+subjects/*/runtime/

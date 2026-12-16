@@ -1,0 +1,70 @@
+# Refactoring Report — 2026-11-16
+
+DDD-aligned improvements over what the code implements today, for all five bounded contexts. Each note quotes evidence in the code and the requirements it would serve better.
+
+## 1. Compliance logic lives in handlers, not in the model (transaction script, anemic core) — high
+- **What the code does:** `createSurveysForSession`, `createEvaluationsBesoinsForSession`, `sendConvocations`, `sendCertificats`, `issueConvention`, `submitSurvey`, `submitEvaluationBesoins` and `evaluateLearner` (`src/application/handlers/compliance/`) load several aggregates, apply the rules, send emails, render PDFs and update the Qualiopi register in one function. The entities (`SatisfactionSurvey`, `EvaluationDesBesoins`, `ConventionDeFormation`) hold only their own state transitions. Compliance is the candidate core subdomain, yet its rules are in procedural code.
+- **What it should do:** make each handler a thin orchestrator that loads an aggregate, calls one operation and stores it; let the document aggregates raise events (`SurveySubmitted`, `BesoinsEvaluationSubmitted`, `LearnerEvaluated`, `SurveyCreated`…), and let reactions issue the follow-up commands (record in the register, render the PDF, notify the filler).
+- **Why:** an aggregate should protect its rules and a core subdomain deserves the deepest model; reactions make the side effects explicit and testable separately from the rules.
+- **Affected requirements:** REQ-CMP-002, 008, 009, 010, 011, 012, 013, 014, 015.
+
+## 2. The register is updated in the same handler as the documents it audits (weak aggregate boundaries) — high
+- **What the code does:** each handler saves a survey / assessment / evaluation and then loads and saves `RegistreDocumentsQualiopi` in the same call. Two aggregates change in one use case, with no statement of the consistency expected.
+- **What it should do:** model the register as a projection kept eventually consistent by reactions on the document events, and state an `agreement` "the register mirrors the documents" with a reconciliation (detect entries whose document is submitted but whose entry is not complete, then compensate by recording the completion; escalate to an administrator).
+- **Why:** an invariant spanning two aggregates is an agreement, not a transaction; a failure between the two saves currently leaves the legal audit register wrong.
+- **Affected requirements:** REQ-CMP-013, REQ-CMP-009, 011, 012.
+
+## 3. Removal rules span three contexts without being stated (weak aggregate boundaries) — high
+- **What the code does:** `assertSessionRemovable` and `removeProgram` check the session state (Scheduling), the convention (Compliance) and the payments (Accounting) from one handler that holds all three repositories; the programme removal deletes sessions of another aggregate.
+- **What it should do:** keep the decision in the session aggregate (removable only while planned) and let Compliance and Accounting veto through a stated agreement or a pre-removal query port; programme removal should be a reaction chain (`ProgramRemovalRequested` → `RemoveSession` per session → `ProgramRemoved`).
+- **Why:** each context keeps its own rule and the cascade becomes visible and recoverable.
+- **Affected requirements:** REQ-SCH-017, REQ-CAT-011.
+
+## 4. Error events declared but never raised (missing error events) — medium
+- **What the code does:** `SessionCapacityExceeded`, `SessionAlreadyCompleted`, `TrainerScheduleConflict`, `LearnerNotEnrolled` and `AttendanceAlreadyRecorded` exist in `src/domain/scheduling/error-events.ts` but no handler raises them; every precondition violation is thrown as an exception.
+- **What it should do:** have the handlers emit the error events when the matching precondition rejects (capacity, conflict, not enrolled, duplicate presence), so rejections become domain facts that reactions or the cockpit can observe.
+- **Why:** failed outcomes are part of the ubiquitous language; today they are invisible outside logs.
+- **Affected requirements:** REQ-SCH-007, 011, 013, 016.
+
+## 5. Events nobody consumes (orphan events) — medium
+- **What the code does:** except `SessionCompleted` (consumed by the attestation policy), the events of all contexts have no consumer. Surveys and needs assessments are sent only when an administrator presses a button.
+- **What it should do:** react: `SessionCompleted` → create surveys; `LearnerEnrolled` (once the programme questionnaire exists) → create the needs assessment; `ProgramManagerAssigned` and `SessionManagerAssigned` → warn if an issued convention names another signatory.
+- **Why:** Qualiopi evidence should not depend on someone remembering to trigger it.
+- **Affected requirements:** REQ-SCH-011, 016; REQ-CMP-008, 010.
+
+## 6. Session invariants are incomplete (missing invariants) — medium
+- **What the code does:** attendance rules (enrolled learner, day within the span, no duplicate half-day) are checked only in `recordAttendance`; nothing prevents a later `updateSessionDates` from leaving attendance outside the new span, or `unenrollLearner` from leaving attendance of a learner no longer enrolled; `completed` sessions may still receive progress.
+- **What it should do:** add aggregate invariants (every attendance is within the span and by an enrolled learner; no duplicate learner/day/half-day) and refuse the date change or unenrolment that would break them.
+- **Why:** the aggregate must guarantee consistency whatever the order of operations.
+- **Affected requirements:** REQ-SCH-005, 012, 013, 014, 015.
+
+## 7. Document state is a flag on a value (flag-driven illegal states) — medium
+- **What the code does:** `EntreeDocument` has `etat` plus nullable `sentAt`, `completedAt`, `emailMessageId`, `pdfKey`, with the transitions guarded by two document sets (`DOCUMENTS_ENVOYES`, `DOCUMENTS_A_COMPLETER`). Illegal combinations (state `sent` without date) are representable.
+- **What it should do:** promote the entry to an entity with an explicit state machine (`pending → sent → complete`, per document kind), carrying the dates required by each state.
+- **Why:** makes the "state never regresses" rule structural instead of procedural.
+- **Affected requirements:** REQ-CMP-013.
+
+## 8. Deadlines and expirations are not domain facts (missing temporal concerns) — medium
+- **What the code does:** link lifetimes (2, 30 and 90 days, 12 hours after a signing day) are hard-coded constants in handlers; unsigned conventions, unsent convocations and unanswered needs assessments have no deadline; nothing fires before a session starts.
+- **What it should do:** add temporal events (for example `ConventionSignatureOverdue` after N days when the convention is not fully signed; `ConvocationDue` N days before `startDate`; `NeedsAssessmentOverdue`) with guards, and reactions that remind the responsible person.
+- **Why:** Qualiopi timelines (documents before the training) are business deadlines.
+- **Affected requirements:** REQ-CMP-002, 010, 014.
+
+## 9. Attended hours computed by a heuristic in a helper — medium
+- **What the code does:** `attendedHoursOf` counts every signed half-day as half of the daily window (`endTime − startTime`) and ignores `durationHours`, the authoritative duration entered on the session. Attestations carry this figure.
+- **What it should do:** make it a domain service on the session (hours attended = signed half-days × hours per half-day derived from the session's declared duration) and state the rule as a requirement; the rule is business-critical (certificate of hours).
+- **Why:** a legal figure should not hide in a helper whose own comment calls it a heuristic.
+- **Affected requirements:** REQ-CMP-007.
+
+## 10. Duplicated values (low)
+- `StoredSignature` (Manager) and `TrainerSignature` (Trainer) are identical; `Questionnaire`, `Money` and the signature image are copied across contexts by design of the extraction (self-contained files). Introduce one `Signature` value and a shared kernel for `Money` and `Questionnaire`.
+- **Affected requirements:** REQ-PEO-009, 013.
+
+## 11. Anemic people entities (low)
+- `Client`, `Learner`, `Trainer`, `Manager` and `Admin` expose only register / update operations; consistency of one person across trainer, learner and manager roles is enforced in a handler (`assertIdentityConsistentAcrossRoles`). Introduce a `Person` identity (slug + email) shared by the roles, so the cross-role rule becomes an invariant, and give `Client` a rule for its learners (for example a learner cannot move to a client whose registration number is unknown).
+- **Affected requirements:** REQ-PEO-003 to 015.
+
+## Strategic observations
+- **Context spans core and generic:** none; the vendor adapters (Resend, Typst, Pennylane) are behind SPI ports and modelled as infrastructure services, which is the right shape.
+- **Anemic core:** `QualiopiCompliance` (candidate core) is the weakest model of the application: see note 1. `SessionDelivery` (candidate core) is the best modelled (aggregate, state machine, invariants). If the organisation confirms compliance as core, redesign effort should go there first; if it considers it supporting, the handler-based design may be adequate.
+- **Packaging:** the compliance context lives inside the scheduling package and reads the session through its repository; a cycle between the two packages should be avoided by making Compliance depend on a published `SessionCompleted` event and a read port rather than on the aggregate class.

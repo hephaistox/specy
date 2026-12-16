@@ -1,0 +1,3 @@
+#!/bin/sh
+# The specy CLI as a stage agent finds it on its PATH: convert, validate, detect, instances, rdf.
+exec "${SPECY_METAMODELS:-$HOME/specy/metamodels}/specy.sh" "$@"

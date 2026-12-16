@@ -1,0 +1,15 @@
+{
+  "run": "20261116-02",
+  "subject": "trainings",
+  "purpose": "The insights extraction arm again, after two changes to the domain-extract-from-code skill decided on 2026-11-16: a root with no child entity is written as an entity, and a name the model has to change keeps the code's name beside it (// source-name:).",
+  "reuses": {
+    "1-codegraph": "20261116-01 (same subject commit, same codegraph; linked, not recomputed)",
+    "2-concepts": "20261116-01 (linked)"
+  },
+  "changed": {
+    "skills": "tool-changes/skills-domain-extract-from-code.patch, applied to the working tree of ~/specy/skills (uncommitted) and built into dist/",
+    "prompt": "unchanged: harness/prompts/domain-extract-codegraph-insights-cli.md",
+    "scorer": "matches the code's name where a // source-name: marker gives one; counts the renames apart; writes field-gaps.json; no longer counts `satisfies` as an enum value"
+  },
+  "compareWith": "runs/20261116-01/3-domain/codegraph-insights-cli"
+}

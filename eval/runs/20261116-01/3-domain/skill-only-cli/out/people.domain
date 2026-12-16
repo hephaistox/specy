@@ -1,0 +1,971 @@
+organization Trainings :: "Training organisation back-office (Qualiopi-certified)" {
+
+    // NOTE: classification to confirm — package cluster src/domain/people (clients, learners, trainers, managers, admins) with a shared identity vocabulary
+    subdomain PeopleDirectory supporting :: "Who the organisation trains, sells to and staffs with"
+
+    context People (peo) :: "Clients, learners, trainers, managers and administrators" {
+
+        requirements-source "people.sysreq"
+        models PeopleDirectory
+
+        // =============================================================================
+        // Context Map
+        // =============================================================================
+
+        map {
+            downstream Scheduling : CS
+            downstream Catalog : CS
+        }
+
+        module People :: "People directory" {
+            // NOTE: API access for integrations uses revocable read or write scoped API keys stored only as hashes and shown once to the administrator who issues them (authentication and authorization — infrastructure) [REQ-PEO-036]
+            // NOTE: administrator passwords and magic-link tokens are hashed with a one-way hash and verified in constant form (credential protection — infrastructure) [REQ-PEO-037]
+
+
+            exposes {
+                PeopleApi
+            }
+
+            requires {
+                ClientPersistence
+                LearnerPersistence
+                TrainerPersistence
+                ManagerPersistence
+                AdminPersistence
+            }
+
+            // =============================================================================
+            // Interfaces
+            // =============================================================================
+
+            // source: src/application/api/clients.ts, trainers.ts, managers.ts, learners.ts
+            api interface PeopleApi :: "What consumers of the people directory may call" {
+                satisfies [REQ-PEO-001]
+                exposes Client.registerClient
+                exposes Client.updateClientDetails
+                exposes Learner.registerLearner
+                exposes Learner.updateLearnerIdentity
+                exposes Trainer.registerTrainer
+                exposes Trainer.updateTrainerIdentity
+                exposes Trainer.storeTrainerSignature
+                exposes Trainer.removeTrainerSignature
+                exposes Manager.registerManager
+                exposes Manager.updateManagerIdentity
+                exposes Manager.storeManagerSignature
+                exposes Manager.removeManagerSignature
+                exposes Admin.rotateAdminPassword
+            }
+
+            // source: src/domain/people/repository.ts
+            spi interface ClientPersistence :: "What the domain needs from client persistence" {
+                satisfies [REQ-PEO-017]
+                describes ClientRepository
+                store(client: Client)
+                getById(id: string) : Client
+                findByRegistrationNumber(registrationNumber: RegistrationNumber) : Client
+                findAll() : list<Client>
+            }
+
+            // source: src/domain/people/repository.ts
+            spi interface LearnerPersistence :: "What the domain needs from learner persistence" {
+                satisfies [REQ-PEO-017]
+                describes LearnerRepository
+                store(learner: Learner)
+                getBySlug(slug: string) : Learner
+                findByClient(clientId: string) : list<Learner>
+                findAll() : list<Learner>
+            }
+
+            // source: src/domain/people/repository.ts
+            spi interface TrainerPersistence :: "What the domain needs from trainer persistence" {
+                satisfies [REQ-PEO-017]
+                describes TrainerRepository
+                store(trainer: Trainer)
+                getBySlug(slug: string) : Trainer
+                findByEmail(email: string) : Trainer
+                findAll() : list<Trainer>
+            }
+
+            // source: src/domain/people/repository.ts
+            spi interface ManagerPersistence :: "What the domain needs from manager persistence" {
+                satisfies [REQ-PEO-017]
+                describes ManagerRepository
+                store(manager: Manager)
+                getBySlug(slug: string) : Manager
+                findByEmail(email: string) : Manager
+                findAll() : list<Manager>
+            }
+
+            // source: src/domain/people/repository.ts
+            spi interface AdminPersistence :: "What the domain needs from administrator persistence" {
+                satisfies [REQ-PEO-017]
+                describes AdminRepository
+                store(admin: Admin)
+                getByUsername(username: string) : Admin
+            }
+
+            // =============================================================================
+            // Enums
+            // =============================================================================
+
+            // source: src/domain/people/registration-number.ts
+            enum RegistrationKind :: "Kind of French company registration number" {
+                satisfies [REQ-PEO-018]
+                siret
+                siren
+            }
+
+            // =============================================================================
+            // Value Objects
+            // =============================================================================
+
+            // source: src/domain/shared-kernel/email-address.ts
+            value EmailAddress :: "A validated email address" {
+                satisfies [REQ-PEO-018]
+                fields {
+                    value : string pattern("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+                }
+            }
+
+            // source: src/domain/shared-kernel/signature-image.ts
+            // NOTE: a signature image must be a PNG of at most 262144 bytes (binary payload check — technical image validation) [REQ-PEO-038]
+            value SignatureImage :: "A drawn signature, kept as a PNG image" {
+                satisfies [REQ-PEO-018]
+                fields {
+                    png : string
+                }
+            }
+
+            // source: src/domain/people/stored-signature.ts
+            value StoredSignature :: "A manager's signature image with the date it was stored" {
+                satisfies [REQ-PEO-018]
+                fields {
+                    image : SignatureImage
+                    storedAt : datetime
+                }
+            }
+
+            // source: src/domain/people/trainer-signature.ts
+            value TrainerSignature :: "A trainer's signature image with the date it was stored" {
+                satisfies [REQ-PEO-018]
+                fields {
+                    image : SignatureImage
+                    storedAt : datetime
+                }
+            }
+
+            // source: src/domain/people/registration-number.ts
+            value RegistrationNumber :: "A SIRET (14 digits) or SIREN (9 digits) company registration number" {
+                satisfies [REQ-PEO-018]
+                fields {
+                    kind : RegistrationKind
+                    value : string pattern("^(\\d{14}|\\d{9})$")
+                }
+
+                invariants {
+                    kindMatchesLength :: "A SIRET has 14 digits and a SIREN has 9" {
+                        if kind = siret { size(value) = 14 }
+                        enforcement rejection
+                    }
+                    sirenLength :: "A SIREN has 9 digits" {
+                        if kind = siren { size(value) = 9 }
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Domain services
+            // =============================================================================
+
+            // source: src/application/handlers/people/import-learners.ts
+            domain service LearnerImporter :: "Imports a batch of learners for one client" {
+                satisfies [REQ-PEO-002]
+                operations {
+                    "Import learners for a client" on ImportLearners {
+                        unsafe
+                        resolves Client from importLearners.clientId
+
+                        precondition clientMustExist :: "The client the learners are imported for must exist" {
+                            Client is defined
+                        } rejects "No client found with this id"
+
+                        // UNCLEAR: each row is imported independently — a row whose email (case-insensitive) is already known is skipped as "Already imported", a row that fails registration is reported as an error with its reason, other rows are created with a slug generated from first and last name and suffixed -2, -3 … on collision (per-row outcome report cannot be expressed) [REQ-PEO-039]
+                        foreach importLearners.rows as row {
+                            RegisterLearner.register(row)
+                        }
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Entities
+            // =============================================================================
+
+            // source: src/domain/people/client.ts
+            entity Client :: "A company that buys trainings" {
+                satisfies [REQ-PEO-003]
+                identity id : string
+                duplicate detection { registrationNumber }
+                fields {
+                    legalName : string minLength(1)
+                    registrationNumber : RegistrationNumber immutable
+                    billingAddress : string
+                    contactFirstName : string
+                    contactLastName : string
+                    contactEmail : EmailAddress
+                    contactPhone : string optional
+                    contactTitle : string optional
+                }
+
+                operations {
+                    "Register a client" on RegisterClient {
+                        satisfies [REQ-PEO-003]
+                        unsafe
+                        resolves Client from registerClient.registrationNumber
+
+                        precondition registrationNumberNotYetRegistered :: "A company is registered once, by its SIRET or SIREN" {
+                            Client is not defined
+                        } rejects "A client with this registration number is already registered"
+
+                        creates Client {
+                            id = registerClient.id
+                            legalName = registerClient.legalName
+                            registrationNumber = registerClient.registrationNumber
+                            billingAddress = registerClient.billingAddress
+                            contactFirstName = registerClient.contactFirstName
+                            contactLastName = registerClient.contactLastName
+                            contactEmail = registerClient.contactEmail
+                            contactPhone = registerClient.contactPhone
+                            contactTitle = registerClient.contactTitle
+                        }
+
+                        emits ClientRegistered {
+                            clientId = Client.id
+                        }
+                    }
+
+                    "Update the client details" on UpdateClientDetails {
+                        satisfies [REQ-PEO-004]
+                        unsafe
+                        resolves Client from updateClientDetails.id
+
+                        precondition clientMustExist :: "The client must exist" {
+                            Client is defined
+                        } rejects "No client found with this id"
+
+                        sets Client {
+                            legalName = updateClientDetails.legalName
+                            billingAddress = updateClientDetails.billingAddress
+                            contactFirstName = updateClientDetails.contactFirstName
+                            contactLastName = updateClientDetails.contactLastName
+                            contactEmail = updateClientDetails.contactEmail
+                            contactPhone = updateClientDetails.contactPhone
+                            contactTitle = updateClientDetails.contactTitle
+                        }
+
+                        emits ClientDetailsUpdated {
+                            clientId = Client.id
+                        }
+                    }
+                }
+            }
+
+            // source: src/domain/people/learner.ts
+            entity Learner :: "A person who follows trainings, employed by a client" {
+                satisfies [REQ-PEO-005]
+                identity slug : string
+                fields {
+                    firstName : string
+                    lastName : string
+                    email : EmailAddress
+                    clientId : string
+                    matricule : string maxLength(50)
+                }
+                references {
+                    client : Client 1..1
+                }
+
+                operations {
+                    "Register a learner" on RegisterLearner {
+                        satisfies [REQ-PEO-005]
+                        unsafe
+                        resolves Learner from registerLearner.slug
+                        resolves Client from registerLearner.clientId
+
+                        precondition slugNotTaken :: "A learner slug is used once" {
+                            Learner is not defined
+                        } rejects "A learner with this slug already exists"
+
+                        precondition clientMustExist :: "The learner's client must exist" {
+                            Client is defined
+                        } rejects "No client found with this id"
+
+                        creates Learner {
+                            slug = registerLearner.slug
+                            firstName = registerLearner.firstName
+                            lastName = registerLearner.lastName
+                            email = registerLearner.email
+                            clientId = registerLearner.clientId
+                            client = Client
+                            matricule = registerLearner.matricule
+                        }
+
+                        emits LearnerRegistered {
+                            learnerId = Learner.slug
+                        }
+                    }
+
+                    "Update the learner identity" on UpdateLearnerIdentity {
+                        satisfies [REQ-PEO-006]
+                        unsafe
+                        resolves Learner from updateLearnerIdentity.slug
+
+                        precondition learnerMustExist :: "The learner must exist" {
+                            Learner is defined
+                        } rejects "No learner found with this slug"
+
+                        sets Learner {
+                            firstName = updateLearnerIdentity.firstName
+                            lastName = updateLearnerIdentity.lastName
+                            email = updateLearnerIdentity.email
+                            clientId = updateLearnerIdentity.clientId
+                            matricule = updateLearnerIdentity.matricule
+                        }
+
+                        emits LearnerIdentityUpdated {
+                            learnerId = Learner.slug
+                        }
+                    }
+                }
+            }
+
+            // source: src/domain/people/trainer.ts
+            entity Trainer :: "A person who delivers sessions" {
+                satisfies [REQ-PEO-007]
+                identity slug : string
+                fields {
+                    firstName : string
+                    lastName : string
+                    email : EmailAddress unique
+                    signature : TrainerSignature optional
+                }
+
+                operations {
+                    "Register a trainer" on RegisterTrainer {
+                        satisfies [REQ-PEO-007]
+                        unsafe
+                        resolves Trainer from registerTrainer.slug
+
+                        precondition trainerEmailNotTaken :: "A trainer email is registered once" {
+                            Trainer is not defined
+                        } rejects "A trainer with this email is already registered"
+                        // UNCLEAR: the lookup of the precondition above is by email (findByEmail), not by slug; the same person must keep the same slug and email in every role (trainer, learner, manager) — cross-aggregate identity consistency [REQ-PEO-040]
+
+                        creates Trainer {
+                            slug = registerTrainer.slug
+                            firstName = registerTrainer.firstName
+                            lastName = registerTrainer.lastName
+                            email = registerTrainer.email
+                        }
+
+                        emits TrainerRegistered {
+                            trainerId = Trainer.slug
+                        }
+                    }
+
+                    "Update the trainer identity" on UpdateTrainerIdentity {
+                        satisfies [REQ-PEO-008]
+                        unsafe
+                        resolves Trainer from updateTrainerIdentity.slug
+
+                        precondition trainerMustExist :: "The trainer must exist" {
+                            Trainer is defined
+                        } rejects "No trainer found with this slug"
+
+                        sets Trainer {
+                            firstName = updateTrainerIdentity.firstName
+                            lastName = updateTrainerIdentity.lastName
+                            email = updateTrainerIdentity.email
+                        }
+
+                        emits TrainerIdentityUpdated {
+                            trainerId = Trainer.slug
+                        }
+                    }
+
+                    "Store the trainer signature" on StoreTrainerSignature {
+                        satisfies [REQ-PEO-009]
+                        unsafe
+                        resolves Trainer from storeTrainerSignature.slug
+
+                        precondition trainerMustExist :: "The trainer must exist" {
+                            Trainer is defined
+                        } rejects "No trainer found with this slug"
+
+                        sets Trainer {
+                            signature = storeTrainerSignature.signature
+                        }
+
+                        emits TrainerSignatureStored {
+                            trainerId = Trainer.slug
+                        }
+                    }
+
+                    "Remove the trainer signature" on RemoveTrainerSignature {
+                        satisfies [REQ-PEO-010]
+                        unsafe
+                        resolves Trainer from removeTrainerSignature.slug
+
+                        precondition signatureMustExist :: "There must be a stored signature to remove" {
+                            Trainer.signature is defined
+                        } rejects "This trainer has no stored signature to remove"
+                        // NOTE: the signature becomes absent (no null literal in the grammar) [REQ-PEO-041]
+
+                        emits TrainerSignatureRemoved {
+                            trainerId = Trainer.slug
+                        }
+                    }
+                }
+            }
+
+            // source: src/domain/people/manager.ts
+            entity Manager :: "A founder who signs the conventions de formation for the organisation" {
+                satisfies [REQ-PEO-011]
+                identity slug : string
+                fields {
+                    firstName : string
+                    lastName : string
+                    email : EmailAddress unique
+                    title : string minLength(1)
+                    signature : StoredSignature optional
+                }
+
+                operations {
+                    "Register a manager" on RegisterManager {
+                        satisfies [REQ-PEO-011]
+                        unsafe
+                        resolves Manager from registerManager.slug
+
+                        precondition managerSlugNotTaken :: "A manager slug is used once" {
+                            Manager is not defined
+                        } rejects "A manager with this slug already exists"
+                        // UNCLEAR: a manager email must also be unique among managers, and the same person must keep the same slug and email as a trainer or learner (cross-aggregate identity consistency) [REQ-PEO-042]
+
+                        creates Manager {
+                            slug = registerManager.slug
+                            firstName = registerManager.firstName
+                            lastName = registerManager.lastName
+                            email = registerManager.email
+                            title = registerManager.title
+                        }
+
+                        emits ManagerRegistered {
+                            managerId = Manager.slug
+                        }
+                    }
+
+                    "Update the manager identity" on UpdateManagerIdentity {
+                        satisfies [REQ-PEO-012]
+                        unsafe
+                        resolves Manager from updateManagerIdentity.slug
+
+                        precondition managerMustExist :: "The manager must exist" {
+                            Manager is defined
+                        } rejects "No manager found with this slug"
+
+                        sets Manager {
+                            firstName = updateManagerIdentity.firstName
+                            lastName = updateManagerIdentity.lastName
+                            email = updateManagerIdentity.email
+                            title = updateManagerIdentity.title
+                        }
+
+                        emits ManagerIdentityUpdated {
+                            managerId = Manager.slug
+                        }
+                    }
+
+                    "Store the manager signature" on StoreManagerSignature {
+                        satisfies [REQ-PEO-013]
+                        unsafe
+                        resolves Manager from storeManagerSignature.slug
+
+                        precondition managerMustExist :: "The manager must exist" {
+                            Manager is defined
+                        } rejects "No manager found with this slug"
+
+                        sets Manager {
+                            signature = storeManagerSignature.signature
+                        }
+
+                        emits ManagerSignatureStored {
+                            managerId = Manager.slug
+                        }
+                    }
+
+                    "Remove the manager signature" on RemoveManagerSignature {
+                        satisfies [REQ-PEO-014]
+                        unsafe
+                        resolves Manager from removeManagerSignature.slug
+
+                        precondition signatureMustExist :: "There must be a stored signature to remove" {
+                            Manager.signature is defined
+                        } rejects "This manager has no stored signature to remove"
+                        // NOTE: the signature becomes absent (no null literal in the grammar) [REQ-PEO-043]
+
+                        emits ManagerSignatureRemoved {
+                            managerId = Manager.slug
+                        }
+                    }
+                }
+            }
+
+            // source: src/domain/people/admin.ts
+            // NOTE: password hashing and verification are infrastructure (PasswordHasher); only the resulting hash is held by the domain [REQ-PEO-044]
+            entity Admin :: "A back-office administrator" {
+                satisfies [REQ-PEO-015]
+                identity username : string
+                fields {
+                    username : string pattern("^[a-z0-9_-]{3,50}$") immutable
+                    passwordHash : string minLength(1)
+                }
+
+                operations {
+                    "Rotate the administrator password" on RotateAdminPassword {
+                        satisfies [REQ-PEO-015]
+                        unsafe
+                        resolves Admin from rotateAdminPassword.username
+
+                        precondition adminMustExist :: "The administrator must exist" {
+                            Admin is defined
+                        } rejects "No admin found with this username"
+
+                        sets Admin {
+                            passwordHash = rotateAdminPassword.newPasswordHash
+                        }
+
+                        emits AdminPasswordRotated {
+                            adminId = Admin.username
+                        }
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Repositories
+            // =============================================================================
+
+            // source: src/domain/people/repository.ts
+            repository ClientRepository for Client {
+                satisfies [REQ-PEO-017]
+                described-by ClientPersistence
+                store(client: Client)
+                getById(id: string) : Client
+                findByRegistrationNumber(registrationNumber: RegistrationNumber) : Client
+                findAll() : list<Client>
+            }
+
+            // source: src/domain/people/repository.ts
+            repository LearnerRepository for Learner {
+                satisfies [REQ-PEO-017]
+                described-by LearnerPersistence
+                store(learner: Learner)
+                getBySlug(slug: string) : Learner
+                findByClient(clientId: string) : list<Learner>
+                findAll() : list<Learner>
+            }
+
+            // source: src/domain/people/repository.ts
+            repository TrainerRepository for Trainer {
+                satisfies [REQ-PEO-017]
+                described-by TrainerPersistence
+                store(trainer: Trainer)
+                getBySlug(slug: string) : Trainer
+                findByEmail(email: string) : Trainer
+                findAll() : list<Trainer>
+            }
+
+            // source: src/domain/people/repository.ts
+            repository ManagerRepository for Manager {
+                satisfies [REQ-PEO-017]
+                described-by ManagerPersistence
+                store(manager: Manager)
+                getBySlug(slug: string) : Manager
+                findByEmail(email: string) : Manager
+                findAll() : list<Manager>
+            }
+
+            // source: src/domain/people/repository.ts
+            repository AdminRepository for Admin {
+                satisfies [REQ-PEO-017]
+                described-by AdminPersistence
+                store(admin: Admin)
+                getByUsername(username: string) : Admin
+            }
+
+            // =============================================================================
+            // Queries
+            // =============================================================================
+
+            // source: src/application/api/clients.ts
+            query ListClients :: "List every client" {
+                satisfies [REQ-PEO-016]
+                reads-from ClientRepository
+                fields {
+                }
+                returns list<Client>
+            }
+
+            // source: src/application/api/learners.ts
+            query ListLearnersOfClient :: "List the learners of a client" {
+                satisfies [REQ-PEO-016]
+                reads-from LearnerRepository
+                fields {
+                    clientId : string
+                }
+                returns list<Learner>
+            }
+
+            // source: src/application/api/trainers.ts
+            query ListTrainers :: "List every trainer" {
+                satisfies [REQ-PEO-016]
+                reads-from TrainerRepository
+                fields {
+                }
+                returns list<Trainer>
+            }
+
+            // source: src/application/api/managers.ts
+            query ListManagers :: "List every manager" {
+                satisfies [REQ-PEO-016]
+                reads-from ManagerRepository
+                fields {
+                }
+                returns list<Manager>
+            }
+
+            // =============================================================================
+            // Commands
+            // =============================================================================
+
+            // source: src/domain/people/commands.ts
+            command RegisterClient :: "Register a client company" {
+                satisfies [REQ-PEO-003]
+                identity correlationId : string
+                fields {
+                    id : string
+                    legalName : string
+                    registrationNumber : RegistrationNumber
+                    billingAddress : string
+                    contactFirstName : string
+                    contactLastName : string
+                    contactEmail : EmailAddress
+                    contactPhone : string optional
+                    contactTitle : string optional
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command UpdateClientDetails :: "Patch the details of a client" {
+                satisfies [REQ-PEO-004]
+                identity correlationId : string
+                fields {
+                    id : string
+                    legalName : string optional
+                    billingAddress : string optional
+                    contactFirstName : string optional
+                    contactLastName : string optional
+                    contactEmail : EmailAddress optional
+                    contactPhone : string optional
+                    contactTitle : string optional
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command RegisterTrainer :: "Register a trainer" {
+                satisfies [REQ-PEO-007]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    firstName : string
+                    lastName : string
+                    email : EmailAddress
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command UpdateTrainerIdentity :: "Patch the identity of a trainer" {
+                satisfies [REQ-PEO-008]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    firstName : string optional
+                    lastName : string optional
+                    email : EmailAddress optional
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command StoreTrainerSignature :: "Keep a trainer's drawn signature" {
+                satisfies [REQ-PEO-009]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    signature : TrainerSignature
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command RemoveTrainerSignature :: "Drop a trainer's stored signature" {
+                satisfies [REQ-PEO-010]
+                identity correlationId : string
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command RegisterManager :: "Register a manager" {
+                satisfies [REQ-PEO-011]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    firstName : string
+                    lastName : string
+                    email : EmailAddress
+                    title : string
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command UpdateManagerIdentity :: "Patch the identity of a manager" {
+                satisfies [REQ-PEO-012]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    firstName : string optional
+                    lastName : string optional
+                    email : EmailAddress optional
+                    title : string optional
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command StoreManagerSignature :: "Keep a manager's drawn signature" {
+                satisfies [REQ-PEO-013]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    signature : StoredSignature
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command RemoveManagerSignature :: "Drop a manager's stored signature" {
+                satisfies [REQ-PEO-014]
+                identity correlationId : string
+                fields {
+                    slug : string
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command RegisterLearner :: "Register a learner" {
+                satisfies [REQ-PEO-005]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    firstName : string
+                    lastName : string
+                    email : EmailAddress
+                    clientId : string
+                    matricule : string
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command UpdateLearnerIdentity :: "Patch the identity of a learner" {
+                satisfies [REQ-PEO-006]
+                identity correlationId : string
+                fields {
+                    slug : string
+                    firstName : string optional
+                    lastName : string optional
+                    email : EmailAddress optional
+                    clientId : string optional
+                    matricule : string optional
+                }
+            }
+
+            // source: src/domain/people/commands.ts
+            command RotateAdminPassword :: "Replace an administrator's password" {
+                satisfies [REQ-PEO-015]
+                identity correlationId : string
+                fields {
+                    username : string
+                    newPasswordHash : string
+                }
+            }
+
+            // source: src/application/handlers/people/import-learners.ts
+            command ImportLearners :: "Import a batch of learners for a client" {
+                satisfies [REQ-PEO-002]
+                identity correlationId : string
+                fields {
+                    clientId : string
+                    rows : list<LearnerImportRow>
+                }
+            }
+
+            // source: src/application/handlers/people/parse-learner-import.ts
+            value LearnerImportRow :: "One parsed line of a learner import" {
+                satisfies [REQ-PEO-018]
+                fields {
+                    line : int
+                    firstName : string
+                    lastName : string
+                    email : string
+                    matricule : string
+                }
+            }
+
+            // =============================================================================
+            // Events
+            // =============================================================================
+
+            // source: src/domain/people/events.ts
+            event ClientRegistered :: "A client was registered" {
+                satisfies [REQ-PEO-003]
+                about Client
+                caused-by RegisterClient
+                fields {
+                    clientId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event ClientDetailsUpdated :: "A client's details were updated" {
+                satisfies [REQ-PEO-004]
+                about Client
+                caused-by UpdateClientDetails
+                fields {
+                    clientId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event TrainerRegistered :: "A trainer was registered" {
+                satisfies [REQ-PEO-007]
+                about Trainer
+                caused-by RegisterTrainer
+                fields {
+                    trainerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event TrainerIdentityUpdated :: "A trainer's identity was updated" {
+                satisfies [REQ-PEO-008]
+                about Trainer
+                caused-by UpdateTrainerIdentity
+                fields {
+                    trainerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event TrainerSignatureStored :: "A trainer's signature was stored" {
+                satisfies [REQ-PEO-009]
+                about Trainer
+                caused-by StoreTrainerSignature
+                fields {
+                    trainerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event TrainerSignatureRemoved :: "A trainer's signature was removed" {
+                satisfies [REQ-PEO-010]
+                about Trainer
+                caused-by RemoveTrainerSignature
+                fields {
+                    trainerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event ManagerRegistered :: "A manager was registered" {
+                satisfies [REQ-PEO-011]
+                about Manager
+                caused-by RegisterManager
+                fields {
+                    managerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event ManagerIdentityUpdated :: "A manager's identity was updated" {
+                satisfies [REQ-PEO-012]
+                about Manager
+                caused-by UpdateManagerIdentity
+                fields {
+                    managerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event ManagerSignatureStored :: "A manager's signature was stored" {
+                satisfies [REQ-PEO-013]
+                about Manager
+                caused-by StoreManagerSignature
+                fields {
+                    managerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event ManagerSignatureRemoved :: "A manager's signature was removed" {
+                satisfies [REQ-PEO-014]
+                about Manager
+                caused-by RemoveManagerSignature
+                fields {
+                    managerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event LearnerRegistered :: "A learner was registered" {
+                satisfies [REQ-PEO-005]
+                about Learner
+                caused-by RegisterLearner
+                fields {
+                    learnerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event LearnerIdentityUpdated :: "A learner's identity was updated" {
+                satisfies [REQ-PEO-006]
+                about Learner
+                caused-by UpdateLearnerIdentity
+                fields {
+                    learnerId : string
+                }
+            }
+
+            // source: src/domain/people/events.ts
+            event AdminPasswordRotated :: "An administrator's password was rotated" {
+                satisfies [REQ-PEO-015]
+                about Admin
+                caused-by RotateAdminPassword
+                fields {
+                    adminId : string
+                }
+            }
+
+        } // module People
+
+    } // context People
+
+} // organization Trainings

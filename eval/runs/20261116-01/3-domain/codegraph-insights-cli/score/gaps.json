@@ -1,0 +1,994 @@
+[
+  {
+    "side": "missing",
+    "family": "module",
+    "kind": "module",
+    "name": "Programs",
+    "where": "Catalog",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "structure",
+    "kind": "value",
+    "name": "QuestionnaireSection",
+    "where": "Catalog/Programs",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "structure",
+    "kind": "value",
+    "name": "Answer",
+    "where": "Catalog/Programs",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "Program",
+    "where": "Catalog/Programs",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "module",
+    "kind": "module",
+    "name": "Actors",
+    "where": "People",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "Client",
+    "where": "People/Actors",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "Trainer",
+    "where": "People/Actors",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "Manager",
+    "where": "People/Actors",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "Learner",
+    "where": "People/Actors",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "Admin",
+    "where": "People/Actors",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "hasAtLeastOneTrainer",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "capacityRespected",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "cohortFrozen",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "validSchedule",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "enrollmentWithinCapacity",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "agreement",
+    "kind": "agreement",
+    "name": "TrainerNoOverlap",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "message",
+    "kind": "query",
+    "name": "compensation",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "module",
+    "kind": "module",
+    "name": "ComplianceDocuments",
+    "where": "Scheduling",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "ConventionDeFormation",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "AttestationDeFormation",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "SatisfactionSurvey",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "LearnerEvaluation",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "EvaluationDesBesoins",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "submittedCarriesAnswers",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "event",
+    "kind": "event",
+    "name": "EmargementOpened",
+    "where": "Scheduling/ComplianceDocuments",
+    "label": null
+  },
+  {
+    "side": "missing",
+    "family": "module",
+    "kind": "module",
+    "name": "Payments",
+    "where": "Accounting",
+    "label": null
+  },
+  {
+    "side": "construct",
+    "family": "structure",
+    "kind": "entity → aggregate",
+    "name": "PaymentRecord",
+    "where": "Accounting/Payments",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "PaymentTracking",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "BookkeepingPackage",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "module",
+    "kind": "module",
+    "name": "Accounting",
+    "where": "Accounting",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "AccountingApi",
+    "where": "Accounting/Accounting",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "PaymentPersistence",
+    "where": "Accounting/Accounting",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "BookkeepingGateway",
+    "where": "Accounting/Accounting",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "Ulid",
+    "where": "Accounting/Accounting",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "service",
+    "kind": "service",
+    "name": "PennylaneAdapter",
+    "where": "Accounting/Accounting",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "TrainingCatalog",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "module",
+    "kind": "module",
+    "name": "Catalog",
+    "where": "Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "CatalogApi",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "ProgramPersistence",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "Slug",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "choiceQuestionsOfferOptions",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "scaleQuestionsRateItems",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "freeTextTakesNoChoices",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "Section",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "sectionHasQuestions",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "questionnaireHasSections",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "ProgramSummary",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "query",
+    "name": "ListPrograms",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "query",
+    "name": "SearchPrograms",
+    "where": "Catalog/Catalog",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "PeopleDirectory",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "module",
+    "kind": "module",
+    "name": "People",
+    "where": "People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "PeopleApi",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "ClientPersistence",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "TrainerPersistence",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "ManagerPersistence",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "LearnerPersistence",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "AdminPersistence",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "EmailAddress",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "kindFollowsLength",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "TrainerSignature",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "LearnerImportRow",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "service",
+    "kind": "service",
+    "name": "LearnerImportService",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "usernameFormat",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "command",
+    "name": "StoreTrainerSignature",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "command",
+    "name": "RemoveTrainerSignature",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "command",
+    "name": "ImportLearners",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "event",
+    "kind": "event",
+    "name": "TrainerSignatureStored",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "event",
+    "kind": "event",
+    "name": "TrainerSignatureRemoved",
+    "where": "People/People",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "SessionDelivery",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "QualiopiCompliance",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "EmailDelivery",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "subdomain",
+    "kind": "subdomain",
+    "name": "DocumentRendering",
+    "where": "",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "module",
+    "kind": "module",
+    "name": "SharedTypes",
+    "where": "Scheduling",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "module",
+    "kind": "module",
+    "name": "Integrations",
+    "where": "Scheduling",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "EmailSending",
+    "where": "Scheduling/Integrations",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "DocumentRendering",
+    "where": "Scheduling/Integrations",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "RenderedDocument",
+    "where": "Scheduling/Integrations",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "service",
+    "kind": "service",
+    "name": "ResendEmailAdapter",
+    "where": "Scheduling/Integrations",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "service",
+    "kind": "service",
+    "name": "TypstRenderingAdapter",
+    "where": "Scheduling/Integrations",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "SessionApi",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "SessionPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "ConventionPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "AttestationPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "SurveyPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "LearnerEvaluationPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "NeedsEvaluationPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "interface",
+    "kind": "interface",
+    "name": "RegistryPersistence",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "SessionState",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "ConventionState",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "DocumentQualiopi",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "DocumentState",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "FormState",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "LifecyclePhase",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "StepState",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "StepKey",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "datesInOrder",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "timesInOrder",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "durationPositive",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "SessionSummary",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "SessionListItem",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "LifecycleStep",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "SessionLifecycle",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "GeneralFeedback",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "service",
+    "kind": "service",
+    "name": "TrainerAvailability",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "reaction",
+    "kind": "reaction",
+    "name": "IssueAttestationsOnSessionCompleted",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "seatsRespected",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "completedHasTrainer",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "inPersonHasLocation",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "remoteHasMeetingUrl",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "TrainerRatingCriterion",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "enum",
+    "kind": "enum",
+    "name": "ContentRatingCriterion",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "value",
+    "name": "EntreeDocument",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "invariant",
+    "kind": "invariant",
+    "name": "fullySignedWhenBothSigned",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "structure",
+    "kind": "aggregate",
+    "name": "RegistreDocumentsQualiopi",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "query",
+    "name": "ListSessions",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "query",
+    "name": "ListUpcomingSessions",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "query",
+    "name": "GetSessionLifecycle",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "command",
+    "name": "CreateSurveysForSession",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "command",
+    "name": "SendConvocations",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "message",
+    "kind": "command",
+    "name": "SendCertificats",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "event",
+    "kind": "event",
+    "name": "AttendanceSigned",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "event",
+    "kind": "event",
+    "name": "SurveyCreated",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "event",
+    "kind": "event",
+    "name": "ConvocationsSent",
+    "where": "Scheduling/Sessions",
+    "label": null
+  },
+  {
+    "side": "extra",
+    "family": "event",
+    "kind": "event",
+    "name": "CertificatsSent",
+    "where": "Scheduling/Sessions",
+    "label": null
+  }
+]

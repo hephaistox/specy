@@ -1,0 +1,92 @@
+# Distill Report — 2026-11-16
+
+Run mode: creation, unattended. No question was asked; every decision that the skill sends to the user is recorded below as an assumption. Codegraph: absent (TypeScript corpus, not JVM).
+
+## Assumptions made without asking
+
+- **Contexts.** Five bounded contexts were inferred from `src/domain/*` and the handler folders: Catalog, People, Scheduling, Compliance (code lives under `src/domain/scheduling/compliance` but has its own commands, events, repositories and vocabulary), Accounting. One `.domain` and one `.sysreq` per context.
+- **Shared kernel** (`Ulid`, `Slug`, `Money`, `EmailAddress`, `SignatureImage`, `Questionnaire`) is duplicated in each file that uses it, as the skill prescribes.
+- **Not modeled (Test 2, infrastructure):** API-key issuance and revocation (`handlers/integrations`), cookie/token/API-key authentication middleware, emargement/session token stores (kept only as the SPI the domain needs), i18n, the Typst renderer internals, health probes, the `session-lifecycle` read model (`src/application/services`), email templates and previews. They show up as NFRs or NOTEs where they touch domain behaviour.
+- **Aggregates.** Only `Session` owns child entities (`Enrollment`, `AttendanceRecord`, `ProgressRecord`) and is emitted as an `aggregate`. `Program`, `PaymentRecord`, the people and the compliance documents stay entities; `RegistreDocumentsQualiopi` holds `EntreeDocument` values (the source calls it a value type).
+- **Commands without identity in the source** (`OpenEmargement`, `InviteLearnersToSign`) received a `correlationId` for grammar compliance, flagged with a NOTE.
+- **No `null` literal:** clearing operations (remove signature, unassign manager, remove questionnaire) are written with a NOTE.
+- **The grammar was not run through the `specy` CLI** (not installed in this environment); syntax was checked by hand against `grammars/domain.ebnf` and the canonical example only. Expect a few parse corrections on first compile (see "Known approximations").
+
+## Panel Resolutions
+Total ambiguous cases: 73 (each one is a `// NOTE` or `// UNCLEAR` marker; no panel was convened in unattended mode)
+| Verdict | Count | Patterns |
+|---------|-------|----------|
+| → model | n/a | cases resolved by modeling are not counted as markers |
+| → omit (NOTE) | 43 | stubbed/infrastructure adapters, hashing, PDF rendering, clearing without null, declared-but-unused error events and commands, master data read through shared repositories |
+| → UNCLEAR | 30 | cross-aggregate lookups, per-element fan-out, list distinctness, binary content checks, decimal precision, date arithmetic, operation-level branching |
+Resolution rate: not computed (no panel)
+
+## Grammar Gaps
+Residual UNCLEAR markers: 30
+
+### Cross-aggregate lookup in a guard (7 occurrences)
+Trainer overlap (3: schedule, update dates, assign trainer), session removal guard against conventions and payments, program removal cascade, convention signatory priority chain, cross-role slug/e-mail consistency. A precondition can only read what the operation resolved; a query over other aggregates ("any session of this trainer overlapping") cannot be written.
+
+### Per-element fan-out and filtering with side effects (7 occurrences)
+Attestation issuance per enrolled learner without one, survey and needs-evaluation creation skipping existing ones, invitation to sign per learner not yet present, convocations and certificates register updates, learner import row handling. `foreach` has no filter and no per-iteration skip.
+
+### Operation-level branching and upsert (5 occurrences)
+Progress upsert on `Session.recordProgress`, register upserts (3) on `RegistreDocumentsQualiopi`, learner import. No `if/else` in operations.
+
+### Collection constraints (4 occurrences)
+Distinct list elements (reorder of content links, rating criteria exactly once), per-element rules on option/item/level wording, question-id uniqueness across a nested structure.
+
+### Binary content, precision, date arithmetic (4 occurrences)
+PNG signature check (2: People, Scheduling), money limited to 2 decimals (3 files, counted once per file but one pattern), the 12 h grace on the half-day link, hours attended heuristic.
+
+## Strategic Design — to confirm
+| Subdomain | Proposed classification | Evidence | Modeled by | Confirmed |
+|-----------|-------------------------|----------|------------|-----------|
+| TrainingCatalog | supporting | package cluster `domain/catalog` | Catalog | to confirm |
+| PeopleDirectory | supporting | package cluster `domain/people` | People | to confirm |
+| SessionDelivery | core | package cluster `domain/scheduling`; densest rule set (capacity, overlap, attendance, lifecycle). Rule density is a hint, not evidence of differentiation | Scheduling | to confirm |
+| QualiopiCompliance | core | package cluster `domain/scheduling/compliance`; the Qualiopi certification depends on it. Could equally be supporting: the documents are mandated by the regulator, not a differentiator | Compliance | to confirm |
+| PaymentTracking | supporting | package cluster `domain/accounting` | Accounting | to confirm |
+| Bookkeeping | generic | wraps the Pennylane product (`PennylaneClient`, stub) behind an spi interface; modeled by no context | none (legitimate) | to confirm |
+| Email delivery | generic | wraps Resend behind `EmailSender` | none — not declared | to confirm |
+| Document rendering | generic | wraps the Typst backend behind `DocumentRenderer` | none — not declared | to confirm |
+
+Email delivery and document rendering are generic candidates recorded here only: both are reached behind SPIs by several contexts, so declaring them in an organization block would have no context to `models` them. A bare-`module` layout would carry no subdomain at all; here each file declares the subdomains of its own context(s).
+
+## Requirement Coverage
+Total requirements generated: 170 (functional: ~119, NFR/notes: ~51 — NFR is counted as the requirements that promote a NOTE or an infrastructure element)
+Priorities: must 110, should 26, could 34
+Domain constructs with satisfies: 245/245 (100%)
+NOTE markers promoted to requirements: 43/43 (classification NOTEs on subdomains excluded: 6, listed in the table above)
+UNCLEAR markers promoted to requirements: 30/30 (several markers share a requirement: trainer overlap 3→1)
+Infrastructure elements promoted to NFRs: 9 (PPL-025, PPL-026, SCH-035, SCH-036, CMP-029, CMP-030, CMP-031, ACC-008, CAT-027)
+Per file: Catalog 27, People 34, Scheduling 47, Compliance 49, Accounting 13.
+
+## Codegraph Coverage
+Not used (non-JVM corpus).
+
+## Known approximations
+- Expression syntax for `state = if … then … else …` (Compliance, convention signatures) and `list + element` / `list - element` (Program content links, Session trainers and cohort) is a modeling shorthand, not in the quick-reference operator list; replace with explicit `creates`/`sets` blocks if the parser refuses.
+- `trainerAssignments + assignTrainer.trainerSlug` mixes a list of `TrainerAssignment` and a slug (the source also stamps the assignment time).
+- `Session.cohort` is a list of slugs on the read-only `Session` of Compliance; in Scheduling it is the list of `Enrollment` children.
+- `EntreeDocument` operations return `this`; the source returns a new immutable instance.
+- Source stack: TypeScript application (Cloudflare Workers, D1 persistence); no decorator-based validation, so constraints come from factory methods (`Slug.of`, `Money.of`, …) and `PreconditionViolation` throw sites.
+
+## Refactoring Summary
+Design smells detected: 14
+| Smell | Entity/Aggregate | Severity | Affected Requirements |
+|-------|------------------|----------|----------------------|
+| Weak aggregate boundaries (cross-context cascade) | Program removal, Session removal | high | REQ-CAT-015, REQ-CAT-016, REQ-SCH-024, REQ-SCH-025 |
+| Transaction script | Compliance handlers (dispatch, submit flows) | high | REQ-CMP-012, 013, 015, 017, 020, 022, 024, 049 |
+| Anemic core | QualiopiCompliance | medium | REQ-CMP-008, 026, 027 |
+| Context spans core and generic | none modeled (Compliance reaches Typst and Resend only through SPIs) | low | REQ-CMP-030 |
+| God entity | Session | medium | REQ-SCH-001 … REQ-SCH-029 |
+| Reactor wired by decoration | SessionCompleted → attestations | medium | REQ-CMP-010, REQ-CMP-011 |
+| Missing temporal concerns | links, surveys, convocations | medium | REQ-SCH-034, 036, REQ-CMP-012, 015 |
+| Missing state machine | EntreeDocument (register) | medium | REQ-CMP-026, 027, 037 |
+| Missing error events | all contexts; five declared, none emitted | medium | REQ-SCH-037 |
+| Primitive obsession / duplicate values | TrainerSignature vs StoredSignature; person identity | medium | REQ-PPL-007, 014, 032 |
+| Missing invariants | PaymentRecord uniqueness per (session, client) | medium | REQ-ACC-010 |
+| Rule living outside the aggregate | attended hours | medium | REQ-CMP-032 |
+| Operation-level branching | RecordProgress upsert | low | REQ-SCH-021 |
+| Orphan events | most `*Updated` events | low | REQ-CAT-003, REQ-PPL-003, … |

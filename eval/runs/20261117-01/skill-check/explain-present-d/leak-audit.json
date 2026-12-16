@@ -1,0 +1,18 @@
+{
+  "transcript": "/home/jeremie/specy-eval/runs/20261117-01/skill-check/explain-present-d/transcript.jsonl",
+  "toolCalls": 6,
+  "toolResults": 6,
+  "byTool": {
+    "Bash": 5,
+    "Read": 1
+  },
+  "clean": true,
+  "forbidden": [],
+  "canaries": [],
+  "outsideWork": [
+    {
+      "path": "/home/jeremie/codegraph/bin/codegraph",
+      "calls": 2
+    }
+  ]
+}

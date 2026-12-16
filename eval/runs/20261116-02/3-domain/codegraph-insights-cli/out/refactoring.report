@@ -1,0 +1,135 @@
+# Refactoring Report — Trainings (2026-11-16)
+
+Design improvements over what the code does today, found while extracting five contexts: Catalog, People, Scheduling, Compliance, Accounting. Requirement ids refer to each context's `.sysreq`. Severity: high = behaviour spread across layers or contexts so that a rule can be bypassed; medium = rule in the wrong place; low = clarity.
+
+The domain layer is in good shape: immutable aggregates, value objects that validate on construction, a pure `Session`, a shared kernel with no outward dependency. Most findings below concern what sits **around** the domain: handlers that decide, and rules that cross contexts.
+
+## 1. Transaction scripts in the compliance handlers — high
+
+**What the code does:** `issueConvention` resolves the signatory through a four-step fallback chain (chosen, session's, program's, only registered manager, else the fixed representative, else error), checks uniqueness per session, builds the program snapshot, renders a PDF best-effort and e-mails the client. `createEvaluationsBesoinsForSession` and `createSurveysForSession` each loop over the cohort, skip learners who have a document, create it, issue a magic link, send an e-mail and update the ledger. `sendConvocations` and `sendCertificats` do the same for PDFs. The aggregates (`ConventionDeFormation`, `EvaluationDesBesoins`, `SatisfactionSurvey`) only expose state transitions.
+
+**What it should do:** Put the decisions in the domain and leave the handlers to orchestrate. `ConventionDeFormation.issue` takes a resolved signatory chosen by a `SignatoryPolicy` domain service (the fallback chain is a business rule, today expressible only as UNCLEAR). Model "documents owed to a cohort" as the `RegistreDocumentsQualiopi` aggregate's job: it already knows who has what, so `registre.documentsToCreate(cohort)` replaces four copies of the skip-if-present loop. Effects (e-mail, PDF) become reactions to events (`BesoinsEvaluationCreated` → send link) instead of calls inside the loop.
+
+**Why:** a business rule hidden in an application handler cannot be enforced by anything that bypasses the handler, and cannot be stated in the model (REQ-CMP-021, 022, 023, 026 are all UNCLEAR for that reason). Also separates the core subdomain (QualiopiCompliance) from the generic ones it currently drives inline (e-mail, PDF).
+
+**Affected requirements:** REQ-CMP-001, 007, 010, 011, 021, 022, 023, 026.
+
+## 2. Weak aggregate boundaries around removal — high
+
+**What the code does:** `assertSessionRemovable` loads the session, then a convention (Compliance) and payments (Accounting) to decide whether a session may go; `removeProgram` repeats it for every session of a program, then deletes sessions directly through the Scheduling repository, then the program. Removal cascades by repository, outside any transaction boundary the model names.
+
+**What it should do:** Make the rule explicit and owned. Either Scheduling keeps a small read model `SessionHasCommitments` fed by `ConventionIssued` and `PaymentRecorded` events (external events + reactions), so `Session.remove` can state the guard itself; or declare an `agreement` between Session, ConventionDeFormation and PaymentRecord ("a removed session has no convention or payment") with reconciliation. Program removal should be a process: `RemoveProgram` → a reaction per session → `RemoveSession`, with an explicit all-or-nothing policy (check first, then act) written as a saga, not a loop in a handler in the Catalog context that reaches into Scheduling.
+
+**Why:** consistency across three contexts is not an invariant of one aggregate, and today Catalog depends on Scheduling's repository, reversing the context map (Scheduling is downstream of Catalog).
+
+**Affected requirements:** REQ-SCH-013, 014, 022; REQ-CAT-011, 019.
+
+## 3. Attestation issuance is wired at the composition seam — medium
+
+**What the code does:** `AutoIssueAttestationsPolicy` is a type-only declaration in the domain ("the reactor wiring is Wave 4"); the behaviour is a class in `application/policies` invoked from a wrapper around `completeSession` built in `src/index.ts`. Any path that completes a session without that wrapper issues no attestations.
+
+**What it should do:** Publish `SessionCompleted` and consume it through a real reaction (`IssueAttestationsOnSessionCompleted`, now in the model), with the fan-out per learner and the hours computation inside the Compliance context. Move `attendedHoursOf` (marked "candidate to move onto the Session aggregate", and flagged as a simplistic approximation) onto `Session` as `attendedHoursOf(learnerSlug)`, with the half-day length as an explicit rule agreed with the business.
+
+**Why:** the policy's trigger should be the event, not the caller. Attended hours are printed on a regulatory certificate; the rule belongs in the aggregate that owns the attendance records.
+
+**Affected requirements:** REQ-CMP-005, 015, 020.
+
+## 4. Orphan events and error events that are never raised — medium
+
+**What the code does:** Scheduling declares five error events (`SessionCapacityExceeded`, `SessionAlreadyCompleted`, `TrainerScheduleConflict`, `LearnerNotEnrolled`, `AttendanceAlreadyRecorded`); no handler raises them: every refusal is a thrown `PreconditionViolation` with a code string. Success events (`ProgramCreated`, `PaymentRecorded`, `TrainerAssigned`, …) are returned by handlers but, apart from `SessionCompleted`, nothing consumes them.
+
+**What it should do:** Either raise the error events from the guard paths (so refusals are facts other parts can react to, for example an audit of double-bookings) or delete them. Decide per success event whether a consumer is missing (`PaymentRecorded` → ledger entry in Pennylane; `ConventionIssued` → registre) or whether it is only an audit trail.
+
+**Why:** declared but unused events mislead readers about what the system reacts to, and the string codes duplicate what error events would type.
+
+**Affected requirements:** REQ-SCH-015.
+
+## 5. Session is a god aggregate — medium
+
+**What the code does:** `Session` carries 14 operations (schedule, dates, location, assign/unassign trainer, assign/unassign manager, enroll/unenroll, record attendance, sign attendance, record progress, complete, remove) and three child collections, one aggregate load per command, with every attendance and progress record travelling together.
+
+**What it should do:** Keep `Session` for planning (dates, location, trainers, manager, capacity, lifecycle) and move attendance and progress into their own aggregates keyed by (session, learner): `LearnerAttendance` and `LearnerProgress`. Only two invariants cross them: "learner is enrolled" (a read of the cohort) and "day within the session". The cohort check can be a precondition against a read model, and the attendance sheet then scales with the cohort without loading it all.
+
+**Why:** the attendance rule set (half-day uniqueness, hand signature carries an image) is independent of trainer planning; splitting reduces contention on the busiest rows on the day of a session.
+
+**Affected requirements:** REQ-SCH-009, 010, 011, 007.
+
+## 6. Primitive obsession — medium
+
+**What the code does:** Commands carry `slug: string` (Catalog, People) where the domain uses `Slug`; `dayDate` is an ISO string; `halfDay` an enum but the (day, half-day) pair travels as two fields in five places; `ProgressRecord` points at a Catalog `ContentLink` by its raw `url`; times of day are `"HH:MM"` strings compared by minutes; the Compliance ledger identifies documents by string keys.
+
+**What it should do:** Introduce `SessionHalfDay` (date + half) and `TimeOfDay`, use `Slug` in commands, and a `ContentLinkRef` value that makes the Scheduling→Catalog soft reference explicit. A `Duration` for `durationHours` and the daily window removes the "FLAG FOR REFINEMENT" approximation.
+
+**Why:** the rules about half-days and windows are re-derived in `Session`, `SessionSchedule`, `attendedHoursOf` and the emargement handlers.
+
+**Affected requirements:** REQ-SCH-003, 009, 011; REQ-CMP-015.
+
+## 7. One person, three aggregates — medium
+
+**What the code does:** A founder can be a Manager, a Trainer and a Learner under the same slug and email. `PERSON_IDENTITY_CONFLICT` is checked by `assertIdentityConsistentAcrossRoles` in the manager handler, by looking up trainers and learners by slug and by email; other registrations do not run the check (trainer registration checks its own email only).
+
+**What it should do:** Model `Person` (identity: slug, email) as the thing roles attach to: `ManagerRole`, `TrainerRole`, `LearnerRole`, with the uniqueness invariant owned in one place.
+
+**Why:** an invariant spread over three aggregates is enforced only where someone remembered to call the helper; REQ-PPL-012 is UNCLEAR for that reason.
+
+**Affected requirements:** REQ-PPL-005, 006, 008, 012.
+
+## 8. Missing temporal concerns — medium
+
+**What the code does:** Magic links last 90 days (needs assessment) and 30 days (survey); attendance links last until the end of the day plus 12 hours; convocations "can only be sent while planned"; nothing models reminders, deadlines or expiry as domain facts. The constants live in handler files.
+
+**What it should do:** Temporal events anchored on domain references: `NeedsAssessmentLinkExpired` (relative to `BesoinsEvaluationCreated`, 90 days, guard: still pending), `SurveyLinkExpired` (30 days), `AttendanceWindowClosed` (absolute, end of the half-day plus grace), possibly `ConvocationDue` before the session start. Reactions can then re-issue or alert.
+
+**Why:** a learner who never answers the needs assessment leaves a pending Qualiopi document that nothing surfaces.
+
+**Affected requirements:** REQ-SCH-016, REQ-CMP-007, 014, 022, 023.
+
+## 9. Implicit state machines in status enums — low
+
+**What the code does:** `ConventionState`, `SurveyState`, `EtatEvaluationBesoins` and `EtatDocument` each encode a lifecycle in an enum and conditionals (`signByOrg` computes the next state from the other signature date). The lifecycle appears nowhere as a declared set of transitions.
+
+**What it should do:** The model now carries `states { machine … }` for Session, Convention, Survey and Needs assessment; mirror this in code (a transition table or a state-pattern type) so illegal transitions are impossible by construction. For the ledger, make `EntreeDocument` an explicit state machine (`pending → sent → complete`, `pending → complete`).
+
+**Why:** the "never regress" rule of the ledger (REQ-CMP-025) is today a convention in one method.
+
+**Affected requirements:** REQ-CMP-003, 006, 008, 012, 025.
+
+## 10. Missing event for administrator creation — low
+
+**What the code does:** `Admin.create` exists and the seed handler returns an empty event array, noting "the domain's people/events.ts does not declare an AdminCreated event".
+
+**What it should do:** Declare `AdminCreated` and expose a `CreateAdmin` command in the model, so account creation is part of the audited surface like password rotation.
+
+**Why:** rotation is an event, creation is not; the asymmetry hides the first and most sensitive operation.
+
+**Affected requirements:** REQ-PPL-011.
+
+## 11. Core subdomains thinner than they look — low
+
+**What the code does:** Both candidate core subdomains (SessionDelivery, QualiopiCompliance) have real aggregates, but QualiopiCompliance's entities are mostly records with state transitions, and its decisions (smell 1) are in handlers. The Compliance context also drives two generic subdomains inline (e-mail, PDF rendering) with their payload types in the application layer.
+
+**What it should do:** Deepen the compliance core first (smell 1), and keep generic adapters behind the `EmailSender` and `DocumentRenderer` ports with anti-corruption translation, so the core never builds a `DocumentRenderPayload`. Ask the business whether Catalog's questionnaire is core: it is the input of a Qualiopi document.
+
+**Why:** redesign effort pays most where the business differentiates; classifications are still to confirm.
+
+**Affected requirements:** REQ-CMP-001, 012, 017.
+
+## 12. Aggregate roots without children — low
+
+**What the code does:** `Trainer`, `PaymentRecord`, `RegistreDocumentsQualiopi` (insights `concept: aggregate`) and `Program` (documented as an aggregate root) own no child entity; their sub-objects are values.
+
+**What it should do:** Nothing in the code: it is a vocabulary point. The model writes them as entities. If the ledger's `EntreeDocument` grows an identity or behaviour of its own, it becomes a child entity and the registre an aggregate.
+
+**Why:** naming consistency between the code and the model; "aggregate" should signal child entities that must change together.
+
+**Affected requirements:** none.
+
+## 13. Duplicated shared kernel across contexts — low
+
+**What the code does:** `Questionnaire`, `Money`, `Slug`, `Ulid`, `SignatureImage` live in one shared kernel and are used by four contexts; the model duplicates them in each file, as the extraction requires.
+
+**What it should do:** Decide which are a true shared kernel (identifiers, `Money`) and which belong to one context with a published language: `Questionnaire` is defined by Catalog and snapshotted by Compliance, so Catalog should publish it and Compliance consume a snapshot value of its own.
+
+**Why:** a change to `Questionnaire` today ripples to every consumer at compile time, which is the cost of a shared kernel used beyond its core.
+
+**Affected requirements:** REQ-CAT-012, REQ-CMP-008, 019.

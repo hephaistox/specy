@@ -1,0 +1,82 @@
+{
+  "stage": "3-domain/codegraph-insights-cli",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 15,
+  "prompt": "harness/prompts/domain-extract-codegraph-insights-cli.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "pluginSha256": "09e6d61f1ab6977ca9946ac4caffc50dd7d044a5e472bb26b0be6e6612a26b94",
+  "exit": 0,
+  "wallSeconds": 857,
+  "isError": false,
+  "subtype": "success",
+  "turns": 65,
+  "costUsd": 3.837246499999999,
+  "usage": {
+    "input_tokens": 122,
+    "cache_creation_input_tokens": 323573,
+    "cache_read_input_tokens": 12415605,
+    "output_tokens": 130115,
+    "output_tokens_details": {
+      "thinking_tokens": 28617
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 323573,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 959,
+        "cache_read_input_tokens": 334286,
+        "cache_creation_input_tokens": 882,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 882
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 122,
+      "outputTokens": 130115,
+      "cacheReadInputTokens": 12415605,
+      "cacheCreationInputTokens": 323573,
+      "webSearchRequests": 0,
+      "costUSD": 3.837246499999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 28617,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 323573,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "I extracted the domain model as five bounded contexts, and all ten model files pass `specy validate`. Everything is under `specy/`.\n\nOnly the `.domain` and `.sysreq` files were validated; the two reports and `.meta.json` were written by hand. I didn't run codegraph and made no new explain calls.\n\n**Contexts, each with a `.domain` and a `.sysreq`:**\n\n| Context | Requirements | What it holds |\n|---|---|---|\n| Catalog | 22 | `Program` entity, content links, the needs questionnaire |\n| People | 18 | clients, learners, trainers, managers, admin |\n| Scheduling | 24 | the `Session` aggregate with its enrollments, attendance records and progress records, plus overlap and capacity rules |\n| Compliance | 26 | conventions, attestations, surveys, needs assessments, trainer evaluations, the Qualiopi document ledger, and a reaction that issues attestations when a session completes |\n| Accounting | 8 | `PaymentRecord`, Pennylane linking |\n\nAlso written: `gaps.report`, `refactoring.report` (13 design smells) and `.meta.json`. `gitSha` in `.meta.json` is null because the repo has no commits.\n\n**Assumptions I made, since this ran unattended:**\n- **Subdomains:** I proposed eight and confirmed none. They are listed under Strategic Design in `gaps.report`. I proposed SessionDelivery and QualiopiCompliance as core.\n- **Entity vs aggregate:** only `Session` is an aggregate. `Trainer`, `PaymentRecord`, `RegistreDocumentsQualiopi` and `Program` have no child entities, so they are entities. The insights called three of them aggregates.\n- **Cross-context reads:** handlers load other contexts' data directly, so the model writes them as read-only entities.\n- **Code names:** I kept the code's names, so 21 validator warnings remain. These are events about entities identified by `slug` or `username`, where the validator expects `programId`-style names.\n\n**Residual issues:**\n- **UNCLEAR markers:** 19, all promoted to requirements. They cover list removal and update-or-create on collections, skip-if-present loops with side effects, and guards that span contexts.\n- **Tests not read:** I did not read the test files operation by operation. The extraction rests on production code plus the insights. I read by hand the handlers whose insight confidence was below 0.5.\n- **Validator coverage:** it doesn't check dot-path or service-call resolution. I checked those by hand.\n- **Traceability:** a script confirmed every construct has a `satisfies`, every `satisfies` resolves to a requirement, and requirement ids are unique.\n\n**Deliberately not modelled:** the REST/MCP layer, the web layer, the learner CSV import, API keys, and the session-lifecycle view."
+}

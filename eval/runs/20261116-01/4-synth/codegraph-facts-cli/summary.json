@@ -1,0 +1,69 @@
+{
+  "stage": "4-synth",
+  "model": "runs/20261116-01/3-domain/codegraph-facts-cli/out",
+  "command": "specy instances <context>.domain --seed 42 (starter scenario)",
+  "contexts": {
+    "accounting": {
+      "generated": true,
+      "individuals": 200,
+      "steps": 0,
+      "commandsDeclared": 2,
+      "commandsExercised": 0,
+      "stepsByCommand": {},
+      "warnings": [],
+      "refusal": null
+    },
+    "catalog": {
+      "generated": true,
+      "individuals": 150,
+      "steps": 0,
+      "commandsDeclared": 10,
+      "commandsExercised": 0,
+      "stepsByCommand": {},
+      "warnings": [],
+      "refusal": null
+    },
+    "people": {
+      "generated": true,
+      "individuals": 450,
+      "steps": 0,
+      "commandsDeclared": 13,
+      "commandsExercised": 0,
+      "stepsByCommand": {},
+      "warnings": [
+        "SYN-W001",
+        "SYN-W012"
+      ],
+      "refusal": null
+    },
+    "scheduling": {
+      "generated": true,
+      "individuals": 350,
+      "steps": 153,
+      "commandsDeclared": 14,
+      "commandsExercised": 2,
+      "stepsByCommand": {
+        "ScheduleSession/accepted": 100,
+        "CompleteSession/accepted": 50,
+        "CompleteSession/rejected": 3
+      },
+      "warnings": [
+        "SYN-W002",
+        "SYN-W012",
+        "SYN-W007",
+        "SYN-W012"
+      ],
+      "refusal": null
+    },
+    "compliance": {
+      "generated": false,
+      "individuals": 0,
+      "steps": 0,
+      "commandsDeclared": 11,
+      "commandsExercised": 0,
+      "stepsByCommand": {},
+      "warnings": [],
+      "refusal": "[error] GENERATION: ConventionDeFormation CDF-000001: invariant stateFollowsSignatures (state = fullySigned = orgSignedAt is defined and clientSignedAt is defined) is false and no field it may change can make it true."
+    }
+  }
+}

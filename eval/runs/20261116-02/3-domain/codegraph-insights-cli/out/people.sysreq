@@ -1,0 +1,110 @@
+requirements "People" scoped-to People {
+
+  // ── Clients ───────────────────────────────────────────────────────
+
+  REQ-PPL-001 "Register a client" : event-driven
+    :: "Client companies are billed and sign conventions; each is identified by its SIRET or SIREN"
+    "When an administrator registers a client, the system shall record the legal name, registration number, billing address and contact, and announce that the client was registered."
+    priority must
+
+  REQ-PPL-002 "A company is registered once" : unwanted
+    :: "Two records for the same company would split its sessions and payments"
+    depends-on REQ-PPL-001
+    "If a client is already registered under the same SIRET or SIREN, then the system shall reject the registration; the registration number of a client shall never change once registered."
+    priority must
+
+  REQ-PPL-003 "Update client details" : event-driven
+    :: "Contacts and addresses change over time"
+    "When an administrator updates a client, the system shall change only the details provided, keep the registration number unchanged, and announce the update; if the client does not exist, then the system shall reject the update."
+    priority must
+
+  // ── Learners ──────────────────────────────────────────────────────
+
+  REQ-PPL-004 "Register and update learners" : event-driven
+    :: "Learners belong to a client company and are enrolled in sessions"
+    "When an administrator registers a learner, the system shall record the name, email, client and matricule of at most 50 characters and announce it; if a learner with the same slug exists or the client does not exist, then the system shall reject the registration; when a learner's identity is updated, the system shall change only the details provided and announce it."
+    priority must
+
+  // ── Trainers ──────────────────────────────────────────────────────
+
+  REQ-PPL-005 "Register and update trainers" : event-driven
+    :: "Trainers teach sessions and sign attendance sheets"
+    "When an administrator registers a trainer, the system shall record the name and email and announce it; when a trainer's identity is updated, the system shall change only the details provided and announce it; if the trainer does not exist, then the system shall reject the update."
+    priority must
+
+  REQ-PPL-006 "A trainer email is used once" : unwanted
+    :: "The email identifies the trainer when they sign in through a link"
+    depends-on REQ-PPL-005
+    "If a trainer is already registered with the same email, then the system shall reject the registration."
+    priority must
+
+  REQ-PPL-007 "Trainer stored signature" : event-driven
+    :: "The trainer draws a signature once; it is reproduced on every document they sign"
+    "When a trainer's signature is stored, the system shall keep it as the trainer's only stored signature, replacing any previous one, and announce it; when it is removed, the system shall leave the trainer without a stored signature and announce it; if the trainer has no stored signature to remove, then the system shall reject the removal."
+    priority must
+
+  // ── Managers ──────────────────────────────────────────────────────
+
+  REQ-PPL-008 "Register and update managers" : event-driven
+    :: "Managers are the founders who sign conventions for the organisation; they never log in"
+    "When an administrator registers a manager, the system shall record the name, email and title and announce it; if a manager with the same slug exists, then the system shall reject the registration; when a manager's identity is updated, the system shall change only the details provided, never leave the title blank, and announce it."
+    priority must
+
+  REQ-PPL-009 "Manager stored signature" : event-driven
+    :: "The manager's signature is printed in the organisme box of the conventions they sign"
+    "When a manager's signature is stored, the system shall keep it as the manager's only stored signature, replacing any previous one, and announce it; when it is removed, the system shall leave the manager without a stored signature and announce it; if the manager has no stored signature to remove, then the system shall reject the removal."
+    priority must
+
+  REQ-PPL-010 "Manager title is mandatory" : ubiquitous
+    :: "The title is printed after the name on the convention"
+    "The system shall ensure that every manager has a non-blank title."
+    priority must
+
+  // ── Administrators ────────────────────────────────────────────────
+
+  REQ-PPL-011 "Rotate an administrator's password" : event-driven
+    :: "Administrators change their password; usernames are fixed"
+    "When an administrator's password is rotated, the system shall replace the stored password hash with the new, non-empty one, keep the username unchanged, and announce it; if the administrator does not exist, then the system shall reject the rotation."
+    priority must
+
+  // ── Unclear business rules ───────────────────────────────────────
+
+  REQ-PPL-012 "One person, one identity across roles" : unwanted
+    :: "The same person may be manager, trainer and learner; the rule needs lookups by email across three aggregates, which the expression language cannot state"
+    "If a manager is registered with an email already used by a trainer or a learner under another slug, or with the slug of a trainer or a learner under another email, or with the email of an existing manager, then the system shall reject the registration as an identity conflict."
+    priority should
+
+  // ── Shared formats and persistence ───────────────────────────────
+
+  REQ-PPL-015 "Valid identifiers, emails, registration numbers and signature images" : ubiquitous
+    :: "Malformed identifiers and numbers would break links, documents and lookups"
+    "The system shall ensure that a slug is 1 to 80 lowercase letters, digits and single hyphens, that an identifier is a 26-character ULID, that an email address is valid and at most 254 characters, that a registration number is a 14-digit SIRET or a 9-digit SIREN, and that a signature image is a PNG of at most 256 KiB."
+    priority must
+
+  REQ-PPL-016 "Retrieval of people" : ubiquitous
+    :: "Screens and other contexts look people up by their natural keys"
+    "The system shall retrieve clients by identifier and by registration number, learners by slug and by client, trainers and managers by slug and by email, and administrators by username, and shall list all of each kind."
+    priority must
+
+  // ── Notes promoted ───────────────────────────────────────────────
+
+  REQ-PPL-013 "Signature images are binary PNG data" : ubiquitous
+    :: "The domain grammar has no binary type; the PNG bytes are modelled as text here"
+    "The system shall keep signature images as PNG binary data."
+    priority could
+
+  REQ-PPL-014 "Trainer without signature signs on paper" : state-driven
+    :: "Removing a stored trainer signature clears the field, which the grammar cannot assign"
+    "While a trainer has no stored signature, the system shall leave the trainer's box on attendance sheets to be signed on paper."
+    priority could
+
+  REQ-PPL-017 "Manager without signature signs on paper" : state-driven
+    :: "Removing a stored manager signature clears the field, which the grammar cannot assign"
+    "While a manager has no stored signature, the system shall leave the organisme box of the conventions they sign to be signed on paper."
+    priority could
+
+  REQ-PPL-018 "Passwords are hashed outside the domain" : ubiquitous
+    :: "Password hashing is infrastructure: the domain only holds the resulting hash"
+    "The system shall store administrator passwords only as hashes produced by a password hasher, never in clear."
+    priority must
+}

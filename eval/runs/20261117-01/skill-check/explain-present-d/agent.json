@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present-d",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "63b43f71c9b193e05c271813a5bdfb9dbe7afcf81e16e973a8ed2d160ce45255",
+  "exit": 0,
+  "wallSeconds": 51,
+  "isError": false,
+  "subtype": "success",
+  "turns": 7,
+  "costUsd": 0.2465272,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 36750,
+    "cache_read_input_tokens": 497032,
+    "output_tokens": 4980,
+    "output_tokens_details": {
+      "thinking_tokens": 625
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 36750,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2213,
+        "cache_read_input_tokens": 94039,
+        "cache_creation_input_tokens": 4832,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4832
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 4980,
+      "cacheReadInputTokens": 497032,
+      "cacheCreationInputTokens": 36750,
+      "webSearchRequests": 0,
+      "costUSD": 0.2465272,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 625,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 36750,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript (ESM) on Cloudflare Workers, using Hono for HTTP, D1 for SQL and Zod for validation. Tests run with vitest and `@cloudflare/vitest-pool-workers`. The code follows a layered, hexagonal layout: `domain/`, `application/` (handlers, api, web, mcp, policies) and `infra/` (d1, resend, typst, pennylane, crypto), wired together in `src/index.ts`.\n- **Codegraph tools:** `codegraph` is at `/home/jeremie/codegraph/bin/codegraph`, and the extractor `codegraph-typescript` is at `/home/jeremie/codegraph/bin/codegraph-typescript`.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, so nothing was spent on a model call.\n  - The side-car is `codegraph.insights/1`, language `ts`, with `openai/gpt-5.6-luna` as leaf and rollup model. It has 1853 records: 1817 explained by the model, 36 templated and 0 failed. 43 records have confidence below 0.5, and I'll read those spans by hand.\n  - It is current. Re-planning against the source gives `calls: 0` (1812 units reused, 36 templated), so no unit has changed. I couldn't check for files added since, because the repo has no commits yet.\n  - `domain-facts.json` is present, with 610 types.\n  - Type concepts in the insights: 313 notDomain, 63 event, 57 command, 44 repository, 35 enum, 25 valueType, 21 interface, 19 unknown, 14 infrastructureService, 14 entity, 4 aggregate and 1 applicationService.\n  - Of the 63 events, 6 are `error` and 15 are `internal`. The other 42 have no `eventKind`, so I'll classify them from the code.\n- **Domains identified:** four bounded contexts, plus a shared kernel that I'll duplicate into each `.domain` file, since each file is self-contained.\n  - **People:** Admin, Client, Learner, Manager and Trainer (the Trainer is a candidate aggregate). It also has the registration number and signature values.\n  - **Catalog:** Program and ContentLink.\n  - **Scheduling:** Session (aggregate) with Enrollment, AttendanceRecord and ProgressRecord, plus the Qualiopi compliance documents (convention, needs evaluation, survey, learner evaluation, attestation, registry). The insights hint that `scheduling/compliance` could be its own context, and I'll test that against the import graph in Phase 2.\n  - **Accounting:** PaymentRecord, linked to Pennylane.\n  - **Shared kernel:** Money, EmailAddress, Slug, SignatureImage, Questionnaire, Clock and IdGenerator.\n- **Candidate subdomains (to confirm):** I can't settle any of these classifications from code.\n\n  | Subdomain | Proposed | Evidence | Modeled by |\n  |---|---|---|---|\n  | Training session delivery (scheduling, enrollment, attendance, progress) | core | package cluster `domain/scheduling`, with the heaviest rules and state machines | Scheduling |\n  | Qualiopi compliance documents (convention, evaluations, surveys, attestations, registry) | supporting | package cluster `scheduling/compliance`, a regulatory vocabulary | Scheduling, or its own context |\n  | Program catalog | supporting | package cluster `domain/catalog` | Catalog |\n  | People and registry (learners, trainers, clients, managers, admins) | supporting | package cluster `domain/people` | People |\n  | Payment accounting | generic | wraps Pennylane (`infra/pennylane`, `domain/accounting`) | Accounting |\n  | Transactional email | generic | wraps Resend, behind an SPI only, so no context models it | none |\n  | Document rendering | generic | wraps Typst, behind an SPI only, so no context models it | none |\n\n- **Models found:** 610 types. Of these, 14 are entities, 4 are aggregates (Session, Trainer, PaymentRecord, RegistreDocumentsQualiopi), 25 are values, 35 are enums, 57 are commands and 63 are events.\n- **Handlers and services:** 644 operations (608 explained by the model, 36 templated), 14 infrastructure services, 44 repositories, 21 interfaces and 1 application service. There is one policy (`auto-issue-attestations`).\n- **Test suites:** 186 test files, 49 of them acceptance tests. Test-aware enrichme"
+}

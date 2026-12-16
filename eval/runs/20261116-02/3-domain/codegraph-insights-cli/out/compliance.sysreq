@@ -1,0 +1,154 @@
+requirements "Compliance" scoped-to Compliance {
+
+  // ── Convention de formation ───────────────────────────────────────
+
+  REQ-CMP-001 "Issue a convention" : event-driven
+    :: "The convention de formation is the tripartite agreement every session needs; there is one per session"
+    "When an administrator issues the convention of a session, the system shall create it as a draft with a frozen snapshot of the program, the session's price, the signatory manager and the issue date, e-mail it to the client's contact, and announce that it was issued; if the session or its program does not exist, or a convention was already issued for the session, then the system shall reject the issuance."
+    priority must
+
+  REQ-CMP-002 "Documents carry a frozen program snapshot" : ubiquitous
+    :: "A document must keep showing the program as it was when issued, even if the program changes later; the authoritative duration is the session's"
+    "The system shall freeze the program's slug, title, learning objectives and the session's duration into every convention and attestation at issuance."
+    priority must
+
+  REQ-CMP-003 "Convention signatures" : event-driven
+    :: "Both parties sign; the convention is fully signed once both have"
+    "When the organisation or the client signs a convention, the system shall record the signature date, move the convention to organisation-signed or client-signed, or to fully signed when the other party had already signed, and announce it; if that party has already signed or the convention does not exist, then the system shall reject the signature."
+    priority must
+
+  REQ-CMP-004 "Convention PDF is best-effort" : ubiquitous
+    :: "A PDF rendering outage must not block the commercial flow; the PDF is rendered again later on demand"
+    "If rendering the convention PDF fails when it is issued, then the system shall still issue the convention and e-mail the client without the attachment, and shall render the PDF again when it is next requested."
+    priority must
+
+  // ── Attestation ───────────────────────────────────────────────────
+
+  REQ-CMP-005 "Attestation issued on completion" : event-driven
+    :: "Each enrolled learner gets a proof of training when the session is completed; the attestation is immutable"
+    "When a session is completed, the system shall issue one attestation to each enrolled learner who has none, carrying the frozen program snapshot, the hours attended and the issue date, and announce each issuance; if the learner does not exist or the hours are negative, then the system shall reject the attestation."
+    priority must
+
+  // ── Satisfaction survey ───────────────────────────────────────────
+
+  REQ-CMP-006 "Satisfaction survey" : event-driven
+    :: "After a session each learner rates the trainer on four criteria and the training on five, then gives a general feedback (Qualiopi document 3)"
+    "When the surveys of a session are created, the system shall create one pending survey per learner, send it by e-mail and note it sent in the Qualiopi ledger; when a learner submits a survey, the system shall record the ratings from 1 to 5 on the four trainer criteria and five content criteria and the general feedback with its four mandatory yes/no answers, mark the survey submitted, note the document completed in the ledger and announce it; if the survey was already submitted or the ratings are incomplete, then the system shall reject the submission."
+    priority must
+
+  // ── Needs assessment ──────────────────────────────────────────────
+
+  REQ-CMP-007 "Needs assessments sent before the session" : event-driven
+    :: "Each learner answers the program's questionnaire before the session (Qualiopi document 1)"
+    "When the needs assessments of a session are created, the system shall create one pending assessment per learner of the cohort, send it by e-mail with a magic link, note it sent in the Qualiopi ledger and announce it; if the program of the session defines no needs questionnaire, then the system shall reject the creation."
+    priority must
+
+  REQ-CMP-008 "Needs assessment answers" : event-driven
+    :: "The answers are kept with the questions as they were asked, so the document re-renders faithfully when the questionnaire later changes"
+    "When a learner submits a needs assessment, the system shall store the answers together with the questionnaire they answer, mark the assessment submitted, note the document completed in the Qualiopi ledger and announce it; if the assessment was already submitted or the answers are missing, then the system shall reject the submission."
+    priority must
+
+  // ── Learner evaluation ────────────────────────────────────────────
+
+  REQ-CMP-009 "Trainer evaluates a learner" : event-driven
+    :: "The trainer's assessment of each learner is Qualiopi document 4; it is immutable and never e-mailed"
+    "When a trainer of a session evaluates a learner, the system shall record scores from 0 to 5 on at least one objective and a non-empty written assessment, note the document completed in the Qualiopi ledger and announce it; if the trainer is not assigned to the session or the learner already has an evaluation for the session, then the system shall reject the evaluation."
+    priority must
+
+  // ── Dispatch of documents ─────────────────────────────────────────
+
+  REQ-CMP-010 "Send the convocations" : event-driven
+    :: "Learners are convened before delivery (Qualiopi document 2)"
+    "When the convocations of a session are sent, the system shall e-mail each learner of the cohort their convocation PDF, note it sent in the Qualiopi ledger and announce it; if the session is not planned, then the system shall reject the sending."
+    priority must
+
+  REQ-CMP-011 "Send the certificates" : event-driven
+    :: "The certificate attests completion (Qualiopi document 5)"
+    "When the certificates of a session are sent, the system shall e-mail each learner their certificate PDF, note it sent in the Qualiopi ledger and announce it; if the session is not completed, then the system shall reject the sending."
+    priority must
+
+  REQ-CMP-012 "Qualiopi ledger" : ubiquitous
+    :: "An audit ledger shows, per learner, how far each of the five documents went"
+    "The system shall track, for every learner of a session and each of the five Qualiopi documents (needs assessment, convocation, training evaluation, trainer evaluation, certificate), whether it is pending, sent or complete, with the sending date, the e-mail message id, the completion date and the rendered PDF's capability token."
+    priority must
+
+  REQ-CMP-013 "Document steps are limited by document" : unwanted
+    :: "The trainer's evaluation is filled in the back-office and never e-mailed; the two PDF documents are receive-only and cannot be completed"
+    "If the trainer's evaluation is marked as sent, or a convocation or certificate is marked as completed, then the system shall reject the change."
+    priority must
+
+  REQ-CMP-014 "Learner links are time-limited capabilities" : ubiquitous
+    :: "Learners reach their forms through a magic link without an account; links last 90 days for the needs assessment"
+    "The system shall give learners a secret link, stored only as a hash and valid for a limited time, to fill in the needs assessment and the survey."
+    priority must
+
+  REQ-CMP-015 "Hours attended" : ubiquitous
+    :: "An attestation states how long the learner attended; the code uses a simplistic approximation it flags for refinement: each recorded half-day counts as half of the daily time window"
+    "The system shall compute a learner's attended hours as the number of recorded half-days times half the length of the session's daily time window."
+    priority should
+
+  REQ-CMP-016 "Valid identifiers, amounts and ratings" : ubiquitous
+    :: "Malformed values would corrupt the dossier"
+    "The system shall ensure that a slug is 1 to 80 lowercase letters, digits and single hyphens, that an identifier is a 26-character ULID, that an amount is not negative and has at most two decimals, that a survey rating is an integer from 1 to 5, and that a skill score is an integer from 0 to 5."
+    priority must
+
+  REQ-CMP-017 "E-mail and PDF rendering through adapters" : ubiquitous
+    :: "E-mail delivery and PDF rendering are bought services reached through ports"
+    "The system shall send e-mails, with attachments, through an e-mail sender, and render the Qualiopi documents as PDF through a document renderer."
+    priority must
+
+  REQ-CMP-018 "Retrieval of compliance records" : ubiquitous
+    :: "Screens and handlers look records up by id, by learner and session, or by session"
+    "The system shall retrieve conventions by identifier and by session, attestations by identifier, by learner and session and by session, surveys, evaluations and needs assessments by identifier and by learner and session, and the ledger by session."
+    priority must
+
+  // ── Unclear business rules ───────────────────────────────────────
+
+  REQ-CMP-019 "Answers are accepted against their questionnaire" : unwanted
+    :: "The per-kind normalisation and validation of answers cannot be expressed"
+    depends-on REQ-CMP-008
+    "If a required question has no answer, a choice is not among the offered options, or a scale item is not given one of the offered levels, then the system shall reject the answers; text answers shall be kept trimmed."
+    priority should
+
+  REQ-CMP-020 "One attestation per enrolled learner" : event-driven
+    :: "A per-learner fan-out with a computed amount cannot be expressed by a reaction"
+    depends-on REQ-CMP-005
+    "When a session is completed, the system shall issue an attestation for every enrolled learner of the cohort who has none yet, with the hours attended computed from their attendance."
+    priority should
+
+  REQ-CMP-021 "Convention signatory resolution" : event-driven
+    :: "The signatory is a fallback chain across the session, the program and the manager register"
+    depends-on REQ-CMP-001
+    "When a convention is issued, the system shall name as signatory the manager chosen in the command, else the manager of the session, else the manager of the program, else the only registered manager; if several managers are registered and none is the default, or a chosen manager does not exist, then the system shall reject the issuance; if no manager is registered, then the system shall let the organisation's fixed representative sign."
+    priority should
+
+  REQ-CMP-022 "Surveys skip learners who have one" : event-driven
+    :: "A skip-if-present loop with side effects cannot be expressed"
+    depends-on REQ-CMP-006
+    "When the surveys of a session are created, the system shall skip learners who already have a survey for the session and send a 30-day magic link by e-mail to the others."
+    priority should
+
+  REQ-CMP-023 "Needs assessments skip learners who have one" : event-driven
+    :: "A skip-if-present loop with side effects cannot be expressed"
+    depends-on REQ-CMP-007
+    "When the needs assessments of a session are created, the system shall skip learners who already have an assessment for the session and send a 90-day magic link by e-mail to the others."
+    priority should
+
+  REQ-CMP-024 "Ratings cover exactly the survey criteria" : unwanted
+    :: "Set equality between the ratings' criteria and an enumeration cannot be expressed"
+    depends-on REQ-CMP-006
+    "If the trainer ratings do not cover exactly the four trainer criteria, or the content ratings do not cover exactly the five content criteria, each once, then the system shall reject the survey."
+    priority should
+
+  REQ-CMP-025 "Ledger entries never regress and are created on demand" : ubiquitous
+    :: "An upsert on a collection and a monotonic state cannot be expressed"
+    depends-on REQ-CMP-012
+    "The system shall never move a document that is complete back to sent, and shall create the ledger entry of a learner enrolled after the ledger was initialised the first time it is needed."
+    priority should
+
+  REQ-CMP-026 "A certificate per attestation" : event-driven
+    :: "A loop over the attestations of another aggregate cannot be expressed"
+    depends-on REQ-CMP-011
+    "When the certificates of a session are sent, the system shall render one certificate PDF per attestation issued for the session from its program snapshot, e-mail it to the learner and note it sent in the ledger."
+    priority should
+}

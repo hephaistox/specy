@@ -1,0 +1,164 @@
+requirements "Catalog — extracted system requirements" scoped-to Catalog {
+
+    // =========================================================================
+    // Program management
+    // =========================================================================
+
+    REQ-CAT-001 "Program catalog surface" : ubiquitous
+        :: "The catalog is the single place where the training programs offered by the organisation are maintained"
+        source "code: src/application/handlers/catalog/index.ts"
+        "The system shall expose the creation, update, content, questionnaire, manager assignment and removal of programs through the catalog API."
+        priority must
+
+    REQ-CAT-002 "Create a program" : event-driven
+        :: "A program is identified by a human-readable slug used in URLs and references from sessions"
+        source "code: src/application/handlers/catalog/create-program.ts"
+        "When a CreateProgram command is received, the system shall create a program with the given slug and descriptive details, and record that the program was created."
+        priority must
+
+    REQ-CAT-003 "Update program details" : event-driven
+        :: "Program details evolve; omitted fields must not erase what was entered"
+        source "code: src/domain/catalog/program.ts (updateDetails)"
+        "When an UpdateProgramDetails command is received for an existing program, the system shall replace the supplied details and keep the others, and record that the details were updated."
+        priority must
+
+    REQ-CAT-004 "Add a content link" : event-driven
+        source "code: src/domain/catalog/program.ts (addContentLink)"
+        "When an AddContentLink command is received, the system shall append the link to the program's content links and record that a content link was added."
+        priority must
+
+    REQ-CAT-005 "Remove a content link" : event-driven
+        source "code: src/domain/catalog/program.ts (removeContentLink)"
+        "When a RemoveContentLink command is received, the system shall remove the content link having the given URL from the program and record the removal."
+        priority must
+
+    REQ-CAT-006 "Reorder content links" : event-driven
+        :: "Trainers present material in a chosen order"
+        source "code: src/domain/catalog/program.ts (reorderContentLinks)"
+        "When a ReorderContentLinks command is received, the system shall arrange the program's content links in the order of the given URLs and record the reordering."
+        priority must
+
+    REQ-CAT-007 "Define the needs questionnaire" : event-driven
+        :: "The needs questionnaire is what learners answer in the needs assessment of each session of the program"
+        source "code: src/application/handlers/catalog/define-needs-questionnaire.ts"
+        "When a DefineNeedsQuestionnaire command is received, the system shall set the questionnaire as the program's needs questionnaire, replacing any previous one."
+        priority must
+
+    REQ-CAT-008 "Remove the needs questionnaire" : event-driven
+        source "code: src/domain/catalog/program.ts (removeNeedsQuestionnaire)"
+        "When a RemoveNeedsQuestionnaire command is received, the system shall remove the program's needs questionnaire and record the removal."
+        priority must
+
+    REQ-CAT-009 "Assign a program manager" : event-driven
+        :: "The program manager is the default signatory of the conventions of the program's sessions"
+        source "code: src/application/handlers/catalog/assign-program-manager.ts"
+        "When an AssignProgramManager command is received, the system shall assign the manager to the program and record the assignment."
+        priority must
+
+    REQ-CAT-010 "Unassign the program manager" : event-driven
+        source "code: src/application/handlers/catalog/assign-program-manager.ts"
+        "When an UnassignProgramManager command is received, the system shall remove the manager from the program and record it."
+        priority must
+
+    REQ-CAT-011 "Remove a program" : event-driven
+        source "code: src/application/handlers/catalog/remove-program.ts"
+        "When a RemoveProgram command is received for an existing program, the system shall remove the program together with its sessions and record the removal."
+        priority must
+
+    REQ-CAT-012 "Read the catalog" : ubiquitous
+        source "code: src/domain/catalog/repository.ts"
+        "The system shall let callers list all programs, search programs by text and load one program by slug, without modifying the catalog."
+        priority must
+
+    // =========================================================================
+    // Rejections
+    // =========================================================================
+
+    REQ-CAT-030 "Reject a duplicate program slug" : unwanted
+        :: "A slug identifies one program only"
+        source "code: src/application/handlers/catalog/create-program.ts (PROGRAM_SLUG_TAKEN)"
+        "If a program with the requested slug already exists, then the system shall reject the creation with 'A program with this slug already exists'."
+        priority must
+
+    REQ-CAT-031 "Reject a duplicate content link" : unwanted
+        source "code: src/domain/catalog/program.ts (contentLinkUnique)"
+        "If the program already holds a content link with the same URL, then the system shall reject the addition."
+        priority must
+
+    REQ-CAT-032 "Reject removal of an unknown content link" : unwanted
+        source "code: src/domain/catalog/program.ts (contentLinkPresent)"
+        "If the program holds no content link with the given URL, then the system shall reject the removal."
+        priority must
+
+    REQ-CAT-033 "Reject an inconsistent reorder list" : unwanted
+        source "code: src/domain/catalog/program.ts (reorderUrlsMismatch)"
+        "If the reorder list does not contain exactly as many URLs as the program has content links, then the system shall reject the reordering."
+        priority must
+
+    REQ-CAT-034 "Reject an unknown program" : unwanted
+        source "code: src/application/handlers/catalog/*.ts (PROGRAM_NOT_FOUND)"
+        "If the program targeted by a questionnaire, manager, or removal command does not exist, then the system shall reject the command with 'Program not found'."
+        priority must
+
+    REQ-CAT-035 "Reject an unknown manager" : unwanted
+        source "code: src/application/handlers/catalog/assign-program-manager.ts (MANAGER_NOT_FOUND)"
+        "If the manager to assign to a program does not exist, then the system shall reject the assignment."
+        priority must
+
+    // =========================================================================
+    // Value rules
+    // =========================================================================
+
+    REQ-CAT-020 "Valid content link" : ubiquitous
+        :: "Material links must be usable by learners"
+        source "code: src/domain/catalog/content-link.ts"
+        "The system shall ensure that a content link has an http or https URL, a label of 1 to 200 characters and a kind among slides, video, repo, doc and exercise."
+        priority must
+
+    REQ-CAT-021 "Valid questionnaire" : ubiquitous
+        :: "A malformed questionnaire would make the needs assessment impossible to answer"
+        source "code: src/domain/shared-kernel/questionnaire.ts"
+        "The system shall ensure that a questionnaire has at least one section, each section at least one question, choice questions at least two options, and scale questions at least one item and two levels."
+        priority must
+
+    // =========================================================================
+    // Gaps promoted from // UNCLEAR and // NOTE markers
+    // =========================================================================
+
+    REQ-CAT-013 "Distinct choices and entry length" : ubiquitous
+        :: "The domain grammar cannot express element-wise rules over collections"
+        source "code: src/domain/shared-kernel/questionnaire.ts (wordings)"
+        "The system shall ensure that the options, items and levels of a question are pairwise distinct and that each entry is non-blank and at most 200 characters."
+        priority should
+
+    REQ-CAT-014 "Unique question identifiers" : ubiquitous
+        :: "Answers are keyed by question id, so ids must be unique across all sections; the grammar cannot express cross-section uniqueness"
+        source "code: src/domain/shared-kernel/questionnaire.ts (Questionnaire.of)"
+        "The system shall ensure that a question identifier is used only once across all sections of a questionnaire."
+        priority should
+
+    REQ-CAT-015 "Reorder is a permutation" : unwanted
+        :: "Set equality between two lists is not expressible in the grammar"
+        source "code: src/domain/catalog/program.ts (reorderContentLinks)"
+        "If the reorder list contains a duplicate URL or a URL that is not a current content link of the program, then the system shall reject the reordering."
+        priority should
+
+    REQ-CAT-016 "Program removal is all or nothing" : unwanted
+        :: "Compliance records (conventions, payments, completed sessions) must never be lost; the rule spans Scheduling, Compliance and Accounting"
+        source "code: src/application/handlers/catalog/remove-program.ts, src/application/handlers/scheduling/remove-session.ts"
+        "If any session of the program is completed, has an issued convention or has a recorded payment, then the system shall refuse to remove the program and remove none of its sessions."
+        priority should
+
+    REQ-CAT-017 "Patch semantics of program updates" : ubiquitous
+        :: "Observed behaviour: a field absent from the patch keeps its value"
+        source "code: src/domain/catalog/program.ts (updateDetails)"
+        "The system shall keep the current value of every program detail that is absent from an update, and replace only those present."
+        priority could
+
+    REQ-CAT-018 "Clearing optional program fields" : ubiquitous
+        :: "The grammar has no null literal; removal of the questionnaire or manager leaves the field unset"
+        source "code: src/domain/catalog/program.ts (removeNeedsQuestionnaire, unassignManager)"
+        "The system shall leave the needs questionnaire or the manager of a program unset after it is removed or unassigned."
+        priority could
+
+}

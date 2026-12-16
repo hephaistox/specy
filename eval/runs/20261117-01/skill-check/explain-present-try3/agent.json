@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "b03275f9f7262700738a559b6fc09b2d10ce21d19b21e0418c10516645f161d4",
+  "exit": 0,
+  "wallSeconds": 34,
+  "isError": false,
+  "subtype": "success",
+  "turns": 6,
+  "costUsd": 0.1093097,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 9969,
+    "cache_read_input_tokens": 367337,
+    "output_tokens": 3268,
+    "output_tokens_details": {
+      "thinking_tokens": 318
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9969,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1382,
+        "cache_read_input_tokens": 78350,
+        "cache_creation_input_tokens": 1902,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1902
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 3268,
+      "cacheReadInputTokens": 367337,
+      "cacheCreationInputTokens": 9969,
+      "webSearchRequests": 0,
+      "costUSD": 0.1093097,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 318,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9969,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language and framework:** TypeScript on Cloudflare Workers (`wrangler`, D1), with Hono, Zod, an MCP SDK, Resend e-mail, Typst document rendering and a Pennylane client. Vitest is the test runner. The sources are under `src/`.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, so nothing was spent on a run.\n  - The side-car holds 1853 records: 1817 explained by a model (2 in the last run, 1815 reused) and 36 templated. 43 have confidence below 0.5.\n  - Its header is `codegraph.insights/1` with `langs: ts`, which matches this corpus.\n  - The facts dossier `domain-facts.json` is also present: 610 types and 599 modules.\n  - The `codegraph` CLI is not installed here, so I couldn't check the insights against the current code. The facts header records a different source root (`/home/jeremie/specy-eval/subjects/trainings/source/src`). Spans must be read by hand wherever exactness matters.\n  - Of the 610 type records, 313 are `notDomain`. The rest are 4 aggregate, 14 entity, 25 valueType, 35 enum, 57 command, 63 event, 21 interface, 44 repository, 14 infrastructureService, 1 applicationService and 19 unknown.\n- **Domain(s) identified:** one bounded context per `src/domain` package, with `shared-kernel` duplicated into each. The five packages are `accounting` (6 files), `catalog` (8), `people` (17), `scheduling` (36) and `shared-kernel` (11).\n  - Proposed contexts are Scheduling (training sessions and Qualiopi compliance), People, Catalog and Accounting.\n- **Candidate subdomains (all to confirm):**\n  - Training Delivery and Compliance: proposed `core`. Evidence is the package cluster `domain/scheduling` and the Qualiopi compliance documents. Modeled by Scheduling.\n  - Training Catalog: proposed `supporting`. Evidence is the package cluster `domain/catalog`. Modeled by Catalog.\n  - People and Clients: proposed `supporting`. Evidence is the package cluster `domain/people`. Modeled by People.\n  - Accounting / Payments: proposed `supporting`. Evidence is the package cluster `domain/accounting` and the `PaymentRecord` aggregate. Modeled by Accounting.\n  - Accounting (Pennylane): proposed `generic`. Evidence is that it wraps Pennylane through `infra/pennylane`.\n  - E-mail delivery: proposed `generic`. Evidence is that it wraps Resend through `infra/resend`.\n  - Document rendering: proposed `generic`. Evidence is that it wraps Typst through `infra/typst`.\n  - Auth and API keys: proposed `generic`. Evidence is the password and token hashing in `infra/crypto` and the API-key middleware. Nothing models it.\n  - The wrapped-product candidates sit behind SPIs only, so no context models them.\n- **Counts:**\n  - Models: 4 aggregates, 14 entities and 25 value types.\n  - Handlers and services: 608 operation records explained by a model, 1 application service and 14 infrastructure services.\n  - Events: 63.\n  - Test suites: 226 test files, including 49 acceptance suites under `src/application/**`. These are the evidence source for operations.\n- **Mode:** creation, full extraction. There is no `specy/.meta.json`, and the repository has no commits, so there is no `gitSha` to diff against.\n\nPhase 2 is not started. The run is unattended, so the subdomain classifications above are unconfirmed. They would keep their `// NOTE: classification to confirm` markers and go to `gaps.report` if extraction continued. I wrote no files."
+}

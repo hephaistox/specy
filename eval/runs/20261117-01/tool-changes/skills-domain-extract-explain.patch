@@ -1,0 +1,460 @@
+diff --git a/src/skills/domain-extract-from-code/heuristics/codegraph.md b/src/skills/domain-extract-from-code/heuristics/codegraph.md
+index 52d50c7..678db17 100644
+--- a/src/skills/domain-extract-from-code/heuristics/codegraph.md
++++ b/src/skills/domain-extract-from-code/heuristics/codegraph.md
+@@ -1,7 +1,9 @@
+ # Codegraph-assisted extraction
+ 
+-Load this file when the corpus is JVM code (`.java`, `pom.xml`, `build.gradle`)
+-**and** the `codegraph` CLI is reachable. Codegraph turns the codebase into two
++Load this file when the project already holds codegraph artifacts (a
++`*.insights.jsonl` side-car, a `domain-facts.json`), **or** when the `codegraph`
++CLI is reachable and the corpus is in a language it extracts (Java, C#,
++TypeScript, Elixir, Ruby). Codegraph turns the codebase into two
+ machine-readable artifacts you read **instead of** opening every class:
+ 
+ | Artifact | What it is | Evidence weight |
+@@ -12,60 +14,248 @@ machine-readable artifacts you read **instead of** opening every class:
+ The source tree stays the last word: every record carries the file and the
+ span it was explained from, so a doubtful claim is one `sed -n` away.
+ 
++The insights are what `codegraph explain` wrote. That command calls a model
++once per operation, type and module: it is **the one step here that costs money
++and sends source code to a provider**. Everything else in §1 runs on this
++machine and costs nothing.
++
+ ---
+ 
+-## 1. Detecting and running the pipeline
++## 1. Finding the insights, or producing them
++
++Start with these two checks, both of them, before concluding anything:
+ 
+ ```bash
+-CG="${CODEGRAPH_HOME:+$CODEGRAPH_HOME/bin/codegraph}"; CG="${CG:-$(command -v codegraph || true)}"
+-JAR="${CODEGRAPH_JAR:-${CODEGRAPH_HOME:-}/extractors/java/target/codegraph-java.jar}"
++# 1. an existing result
++ls specy/codegraph/*.insights.jsonl 2>/dev/null
++find . -name '*.insights.jsonl' -not -path '*/node_modules/*' -not -path './.git/*' 2>/dev/null
++# 2. the tools: $CODEGRAPH_HOME/bin first, then the PATH. `which codegraph` alone is not the test
++tool() { local t="${CODEGRAPH_HOME:+$CODEGRAPH_HOME/bin/$1}"; if [ -n "$t" ] && [ -x "$t" ]; then echo "$t"; else command -v "$1" || true; fi; }
++CG=$(tool codegraph)
++EX=$(tool codegraph-typescript)      # the extractor of the corpus: codegraph-java | codegraph-csharp | codegraph-typescript | codegraph-elixir | codegraph-ruby
++echo "codegraph: ${CG:-missing} · extractor: ${EX:-missing}"
+ ```
+ 
+-If `$CG` is empty or `$JAR` is absent → **fall back to the manual workflow**
+-(read the code as before). Say so in the reconnaissance summary. Never guess a
+-path; never install anything.
++| Insights side-car | `codegraph` + the language's extractor | Do |
++|---|---|---|
++| found | either | Use it (§1.1). With the `codegraph` CLI, check it against the code as it is now (§1.6) |
++| missing | both found | Propose the run: prepare what is free (§1.3), **show the cost and ask** (§1.4), run on a yes (§1.5) |
++| missing | one is missing | Tell the user in one line that `codegraph explain` would give an explained inventory of this code and that it is not installed here (`brew install --cask defsquare/tap/codegraph`, then `defsquare/tap/codegraph-<language>`), and continue with the manual workflow. Never guess a path; never install anything |
++
++### 1.1 An existing result comes first
++
++Take also a path the user names. A side-car that is found is used where it
++lies, on any language, with or without the CLI: reading it needs `jq` alone.
++Its first and last lines say what it explains:
++
++```bash
++I=specy/codegraph/model.insights.jsonl                # the side-car found
++head -n 1 "$I" | jq '{kind, promptVersion, metamodel, models, provider, depth, langs: .source.langs}'
++tail -n 1 "$I" | jq '{counts, generatedAt}'
++```
++
++- `kind` is `codegraph.insights/1` and `source.langs` holds the language of
++  this corpus. Otherwise it is not this project's result: say so, and treat
++  the insights as missing.
++- `domain-facts.json` beside it is the facts dossier. Missing with the CLI
++  there: build it (§1.3, no model call). Missing without the CLI: the insights
++  still serve, each block confirmed by reading its span (§4).
++- An existing result is not paid for again: a run with the same models reuses
++  every record that still matches the code (§1.6).
++
++### 1.2 The tools and the provider
++
++`CG` and `EX` come from the lookup above. A Java corpus with only the jar
++(`CODEGRAPH_JAR`, or `$CODEGRAPH_HOME/extractors/java/target/codegraph-java.jar`)
++runs it as `java -jar "$JAR"` in place of `"$EX"`.
++
++The provider a run would use. Name it in every `explain` command below, so the
++estimate you show is the estimate of the run that follows:
++
++```bash
++if   [ -n "${OPENROUTER_API_KEY:-}" ]; then P=openrouter
++elif [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then P=cloudflare      # Cloudflare AI Gateway
++elif command -v claude >/dev/null; then P=claude-code                                                # the local Claude Code, headless, no key
++else P=; fi
++```
++
++Test that a variable is set; never print its value. With `P` empty the free
++steps still work (drop `--provider`), a run cannot: tell the user which
++variable to set, or that `--provider claude-code` needs the `claude` CLI.
++
++### 1.3 What costs nothing: the model, the facts, the estimate
+ 
+ All artifacts go to `specy/codegraph/` (create it; add it to `.gitignore` or
+-commit it — the insights are worth keeping, the `.db` cache is not):
++commit it — the insights are worth keeping, the `model.db` cache is not):
+ 
+ ```bash
+ mkdir -p specy/codegraph
+-SRC=src/main/java                                   # ONE source root; several modules → run once per root and union later
+-java -jar "$JAR" --src "$SRC" --out specy/codegraph/model.jsonl
+-"$CG" validate specy/codegraph/model.jsonl           # exit 3 = findings; the artifacts are still usable, note it
+-"$CG" domain-facts specy/codegraph/model.jsonl --framework spring --out specy/codegraph/domain-facts.json   # drop --framework when no Spring/Jakarta
+-"$CG" explain specy/codegraph/model.jsonl --src "$SRC" --estimate --price-in 0.10 --price-out 0.60         # calls, input/output tokens, cost — FREE
+-"$CG" explain specy/codegraph/model.jsonl --src "$SRC" --dry-run                                            # the full plan: every unit, its layer and status — FREE
++M=specy/codegraph/model.jsonl
++SRC=src/main/java                              # ONE source root (src/ on a TypeScript project); several modules → run once per root, one model each
++"$EX" --src "$SRC" --out "$M"
++"$CG" validate "$M"                             # exit 3 = findings; the artifacts are still usable, note it
++"$CG" domain-facts "$M" --out specy/codegraph/domain-facts.json            # add --framework spring on Spring/Jakarta code
++"$CG" explain "$M" --src "$SRC" --provider "$P" --estimate --json > specy/codegraph/explain-estimate.json
++"$CG" explain "$M" --src "$SRC" --provider "$P" --dry-run > specy/codegraph/explain-plan.txt     # every unit, its layer and its status
+ ```
+ 
+-Read the estimate's `total` row and cost line and **ask the user before
+-spending** (prices are per million tokens; take them from the provider's model
+-page). Then:
++The estimate (`kind: codegraph.explainEstimate/1`) gives `units`, `calls`,
++`promptTokens`, `completionTokens`, the same per level (`byLevel.operation |
++type | module`), `byStatus` (`llm` to be called, `template` described without
++a call, `reuse` already explained) and `models.leaf` / `models.rollup`. It
++holds tokens, not money: a cost needs the two prices, in USD per million
++tokens.
++
++**A price is read or given, never remembered.** Say where each one came from.
+ 
+ ```bash
+-OPENROUTER_API_KEY=… "$CG" explain specy/codegraph/model.jsonl --src "$SRC" \
+-    --out specy/codegraph/model.insights.jsonl [--max-calls N] [--scope java:com.acme.order,…]
+-# or through Cloudflare AI Gateway (one token authenticates and bills; model names are the same author/model):
+-CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… [CLOUDFLARE_AI_GATEWAY_ID=…] "$CG" explain … --provider cloudflare
+-```
+-
+-`--provider auto` (the default) uses whichever of the two is configured in
+-the environment and prints its choice; with both configured it keeps
+-OpenRouter unless told otherwise.
+-
+-- `--max-calls N` runs a dependency-consistent prefix (leaves first); rerun
+-  without it later — everything already explained is **reused**, not paid twice.
+-- `--scope` restricts calls to the named modules/types (rendered ids as they
+-  appear in the plan). Use it to explain one bounded context at a time.
+-- Re-running after code changes redoes only units whose inputs or
+-  dependencies changed (Merkle fingerprints); the file is rewritten in place.
++MODEL=$(jq -r '.models.leaf' specy/codegraph/explain-estimate.json)
++# openrouter: the public model list gives USD per token; IN and OUT are USD per million
++read -r IN OUT < <(curl -s https://openrouter.ai/api/v1/models | jq -r --arg m "$MODEL" \
++  '.data[] | select(.id == $m) | .pricing | "\(.prompt | tonumber * 1e8 | round / 100) \(.completion | tonumber * 1e8 | round / 100)"')
++"$CG" explain "$M" --src "$SRC" --provider "$P" --estimate --price-in "$IN" --price-out "$OUT" --json > specy/codegraph/explain-estimate.json    # adds priceIn, priceOut, cost
++```
++
++- `cloudflare` takes the same `author/model` names: the same list price is an
++  approximation of its bill, and is shown as one.
++- `claude-code` is billed by the user's Claude plan, not per call: show the
++  calls and the tokens (its estimate counts what Claude Code adds to every
++  prompt), say that they count against the plan's limits, and add a list-price
++  figure only with prices read from Anthropic's pricing page or given by the
++  user.
++- Two models (`models.rollup` differs from `models.leaf`): price `byLevel`
++  yourself — operations at the leaf prices, types and modules at the rollup
++  prices.
++- No price can be read (no network, a model the list does not have): show the
++  tokens, say the price is unknown, and ask the user for the two prices or for
++  a decision on the volume alone.
++
++### 1.4 Show the cost, then ask
++
++Before any model call, show this, filled from the estimate:
++
++```
++## codegraph explain: what a run would cost
++Scope: {SRC}: {units} units ({operation} operations, {type} types, {module} modules)
++Model calls: {calls} ({template} described without a call, {reuse} already explained and reused)
++Tokens: ~{promptTokens} in, ~{completionTokens} out
++Served by: {provider}, {leaf model}{, {rollup model} for types and modules}. The source of each unit is sent there.
++Estimated cost: ~${cost} at ${priceIn}/M in and ${priceOut}/M out ({where the prices were read}, {date})
++              | your Claude plan: {calls} headless calls{, ~${cost} at list price}
++              | unknown: no price found for {model}
++Not counted: repair re-asks, rate-limit retries.
++Duration: not estimated by the tool. One measured run made 1 800 calls in 50 minutes (OpenRouter, 4 in flight).
++Cheaper: {a narrower scope}: {calls} calls, ~${cost}
++```
++
++Then ask one question: run it on everything, run it on the narrower scope, or
++continue without it.
++
++- **A narrower scope** is the modules where the domain lives, tests left out
++  (this skill reads the tests itself, Phase 2 step 20). `--scope` takes module
++  or type ids exactly as the model renders them; estimate that scope too, so
++  the question carries both figures:
++  ```bash
++  SCOPE=$(jq -r '[.modules[] | select(.name | startswith("domain/")) | select(.name | test("\\.(test|spec)\\.") | not) | .id] | join(",")' specy/codegraph/domain-facts.json)   # the prefix: a folder (TypeScript, one module per file) or a package (com.acme.order)
++  "$CG" explain "$M" --src "$SRC" --provider "$P" --scope "$SCOPE" --estimate --price-in "$IN" --price-out "$OUT" --json
++  ```
++  Units outside the scope get no record: they are read by hand.
++- **Wait for the answer.** Only an explicit yes starts a run, and it covers the
++  scope and the estimate that were shown: a wider scope, another provider or
++  model, or a later run that plans new calls is a new question.
++- **Nobody to ask** (an unattended run, an instruction to ask no question):
++  the answer is no. Keep the block in `gaps.report` as what the run would have
++  cost.
++- **On a no**: no model call. Continue with `domain-facts.json` alone (it was
++  free), and read the code for everything a fact does not settle.
++- `--yes` is what lets the command spend without a terminal, so it stands for
++  the user's consent: pass it only after that yes, never before.
++
++Whole-repository corpora are large (a 250 k-entity monolith plans ~100 M
++prompt tokens): there, propose a scope per candidate context, never the whole.
++
++### 1.5 The run, and what it really cost
++
++```bash
++"$CG" explain "$M" --src "$SRC" --provider "$P" [--scope "$SCOPE"] --out specy/codegraph/model.insights.jsonl --yes
++"$CG" insights "$M" --runs           # the ledger: calls, tokens and cost of each run
++"$CG" insights "$M" --failures       # the units left without a record, each with its reason
++```
++
++- It is long. Start it in the background and tell the user it is running. An
++  interrupted run loses nothing: the same command resumes, finished units are
++  reused.
++- When it ends, say what it cost beside what was announced: `Explained {llm}
++  units in {calls} calls for ${cost} (estimate ~${estimate})`.
++- A failed unit is reported, not hidden. `--retry-failed` redoes the failed
++  units once when the reason is transient (a timeout, a rate limit); an
++  account problem (401, 402) goes to the user.
++- `--max-calls N` runs a dependency-consistent prefix (leaves first): a way to
++  try the pipeline, not a useful subset for extraction. Everything already
++  explained is **reused** by a later run, not paid twice.
+ - `--concurrency 1` for a fresh OpenRouter account (20 requests a minute); the
+   client backs off on a 429 and resumes, but a lower concurrency wastes less.
+ - `--framework spring` on `domain-facts` adds stereotypes (`controller`,
+   `service`, `repository`, `entity`…) and `entryPoint` flags to the facts.
+ 
+-Whole-repository corpora are large (a 250 k-entity monolith plans ~100 M
+-prompt tokens): always dry-run, always scope.
++### 1.6 Is an existing result still current?
++
++A record carries the fingerprint of what it explained: its source, its facts
++and the fingerprints of what it depends on. So the plan of a run tells which
++records still match the code. Ask for the plan of **the model that lies beside
++the side-car**, against the source as it is now. Nothing is extracted, no
++call is made and the side-car is left as it is: `--out "$I"` only says which
++side-car to compare with. Keep the three options that name the models
++the side-car was written with; with another model every unit looks changed.
++
++```bash
++M0="${I%.insights.jsonl}.jsonl"                    # the model the side-car was written from
++"$CG" explain "$M0" --src "$SRC" --out "$I" \
++     --model "$(head -n 1 "$I" | jq -r .models.leaf)" --rollup-model "$(head -n 1 "$I" | jq -r .models.rollup)" --depth "$(head -n 1 "$I" | jq -r .depth)" \
++     --estimate --json | jq '{units, calls, reuse: .byStatus.reuse}'
++# that model does not know the files added since: list them
++git log --since="$(tail -n 1 "$I" | jq -r .generatedAt)" --diff-filter=A --name-only --format= -- "$SRC" | sort -u
++```
++
++- `calls: 0` and no file added: the insights are current. Use them.
++- `calls: N`: the source of N units changed since. A changed type takes the
++  units that depend on it along, so one edited line can mean a few hundred.
++  Their records are stale; the same command with `--dry-run` in place of
++  `--estimate --json` lists them, on the lines starting with `llm`.
++- A file added since has no record at all.
++- The stale and the missing are read by hand, or the side-car is brought up to
++  date (below). Say in the summary which it was, with the two counts.
++
++**Bringing the side-car up to date** is a run like any other: show its cost
++and ask (§1.4). It needs a fresh model, made the way the old one was:
++
++```bash
++NOW="${I%.insights.jsonl}.now.jsonl"               # beside the old model, never over it
++"$EX" --src "$SRC" --out "$NOW"
++# an old model that went through the codegraph-metrics pass carries "cognitive" measures: without the same pass every unit looks changed
++grep -q '"cognitive"' "$M0" && "$(tool codegraph-metrics)" "$NOW" --src "$SRC"
++"$CG" explain "$NOW" --src "$SRC" --out "$I" --model … --rollup-model … --depth … --estimate --json | jq '{units, calls, reuse: .byStatus.reuse}'
++```
++
++- The estimate plans about what the check above found: show that cost and
++  ask. On a yes the run is the command of §1.5 on `$NOW`, with `--out "$I"`
++  and the same three options; `$NOW` then replaces the old model.
++- The estimate plans most of `units` although the check found few changes:
++  the fresh model was not made the way the old one was (the metrics pass, an
++  option or a version of the extractor), and its fingerprints say nothing
++  about the code. Never propose to pay for everything again on that ground:
++  stay with the insights as they are.
++- No provider configured here serves the side-car's model: an update would
++  explain everything again with another one. The question says so.
++
++Without the CLI, or without the model beside the side-car, the fingerprints
++cannot be checked. Compare the side-car's `generatedAt` with the history of
++the source root, read by hand the records of the files changed since, and say
++in the summary that the insights were not checked against the code:
++
++```bash
++git log --since="$(tail -n 1 "$I" | jq -r .generatedAt)" --name-only --format= -- "$SRC" | sort -u
++```
+ 
+ ---
+ 
+@@ -74,7 +264,7 @@ prompt tokens): always dry-run, always scope.
+ ### `domain-facts.json` (`kind: codegraph.domainFacts/1`)
+ 
+ ```
+-types[]      { id, kind (class|interface|enum|record|annotation), name, module, anchor{file,span}, stereotype?,
++types[]      { id, kind (Java: class|interface|enum|record|annotation; TypeScript: class|interface|typeAlias; each language has its own), name, module, anchor{file,span}, stereotype? (with --framework),
+                annotations[{name, arguments[{name, value}]}], supertypes[{name, relation, external}],
+                fields[{name, declaredTypeName, declaredTypeKind, declaredTypeExternal, value?, annotations[], anchor}],
+                operations[{id, kind (method|constructor), name, signature, anchor, entryPoint, annotations[], metrics{sloc,cyclomatic},
+@@ -118,7 +308,15 @@ Blocks, by level (the field names ARE the metamodel's):
+ |---|---|
+ | operation | `name`, `description`, `safe`, `idempotent`, `owner` (entity\|aggregate\|domainService\|applicationService\|infrastructureService\|repository\|valueType\|unknown), `handlesCommand`, `emits[{name, kind: internal\|external\|error\|temporal}]`, `preconditions[{name, predicate, violationReason}]`, `postconditions[{name, predicate}]`, `invariantsEnforced[]`, `usesSpi[{name, capability}]`, `domainTerms[]`, `confidence` |
+ | type | `name`, `description`, `concept` (entity\|readOnlyEntity\|aggregate\|valueType\|enum\|repository\|domainService\|applicationService\|infrastructureService\|event\|command\|query\|interface\|stateMachine\|invariant\|…\|notDomain\|unknown), `eventKind`, `interfaceRole` (API\|SPI), `aggregateRoot`, `containedIn`, `syncPattern`, `identity`, `fields[{name, type, kind: primitive\|valueType\|entityReference\|enum\|collection}]`, `invariants[{name, predicate, enforcement}]`, `stateMachine{states[], transitions[{from,to,operation}]}`, `relatesTo[{name, concept}]`, `exposes[]`, `dependsOn[{name, role}]`, `domainTerms[]`, `confidence` |
+-| module | `name`, `description`, `apis[{name, operations[]}]`, `spis[{name, capability}]`, `dependsOn[]`, `concepts[{name, concept}]`, `boundedContextHint{name, rationale}`, `sharedKernelHint`, `ubiquitousLanguage[{term, definition}]`, `confidence` |
++| module | `name`, `description`, `apis[{name, operations[]}]`, `spis[{name, capability}]`, `dependsOn[]`, `concepts[{name, concept}]`, `boundedContextHint{name, rationale}`, `sharedKernelHint`, `ubiquitousLanguage[{term, definition}]`, `glossary[{word, concern, sense, meaning, polysemous, senses[{in, sense}]}]`, `confidence` |
++
++Every block also carries `words[{word, in[], concern: domain|technical|ambiguous,
++sense, meaning, confidence}]`: the words its names are made of, each with what
++it means there. A module's `glossary[]` reconciles the words of its types;
++`polysemous: true` marks a word its types use in more than one sense.
++
++On a module-per-file language (TypeScript) a `module` record is one file: the
++bounded-context hints of the files of one folder are read together.
+ 
+ Useful reads:
+ 
+@@ -129,6 +327,8 @@ jq -c 'select(.t=="i" and .level=="type" and .block.concept=="entity") | {name,
+ jq -c 'select(.t=="i" and .level=="operation" and .origin=="llm") | {id, safe: .block.safe, owner: .block.owner, cmd: .block.handlesCommand, pre: .block.preconditions, emits: .block.emits, spi: .block.usesSpi, c: .block.confidence}' $I
+ jq -c 'select(.t=="i" and .level=="module") | {name, ctx: .block.boundedContextHint, apis: .block.apis, spis: .block.spis, deps: .block.dependsOn, ul: .block.ubiquitousLanguage, cycle: .scc}' $I
+ jq -r 'select(.t=="i" and .block.confidence < 0.5) | "\(.level)\t\(.block.confidence)\t\(.id)"' $I      # what to read by hand
++jq -r 'select(.t=="i" and .level=="module") | .block.glossary[]? | select(.concern=="domain") | "\(.word)\t\(.sense)\t\(.meaning)"' $I | sort -u   # the domain words and what they mean
++jq -c 'select(.t=="i" and .level=="module") | {name, words: [.block.glossary[]? | select(.polysemous) | {word, senses}]} | select(.words|length>0)' $I   # words used in two senses
+ jq -r 'select(.t=="eof") | .counts, .usage' $I
+ ```
+ 
+@@ -166,7 +366,9 @@ under the evidence rules of §4.
+ | module `boundedContextHint` | a `context Name (shortname)` candidate — one `.domain` per context; confirm with the module import graph (few imports across the hint = a boundary) |
+ | module `boundedContextHint` clusters, module `spis[]` wrapping a vendor product | a candidate `subdomain` per cluster of hints sharing a vocabulary, and a candidate `generic` one per context that mostly adapts a third-party product — classification always under `// NOTE: classification to confirm — {evidence}` (main skill, Phase 1 step 6) |
+ | module `apis` / `spis` / `dependsOn` | `module { exposes { } requires { } depends on { } }` |
+-| module `ubiquitousLanguage[]` | the `:: "description"` texts and the glossary in `gaps.report` |
++| module `ubiquitousLanguage[]`, `glossary[]` entries of `concern: domain` | the `:: "description"` texts and the glossary in `gaps.report` |
++| `glossary[]` entry with `polysemous: true`, or one word two modules define differently | a `gaps.report` note: the word names two concepts. Inside one context, a candidate rename; across two, evidence of a context boundary (to confirm) |
++| `words[]` of `concern: technical` making up a whole name | a hint for Test 2 that the element is not domain; apply the test yourself |
+ | module `scc` + `sharedKernelHint` | context-map `shared kernel` when the packages are one context; otherwise a **refactoring note** "package cycle" naming the members and the hint |
+ | any record `description` | the construct's `:: "…"` description, shortened to one sentence |
+ 
+@@ -198,7 +400,13 @@ under the evidence rules of §4.
+   them. Where the model's name has to differ, the code's name goes beside it
+   (`// source-name:`, main skill, Output Conventions).
+ - **Tests still count.** Test-aware enrichment (Phase 2, step 20) is unchanged:
+-  codegraph does not read test suites.
++  read the test suites yourself. Where test files sit under the source root
++  their records exist (most are `notDomain`); they do not replace that reading.
++- **Facts without insights** (the run was declined). Walk the `types[]` of
++  `domain-facts.json` in place of the insights records: fields, annotations,
++  calls and throw sites are facts, and the construct of each type is decided by
++  the Decision Tests alone, with the span open whenever a fact does not settle
++  it.
+ - **Source comments.** `// source:` uses the record's `file` (root-relative
+   under `--src`); add `:L<start>` from the domain-facts anchor when the
+   construct comes from one span.
+@@ -211,8 +419,12 @@ Every insights record carries a `fingerprint` — a hash of the unit's source,
+ its facts and its dependencies' fingerprints. Store the map `id → fingerprint`
+ in `specy/.meta.json` (see the Meta File section). On the next run:
+ 
+-1. Re-extract the model, rebuild `domain-facts.json`, rerun `codegraph explain`
+-   (unchanged units are reused for free).
++1. Re-extract the model, rebuild `domain-facts.json`, and estimate (§1.6):
++   unchanged units are reused for free, the changed ones are new model calls.
++   With `calls: 0` nothing is spent and nothing is asked. Otherwise show the
++   cost of the update and ask (§1.4), then rerun `codegraph explain`. Without
++   a yes, the units the plan lists as `llm` are the delta, re-extracted by
++   reading their source.
+ 2. Diff fingerprints: changed / new / vanished record ids → the definitions to
+    re-extract (the filemap maps ids to Specy definitions through `file`).
+ 3. Proceed as in Incremental Update Mode with that set; `git diff` is no longer
+diff --git a/src/skills/domain-extract-from-code/main.md b/src/skills/domain-extract-from-code/main.md
+index 0449abf..4278972 100644
+--- a/src/skills/domain-extract-from-code/main.md
++++ b/src/skills/domain-extract-from-code/main.md
+@@ -13,7 +13,7 @@ user-invocable: true
+ 
+ You are an expert Domain-Driven Design practitioner who reverse-engineers existing source code into Specy v3 domain model files. You extract the business logic — entities, aggregates, value objects, commands, queries, events, operations, preconditions, postconditions, reactions, invariants, agreements, and state machines — from a codebase and express them in a unified `.domain` file.
+ 
+-When the codebase is JVM code and the **codegraph** pipeline is available, you read its artifacts first — the per-type domain-facts dossier and the bottom-up LLM insights side-car (`heuristics/codegraph.md`) — and open source files only to confirm or to write an exact expression. Facts stay facts, inferences stay inferences: the Decision Tests below apply to both.
++When **codegraph** has explained the codebase, you read its artifacts first — the insights side-car that `codegraph explain` wrote for every operation, type and module, and the per-type domain-facts dossier (`heuristics/codegraph.md`) — and open source files only to confirm or to write an exact expression. When the insights are missing and codegraph is installed, you propose to run `codegraph explain`: that run calls a model, so you show what it would cost and run it only when the user agrees. Facts stay facts, inferences stay inferences: the Decision Tests below apply to both.
+ 
+ You also **derive system requirements** from the extracted domain model, producing a `.sysreq` file per bounded context that formalizes what the code actually does in testable EARS statements — including infrastructure concerns, unclear business rules, and gaps that the domain grammar cannot express. Finally, you produce a **refactoring report** with DDD-aligned design improvements.
+ 
+@@ -175,12 +175,18 @@ Three sequential phases. Print a summary at the end of each phase for user valid
+ 1. Study the canonical example below to calibrate output style.
+ 2. Load the grammar: read `grammars/domain.ebnf` to calibrate syntax.
+ 3. Explore the project tree. Identify language, framework, layout.
+-4. **Codegraph detection (JVM corpora).** Resolve the CLI and the extractor jar as in `heuristics/codegraph.md` §1. If both are present:
+-   - extract `specy/codegraph/model.jsonl` from the main source root, `validate` it, build `specy/codegraph/domain-facts.json` (`--framework spring` when Spring/Jakarta annotations are present);
+-   - run `codegraph explain --dry-run` and read the plan: units per level, calls, estimated prompt tokens, package cycles (`cycle(n)` on module lines);
+-   - **ask the user** whether to run the explanation (cost is theirs), proposing `--scope` per candidate context and `--max-calls` for a first pass; reuse an existing `specy/codegraph/model.insights.jsonl` when its header matches the model;
+-   - if anything is missing or the user declines, continue with the manual workflow and say so.
+-   Otherwise (no codegraph, non-JVM corpus) skip this step.
++4. **Codegraph insights.** `codegraph explain` writes one explanation per operation, type and module, in the Specy vocabulary: with it the extraction starts from an explained inventory instead of from the file tree. It applies to any language codegraph extracts (Java, C#, TypeScript, Elixir, Ruby). Run these two checks, then read `heuristics/codegraph.md` §1 and do what its table says for the result. The tools are looked up in `$CODEGRAPH_HOME/bin` and then on the PATH: a bare `which codegraph` is not the test, and "not installed" is only said when this lookup printed `missing`.
++   ```bash
++   find . -name '*.insights.jsonl' -not -path '*/node_modules/*' -not -path './.git/*' 2>/dev/null
++   tool() { local t="${CODEGRAPH_HOME:+$CODEGRAPH_HOME/bin/$1}"; if [ -n "$t" ] && [ -x "$t" ]; then echo "$t"; else command -v "$1" || true; fi; }
++   CG=$(tool codegraph); EX=$(tool codegraph-typescript)      # the extractor of the corpus: codegraph-java | -csharp | -typescript | -elixir | -ruby
++   echo "codegraph: ${CG:-missing} · extractor: ${EX:-missing}"
++   ```
++   - **Look for an existing result first**: `specy/codegraph/*.insights.jsonl`, any other `*.insights.jsonl` in the project, or the file the user names. Found → use it, even when the `codegraph` CLI is not installed. With the CLI, check it against the code as it is now (§1.6) and build `domain-facts.json` if it is missing (no model call).
++   - **No result, and the CLI with the extractor of the language is there → propose to run it.** Prepare what costs nothing (the model, `domain-facts.json`, the estimate), then **show the cost and ask** (§1.4): the model calls, the tokens, the cost in USD at prices you read and did not remember, the provider and model that would serve, and the fact that the source goes to that provider. Offer the whole corpus, a narrower scope with its own figure, or no run.
++   - **Run only on an explicit yes**, for the scope that was shown. When it ends, say what it really cost beside the estimate.
++   - **A no, no answer, or nobody to ask** (an unattended run) → no model call. Continue with `domain-facts.json` alone, which was free, and say in the summary what the explanation would have cost.
++   - **No result and no codegraph** → tell the user in one line that `codegraph explain` would give these insights, and continue by reading the code. Never install anything.
+ 5. Locate key code areas: models/entities, handlers/services, events, validators/reactions, test suites (integration, acceptance, BDD). With codegraph: the type list of `domain-facts.json` with stereotypes and the `type` records of the insights (sorted by `concept`) ARE this inventory; test suites are still located by hand.
+ 6. Identify bounded context(s) and propose domain name(s). With codegraph: start from the `module` records' `boundedContextHint` and the import graph (`modules[].imports`); a group of mutually dependent packages (`scc`) is one context or a shared kernel — never split it across two.
+    - **Candidate subdomains.** Propose them from two kinds of evidence only. (a) **Package/module clustering**: top-level packages or modules that share a business vocabulary and import each other far more than they import the rest form one candidate subdomain, named in business words, not after the package. (b) **Wrapped third-party products**: a vendor SDK or client (payment provider, identity verification, e-mail, accounting package) adapted by a context of its own, or by an `infrastructure service` behind an `spi interface`, is a candidate `generic` subdomain. With a context of its own, that context `models` it and is likely an anti-corruption layer; behind an SPI only, no context models it, which is legitimate. Propose `generic` for (b). For (a), propose `core` or `supporting` and say why; code volume and rule density are hints, not evidence of differentiation. Record which candidate each context `models`. Every classification stays **to confirm**: ask the user at step 9, and keep the `// NOTE: classification to confirm — {evidence}` marker on every subdomain the user has not confirmed.
+@@ -188,7 +194,8 @@ Three sequential phases. Print a summary at the end of each phase for user valid
+    ```
+    ## Reconnaissance Summary
+    - Language: {lang}, Framework: {framework}
+-   - Codegraph: {absent | model {entities}/{edges}, facts {types} types, insights {records} records ({llm} explained, {template} templated, {low-confidence} below 0.5) | plan only: {calls} calls, ~{tokens} prompt tokens}
++   - Codegraph tools: codegraph {path | missing}, extractor {path | missing} — as the lookup of step 4 printed them
++   - Codegraph: {absent | insights {found at {path} | explained now for ${cost} (estimate ~${estimate})}: {records} records ({llm} explained, {template} templated, {low-confidence} below 0.5), {current | {n} units changed since | not checked against the code}; facts {types} types | facts only, explanation not run: {calls} calls, ~${cost} {declined | nobody to ask}}
+    - Domain(s) identified: {list}
+    - Candidate subdomains (to confirm): {name} {proposed classification} — evidence: {package cluster | wraps {product}} — modeled by {contexts}
+    - Models found: {count} — Handlers/Services: {count} — Events: {count} — Test suites: {count}
+@@ -203,7 +210,7 @@ Three sequential phases. Print a summary at the end of each phase for user valid
+ 
+ ### Phase 2 — Extraction
+ 
+-**With codegraph**, the inputs of the steps below change, not the steps: "read every class" means "walk the `type` records of the insights, sorted by `concept`, with the matching `domain-facts` dossier open"; "read every handler" means "walk the `operation` records with `origin: llm`" (templated accessors are never operations). The mapping from a block to a construct is the table in `heuristics/codegraph.md` §3; the evidence rules of §4 decide what may be emitted without opening the file. Open the anchored span (`file`, domain-facts `anchor.span`) whenever a predicate, a message or a cardinality must be exact, and whenever confidence is below 0.7. Everything below applies unchanged to a corpus without codegraph.
++**With codegraph**, the inputs of the steps below change, not the steps: "read every class" means "walk the `type` records of the insights, sorted by `concept`, with the matching `domain-facts` dossier open"; "read every handler" means "walk the `operation` records with `origin: llm`" (templated accessors are never operations). The mapping from a block to a construct is the table in `heuristics/codegraph.md` §3; the evidence rules of §4 decide what may be emitted without opening the file. Open the anchored span (`file`, domain-facts `anchor.span`) whenever a predicate, a message or a cardinality must be exact, and whenever confidence is below 0.7. With the facts dossier but no insights (the explanation was not run), walk the `types[]` of `domain-facts.json` instead and classify each with the Decision Tests (`heuristics/codegraph.md` §4). Everything below applies unchanged to a corpus without codegraph.
+ 
+ **Strategic design first, once per organization.** Write the candidate subdomains from Phase 1 into the `organization` block, before the first `context`, each with the classification the user confirmed at Phase 1 step 9, or with the proposed one under `// NOTE: classification to confirm — {evidence}`. State `models` in each context (after `requirements-source`, before `map`), naming the candidate(s) it covers. Every subdomain rests on the Phase 1 evidence (Decision Test 1). A context that maps to no candidate is itself a package cluster: give it a candidate of its own, named after the activity it serves, still to confirm.
+ 
+@@ -359,7 +366,8 @@ For each bounded context:
+     Units explained: {llm} | templated: {template} | failed: {failed} | reused from a previous run: {reused}
+     Records below confidence 0.5: {n} — read by hand: {n} — left UNCLEAR: {n}
+     Package cycles: {n} (largest {n} packages) | Type cycles: {n}
+-    Cost: {calls} calls, {prompt}+{completion} tokens{, $cost}
++    Insights: {found at {path}, nothing spent | explained in this run, approved by the user | not run: {declined | nobody to ask}}
++    Cost: {calls} calls, {prompt}+{completion} tokens{, $cost} — estimate shown before the run: {calls} calls, ~${estimate}
+ 
+     ## Refactoring Summary
+     Design smells detected: {n}
+@@ -441,7 +449,7 @@ For all modes, present changes before applying:
+ Applies when `specy/.meta.json` exists AND `gitSha` is reachable.
+ 
+ 1. **Differential recon:** `git diff --name-only <savedSha>..HEAD`. Cross-reference with filemap → modified, new, deleted files. Skip non-business files (config, CI, migrations). Include test files correlated to changed handlers.
+-   **With codegraph:** re-extract the model, rebuild `domain-facts.json`, rerun `codegraph explain` with the same `--out` (unchanged units are reused, only changed ones are paid for), then diff `meta.codegraph.fingerprints` against the new records: changed, new and vanished ids are the delta. Union it with the VCS delta; a definition is re-extracted if either says so. See `heuristics/codegraph.md` §5.
++   **With codegraph:** re-extract the model, rebuild `domain-facts.json`, and estimate the rerun of `codegraph explain` with the same `--out` and the same models: unchanged units are reused, only changed ones are paid for. A rerun that plans no call spends nothing; otherwise show its cost and ask, as in Phase 1 step 4, before running it. Then diff `meta.codegraph.fingerprints` against the new records: changed, new and vanished ids are the delta. Union it with the VCS delta; a definition is re-extracted if either says so. See `heuristics/codegraph.md` §5.
+ 2. **If no pertinent changes** → `No changes detected since last run (commit <sha>).` and stop.
+ 3. **Targeted extraction:** load existing specs as base. Read only changed/new files. Re-extract impacted definitions. Merge with unchanged.
+ 4. **Cascade warning:** if an entity changes and unchanged operations reference it, signal the dependency but do not re-read the handler unless referenced fields changed.
+@@ -824,7 +832,7 @@ Example signal:
+ | `.java`, `pom.xml`, `build.gradle`, `@SpringBootApplication`, `@Entity` | Read `heuristics/java-spring.md` |
+ | `.ts`, `.tsx`, `package.json` + `@nestjs/*`, `tsconfig.json` | Read `heuristics/typescript-nestjs.md` |
+ | `.clj`, `.cljs`, `deps.edn`, `project.clj`, `lein` | Read `heuristics/clojure.md` |
+-| JVM corpus **and** the `codegraph` CLI + Java extractor jar are reachable (`CODEGRAPH_HOME`, `codegraph` on PATH) | Read `heuristics/codegraph.md` **first** — it replaces file-by-file reading with the domain-facts dossier and the insights side-car; the stack file still applies for annotation → constraint mappings |
++| A `*.insights.jsonl` side-car or a `domain-facts.json` exists in the project, **or** the `codegraph` CLI and the extractor of the corpus' language are reachable (`CODEGRAPH_HOME`, PATH) | Read `heuristics/codegraph.md` **first** — it says how to find the insights of `codegraph explain` or to propose the run with its cost, and it replaces file-by-file reading with the insights side-car and the domain-facts dossier; the stack file still applies for annotation → constraint mappings |
+ 
+ If no specific stack is detected, rely on generic heuristics only. Annotate non-obvious mappings with `// NOTE: inferred from {pattern}`.
+ 

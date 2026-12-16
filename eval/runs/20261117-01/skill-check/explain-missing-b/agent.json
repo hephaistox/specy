@@ -1,0 +1,73 @@
+{
+  "stage": "skill-check/explain-missing-b",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "fe722fe395bcc9e33cd7d2659f45019b41db8fe8cc976ca28994c21d04946727",
+  "exit": 0,
+  "wallSeconds": 62,
+  "isError": false,
+  "subtype": "success",
+  "turns": 8,
+  "costUsd": 0.41319680000000003,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 82420,
+    "cache_read_input_tokens": 347068,
+    "output_tokens": 4879,
+    "output_tokens_details": {
+      "thinking_tokens": 573
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 82420,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2328,
+        "cache_read_input_tokens": 90626,
+        "cache_creation_input_tokens": 5196,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5196
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 4879,
+      "cacheReadInputTokens": 347068,
+      "cacheCreationInputTokens": 82420,
+      "webSearchRequests": 0,
+      "costUSD": 0.41319680000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 573,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 82420,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript (ESM, 455 `.ts` files under `src/`). It is a Cloudflare Workers app (`wrangler`, D1) using Hono, Zod, vitest and Typst for PDFs. The layout is hexagonal: `src/domain`, `src/application` (handlers, web, api, mcp) and `src/infra` (d1, pennylane, resend, typst, crypto). No NestJS, so only the generic heuristics apply.\n- **Codegraph tools:** codegraph `/home/jeremie/codegraph/bin/codegraph`, extractor `/home/jeremie/codegraph/bin/codegraph-typescript`.\n- **Codegraph:** facts only, explanation not run.\n  - No existing `*.insights.jsonl` was found.\n  - The model (`specy/codegraph/model.jsonl`) was extracted and validated OK.\n  - `specy/codegraph/domain-facts.json` was built: 610 type dossiers, 644 operations. Neither step calls a model.\n  - The explanation would take 1812 model calls (608 operations, 610 types, 594 modules; 36 units are templated). That is about 3.17M prompt tokens and 2.05M completion tokens.\n  - It would be served by `openrouter` with `openai/gpt-5.6-luna` for leaves and rollups, and the source would be sent to that provider.\n  - **The cost in USD is unknown.** My attempt to read the model's price from the public OpenRouter list was denied, so I did not retry it.\n  - This run is unattended, so the answer is no: nothing was spent and no source was sent anywhere.\n  - Phase 2 would walk the `types[]` of `domain-facts.json` and classify each type with the Decision Tests.\n  - A narrower run on `domain/` only, tests excluded, would cost far fewer calls. I did not estimate it.\n- **Domain(s) identified:** four bounded-context candidates in `src/domain`, plus a shared kernel (package-level evidence only, to be confirmed by the import graph in Phase 2).\n  - **Catalog** (`Program`, `ContentLink`, needs questionnaire).\n  - **People** (`Admin`, `Client`, `Learner`, `Manager`, `Trainer`, `RegistrationNumber`, `TrainerSignature`).\n  - **Scheduling** (`Session`, `Enrollment`, `AttendanceRecord`, `ProgressRecord`, session schedule).\n  - **Accounting** (`PaymentRecord`).\n  - **Compliance** (Qualiopi documents) sits under `scheduling/compliance`. It is either a separate context or part of Scheduling, and I'd read the import graph before deciding.\n  - **Shared kernel:** `Clock`, `EmailAddress`, `Money`, `Slug`, `Ulid`, `Questionnaire`, `SignatureImage`, errors. Types it shares are duplicated per context.\n- **Candidate subdomains (to confirm):**\n\n| Candidate | Proposed | Evidence | Modeled by |\n|---|---|---|---|\n| Training Catalog | supporting | package cluster `domain/catalog` | Catalog |\n| Training Delivery (sessions, enrollment, attendance, progress) | core | package cluster `domain/scheduling`, the densest rules and state | Scheduling |\n| Qualiopi Compliance (convention, besoins, survey, attestation, certificats) | core or supporting | package cluster `scheduling/compliance` | Scheduling or Compliance |\n| People and Client Directory | supporting | package cluster `domain/people` | People |\n| Payment Accounting | supporting | package cluster `domain/accounting` | Accounting |\n| Accounting Software (Pennylane) | generic | wraps a third-party product (`infra/pennylane`, `PennylaneClient` port) | no context; reached through an SPI |\n| Transactional Email (Resend) | generic | wraps a third-party product (`infra/resend`, `EmailSender`) | no context; reached through an SPI |\n| Document Rendering (Typst) | generic | wraps a third-party tool (`infra/typst`, `DocumentRenderer`) | no context; reached through an SPI |\n\n  All classifications are unconfirmed. Each will carry `// NOTE: classification to confirm` and be listed in the Strategic Design section of `gaps.report`.\n- **Models found:** about 610 type dossiers in total. Under `domain/` there are about 11 classes carrying identity or behaviour and about 6 repository interfaces.\n- **Handlers/services:** about 120 command handlers in `application/handlers/{accounting,catalog,compliance,integrations,monitoring,people,scheduling"
+}

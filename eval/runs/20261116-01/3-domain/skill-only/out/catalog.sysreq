@@ -1,0 +1,149 @@
+requirements "Catalog" scoped-to Catalog {
+
+  // ── Program lifecycle ─────────────────────────────────────────────
+
+  REQ-CAT-001 "Create a program" : event-driven
+    :: "A program is what the organisation sells and sessions are scheduled from; the slug is its public identity"
+    "When a request to create a program is received, the system shall add the program to the catalog under the given slug with its title and optional descriptive details, and record that the program was created."
+    priority must
+
+  REQ-CAT-002 "Program slug is unique" : unwanted
+    :: "Two programs under one slug would make session scheduling and public links ambiguous"
+    depends-on REQ-CAT-001
+    "If a program already exists under the requested slug, then the system shall reject the creation with the reason that a program with this slug already exists."
+    priority must
+
+  REQ-CAT-003 "Update program details" : event-driven
+    :: "Programs evolve; the slug never changes but every descriptive field may be revised or cleared"
+    "When a request to update a program's details is received, the system shall apply the given title, descriptions, duration hint, objectives, audience, prerequisites, evaluation method and content to the program, keep what is not given, and record that the details were updated. If the program does not exist, then the system shall reject the request."
+    priority must
+
+  REQ-CAT-004 "Add a content link" : event-driven
+    :: "Learners and trainers reach slides, videos and exercises through the program"
+    "When a request to add a content link to a program is received, the system shall append the link at the end of the program's content links and record that a content link was added."
+    priority must
+
+  REQ-CAT-005 "Content link URL is unique within a program" : unwanted
+    :: "The URL identifies a link inside a program; a duplicate would be indistinguishable when removing or reordering"
+    depends-on REQ-CAT-004
+    "If a program already holds a content link with the same URL, then the system shall reject the addition with the reason that the URL already exists in this program."
+    priority must
+
+  REQ-CAT-006 "Remove a content link" : event-driven
+    :: "Obsolete material must be withdrawn from a program"
+    "When a request to remove a content link from a program is received, the system shall remove the link with that URL and record that a content link was removed."
+    priority must
+
+  REQ-CAT-007 "Removed link must exist" : unwanted
+    :: "Removing a link the program does not hold signals a stale screen or a mistyped URL"
+    depends-on REQ-CAT-006
+    "If the program holds no content link with the given URL, then the system shall reject the removal with the reason that no such link exists in this program."
+    priority must
+
+  REQ-CAT-008 "Reorder content links" : event-driven
+    :: "The order in which material is presented is part of the pedagogy"
+    "When a request to reorder the content links of a program is received, the system shall present the links in the given order and record that they were reordered."
+    priority must
+
+  REQ-CAT-009 "Reorder must be a permutation" : unwanted
+    :: "A reorder that adds, drops or repeats a link would silently change the program's material"
+    depends-on REQ-CAT-008
+    "If the requested order does not list exactly the program's current URLs, each once, then the system shall reject the reorder and keep the current order."
+    priority should
+
+  REQ-CAT-010 "Define the needs questionnaire" : event-driven
+    :: "The needs assessment sent before a session is built from the program's questionnaire"
+    "When a request to define the needs questionnaire of a program is received, the system shall set the program's questionnaire to the given one, replacing any previous one, and record that it was defined."
+    priority must
+
+  REQ-CAT-011 "Remove the needs questionnaire" : event-driven
+    :: "Without a questionnaire the needs assessment cannot be sent; removing it is a deliberate act"
+    "When a request to remove the needs questionnaire of a program is received, the system shall drop the program's questionnaire and record that it was removed."
+    priority must
+
+  REQ-CAT-012 "Assign a program manager" : event-driven
+    :: "The manager of the program signs the conventions of its sessions unless a session names another"
+    "When a request to assign a manager to a program is received, the system shall name that manager as the program's manager and record the assignment."
+    priority must
+
+  REQ-CAT-013 "Program manager must be registered" : unwanted
+    :: "A convention cannot be signed by a person the organisation does not know"
+    depends-on REQ-CAT-012
+    "If no manager is registered under the given slug, then the system shall reject the assignment with the reason that no manager was found."
+    priority must
+
+  REQ-CAT-014 "Unassign the program manager" : event-driven
+    :: "Sessions fall back to the organisation's choice when the program has no manager of its own"
+    "When a request to unassign the manager of a program is received, the system shall leave the program without a manager and record the unassignment."
+    priority must
+
+  REQ-CAT-015 "Remove a program" : event-driven
+    :: "A program that is no longer offered leaves the catalog together with its planned sessions"
+    "When a request to remove a program is received, the system shall remove the program from the catalog, remove each of its sessions, and record that the program was removed. If the program does not exist, then the system shall reject the request."
+    priority must
+
+  REQ-CAT-016 "Program removal is all-or-nothing" : unwanted
+    :: "A completed session is a Qualiopi record; an issued convention and a recorded payment are commitments. Spanning Scheduling, Compliance and Accounting, the guard cannot be written as a single-context precondition"
+    depends-on REQ-CAT-015
+    "If any session of the program is completed, has an issued convention de formation or has a recorded payment, then the system shall reject the removal of the program and remove nothing."
+    priority should
+
+  // ── Value rules ───────────────────────────────────────────────────
+
+  REQ-CAT-017 "Slug and content link validity" : ubiquitous
+    :: "Slugs end up in URLs and content links in emails; malformed ones break both"
+    "The system shall ensure that a slug is 1 to 80 characters of lowercase letters, digits and single hyphens, not starting or ending with a hyphen, and that a content link has an http(s) URL, a label of 1 to 200 characters and one of the kinds slides, video, repo, doc or exercise."
+    priority must
+
+  REQ-CAT-018 "Questionnaire well-formedness" : ubiquitous
+    :: "Learners answer the questionnaire through a generated form; an ill-formed questionnaire cannot be rendered or answered"
+    "The system shall ensure that a questionnaire has at least one section, each section at least one question, a choice question at least two options, a scale question at least one item and two levels, and a free-text question no options, items or levels."
+    priority must
+
+  REQ-CAT-019 "Browse the catalog" : ubiquitous
+    :: "The back office lists and searches programs"
+    "The system shall provide the list of all programs and a search of programs by text, each as a summary of slug, title and duration hint."
+    priority must
+
+  // ── Notes promoted ────────────────────────────────────────────────
+
+  REQ-CAT-020 "Manager master data is read from People" : ubiquitous
+    :: "Catalog never owns manager state; it conforms to the People context's model"
+    "The system shall resolve managers named by a program from the People context at the moment they are needed, without keeping a copy."
+    priority could
+
+  REQ-CAT-021 "Content link equality" : ubiquitous
+    :: "Two links to the same URL and kind are the same material even when labelled differently"
+    "The system shall consider two content links equal when they share the same URL and kind, whatever their label."
+    priority could
+
+  REQ-CAT-022 "Choice, item and level wording rules" : ubiquitous
+    :: "The grammar cannot state per-element rules on the elements of a collection; the code enforces them"
+    "The system shall ensure that the options, items and levels of a question are distinct from one another, not blank, and at most 200 characters each."
+    priority should
+
+  REQ-CAT-023 "Question ids unique in a questionnaire" : ubiquitous
+    :: "Answers are keyed by question id; a repeated id would overwrite another answer"
+    "The system shall ensure that a question id is used only once across the whole questionnaire."
+    priority should
+
+  REQ-CAT-024 "Duration on the program is a hint" : ubiquitous
+    :: "The authoritative duration is set on each session and is what the legal documents print"
+    "The system shall treat the duration held by a program as an optional hint and take the duration of a session from its own schedule."
+    priority could
+
+  REQ-CAT-025 "Needs assessment depends on the questionnaire" : state-driven
+    :: "Dropping the questionnaire blocks the needs assessment until a new one is defined"
+    "While a program has no needs questionnaire, the system shall not allow the needs assessment to be sent for its sessions."
+    priority could
+
+  REQ-CAT-026 "Manager fallback" : state-driven
+    :: "A program without manager leaves the choice of signatory to the session or the organisation"
+    "While a program has no manager, the system shall let its sessions fall back to the organisation's choice of signatory."
+    priority could
+
+  REQ-CAT-027 "Full-text search" : ubiquitous
+    :: "Search is a persistence capability, not a business rule"
+    "The system shall search programs across title, descriptions and learning objectives."
+    priority could
+}

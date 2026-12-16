@@ -1,0 +1,624 @@
+{
+ "version": 1,
+ "lastRun": "2026-11-16T21:53:57Z",
+ "gitSha": null,
+ "filemap": {
+  "src/application/handlers/accounting/index.ts": [
+   "api interface AccountingApi (accounting)"
+  ],
+  "src/application/interfaces/pennylane-client.ts": [
+   "spi interface PennylaneClient (accounting)"
+  ],
+  "src/domain/accounting/repository.ts": [
+   "spi interface PaymentPersistence (accounting)",
+   "repository PaymentRepository (accounting)"
+  ],
+  "src/domain/shared-kernel/money.ts": [
+   "enum Currency (accounting)",
+   "value Money (accounting)",
+   "enum Currency (compliance)",
+   "value Money (compliance)",
+   "enum Currency (scheduling)",
+   "value Money (scheduling)"
+  ],
+  "src/domain/shared-kernel/ulid.ts": [
+   "value Ulid (accounting)",
+   "value Ulid (catalog)",
+   "value Ulid (compliance)",
+   "value Ulid (people)",
+   "value Ulid (scheduling)"
+  ],
+  "src/infra/pennylane/client.ts": [
+   "infrastructure service PennylaneClientStub (accounting)"
+  ],
+  "src/application/handlers/accounting/record-payment.ts": [
+   "entity Session (accounting)",
+   "entity Client (accounting)"
+  ],
+  "src/domain/accounting/payment-record.ts": [
+   "entity PaymentRecord (accounting)"
+  ],
+  "src/domain/accounting/commands.ts": [
+   "command RecordPayment (accounting)",
+   "command LinkPaymentToPennylane (accounting)"
+  ],
+  "src/domain/accounting/events.ts": [
+   "event PaymentRecorded (accounting)",
+   "event PaymentLinkedToPennylane (accounting)"
+  ],
+  "src/application/handlers/catalog/index.ts": [
+   "api interface CatalogApi (catalog)"
+  ],
+  "src/domain/catalog/repository.ts": [
+   "spi interface ProgramPersistence (catalog)",
+   "repository ProgramRepository (catalog)",
+   "query ListPrograms (catalog)",
+   "query SearchPrograms (catalog)",
+   "value ProgramSummary (catalog)"
+  ],
+  "src/domain/catalog/content-link-kind.ts": [
+   "enum ContentLinkKind (catalog)"
+  ],
+  "src/domain/shared-kernel/questionnaire.ts": [
+   "enum QuestionKind (catalog)",
+   "value Question (catalog)",
+   "value Section (catalog)",
+   "value Questionnaire (catalog)",
+   "enum QuestionKind (compliance)",
+   "value Question (compliance)",
+   "value Section (compliance)",
+   "value Questionnaire (compliance)"
+  ],
+  "src/domain/shared-kernel/slug.ts": [
+   "value Slug (catalog)",
+   "value Slug (compliance)",
+   "value Slug (people)",
+   "value Slug (scheduling)"
+  ],
+  "src/domain/catalog/content-link.ts": [
+   "value ContentLink (catalog)"
+  ],
+  "src/application/handlers/catalog/assign-program-manager.ts": [
+   "entity Manager (catalog)"
+  ],
+  "src/domain/catalog/program.ts": [
+   "entity Program (catalog)"
+  ],
+  "src/domain/catalog/commands.ts": [
+   "command CreateProgram (catalog)",
+   "command UpdateProgramDetails (catalog)",
+   "command AddContentLink (catalog)",
+   "command RemoveContentLink (catalog)",
+   "command ReorderContentLinks (catalog)",
+   "command DefineNeedsQuestionnaire (catalog)",
+   "command RemoveNeedsQuestionnaire (catalog)",
+   "command AssignProgramManager (catalog)",
+   "command UnassignProgramManager (catalog)",
+   "command RemoveProgram (catalog)"
+  ],
+  "src/domain/catalog/events.ts": [
+   "event ProgramCreated (catalog)",
+   "event ProgramDetailsUpdated (catalog)",
+   "event ContentLinkAdded (catalog)",
+   "event ContentLinkRemoved (catalog)",
+   "event ContentLinksReordered (catalog)",
+   "event NeedsQuestionnaireDefined (catalog)",
+   "event NeedsQuestionnaireRemoved (catalog)",
+   "event ProgramManagerAssigned (catalog)",
+   "event ProgramManagerUnassigned (catalog)",
+   "event ProgramRemoved (catalog)"
+  ],
+  "src/application/handlers/compliance/index.ts": [
+   "api interface ComplianceApi (compliance)"
+  ],
+  "src/application/interfaces/email-sender.ts": [
+   "spi interface EmailSender (compliance)"
+  ],
+  "src/application/interfaces/document-renderer.ts": [
+   "spi interface DocumentRenderer (compliance)"
+  ],
+  "src/domain/scheduling/compliance/repository.ts": [
+   "spi interface ConventionPersistence (compliance)",
+   "spi interface AttestationPersistence (compliance)",
+   "spi interface SurveyPersistence (compliance)",
+   "spi interface LearnerEvaluationPersistence (compliance)",
+   "spi interface EvaluationDesBesoinsPersistence (compliance)",
+   "spi interface RegistrePersistence (compliance)",
+   "repository ConventionRepository (compliance)",
+   "repository AttestationRepository (compliance)",
+   "repository SurveyRepository (compliance)",
+   "repository LearnerEvaluationRepository (compliance)",
+   "repository EvaluationDesBesoinsRepository (compliance)",
+   "repository RegistreDocumentsQualiopiRepository (compliance)"
+  ],
+  "src/domain/scheduling/compliance/convention-de-formation.ts": [
+   "enum ConventionState (compliance)",
+   "entity ConventionDeFormation (compliance)"
+  ],
+  "src/domain/scheduling/compliance/satisfaction-survey.ts": [
+   "enum SurveyState (compliance)",
+   "entity SatisfactionSurvey (compliance)"
+  ],
+  "src/domain/scheduling/compliance/evaluation-des-besoins.ts": [
+   "enum EtatEvaluationBesoins (compliance)",
+   "value ReponsesBesoins (compliance)",
+   "entity EvaluationDesBesoins (compliance)"
+  ],
+  "src/domain/scheduling/compliance/registre-documents-qualiopi.ts": [
+   "enum EtatDocument (compliance)",
+   "value EntreeDocument (compliance)",
+   "entity RegistreDocumentsQualiopi (compliance)"
+  ],
+  "src/domain/scheduling/compliance/document-qualiopi.ts": [
+   "enum DocumentQualiopi (compliance)"
+  ],
+  "src/domain/scheduling/compliance/survey-criteria.ts": [
+   "enum TrainerRatingCriterion (compliance)",
+   "enum ContentRatingCriterion (compliance)"
+  ],
+  "src/domain/scheduling/compliance/program-snapshot.ts": [
+   "value ProgramSnapshot (compliance)"
+  ],
+  "src/domain/scheduling/compliance/rating.ts": [
+   "value Rating (compliance)"
+  ],
+  "src/domain/scheduling/compliance/skill-score.ts": [
+   "value SkillScore (compliance)"
+  ],
+  "src/domain/scheduling/compliance/general-feedback.ts": [
+   "value GeneralFeedback (compliance)"
+  ],
+  "src/infra/resend/email-sender.ts": [
+   "infrastructure service ResendEmailSender (compliance)"
+  ],
+  "src/infra/typst/document-renderer.ts": [
+   "infrastructure service TypstDocumentRenderer (compliance)"
+  ],
+  "src/application/handlers/compliance/issue-convention.ts": [
+   "entity Session (compliance)",
+   "entity Program (compliance)",
+   "entity Client (compliance)",
+   "entity Manager (compliance)"
+  ],
+  "src/application/handlers/compliance/create-evaluation-besoins.ts": [
+   "entity Learner (compliance)"
+  ],
+  "src/application/policies/auto-issue-attestations.ts": [
+   "external event SessionCompleted (compliance)",
+   "reaction IssueAttestationsOnSessionCompleted (compliance)"
+  ],
+  "src/domain/scheduling/compliance/attestation-de-formation.ts": [
+   "entity AttestationDeFormation (compliance)"
+  ],
+  "src/domain/scheduling/compliance/learner-evaluation.ts": [
+   "entity LearnerEvaluation (compliance)"
+  ],
+  "src/domain/scheduling/compliance/commands.ts": [
+   "command IssueConvention (compliance)",
+   "command SignConventionAsOrg (compliance)",
+   "command SignConventionAsClient (compliance)",
+   "command IssueAttestation (compliance)",
+   "command CreateSurvey (compliance)",
+   "command SubmitSurvey (compliance)",
+   "command CreateEvaluationsBesoinsForSession (compliance)",
+   "command SubmitEvaluationBesoins (compliance)",
+   "command SendConvocations (compliance)",
+   "command SendCertificats (compliance)",
+   "command EvaluateLearner (compliance)"
+  ],
+  "src/application/handlers/compliance/create-survey.ts": [
+   "command CreateSurveysForSession (compliance)"
+  ],
+  "src/domain/scheduling/compliance/events.ts": [
+   "event ConventionIssued (compliance)",
+   "event ConventionOrgSigned (compliance)",
+   "event ConventionClientSigned (compliance)",
+   "event AttestationIssued (compliance)",
+   "event SurveyCreated (compliance)",
+   "event SurveySubmitted (compliance)",
+   "event BesoinsEvaluationCreated (compliance)",
+   "event BesoinsEvaluationSubmitted (compliance)",
+   "event ConvocationsSent (compliance)",
+   "event CertificatsSent (compliance)",
+   "event LearnerEvaluated (compliance)"
+  ],
+  "src/application/handlers/people/index.ts": [
+   "api interface PeopleApi (people)"
+  ],
+  "src/domain/people/repository.ts": [
+   "spi interface ClientPersistence (people)",
+   "spi interface LearnerPersistence (people)",
+   "spi interface TrainerPersistence (people)",
+   "spi interface ManagerPersistence (people)",
+   "spi interface AdminPersistence (people)",
+   "repository ClientRepository (people)",
+   "repository LearnerRepository (people)",
+   "repository TrainerRepository (people)",
+   "repository ManagerRepository (people)",
+   "repository AdminRepository (people)"
+  ],
+  "src/domain/people/registration-number.ts": [
+   "enum RegistrationKind (people)",
+   "value RegistrationNumber (people)"
+  ],
+  "src/domain/shared-kernel/email-address.ts": [
+   "value EmailAddress (people)"
+  ],
+  "src/domain/shared-kernel/signature-image.ts": [
+   "value SignatureImage (people)",
+   "value SignatureImage (scheduling)"
+  ],
+  "src/domain/people/stored-signature.ts": [
+   "value StoredSignature (people)"
+  ],
+  "src/domain/people/trainer-signature.ts": [
+   "value TrainerSignature (people)"
+  ],
+  "src/domain/people/client.ts": [
+   "entity Client (people)"
+  ],
+  "src/domain/people/learner.ts": [
+   "entity Learner (people)"
+  ],
+  "src/domain/people/trainer.ts": [
+   "entity Trainer (people)"
+  ],
+  "src/domain/people/manager.ts": [
+   "entity Manager (people)"
+  ],
+  "src/domain/people/admin.ts": [
+   "entity Admin (people)"
+  ],
+  "src/domain/people/commands.ts": [
+   "command RegisterClient (people)",
+   "command UpdateClientDetails (people)",
+   "command RegisterTrainer (people)",
+   "command UpdateTrainerIdentity (people)",
+   "command StoreTrainerSignature (people)",
+   "command RemoveTrainerSignature (people)",
+   "command RegisterManager (people)",
+   "command UpdateManagerIdentity (people)",
+   "command StoreManagerSignature (people)",
+   "command RemoveManagerSignature (people)",
+   "command RegisterLearner (people)",
+   "command UpdateLearnerIdentity (people)",
+   "command RotateAdminPassword (people)"
+  ],
+  "src/domain/people/events.ts": [
+   "event ClientRegistered (people)",
+   "event ClientDetailsUpdated (people)",
+   "event TrainerRegistered (people)",
+   "event TrainerIdentityUpdated (people)",
+   "event TrainerSignatureStored (people)",
+   "event TrainerSignatureRemoved (people)",
+   "event ManagerRegistered (people)",
+   "event ManagerIdentityUpdated (people)",
+   "event ManagerSignatureStored (people)",
+   "event ManagerSignatureRemoved (people)",
+   "event LearnerRegistered (people)",
+   "event LearnerIdentityUpdated (people)",
+   "event AdminPasswordRotated (people)"
+  ],
+  "src/application/handlers/scheduling/index.ts": [
+   "api interface SchedulingApi (scheduling)"
+  ],
+  "src/domain/scheduling/repository.ts": [
+   "spi interface SessionPersistence (scheduling)",
+   "value SessionSummary (scheduling)",
+   "value SessionListItem (scheduling)",
+   "repository SessionRepository (scheduling)",
+   "query ListSessions (scheduling)",
+   "query ListUpcomingSessions (scheduling)"
+  ],
+  "src/domain/scheduling/modality.ts": [
+   "enum Modality (scheduling)"
+  ],
+  "src/domain/scheduling/half-day.ts": [
+   "enum HalfDay (scheduling)"
+  ],
+  "src/domain/scheduling/signature-method.ts": [
+   "enum SignatureMethod (scheduling)"
+  ],
+  "src/domain/scheduling/session.ts": [
+   "enum SessionState (scheduling)",
+   "value TrainerAssignment (scheduling)",
+   "value ExistingTrainerSession (scheduling)",
+   "domain service TrainerOverlapChecker (scheduling)",
+   "aggregate Session (scheduling)"
+  ],
+  "src/domain/scheduling/session-schedule.ts": [
+   "value SessionSchedule (scheduling)"
+  ],
+  "src/application/handlers/scheduling/schedule-session.ts": [
+   "entity Program (scheduling)",
+   "entity Client (scheduling)",
+   "entity Trainer (scheduling)"
+  ],
+  "src/application/handlers/scheduling/enroll-learner.ts": [
+   "entity Learner (scheduling)"
+  ],
+  "src/application/handlers/scheduling/assign-session-manager.ts": [
+   "entity Manager (scheduling)"
+  ],
+  "src/domain/scheduling/enrollment.ts": [
+   "entity Enrollment (scheduling)"
+  ],
+  "src/domain/scheduling/attendance-record.ts": [
+   "entity AttendanceRecord (scheduling)"
+  ],
+  "src/domain/scheduling/progress-record.ts": [
+   "entity ProgressRecord (scheduling)"
+  ],
+  "src/domain/scheduling/commands.ts": [
+   "command ScheduleSession (scheduling)",
+   "command UpdateSessionDates (scheduling)",
+   "command UpdateSessionLocation (scheduling)",
+   "command AssignTrainer (scheduling)",
+   "command UnassignTrainer (scheduling)",
+   "command AssignSessionManager (scheduling)",
+   "command UnassignSessionManager (scheduling)",
+   "command EnrollLearner (scheduling)",
+   "command UnenrollLearner (scheduling)",
+   "command RecordAttendance (scheduling)",
+   "command SignAttendance (scheduling)",
+   "command RecordProgress (scheduling)",
+   "command CompleteSession (scheduling)",
+   "command RemoveSession (scheduling)"
+  ],
+  "src/domain/scheduling/events.ts": [
+   "event SessionPlanned (scheduling)",
+   "event SessionDatesUpdated (scheduling)",
+   "event SessionLocationUpdated (scheduling)",
+   "event TrainerAssigned (scheduling)",
+   "event TrainerUnassigned (scheduling)",
+   "event LearnerEnrolled (scheduling)",
+   "event LearnerUnenrolled (scheduling)",
+   "event AttendanceRecorded (scheduling)",
+   "event AttendanceSigned (scheduling)",
+   "event ProgressRecorded (scheduling)",
+   "event SessionCompleted (scheduling)",
+   "event SessionRemoved (scheduling)",
+   "event SessionManagerAssigned (scheduling)",
+   "event SessionManagerUnassigned (scheduling)"
+  ],
+  "src/domain/scheduling/error-events.ts": [
+   "error event SessionCapacityExceeded (scheduling)",
+   "error event SessionAlreadyCompleted (scheduling)",
+   "error event TrainerScheduleConflict (scheduling)",
+   "error event LearnerNotEnrolled (scheduling)",
+   "error event AttendanceAlreadyRecorded (scheduling)"
+  ]
+ },
+ "codegraph": {
+  "model": "specy/codegraph/model.jsonl",
+  "insights": "specy/codegraph/model.insights.jsonl",
+  "promptVersion": "2",
+  "models": {
+   "leaf": "openai/gpt-5.6-luna",
+   "rollup": "openai/gpt-5.6-luna"
+  },
+  "fingerprints": {
+   "ts:application%2Finterfaces%2Fapi-key-store.ts/ApiKeyScope": "8d54f112f2a2eb008d60d3a88af9caee34efdef508e37bea8b086be6ea34330e",
+   "ts:application%2Finterfaces%2Fapi-key-store.ts/ApiKeyStore": "b2a1dd843361cc61315a1e3693818a6c5363e3a6ba6ddba8526081a146808f38",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/ConventionClient": "e1bdb122193f07ed81f4e762b936c3da1d805a4f22829c65df234f1c3efa7854",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/ConventionSignatory": "6a720122fecc08ff957e2b9cd663280f3e88a8407a19ccaee5b8dd2318058bc9",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/DocumentRenderer": "c3b1d8c479eb1f7c5b6fc09150a913add8254f48bbc318f474fe6488a95ddcb4",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/RenderFailureKind": "acf9b991a83c09924ed9cafa5999d6d38d8b1b67d3016c79a031d6139b7b8fd4",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/RepresentantSignature": "8f87823cab072bf31c3b6d352180a14f55e8f77804f578ffa828dd579501a846",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/StoredPdfPresence": "8ab5620a00a1a7cf9639e3ecb09b0b2a47ccbf1f9a96d4dd0ccf411a81109753",
+   "ts:application%2Finterfaces%2Fdocument-renderer.ts/StoredPdfProbe": "6936997a4fd88a4e3f1d3921cbcd9449f201876032bfe7ca3c8164dec7c352b0",
+   "ts:application%2Finterfaces%2Femail-sender.ts/EmailSender": "66d39a87176771b4a722392f7ddbc04eed2250f56f49e22bf6e6fcad50df9a59",
+   "ts:application%2Finterfaces%2Femargement-link-store.ts/EmargementLinkScope": "bb278f336af57d9e292a67afc00ade17d45fadc432d430f093559c939bd8235b",
+   "ts:application%2Finterfaces%2Femargement-link-store.ts/EmargementLinkStore": "cbe94169039bafaf0d0124d3622f6ed7ef286085a6a278962e5d055470b3cacc",
+   "ts:application%2Finterfaces%2Femargement-link-store.ts/StoredEmargementLink": "6e6c162bb6e1fc2fae8fe789d696fae8f44773c76b4d5520ab53d878436a1311",
+   "ts:application%2Finterfaces%2Fpassword-hasher.ts/PasswordHasher": "1da4f5d86f701acded51d0f29b7ad7b61fc0fc64d443a859d01c1669a39e683e",
+   "ts:application%2Finterfaces%2Fpennylane-client.ts/PennylaneClient": "5a51f4d0b0a37d694564b6561d144e21126cb7d9cd1df79fe2a3964a59c0bbf9",
+   "ts:application%2Finterfaces%2Ftoken-hasher.ts/TokenHasher": "fb647920a5b6a7a6303cb7213ef456ebb2510dd756ef4c1adcc8aac2632ddeae",
+   "ts:application%2Finterfaces%2Ftypst-health.ts/TypstHealthRepository": "58255458bde4b0f3e1071c96040c648667061c551b89335c1172fe110531ff8d",
+   "ts:application%2Finterfaces%2Ftypst-health.ts/TypstProbe": "5fef3909440fdcea4f293455f2210f2719f552205a4e12d444a16e7af071aff3",
+   "ts:application%2Fservices%2Fsession-lifecycle.ts/LifecyclePhase": "36fb2d7ca272397d2e50294fc43195471b38ca3a079c12a1bfcf4c45898a697c",
+   "ts:application%2Fservices%2Fsession-lifecycle.ts/StepDetail": "56215e7be78d2ebb8f62c5278e5d38eda8d5533f09c22d7c96325d39ad53b20f",
+   "ts:application%2Fservices%2Fsession-lifecycle.ts/StepKey": "737d1a79ddc14a259afe7851a958828efb9b225bc3792352e614e905243ff11f",
+   "ts:application%2Fservices%2Fsession-lifecycle.ts/StepState": "b915e1596df33344388b1d4098f4ec2c3cbd803b4c26d7494d694180dac1cedd",
+   "ts:domain%2Faccounting%2Fcommands.ts/AccountingCommand": "ba8b55102c5693eb239f8c182387e08c6eee0924d8cb8075d7aac8985c364fd9",
+   "ts:domain%2Faccounting%2Fcommands.ts/LinkPaymentToPennylane": "613716f2c35698bdd82774601a300bab54f0a749de132400c69fc5ece91b71f8",
+   "ts:domain%2Faccounting%2Fcommands.ts/RecordPayment": "09da432ac4f84c2bbb00d3c2c6d877dc999870ae13b22a4ca4820f16c7e0a9a8",
+   "ts:domain%2Faccounting%2Fevents.ts/AccountingEvent": "0cc3d74b154c20c7234e7061867ff879cb8761a4b18c5220c8367e8219f3beb7",
+   "ts:domain%2Faccounting%2Fevents.ts/PaymentLinkedToPennylane": "e13319ac014815d164f660f971b68cf8b30a4e1109be2d63713a9c75ec84710c",
+   "ts:domain%2Faccounting%2Fevents.ts/PaymentRecorded": "cd46e81c30ab54bccad5a5ffd611d5177027b9a5da0e8a63e8823d646a7f579a",
+   "ts:domain%2Faccounting%2Fpayment-record.ts/PaymentRecord": "e8c391cc135ba5ebdcff4b5bf8e48180dfc14b5fcb399769039c8b90dca77ba0",
+   "ts:domain%2Faccounting%2Frepository.ts/PaymentRepository": "d939766ab769c50bd17537e2c10f76faf83293de000fe74c7d8b7d6bd91af281",
+   "ts:domain%2Fcatalog%2Fcommands.ts/AddContentLink": "5b97a66979dcec9bca9442222dc079dab720d53edef15f8f05ec9ee0fe9aaf3f",
+   "ts:domain%2Fcatalog%2Fcommands.ts/AssignProgramManager": "f3e97e934cd66e3c9886beeb6934eafcf396d3c2b2c1e60141387a6d0c6f3b2d",
+   "ts:domain%2Fcatalog%2Fcommands.ts/CreateProgram": "78f090fd1b6e8c0a4d2b5efcfafc6963b6246b1768bbf900cdfc8e43216f83d9",
+   "ts:domain%2Fcatalog%2Fcommands.ts/DefineNeedsQuestionnaire": "b67d3cb58b9ee94e9609455bf8340d07d36c4f0e7bfb49d2c2b74b9bd94f39ad",
+   "ts:domain%2Fcatalog%2Fcommands.ts/RemoveContentLink": "2d7eaf870f6622026ceab72df5cf3533bab61b38f2db06d117531d359151f1e8",
+   "ts:domain%2Fcatalog%2Fcommands.ts/RemoveNeedsQuestionnaire": "42c362d49317aad5b3ea27962b427f1253b24e6329fbe3b0654bea6c63b8151c",
+   "ts:domain%2Fcatalog%2Fcommands.ts/RemoveProgram": "6f9931b3251dd160134bf7115084734e7d4911fca23e2bef848f3957c81ce299",
+   "ts:domain%2Fcatalog%2Fcommands.ts/ReorderContentLinks": "497affc82af524e764a4c4d93cf207bbb9a9240ffd1e599838c816446dfccc44",
+   "ts:domain%2Fcatalog%2Fcommands.ts/UnassignProgramManager": "4fa1834f0b6fa1e75b10714fc4c5200bf32971ac4c2304a6ee65f00443331532",
+   "ts:domain%2Fcatalog%2Fcommands.ts/UpdateProgramDetails": "3342a7b8fcba187c1e4009258e466770035058e293a588968ce578ac3b57d0cf",
+   "ts:domain%2Fcatalog%2Fcontent-link-kind.ts/ContentLinkKind": "bd350f8f450a9a123b276b55f33e6aeca4c247fe422043b4a92144995f599ec5",
+   "ts:domain%2Fcatalog%2Fcontent-link.ts/ContentLink": "ecf41d90ff9f4f5c758db1eee88b7d6e7473913bf8d71b44af3f9416377aa972",
+   "ts:domain%2Fcatalog%2Fcontent-link.ts/ContentLinkProps": "a16928a2fe3cc30cdc7b6b0d37b1804d10f1140d69178de49be555a823c5b661",
+   "ts:domain%2Fcatalog%2Fevents.ts/CatalogEvent": "f5c691bb25f925d93acb81e44739067932a06ba821165ea870eaf87ae75cfe37",
+   "ts:domain%2Fcatalog%2Fevents.ts/ContentLinkAdded": "c8868b0a439628b9bdf60a32e157dc286fdfd1181ffce2d500d802ba6647819b",
+   "ts:domain%2Fcatalog%2Fevents.ts/ContentLinkRemoved": "3cead2c1326d91390e5d6b2b4560c67055bf121a340555bc32b8434d6e764342",
+   "ts:domain%2Fcatalog%2Fevents.ts/ContentLinksReordered": "9e4f928141f63be3a17e40326ecbc04e1a970ba6fcc7ad0575218d656521cd4f",
+   "ts:domain%2Fcatalog%2Fevents.ts/NeedsQuestionnaireDefined": "d676df4d0bd1c74ce0ed8f5fa93d09c8f491b880c551fcaf312d4d089a068592",
+   "ts:domain%2Fcatalog%2Fevents.ts/NeedsQuestionnaireRemoved": "408b0a9ea23ed2e16c3d2377b260c8882a905d387cd5a13301bd644d0ef935be",
+   "ts:domain%2Fcatalog%2Fevents.ts/ProgramCreated": "c4ec1fa7c5689d386a428813ddf78941bdf66ec6a16ae4d8110641cdc919a3d2",
+   "ts:domain%2Fcatalog%2Fevents.ts/ProgramDetailsUpdated": "a72733d22f65588057fdeafda0c62e6b88faa181ea6956895eda71ee1f8c04f3",
+   "ts:domain%2Fcatalog%2Fevents.ts/ProgramManagerAssigned": "35027ab0961f5614fceaa18740311a9042e0dc86519b38b1ea25b6b3a990c74b",
+   "ts:domain%2Fcatalog%2Fevents.ts/ProgramManagerUnassigned": "aaa419e83b5672c3f1fbe623a1eebf9e7c10c920938606d527d4b2d11625a4c2",
+   "ts:domain%2Fcatalog%2Fevents.ts/ProgramRemoved": "0f7dc12a9fd45e7b7c3039da3ba923b2842aa7d9c197df7b85f649804e1d7b91",
+   "ts:domain%2Fcatalog%2Fprogram.ts/Program": "e7cbf7cbdfb19a3354abbd90408e86e10ded0e541152633bd009e762f441131d",
+   "ts:domain%2Fcatalog%2Fprogram.ts/ProgramProps": "21eea52cb15274afc13bf2ed7d66cd02e18375f17b3ef2ce58e87828a12fc941",
+   "ts:domain%2Fcatalog%2Frepository.ts/ProgramRepository": "1ba8c9265253b12ea23f40baf47f3a953d9e76ae4b4d23fe567166cb9c0c3b16",
+   "ts:domain%2Fpeople%2Fadmin.ts/Admin": "4b1a279bf57b7f8857522687638d07b0c50e7401a29363e1ce2e2de818b53de9",
+   "ts:domain%2Fpeople%2Fadmin.ts/AdminProps": "bcd4e15180d42cdb77c3d4438e5919ca9afcea727908ae0a019b0bab4293e791",
+   "ts:domain%2Fpeople%2Fclient.ts/Client": "dfef849ee99afb9915329440f4786c9d4a0c8eaf3f200c39d4b10e47582ae56d",
+   "ts:domain%2Fpeople%2Fcommands.ts/RegisterClient": "24f1b485f8b4eb08704f7f0ba5e6e473baac068b70851b915eefb9b5f1f2199d",
+   "ts:domain%2Fpeople%2Fcommands.ts/RegisterLearner": "527d670cf6b75c2446ab5c163a35976fe6ae6ab191ec2a31b05d06b43f6e06ba",
+   "ts:domain%2Fpeople%2Fcommands.ts/RegisterManager": "3d3cd3a72c96ca740b0fec08708cfc01b8cb80eb83c5f7a1029237b233c9bf83",
+   "ts:domain%2Fpeople%2Fcommands.ts/RegisterTrainer": "3fc8ae4bd997b9ee1fd597c08a47f36d0743040a90a3da2e0ba9a8b31ac908fb",
+   "ts:domain%2Fpeople%2Fcommands.ts/RemoveManagerSignature": "5ac76fcff10eebf32a42b44f68c9c3295708195398f0bd635ab60f4a9a983414",
+   "ts:domain%2Fpeople%2Fcommands.ts/RemoveTrainerSignature": "8ebcab19e918f8604ed78317df746cb859e425fe6b213d95b1730253e9a400d6",
+   "ts:domain%2Fpeople%2Fcommands.ts/RotateAdminPassword": "e95af4d9a95d17a37f41243328d6c47b13d440036146ab0212a875d64019d0c5",
+   "ts:domain%2Fpeople%2Fcommands.ts/StoreManagerSignature": "f6438215450378e51e1e951132e78f6c5af5ddedf20d7f560035c62efad46974",
+   "ts:domain%2Fpeople%2Fcommands.ts/StoreTrainerSignature": "a5f87b075fda5498abed2733cb335eefcd147290f5c718b0b3f4f7fb1de8e4bc",
+   "ts:domain%2Fpeople%2Fcommands.ts/UpdateClientDetails": "a90e4b16c21f21e0ac2c492fc882fae96d6768b533289cd44f5f7cab1d48af1c",
+   "ts:domain%2Fpeople%2Fcommands.ts/UpdateLearnerIdentity": "fb2df46b0f16ab828f169ac73be68bac3012bac869d844383bf916e7e8300563",
+   "ts:domain%2Fpeople%2Fcommands.ts/UpdateManagerIdentity": "fdeec672ac157d653e4825714c42922bab76eb9bd914880f77326ae6d530194f",
+   "ts:domain%2Fpeople%2Fcommands.ts/UpdateTrainerIdentity": "102b1744df7cce196b6e9438911864d19df0dc91767b02ccbdabd9511865aa1b",
+   "ts:domain%2Fpeople%2Fevents.ts/AdminPasswordRotated": "a67fed84867b019b03c065243c963c60d53d7ded3a0549d0745d29fc9296d493",
+   "ts:domain%2Fpeople%2Fevents.ts/ClientDetailsUpdated": "5f87599f6eea0a46e179d88dece649396178a8255a2926006370b90bba133353",
+   "ts:domain%2Fpeople%2Fevents.ts/ClientRegistered": "81fce9dd39885de5ffb38a99d84445efcea5f0ee387795baddabf551c800ffaf",
+   "ts:domain%2Fpeople%2Fevents.ts/LearnerIdentityUpdated": "9201cbd36d9590297020513010d4a163e5f4e3e9d45eb9fb609d2a99d713c7a2",
+   "ts:domain%2Fpeople%2Fevents.ts/LearnerRegistered": "8cef84623091a5e3c5d727ff46a4d2000ec628a02ea4400eaec7adb18aad5abd",
+   "ts:domain%2Fpeople%2Fevents.ts/ManagerIdentityUpdated": "acd37717a4b3c4e24daecc30b271a99215c8a911de9bf1b5abf87b13eb9e8526",
+   "ts:domain%2Fpeople%2Fevents.ts/ManagerRegistered": "472dd5af69682a538f75b3561fef3e9df8b60a68f4049999b8cfa9d8d191964b",
+   "ts:domain%2Fpeople%2Fevents.ts/ManagerSignatureRemoved": "2d7672dfd9d8dcf97de1c49314296581d3fc639afd5afe788b41b4f87b0ea2f8",
+   "ts:domain%2Fpeople%2Fevents.ts/ManagerSignatureStored": "a909323cae02cf5f08251899962c76ebab4ed69fa47db8a6855995bd09d75890",
+   "ts:domain%2Fpeople%2Fevents.ts/PeopleEvent": "66119eedd04a1220faeb2b7a0f29c1900e0c9ca0de4f1990a0309114235c9178",
+   "ts:domain%2Fpeople%2Fevents.ts/TrainerIdentityUpdated": "8badea7470655c4e1346dabd1a2b82cbdb504013455a7608508c44f853419eff",
+   "ts:domain%2Fpeople%2Fevents.ts/TrainerRegistered": "9ea85c4601469a09c3d60f41ee605842481902b984c29b8017506f2be330ab6e",
+   "ts:domain%2Fpeople%2Fevents.ts/TrainerSignatureRemoved": "0a0b9ae537b5b6d8669c1a178badcfc4c4e26e833eefacd32d9c1eae64e6fb7f",
+   "ts:domain%2Fpeople%2Fevents.ts/TrainerSignatureStored": "9520c3f13aa07cf9d94e7e352dced34bf7a523ae41e2a6ba63ab783170b10f95",
+   "ts:domain%2Fpeople%2Flearner.ts/Learner": "263a88d1839e749e48b81d8b10d1504dc8859dff26712d877ca4502df5d8f2fa",
+   "ts:domain%2Fpeople%2Flearner.ts/LearnerProps": "5beb09167071c9f9bffeec0c0019cdcb6764eecb0cc99a42ceddb99c47d37a3c",
+   "ts:domain%2Fpeople%2Fmanager.ts/Manager": "91961b45ac464a749fea4d59513aa0d19e31658aaedb0f5a27fc555114400b75",
+   "ts:domain%2Fpeople%2Fregistration-number.ts/RegistrationKind": "edbee9813713dfa77f0b655115d23dc76b4de289d117f24ef4ead3faa0413741",
+   "ts:domain%2Fpeople%2Fregistration-number.ts/RegistrationNumber": "6e40434e3762019066ed4e30a0a0b042cb145c99faa7e5d31a31f0c88761239a",
+   "ts:domain%2Fpeople%2Frepository.ts/AdminRepository": "dbfb9b5cbdb88c7cbf4f2ec0b54705f62badb4672a64ad36f9d33c91e320b610",
+   "ts:domain%2Fpeople%2Frepository.ts/ClientRepository": "2eaf137b9e66cfd6d9d872743b01ca6aeec8577a889fb52454208c3033cce196",
+   "ts:domain%2Fpeople%2Frepository.ts/LearnerRepository": "85a20aa178f96b1e97bc35792033e031ed7c31b5b5149a3380d2c6e04b31e22b",
+   "ts:domain%2Fpeople%2Frepository.ts/ManagerRepository": "9596d2157270e5225114fea0fefd000aa937125ad9d0962c008b2fe2cfd5e34c",
+   "ts:domain%2Fpeople%2Frepository.ts/TrainerRepository": "5f70a04e870226cb6d24f12176045f4d6aa78213d93af22ca368886721501473",
+   "ts:domain%2Fpeople%2Fstored-signature.ts/StoredSignature": "86eaaee22042ac3bc72e9dc25f0d55f3ba0c5d832be5fbc645f8a8d4a49c9312",
+   "ts:domain%2Fpeople%2Ftrainer-signature.ts/TrainerSignature": "33f1abfc794c3d41b0f48b032675e526d243f5dbf61dde43dcce3c7d585553dd",
+   "ts:domain%2Fpeople%2Ftrainer.ts/Trainer": "ae27ee7592e0f7d28a45e37811f2a5e7f3e4fa19ca1b2b3232ecfaf34eefe557",
+   "ts:domain%2Fscheduling%2Fattendance-record.ts/AttendanceRecord": "980e91cfaad42750ad214cb01733e545c531d714dc9371f547994edff7d0f5d8",
+   "ts:domain%2Fscheduling%2Fcommands.ts/AssignSessionManager": "48f11e624797fc602ecf4494d71dfb305814baac9382509a1c6364704325882f",
+   "ts:domain%2Fscheduling%2Fcommands.ts/AssignTrainer": "16bb6136bbc2b6284580890784a707162176b89595a959e395bdf96f2b60fa6b",
+   "ts:domain%2Fscheduling%2Fcommands.ts/CompleteSession": "ac504ed62d15d18edf5b357dde958424bf502ac8964e9a80015d9c279cefa965",
+   "ts:domain%2Fscheduling%2Fcommands.ts/EnrollLearner": "63c26b34fc37136a44f6df66126b27edd57ee4d2c51eccb9ad107c9d29f4bf72",
+   "ts:domain%2Fscheduling%2Fcommands.ts/RecordAttendance": "08dff928a1838cf5600b5c74bada153f3106a19b29d7a710c06d39b876578ae4",
+   "ts:domain%2Fscheduling%2Fcommands.ts/RecordProgress": "2eef2af1f6438a3e5d9f3368b19e2b109d3ab43bec8356fdd50138901dbfd252",
+   "ts:domain%2Fscheduling%2Fcommands.ts/RemoveSession": "86c2686a1b5f120b5e57bcf39307a3b4d0a12c68ccad7a34e9817caabae6b0c9",
+   "ts:domain%2Fscheduling%2Fcommands.ts/ScheduleSession": "1e0f8f4816a246bf51609256816abf4e5e98961c319c856b212f3b12bd646c8f",
+   "ts:domain%2Fscheduling%2Fcommands.ts/SessionCommand": "c9f6059f361a31890f6e95349fc24e3c9949e9883995b30109340f65c5d211b3",
+   "ts:domain%2Fscheduling%2Fcommands.ts/SignAttendance": "bb60ef8cedfacd54b22233d0d5d9e9f22338ca3273976391e5b78a80b936fb2e",
+   "ts:domain%2Fscheduling%2Fcommands.ts/UnassignSessionManager": "bb14906d5483ba8eac0f7256d2a8fa77f615c594c7648f7805c08c758e00a4fc",
+   "ts:domain%2Fscheduling%2Fcommands.ts/UnassignTrainer": "ee5d9d4dafc3c2c224c102bad226b2bd65a00640eebca653b4497891d0ffefd7",
+   "ts:domain%2Fscheduling%2Fcommands.ts/UnenrollLearner": "362f0928b0b507ff84c45e4a5747024f5062284bb4cb8150a3f8b22f997b44af",
+   "ts:domain%2Fscheduling%2Fcommands.ts/UpdateSessionDates": "c51513b7c502129381ad625035445f47fc7ca72fc5e71c781d8c4ca0410ba846",
+   "ts:domain%2Fscheduling%2Fcommands.ts/UpdateSessionLocation": "9fbbaae5add7d8d2c43d6a958690d84b55d33c50e58b5176864a19eafeaa0beb",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/ComplianceCommand": "f30006a3fd854296e15bed8d25396c2074a375fa9bde0bb85d4715e217e9a327",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/CreateEvaluationsBesoinsForSession": "7ca2770254357409eb2179a5df7609485f018dd8acc5fdec77b1000fdafecebf",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/CreateSurvey": "fc2141eeeeee14fb6313cdf3edbef1fb7f6591f5745fbb2536ce41c1156e2cdb",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/EvaluateLearner": "40b41b5d4880cbc5acefca4e7ba32d6cde52f7e796d40c9b700678b6fc0f5d9e",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/IssueAttestation": "3a8464606f4a99156d5e90755d11810dc68416db4f6a0080c692bf0daeb64d11",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/IssueConvention": "c18e8d20ed24489bad8d88a549519f9dee89d6daa1446007d1aac5137cd18e06",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/SendCertificats": "4b0e65593f530bbbca14bc9a200c44721d222c74c6290e34a490ad25be701b50",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/SendConvocations": "c167430905e0780abdfc4b2390840decb450bab4e34d6ed0364d306d06a74898",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/SignConventionAsClient": "0615160ccd4442f5d94f58430a6961538648b6eabc94578eb2c17138c509db6d",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/SignConventionAsOrg": "42bf70ff2109fa2ccb8dbd1ec876c90969a305dc84be8ca5fc7446cb439a8ccf",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/SubmitEvaluationBesoins": "c691b44a1f7a8de7b35950c29c0debb5fe6eb6d50950f2c3bfe2330c582d2292",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fcommands.ts/SubmitSurvey": "f693aafd8309e78549cbbdfa299602dad8a8294b6ace47d1e0838a9aa544fd98",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fconvention-de-formation.ts/ConventionDeFormation": "fa4dd223d0f9c2768bfd5e9a99b76db1172a8594d19f796f777cc0a59ea146b8",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fconvention-de-formation.ts/ConventionState": "82f2a745c3164950f6209224717ec4c8b5d3570222c833f07b0057c6a831a750",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fdocument-qualiopi.ts/DocumentNomme": "8c0ed57dee141194168769aa3df54e3de566151ece61d0428da0a1fbfe781267",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fdocument-qualiopi.ts/DocumentQualiopi": "994666844cf1c1c8e9e47156c7b3a5ce84c816abf64ba5207ae42dbdd10b6066",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevaluation-des-besoins.ts/EtatEvaluationBesoins": "aaa9f8e3c65b24b9d6a08a7962aa49bf2dc19e366419fe61eca7c0b1d7ab73c5",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevaluation-des-besoins.ts/EvaluationDesBesoins": "559ca0230cc829737e4e93b64618632fb15547dbddb543c65114025fb63af2f9",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevaluation-des-besoins.ts/ReponsesBesoins": "46ffba8150ea4e5ca25bbbcee8349b09d67cf7e045a6447dfa81c6308595f18d",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/AttestationIssued": "d3017297e774460b08dc112221d283243d8b627c791898632d31638b4000b3b8",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/BesoinsEvaluationCreated": "ada68271a8819ae6be31cf188269c3e68929063e1067ab830e95b7d0b078599c",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/BesoinsEvaluationSubmitted": "40148031274f2ea9f21f389899977f611b0854c7117841fa9b320a36068d8545",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/CertificatsSent": "da1abb112aa8e4a8f64639b9e1cb618a3e30ba044b6ba0a5f37c1c7441920267",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/ComplianceEvent": "8e04d97db3b5fc4081e0d29214c702fed72c377b46f559ab6ac45755b137b024",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/ConventionClientSigned": "52d0f9293ab4b2e4cb88e4dca93ffe528c4c34492289abb913012108b677b0cf",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/ConventionIssued": "53a6575d10253e2dd1a38b6aa80e8f269e2e7a28cd6d1efa8dd2dae13dc40f35",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/ConventionOrgSigned": "e3234c153e0f8fadf729085cc79a7d45e549fc58554b4f5138914f552a413550",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/ConvocationsSent": "98dd19c9759eec7b1547a1daf1022dc7a2d5715ebc345ae3c56dc001797b0046",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/LearnerEvaluated": "9584db6884c9399c368d31f2dfceeecaffb38ca49789480f1c972b777840d036",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/SurveyCreated": "8234b624035f5e41dabc0f46ac4ffb9280980e34032e2ce080b000c8f7bc93d1",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fevents.ts/SurveySubmitted": "dad8394a9249dd835ccc91590e0678f5b1eec203fdb8aa861a6f6319464baa1b",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fgeneral-feedback.ts/GeneralFeedback": "10f6ee782e7b2b0098c7cf09457de0697c6f5939d21ad1ba5a4b631620d215d0",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fgeneral-feedback.ts/GeneralFeedbackProps": "a37b8a991b30e0d617a229145945b0d47640114fc0b533d8d50557b21a3a27b9",
+   "ts:domain%2Fscheduling%2Fcompliance%2Flearner-evaluation.ts/LearnerEvaluation": "b8bbe351bbc0c8943e40671395fb89f47d50d9ef0a04fbd5ca37c7f8d880c1aa",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fprogram-snapshot.ts/ProgramSnapshot": "1607c0285f18fa69f770fbc572fcc9aa2b61afd4b2fa7aa92cd9f7da08a88a47",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fprogram-snapshot.ts/ProgramSnapshotProps": "fa5cfab59fa0cf1222dd79dbe2152865ef65818c86c1a9d4b6b4429ac8de6f78",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frating.ts/Rating": "22cc712f32b142d07b9ae4375ae104d626a594a360ebb38327f9bfb22506c5b2",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frating.ts/RatingProps": "5a4d8ab38a9bfcf300ba880661d965cc488e0a52e990da9020ef064457e3f2cc",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fregistre-documents-qualiopi.ts/EntreeDocument": "1aba798b9a4f39ddcbf0ee59c5caad920a2a39e9d1f5b19e19008e0ffddbf202",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fregistre-documents-qualiopi.ts/EtatDocument": "beb2e6fe5575f88b2cbbd66a24663e1c5f1467fd21deba52a698ff1683b71150",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fregistre-documents-qualiopi.ts/RegistreDocumentsQualiopi": "88d3aa6e53f41db3bcd6386feecac170a5aa312bbf0172d4b51f2de6d486c28a",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frepository.ts/AttestationRepository": "ab2d51d8d370514d251c8796700e01f1c9d162a87ef3d03c3a1959e7da6051ed",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frepository.ts/ConventionRepository": "6443d217e85e1bf07dc4d96c4d8431293b42aad0960fb87a1964c1bb0790942e",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frepository.ts/EvaluationDesBesoinsRepository": "af4527026f63b2e7265b11f7a37248f179f2d3e32fe46ba335edcdd102e55707",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frepository.ts/LearnerEvaluationRepository": "aa46bb1892515f651e2dc2e429f7b5eb919b0d9f34a4a86722796cecb8caae1c",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frepository.ts/RegistreDocumentsQualiopiRepository": "8eee968e8d15221cdd9ee2ed7b82ab5ff08636d5e0322b0a7fab976f61ff01e8",
+   "ts:domain%2Fscheduling%2Fcompliance%2Frepository.ts/SurveyRepository": "885bbdd0e0f5ae20300a47aee30d82662387862fa2656c91cd0a1499c9b9b5b5",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fsatisfaction-survey.ts/SatisfactionSurvey": "dcae88b2fba1c9fba07cadce0531ede30433b2e263af03b98fb8cdd4e7dd49d6",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fsatisfaction-survey.ts/SurveyState": "d41746317dc00653fc8325de8d3989ee7eec291bbd940361f72dde52100137e4",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fskill-score.ts/SkillScore": "6fb382093df9c77fcb8d278b5616a4552c291fadf29a218db2aff8114da82ad2",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fsurvey-criteria.ts/ContentRatingCriterion": "cd756120b93f8cfc155bb16ae5739afbf035888d009081de5b1f930c2b251a13",
+   "ts:domain%2Fscheduling%2Fcompliance%2Fsurvey-criteria.ts/TrainerRatingCriterion": "cd0a0b9eabceb3c790c8d6b58743936b36534f567e01d7afa4ad5f3beeced05d",
+   "ts:domain%2Fscheduling%2Fenrollment.ts/Enrollment": "cedd96c56209b7d8205306e0ba6c1f72f36aa54e85cb13f021c20769579250dc",
+   "ts:domain%2Fscheduling%2Ferror-events.ts/AttendanceAlreadyRecorded": "f0a6bcd5e7e35128047e6c2ac37a0cb311e65a5b3e85481b0eee041fa636b8ee",
+   "ts:domain%2Fscheduling%2Ferror-events.ts/LearnerNotEnrolled": "a2cf8d8984f02cfb7c164781847baecb8ba6b62ba042093c575e8ec0e141ad37",
+   "ts:domain%2Fscheduling%2Ferror-events.ts/SessionAlreadyCompleted": "76d18902798422bc524374748a95516e9ada51018ae61fca4f1dfd12978fa403",
+   "ts:domain%2Fscheduling%2Ferror-events.ts/SessionCapacityExceeded": "e15f92b2aced5ad2dab60d78d80bfab3765446bde304af9f5e1562de1bd63171",
+   "ts:domain%2Fscheduling%2Ferror-events.ts/SessionErrorEvent": "1c26a31ae9b48cbcf30acb227e042c22e95ab02bc0cff2988b5eecb6421eb414",
+   "ts:domain%2Fscheduling%2Ferror-events.ts/TrainerScheduleConflict": "a551dabf54c84ef154911788e50bf6b5b2ed10a82efe8f42f86aecc074aac582",
+   "ts:domain%2Fscheduling%2Fevents.ts/AttendanceRecorded": "99a900d8c851c3c14ef36300c0bba201ae36599a73c1ac906131a3fa3242c11b",
+   "ts:domain%2Fscheduling%2Fevents.ts/AttendanceSigned": "2030aa67004e509e3d5e8688ff0473bbfb6ebeec0b6842d5fca56f3a0aa434d1",
+   "ts:domain%2Fscheduling%2Fevents.ts/LearnerEnrolled": "8db3e0ac07b0e2cd04949c118042e0dadac71f6d66b424e776a3123447f51c1e",
+   "ts:domain%2Fscheduling%2Fevents.ts/LearnerUnenrolled": "efda793569e87033d2f9324f655b7daed251d67a9d3c89bd487cd2ee61b13806",
+   "ts:domain%2Fscheduling%2Fevents.ts/ProgressRecorded": "367364003d6fe6064c85bf81f6466e0a45ede9a95f88d719cb7d18d89825b17d",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionCompleted": "2b738ffa9d841c1599a1e6068edff3a81d204531680b78d6f6582029bd367dfd",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionDatesUpdated": "b7c7fad940ff08bc9ff9e3241d7b994c595e11bdbaea9aa1538fcbe1d8c56bf0",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionEvent": "567935c0f8f8fafbaab5999e59413e17da427100afe75131461c8fb59b55cd6a",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionLocationUpdated": "19e49a6132968c65fd0fb825d808b9cbcc301df8653e46807289c36af511a466",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionManagerAssigned": "5003f3eec13bf779e00fb283e8d9ae28745c834e5bf9edc9d26beef3c6f017f3",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionManagerUnassigned": "24f958bb2ad3e5d0f2d6ec6cab94823636e5ea0604681e7f6e53c138353a6487",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionPlanned": "4f1dbc6453aa506cb6df3cfba55c7f455592399812573fd122ac849f02636898",
+   "ts:domain%2Fscheduling%2Fevents.ts/SessionRemoved": "35b158662925dbabf4b2e4385cebd89f0fe9ce757bcd15ce4a17571db6989e96",
+   "ts:domain%2Fscheduling%2Fevents.ts/TrainerAssigned": "83fc7cf6ac3773b7e924e52da21bed073b45d8fd7dcd06b408d7d5ef7cc36950",
+   "ts:domain%2Fscheduling%2Fevents.ts/TrainerUnassigned": "7d28086d4e65097837e635b61a14059d5db15ba6b1df8ed01ed706fb06a6f57c",
+   "ts:domain%2Fscheduling%2Fhalf-day.ts/HalfDay": "8d290e2da56dbaa1a595d9c2cbc310ea7d920253fa1134fcb11429c9ed3a8166",
+   "ts:domain%2Fscheduling%2Fmodality.ts/Modality": "2485f3233b4491b1b5fbb7df1a33b70da0ce4b1273f0907394697eb2929bd9d2",
+   "ts:domain%2Fscheduling%2Fprogress-record.ts/ProgressRecord": "1e1f6575529ad464994762bf0eab3f9e9d5cf0d7bc8f913f4194c28849b9ca5f",
+   "ts:domain%2Fscheduling%2Frepository.ts/SessionListItem": "3a44a13eed10d0b3446b9a0cf30e0f5ba60139010b1b4df81fdc8ba6edadb5ec",
+   "ts:domain%2Fscheduling%2Frepository.ts/SessionRepository": "ca699cda36faa46e7a700603bba047cf5f7605c099aa86feeab66910ea4d8757",
+   "ts:domain%2Fscheduling%2Frepository.ts/SessionSummary": "ced168b42b98c08445b3bc50587ea9d2a4aa9d230e0280463d8d5972f008b301",
+   "ts:domain%2Fscheduling%2Fsession-schedule.ts/SessionSchedule": "568f3669e7f03a8f2303a9fb4f70cfbdf1c3e7b8f349c7a8be3ae670cdb93a5d",
+   "ts:domain%2Fscheduling%2Fsession-schedule.ts/SessionScheduleProps": "12aad2419829ca714bb4a33a7ebe74985ef4d40c66d60acc2834b55f10962f20",
+   "ts:domain%2Fscheduling%2Fsession.ts/ExistingTrainerSession": "391768f04de0031ea23ac9c20f53ee59ffc1a63626531527851d562cc7cbbde9",
+   "ts:domain%2Fscheduling%2Fsession.ts/Session": "51667b4fc74f4d6f39ef00297940ee10c8a9c95e31d2cb93b048db211f536ffc",
+   "ts:domain%2Fscheduling%2Fsession.ts/SessionState": "2f0b3eaec1d8585abf0665f8d61c1607c14de11f0d7641de595350933d602775",
+   "ts:domain%2Fscheduling%2Fsession.ts/TrainerAssignment": "e424a15d0b6c7a5690b6ba71d679743354acfb6c1ddd2f048dab00a784c57dd6",
+   "ts:domain%2Fscheduling%2Fsession.ts/TrainerOverlapChecker": "c5f4b4945c451bee308d9de20397f7df7cd64e0d183e5a209a7df6a60025947c",
+   "ts:domain%2Fscheduling%2Fsignature-method.ts/SignatureMethod": "3910eb3b3fa4cb37502aea225af3a697149a980c24c14bdbe0e8d2a1f3362ae1",
+   "ts:domain%2Fshared-kernel%2Fclock.ts/Clock": "250711abfa3bbc21cf7e37a617f2240bfd69a61a996f17e812779ee78f212e36",
+   "ts:domain%2Fshared-kernel%2Femail-address.ts/EmailAddress": "30fd15a87e897c557471b82eff7ba64497ef986558a9031e62b5fe690ba29d83",
+   "ts:domain%2Fshared-kernel%2Ferrors.ts/DomainError": "eb7f97756ebdf9b17e61df6719f7d3a365d41db3c2c7d32fc1be36f449750c85",
+   "ts:domain%2Fshared-kernel%2Ferrors.ts/InvariantViolation": "adf675d26e75615f9ec8b823b3542e59e477047d54ae2c596671a71e0c854631",
+   "ts:domain%2Fshared-kernel%2Ferrors.ts/PreconditionViolation": "308d39b68f118ba1c1b0bc343e01c6d7feafea3f84bd510acd7f4655d0667c63",
+   "ts:domain%2Fshared-kernel%2Fid-generator.ts/IdGenerator": "d0a429dbefdb5bef403728d204b0e6e6db23e637d361150721b33d323652d464",
+   "ts:domain%2Fshared-kernel%2Fmoney.ts/Currency": "057051f07f562665f7fdd67c9952b8542ea148bee10e90ea8ff47eeabb3b6229",
+   "ts:domain%2Fshared-kernel%2Fmoney.ts/Money": "b3432c55d9b262c89eccfa62b844298dbe54b32c599f718e14e60c63a930013d",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/Answer": "0454ef4cb070bf745affa74089859f09518c3db8194e043e70ced95eb98584c5",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/Answers": "a63cd32fc426770f4634b8280af87aa7d4c18207c4f41873c61c1b32f59551a3",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/Question": "ee3e7c1352d0df2d75be6c8acf09cb8e03f0dc90efa1de41ce5bb0ad46529494",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/QuestionKind": "5add783f6e497375cb0888726883b5c1810729c7acaac971df9788e3e0de1ab5",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/QuestionProps": "b412e0803efcdf68b15c526b263ff7a64e756779afb67d642738cd11f7a68fdd",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/Questionnaire": "c41680f2c84cfe992b6ce37b9ef1f5de3bcbd79c432388c93e05c66b2511494a",
+   "ts:domain%2Fshared-kernel%2Fquestionnaire.ts/Section": "a218471ef05bba76d388d1baa59285832e09bb69c316b468753d1c9347f6d60d",
+   "ts:domain%2Fshared-kernel%2Fsignature-image.ts/SignatureImage": "156ec7f82a7bdc038d16c0eb64d5aa1f8ccf89505479af441380bd2d47c5181f",
+   "ts:domain%2Fshared-kernel%2Fslug.ts/Slug": "fb2b49bbf2f2f9bf049b8f824e0649657697e98e6e1b4c3616ea4a4443f5176b"
+  }
+ }
+}

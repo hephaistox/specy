@@ -1,0 +1,73 @@
+{
+  "stage": "skill-check/explain-missing",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "9b9bb9a0bdd918704ae51050f9227bd1742d559316611fbe1250dfe6846b4e28",
+  "exit": 0,
+  "wallSeconds": 77,
+  "isError": false,
+  "subtype": "success",
+  "turns": 10,
+  "costUsd": 0.3895206,
+  "usage": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 70209,
+    "cache_read_input_tokens": 636986,
+    "output_tokens": 4495,
+    "output_tokens_details": {
+      "thinking_tokens": 350
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 70209,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1291,
+        "cache_read_input_tokens": 82591,
+        "cache_creation_input_tokens": 1020,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1020
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 18,
+      "outputTokens": 4495,
+      "cacheReadInputTokens": 636986,
+      "cacheCreationInputTokens": 70209,
+      "webSearchRequests": 0,
+      "costUSD": 0.3895206,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 350,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 70209,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n- Language: TypeScript. Framework: Hono on Cloudflare Workers (D1, Resend, Pennylane, Typst). Vitest for tests. No NestJS.\n- Codegraph: no insights side-car found, and the explanation was not run (nobody to ask). Facts only. I built the extraction model, which passed `codegraph validate`, and `specy/codegraph/domain-facts.json` (610 types, 644 operations). A full run would be 1,812 calls (644 operations, 610 types, 594 modules) and about 3.17M tokens in and 2.05M out, with 36 units templated. The scoped option (`domain/` non-test modules only, which is the narrower scope the heuristics suggest) would be 668 calls and about 1.18M tokens in and 0.74M out. The run would use openrouter with `openai/gpt-5.6-luna` for leaf and rollup, and the source would be sent there. **I have no USD figure.** The OpenRouter price lookup was denied by the permission classifier, so I didn't retry it. The estimate is in `specy/codegraph/explain-estimate.json`.\n- Domain(s) identified, proposed from the `src/domain` folders (none confirmed):\n  - Scheduling: sessions, enrollment, attendance, progress, half-days, compliance. This is the largest context.\n  - Catalog: programs and content links.\n  - People: admin, client, learner, manager and trainer, with registration number and signature.\n  - Accounting: payment records, linked to Pennylane.\n  - Shared kernel: `src/domain/shared-kernel`, shared types, not a context.\n- Candidate subdomains (to confirm), all from package clusters unless noted:\n  - TrainingDelivery: proposed core, modeled by Scheduling.\n  - ProgramCatalog: proposed supporting, modeled by Catalog.\n  - PeopleDirectory: proposed supporting, modeled by People.\n  - QualiopiCompliance: proposed supporting, modeled by Scheduling's `compliance` and `application/compliance`.\n  - Accounting: proposed supporting, modeled by Accounting.\n  - PennylaneBilling: proposed generic, wraps Pennylane (`infra/pennylane`). It is modeled by no context, only behind an SPI.\n  - Transactional e-mail (Resend) and Typst PDF rendering: proposed generic, wrapped products. They are modeled by no context.\n  - These classifications are not settled from code and stay \"to confirm\".\n- Counts, 455 `.ts` files under `src/`:\n  - Models: about 40 in the domain layer (I did not count types individually).\n  - Handlers/services: about 90 in `application/handlers`, plus 23 web, 12 api, 10 interfaces, 2 mcp, 2 services and 1 policy.\n  - Event/command files: one `events.ts` and `commands.ts` per context, plus `scheduling/error-events.ts`.\n  - Test suites: 186 `*.test.ts` files, including acceptance tests under `application/trainer`.\n- Mode: creation. There is no `specy/.meta.json` and the repo has no commits.\n\nI stopped after Phase 1 as asked, and nothing has been extracted. I wrote no `.domain`, `.sysreq` or report files. The only things under `specy/codegraph/` are the free artifacts: `model.jsonl`, `model.db`, `domain-facts.json`, `explain-estimate.json` and `est.err`.\n\n**Decisions for you:**\n- Should I run `codegraph explain` on everything, on the `domain/` scope, or not at all?\n- Can you confirm or change the subdomain classifications above?\n\n**Not saved:** `explain-plan.txt` was never written because the denied command also covered the `--dry-run`. I didn't retry any part of it."
+}

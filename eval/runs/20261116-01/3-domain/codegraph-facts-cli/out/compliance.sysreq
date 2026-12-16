@@ -1,0 +1,286 @@
+requirements "Compliance — extracted system requirements" scoped-to Compliance {
+
+    // Qualiopi documents
+
+    REQ-CMP-001 "Compliance module surface" : ubiquitous
+        :: "Qualiopi certification requires evidence of each step of a training"
+        source "code: src/application/handlers/compliance/index.ts"
+        "The system shall expose the issuing and signing of conventions, the issuing of attestations, the surveys, needs and learner evaluations, and the sending of convocations and certificates through the compliance API."
+        priority must
+
+    REQ-CMP-002 "Program snapshot" : ubiquitous
+        :: "An issued document must keep describing the training as it was, even if the catalog program changes later"
+        source "code: src/domain/scheduling/compliance/program-snapshot.ts"
+        "The system shall freeze the slug, title, duration and learning objectives of the program on every convention and attestation at the time it is issued."
+        priority must
+
+    REQ-CMP-003 "Reference data owned elsewhere" : ubiquitous
+        source "code: src/application/handlers/compliance/deps.ts"
+        "The system shall read sessions, programs, learners, clients and managers from the Scheduling, Catalog and People contexts without modifying them."
+        priority must
+
+    REQ-CMP-004 "Issue a convention" : event-driven
+        :: "The convention is the contract with the client and the first Qualiopi evidence"
+        source "code: src/application/handlers/compliance/issue-convention.ts"
+        "When an IssueConvention command is received, the system shall issue a draft convention for the session, freezing the program snapshot and the session price, resolving the signatory manager, attaching its PDF when it can be rendered, emailing it to the client contact, and record that the convention was issued."
+        priority must
+
+    REQ-CMP-005 "Sign the convention as organisation" : event-driven
+        source "code: src/domain/scheduling/compliance/convention-de-formation.ts (signByOrg)"
+        "When a SignConventionAsOrg command is received, the system shall record the signature date of the organisation and move the convention to fully signed if the client had signed, else to signed by the organisation."
+        priority must
+
+    REQ-CMP-006 "Sign the convention as client" : event-driven
+        source "code: src/domain/scheduling/compliance/convention-de-formation.ts (signByClient)"
+        "When a SignConventionAsClient command is received, the system shall record the signature date of the client and move the convention to fully signed if the organisation had signed, else to signed by the client."
+        priority must
+
+    REQ-CMP-007 "Issue an attestation" : event-driven
+        :: "The attestation certifies the hours a learner effectively attended"
+        source "code: src/application/handlers/compliance/issue-attestation.ts"
+        "When an IssueAttestation command is received, the system shall issue an attestation carrying the program snapshot and the attended hours, email the learner, and record that the attestation was issued."
+        priority must
+
+    REQ-CMP-008 "Create the satisfaction surveys" : event-driven
+        :: "The survey is the learner's evaluation of the training required by Qualiopi"
+        source "code: src/application/handlers/compliance/create-survey.ts"
+        "When a CreateSurveysForSession command is received, the system shall create a pending survey for each learner of the cohort who has none, email each a personal link, register the survey document as sent, and record each creation."
+        priority must
+
+    REQ-CMP-009 "Submit a survey" : event-driven
+        source "code: src/application/handlers/compliance/submit-survey.ts"
+        "When a SubmitSurvey command is received, the system shall store the trainer ratings, content ratings and general feedback, mark the survey submitted, register the survey document as complete for the learner, and record the submission."
+        priority must
+
+    REQ-CMP-010 "Create the needs evaluations" : event-driven
+        :: "The needs assessment tailors the training to its participants before it starts"
+        source "code: src/application/handlers/compliance/create-evaluation-besoins.ts"
+        "When a CreateEvaluationsBesoinsForSession command is received, the system shall create a pending needs evaluation for each learner of the cohort who has none, email each a personal link, register the document as sent, and record each creation."
+        priority must
+
+    REQ-CMP-011 "Submit a needs evaluation" : event-driven
+        source "code: src/application/handlers/compliance/submit-evaluation-besoins.ts"
+        "When a SubmitEvaluationBesoins command is received, the system shall store the answers with the questionnaire they answer, mark the evaluation submitted, register the document as complete for the learner, and record the submission."
+        priority must
+
+    REQ-CMP-012 "Evaluate a learner" : event-driven
+        :: "The trainer's evaluation proves what the learner acquired"
+        source "code: src/application/handlers/compliance/evaluate-learner.ts"
+        "When an EvaluateLearner command is received, the system shall store the skill scores and written assessment of the trainer for the learner, register the acquis document as complete, and record the evaluation."
+        priority must
+
+    REQ-CMP-013 "Send the convocations" : event-driven
+        source "code: src/application/handlers/compliance/send-convocations.ts"
+        "When a SendConvocations command is received for a planned session, the system shall render and email a convocation to each learner of the cohort, register each as sent, and record that the convocations were sent if at least one was sent."
+        priority must
+
+    REQ-CMP-014 "Send the certificates" : event-driven
+        source "code: src/application/handlers/compliance/send-certificats.ts"
+        "When a SendCertificats command is received for a completed session, the system shall render and email a certificate to each learner holding an attestation, register each as sent, and record that the certificates were sent if at least one was sent."
+        priority must
+
+    REQ-CMP-015 "Read compliance records" : ubiquitous
+        source "code: src/domain/scheduling/compliance/repository.ts"
+        "The system shall let callers retrieve the convention of a session, the attestations of a session, and the survey, needs evaluation, trainer evaluation and document register of a learner or session, without modifying them."
+        priority must
+
+    REQ-CMP-016 "Attest on completion" : event-driven
+        :: "Learners are entitled to an attestation as soon as the training is delivered"
+        source "code: src/application/policies/auto-issue-attestations.ts"
+        "When a session is completed, the system shall issue an attestation to each learner of its cohort who has none."
+        priority must
+
+    // Document register and lifecycle
+
+    REQ-CMP-020 "Document register" : ubiquitous
+        :: "The register is the audit trail of what each learner received and returned"
+        source "code: src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+        "The system shall keep, for each learner of a session and each of the five Qualiopi documents, an entry in the pending, sent or complete state with its sending and completion dates, email message identifier and stored PDF key."
+        priority must
+
+    REQ-CMP-021 "Register transitions" : event-driven
+        source "code: src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+        "When a document is sent, completed or generated for a learner, the system shall update the matching register entry, creating it if missing, without ever regressing a complete entry."
+        priority must
+
+    REQ-CMP-022 "Document rendering and email delivery" : ubiquitous
+        :: "Documents are produced as PDF and delivered by email; both are infrastructure adapters"
+        source "code: src/application/interfaces/document-renderer.ts, src/application/interfaces/email-sender.ts"
+        "The system shall render regulatory documents as PDF through a document renderer and deliver emails through an email sender, reporting failures of either to the caller."
+        priority must
+
+    REQ-CMP-023 "Convention lifecycle" : state-driven
+        source "code: src/domain/scheduling/compliance/convention-de-formation.ts"
+        "While a convention is draft, when one party signs, the system shall move it to signed by that party, and when the other party then signs, to fully signed, which is final."
+        priority must
+
+    REQ-CMP-024 "Survey and needs evaluation lifecycle" : state-driven
+        source "code: src/domain/scheduling/compliance/satisfaction-survey.ts, src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+        "While a survey or needs evaluation is pending, when it is submitted, the system shall move it to submitted, which is final."
+        priority must
+
+    REQ-CMP-025 "Convention state follows signatures" : ubiquitous
+        source "code: src/domain/scheduling/compliance/convention-de-formation.ts"
+        "The system shall ensure that a convention is fully signed exactly when both the organisation and the client have signed."
+        priority must
+
+    // Rejections
+
+    REQ-CMP-030 "Reject an unknown record" : unwanted
+        source "code: src/application/handlers/compliance/*.ts (*_NOT_FOUND)"
+        "If the session, program, client, learner, convention, survey or needs evaluation targeted by a command does not exist, then the system shall reject the command."
+        priority must
+
+    REQ-CMP-031 "Reject a second signature" : unwanted
+        source "code: src/domain/scheduling/compliance/convention-de-formation.ts (CONVENTION_ALREADY_ORG_SIGNED, CONVENTION_ALREADY_CLIENT_SIGNED)"
+        "If the organisation or the client has already signed the convention, then the system shall reject their new signature."
+        priority must
+
+    REQ-CMP-032 "Reject a second submission" : unwanted
+        source "code: src/domain/scheduling/compliance/satisfaction-survey.ts, src/domain/scheduling/compliance/evaluation-des-besoins.ts (SURVEY_ALREADY_SUBMITTED, BESOINS_ALREADY_SUBMITTED)"
+        "If the survey or needs evaluation has already been submitted, then the system shall reject the submission."
+        priority must
+
+    REQ-CMP-033 "Reject needs evaluation without questionnaire" : unwanted
+        source "code: src/application/handlers/compliance/create-evaluation-besoins.ts (NEEDS_QUESTIONNAIRE_UNDEFINED)"
+        "If the program defines no needs questionnaire, then the system shall reject the creation of needs evaluations."
+        priority must
+
+    REQ-CMP-034 "Reject sending at the wrong time" : unwanted
+        source "code: src/application/handlers/compliance/send-convocations.ts, src/application/handlers/compliance/send-certificats.ts (SESSION_NOT_PLANNED, SESSION_NOT_DONE)"
+        "If the session is not planned, then the system shall reject sending convocations; if it is not completed, then the system shall reject sending certificates."
+        priority must
+
+    REQ-CMP-035 "Reject evaluation by a stranger or incomplete evaluation" : unwanted
+        source "code: src/application/handlers/compliance/evaluate-learner.ts, src/domain/scheduling/compliance/learner-evaluation.ts"
+        "If the evaluating trainer is not assigned to the session, or the evaluation has no skill score or a blank written assessment, then the system shall reject the evaluation."
+        priority must
+
+    REQ-CMP-036 "Reject a negative attendance total" : unwanted
+        source "code: src/domain/scheduling/compliance/attestation-de-formation.ts (INVALID_ATTESTATION_HOURS)"
+        "If the attended hours of an attestation are negative, then the system shall reject its issuing."
+        priority must
+
+    REQ-CMP-037 "Reject incomplete ratings" : unwanted
+        source "code: src/domain/scheduling/compliance/satisfaction-survey.ts (INCOMPLETE_*_RATINGS, MISSING_GENERAL_FEEDBACK)"
+        "If a survey does not rate each trainer criterion and each content criterion exactly once, or lacks its general feedback, then the system shall reject the submission."
+        priority must
+
+    REQ-CMP-038 "Reject an inapplicable register transition" : unwanted
+        source "code: src/domain/scheduling/compliance/registre-documents-qualiopi.ts (DOCUMENT_NOT_EMAILABLE, DOCUMENT_NOT_COMPLETABLE)"
+        "If a trainer-filled document is registered as emailed, or a receive-only document is registered as completed, then the system shall reject the registration."
+        priority must
+
+    // Value rules
+
+    REQ-CMP-040 "Valid money" : ubiquitous
+        source "code: src/domain/shared-kernel/money.ts"
+        "The system shall ensure that a price is a finite, non-negative amount in euro or US dollar."
+        priority must
+
+    REQ-CMP-041 "Valid rating" : ubiquitous
+        source "code: src/domain/scheduling/compliance/rating.ts"
+        "The system shall ensure that a rating is an integer from 1 to 5 on a named criterion."
+        priority must
+
+    REQ-CMP-042 "Valid skill score" : ubiquitous
+        source "code: src/domain/scheduling/compliance/skill-score.ts"
+        "The system shall ensure that a skill score is an integer from 0 to 5 on a named objective."
+        priority must
+
+    REQ-CMP-043 "Valid general feedback" : ubiquitous
+        source "code: src/domain/scheduling/compliance/general-feedback.ts"
+        "The system shall ensure that the four yes/no answers of the general feedback are given and that optional comments are trimmed and dropped when blank."
+        priority must
+
+    REQ-CMP-044 "Valid questionnaire" : ubiquitous
+        source "code: src/domain/shared-kernel/questionnaire.ts"
+        "The system shall ensure that a questionnaire is made of sections with questions of a known kind, with choices for choice questions and items and levels for scale questions."
+        priority must
+
+    REQ-CMP-045 "Needs answers keep their questionnaire" : ubiquitous
+        source "code: src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+        "The system shall store the answers to the needs evaluation together with the questionnaire they answer."
+        priority must
+
+    // Gaps promoted from // UNCLEAR and // NOTE markers
+
+    REQ-CMP-050 "One attestation per learner and session" : event-driven
+        :: "The reaction fires once per session whereas the command is per learner, and its content is computed"
+        source "code: src/application/policies/auto-issue-attestations.ts, src/application/handlers/compliance/attended-hours.ts"
+        "When a session is completed, the system shall issue one attestation per learner of the cohort without attestation for that session, carrying the program snapshot and the attended hours, computed as half of the daily slot length for each attendance recorded for that learner."
+        priority should
+
+    REQ-CMP-051 "One convention per session" : unwanted
+        :: "The check reads existing conventions by session"
+        source "code: src/application/handlers/compliance/issue-convention.ts (CONVENTION_ALREADY_ISSUED)"
+        "If a convention has already been issued for the session, then the system shall reject the issuing of another one."
+        priority should
+
+    REQ-CMP-052 "Convention signatory resolution" : complex
+        :: "The rule combines several aggregates and a fallback chain the grammar cannot express"
+        source "code: src/application/handlers/compliance/issue-convention.ts (resolveSignatory)"
+        "When a convention is issued, the system shall take as signatory the chosen manager if given and existing, else the manager of the session, else the manager of the program if they exist, else the only manager of the organisation, else none, and shall reject the issuing, asking to choose a signatory, when several managers could sign."
+        priority should
+
+    REQ-CMP-053 "Exact survey criteria" : unwanted
+        :: "Set equality between rated and expected criteria is not expressible"
+        source "code: src/domain/scheduling/compliance/satisfaction-survey.ts (assertCriteriaCovered), src/domain/scheduling/compliance/survey-criteria.ts"
+        "If the ratings of a survey miss an expected criterion or include an unexpected one, then the system shall reject the submission. Trainer criteria are subject knowledge, pedagogical quality, answer quality and availability; content criteria are content richness, presentation layout, illustrative examples, exercise interest and theory-practice balance."
+        priority should
+
+    REQ-CMP-054 "Answers fit the questionnaire" : unwanted
+        :: "Per-question validation depends on the question kind"
+        source "code: src/domain/shared-kernel/questionnaire.ts (acceptAnswer)"
+        "If an answer to the needs questionnaire is missing for a mandatory question, is not text for a text question, is not an offered option for a choice question, or does not give an offered level for each item of a scale question, then the system shall reject the submission."
+        priority should
+
+    REQ-CMP-055 "One evaluation per learner and session" : unwanted
+        :: "The check reads existing evaluations by learner and session"
+        source "code: src/application/handlers/compliance/evaluate-learner.ts (EVALUATION_ALREADY_RECORDED)"
+        "If the learner has already been evaluated for the session, then the system shall reject the evaluation."
+        priority should
+
+    REQ-CMP-056 "Register entry uniqueness" : ubiquitous
+        :: "Uniqueness over a composite key of a collection is not expressible"
+        source "code: src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+        "The system shall ensure that a learner has at most one register entry per Qualiopi document."
+        priority should
+
+    REQ-CMP-057 "Best-effort convention PDF" : unwanted
+        :: "Resilience: a failing PDF renderer must not block the contract"
+        source "code: src/application/handlers/compliance/issue-convention.ts"
+        "If the convention PDF cannot be rendered, then the system shall still issue and email the convention, without attachment, and log the failure."
+        priority could
+
+    REQ-CMP-058 "Personal links for questionnaires" : ubiquitous
+        :: "Security and operability concern omitted from the domain model"
+        source "code: src/application/handlers/compliance/create-survey.ts, src/application/handlers/compliance/create-evaluation-besoins.ts"
+        "The system shall email each learner a personal link to answer their survey (valid 30 days) or needs evaluation (valid 90 days), issued as a hashed token."
+        priority must
+
+    REQ-CMP-059 "Certificates for attested learners" : ubiquitous
+        :: "Observed behaviour"
+        source "code: src/application/handlers/compliance/send-certificats.ts"
+        "The system shall produce certificates only for learners holding an attestation, skipping learners that no longer exist."
+        priority could
+
+    REQ-CMP-060 "Register never regresses" : ubiquitous
+        :: "Observed behaviour of register updates"
+        source "code: src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+        "The system shall never move a complete register entry back to sent, and shall create a missing entry as pending before updating it."
+        priority could
+
+    REQ-CMP-061 "PDF rendering by Typst" : ubiquitous
+        :: "Infrastructure: rendering depends on an external Typst compiler whose availability is monitored"
+        source "code: src/infra/typst, src/application/handlers/monitoring/check-typst-health.ts"
+        "The system shall compile document PDFs with Typst, monitor its health, and classify rendering failures as unavailable, compilation, configuration or unknown."
+        priority must
+
+    REQ-CMP-062 "Email delivery by Resend" : ubiquitous
+        :: "Infrastructure: delivery depends on an external email provider"
+        source "code: src/infra/resend/email-sender.ts, src/application/interfaces/email-delivery.ts"
+        "The system shall deliver emails through the Resend provider, supporting a blind-copy address and redirection of all recipients to a test address."
+        priority must
+
+}

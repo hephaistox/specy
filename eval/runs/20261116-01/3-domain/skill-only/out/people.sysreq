@@ -1,0 +1,193 @@
+requirements "People" scoped-to People {
+
+  // ── Clients ───────────────────────────────────────────────────────
+
+  REQ-PPL-001 "Register a client" : event-driven
+    :: "A client company must be known before sessions, conventions and learners can be tied to it"
+    "When a request to register a client is received, the system shall record the client company with its legal name, SIRET or SIREN, billing address and contact, and record that the client was registered."
+    priority must
+
+  REQ-PPL-002 "Registration number is unique" : unwanted
+    :: "One company must not exist twice, or its conventions and invoices would be split"
+    depends-on REQ-PPL-001
+    "If a client is already registered under the given SIRET or SIREN, then the system shall reject the registration with the reason that this number is already registered."
+    priority must
+
+  REQ-PPL-003 "Update client details" : event-driven
+    :: "Contacts and addresses change; the registration number is the company's identity and never does"
+    "When a request to update a client's details is received, the system shall apply the given legal name, billing address and contact details, keep the registration number unchanged, and record that the details were updated."
+    priority must
+
+  // ── Trainers ──────────────────────────────────────────────────────
+
+  REQ-PPL-004 "Register a trainer" : event-driven
+    :: "Trainers must be known before they can be assigned to a session"
+    "When a request to register a trainer is received, the system shall record the trainer under the given slug with first name, last name and e-mail address, and record that the trainer was registered."
+    priority must
+
+  REQ-PPL-005 "Trainer e-mail is unique" : unwanted
+    :: "The e-mail address identifies a trainer to the outside; a second trainer on it would receive the first one's mails"
+    depends-on REQ-PPL-004
+    "If a trainer is already registered with the given e-mail address, then the system shall reject the registration with the reason that this address is already used."
+    priority must
+
+  REQ-PPL-006 "Update trainer identity" : event-driven
+    :: "Names and addresses change; the slug is permanent"
+    "When a request to update a trainer's identity is received, the system shall apply the given names and e-mail address, keep the slug and the stored signature, and record that the identity was updated."
+    priority must
+
+  REQ-PPL-007 "Store a trainer signature" : event-driven
+    :: "A stored signature is reproduced on every document the trainer signs, so that nobody signs on paper"
+    "When a request to store a trainer's signature is received, the system shall keep the drawn signature with the date it was stored, replacing any previous one, and record that it was stored."
+    priority must
+
+  REQ-PPL-008 "Remove a trainer signature" : event-driven
+    :: "A trainer may withdraw the signature; their boxes are then signed on paper"
+    "When a request to remove a trainer's signature is received, the system shall delete the stored signature and record that it was removed."
+    priority must
+
+  REQ-PPL-009 "Signature to remove must exist (trainer)" : unwanted
+    :: "Removing nothing signals a stale screen"
+    depends-on REQ-PPL-008
+    "If the trainer has no stored signature, then the system shall reject the removal with the reason that there is no signature to remove."
+    priority must
+
+  // ── Managers ──────────────────────────────────────────────────────
+
+  REQ-PPL-010 "Register a manager" : event-driven
+    :: "Managers are the founders who sign the conventions de formation on behalf of the organisation"
+    "When a request to register a manager is received, the system shall record the manager under the given slug with names, e-mail address and the title printed on the convention, and record that the manager was registered."
+    priority must
+
+  REQ-PPL-011 "Manager slug is unique" : unwanted
+    :: "The slug is how programs and sessions designate the signatory"
+    depends-on REQ-PPL-010
+    "If a manager already exists under the given slug, then the system shall reject the registration with the reason that the slug is taken."
+    priority must
+
+  REQ-PPL-012 "Manager title is required" : ubiquitous
+    :: "The convention prints the signatory's qualité after their name; without it the document is incomplete"
+    "The system shall ensure that every manager has a non-blank title, at registration and at every update."
+    priority must
+
+  REQ-PPL-013 "Update manager identity" : event-driven
+    :: "Names, address and title change; the slug and the signature are kept"
+    "When a request to update a manager's identity is received, the system shall apply the given names, e-mail address and title, keep the slug and the stored signature, and record that the identity was updated."
+    priority must
+
+  REQ-PPL-014 "Store a manager signature" : event-driven
+    :: "The stored signature is printed in the organisme box of the conventions the manager signs"
+    "When a request to store a manager's signature is received, the system shall keep the drawn signature with the date it was stored, replacing any previous one, and record that it was stored."
+    priority must
+
+  REQ-PPL-015 "Remove a manager signature" : event-driven
+    :: "Without a stored signature the organisme box of the conventions is signed on paper"
+    "When a request to remove a manager's signature is received, the system shall delete the stored signature and record that it was removed."
+    priority must
+
+  REQ-PPL-016 "Signature to remove must exist (manager)" : unwanted
+    :: "Removing nothing signals a stale screen"
+    depends-on REQ-PPL-015
+    "If the manager has no stored signature, then the system shall reject the removal with the reason that there is no signature to remove."
+    priority must
+
+  // ── Learners ──────────────────────────────────────────────────────
+
+  REQ-PPL-017 "Register a learner" : event-driven
+    :: "Learners are enrolled in sessions and receive the Qualiopi documents; each belongs to a client company"
+    "When a request to register a learner is received, the system shall record the learner under the given slug with names, e-mail address, matricule and client, and record that the learner was registered."
+    priority must
+
+  REQ-PPL-018 "Learner slug is unique and client must exist" : unwanted
+    :: "The slug designates the learner everywhere; an unknown client would leave the learner without a payer"
+    depends-on REQ-PPL-017
+    "If a learner already exists under the given slug, or if no client exists with the given id, then the system shall reject the registration with the corresponding reason."
+    priority must
+
+  REQ-PPL-019 "Update learner identity" : event-driven
+    :: "Names, address, matricule and client may be corrected; the slug is permanent"
+    "When a request to update a learner's identity is received, the system shall apply the given names, e-mail address, client and matricule, keep the slug, and record that the identity was updated."
+    priority must
+
+  REQ-PPL-020 "Import learners" : event-driven
+    :: "Training managers paste a spreadsheet column rather than registering learners one by one"
+    "When a request to import learners under a client is received, the system shall register one learner per given row and report, for each row, whether it was created, skipped or failed."
+    priority must
+
+  // ── Admin ─────────────────────────────────────────────────────────
+
+  REQ-PPL-021 "Rotate an admin password" : event-driven
+    :: "Back-office credentials must be replaceable"
+    "When a request to rotate an admin's password is received, the system shall replace the admin's stored password hash with the hash of the new password and record that the password was rotated."
+    priority must
+
+  REQ-PPL-022 "Admin must exist" : unwanted
+    :: "Rotating the password of nobody signals a mistyped username"
+    depends-on REQ-PPL-021
+    "If no admin exists with the given username, then the system shall reject the rotation with the reason that no admin was found."
+    priority must
+
+  // ── Value rules ───────────────────────────────────────────────────
+
+  REQ-PPL-023 "Identifier and contact value validity" : ubiquitous
+    :: "Malformed identifiers and addresses break links, mails and legal documents"
+    "The system shall ensure that an e-mail address is well formed and at most 254 characters with a lower-cased domain, that a slug is 1 to 80 characters of lowercase letters, digits and single hyphens, that a registration number is a 14-digit SIRET or a 9-digit SIREN, and that an admin username is 3 to 50 lowercase letters, digits, underscores or hyphens."
+    priority must
+
+  REQ-PPL-024 "Signature image format" : ubiquitous
+    :: "The binary content of a drawn signature cannot be described in the grammar; the code checks it"
+    "The system shall ensure that a signature image is a PNG file of at most 256 KiB."
+    priority should
+
+  REQ-PPL-025 "Password protection" : ubiquitous
+    :: "Passwords must never be stored in clear (infrastructure concern kept out of the domain model)"
+    "The system shall store admin passwords only as salted hashes produced by a dedicated hashing service."
+    priority must
+
+  REQ-PPL-026 "First admin bootstrap" : event-driven
+    :: "The only way to create an admin is a seed script, which emits no event"
+    "When the seed script is run with a username and a password, the system shall create the first admin with the hashed password."
+    priority could
+
+  REQ-PPL-027 "Learner import row rules" : event-driven
+    :: "Row-level branching and error isolation cannot be written as one operation in the domain grammar"
+    "When a learner import is processed, the system shall skip a row whose e-mail address is already registered, derive the slug of other rows from the names with a numeric suffix when taken (including by earlier rows of the same batch), and continue with the next row when one row fails."
+    priority should
+
+  REQ-PPL-028 "Matricule length" : ubiquitous
+    :: "The matricule is printed on documents with a fixed layout"
+    "The system shall ensure that a learner's matricule is at most 50 characters."
+    priority must
+
+  // ── Notes promoted ────────────────────────────────────────────────
+
+  REQ-PPL-029 "Signature carried as binary" : ubiquitous
+    :: "The grammar has no byte type; the PNG is carried opaque"
+    "The system shall keep a signature image as the original PNG bytes, without alteration."
+    priority could
+
+  REQ-PPL-030 "Trainer signature removed leaves boxes unsigned" : state-driven
+    :: "A trainer without a stored signature signs on paper"
+    "While a trainer has no stored signature, the system shall leave the trainer box of generated documents for a handwritten signature."
+    priority could
+
+  REQ-PPL-031 "Managers have no login" : ubiquitous
+    :: "Managers only sign through their stored signature; the admin acts for them"
+    "The system shall not provide any authentication for managers; their records and signatures shall be maintained by the admin."
+    priority could
+
+  REQ-PPL-032 "One person, consistent slug and e-mail across roles" : ubiquitous
+    :: "The same person may be manager, trainer and learner; each role is its own aggregate and the grammar cannot state a rule across three aggregates"
+    "The system shall ensure that a manager's slug and e-mail address are not used by another manager, and that a person who is also a trainer or learner carries the same slug and e-mail address in every role."
+    priority should
+
+  REQ-PPL-033 "Manager signature removed leaves box unsigned" : state-driven
+    :: "A manager without a stored signature signs on paper"
+    "While a manager has no stored signature, the system shall leave the organisme box of generated conventions for a handwritten signature."
+    priority could
+
+  REQ-PPL-034 "Learner client change is unchecked" : ubiquitous
+    :: "The source accepts a new client id without verifying it exists; this is a gap, not an intended rule"
+    "Where a learner's client is changed, the system shall verify that the new client exists."
+    priority could
+}

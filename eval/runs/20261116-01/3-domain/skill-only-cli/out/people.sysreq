@@ -1,0 +1,267 @@
+requirements "people" scoped-to People {
+
+  module "Use cases" {
+
+    REQ-PEO-001 "People directory use cases are exposed" : ubiquitous
+      :: "Single public surface of the directory."
+      "The system shall expose to its consumers the use cases to register and update clients, learners, trainers and managers, to store and remove their signatures, and to rotate an administrator password."
+      priority must
+
+    REQ-PEO-002 "Import learners in batch" : event-driven
+      :: "Clients supply learners as spreadsheets."
+      "When a batch of learner rows is imported for a client, the system shall register each new learner of the batch for that client and report, per row, whether it was created, skipped or in error."
+      priority must
+
+    REQ-PEO-003 "Register a client" : event-driven
+      :: "A client is a company buying trainings."
+      "When a client is registered with its legal name, SIRET or SIREN, billing address and contact, the system shall create the client and record that it was registered."
+      priority must
+
+    REQ-PEO-004 "Update client details" : event-driven
+      :: "The registration number identifies the company and is immutable."
+      "When client details are updated, the system shall change the given details, keep its registration number unchanged, and record the update."
+      priority must
+
+    REQ-PEO-005 "Register a learner" : event-driven
+      :: "Learners belong to the client that employs them."
+      "When a learner is registered for a client, the system shall create the learner with its matricule and record that it was registered."
+      priority must
+
+    REQ-PEO-006 "Update a learner identity" : event-driven
+      :: "The slug identifies the learner."
+      "When the identity of a learner is updated, the system shall change the given attributes, keep the slug unchanged, and record the update."
+      priority must
+
+    REQ-PEO-007 "Register a trainer" : event-driven
+      :: "Trainers deliver sessions."
+      "When a trainer is registered, the system shall create the trainer and record that it was registered."
+      priority must
+
+    REQ-PEO-008 "Update a trainer identity" : event-driven
+      :: "Keeps trainer data current."
+      "When the identity of a trainer is updated, the system shall change the given attributes and record the update."
+      priority must
+
+    REQ-PEO-009 "Store a trainer signature" : event-driven
+      :: "Trainer signatures are printed on Qualiopi documents."
+      "When a signature image is stored for a trainer, the system shall keep it with the date it was stored, replacing any previous one, and record that it was stored."
+      priority must
+
+    REQ-PEO-010 "Remove a trainer signature" : event-driven
+      :: "Signature can be withdrawn."
+      "When the signature of a trainer is removed, the system shall leave the trainer without stored signature and record the removal."
+      priority must
+
+    REQ-PEO-011 "Register a manager" : event-driven
+      :: "Managers sign the conventions de formation; the title is printed on them."
+      "When a manager is registered with a title, the system shall create the manager and record that it was registered."
+      priority must
+
+    REQ-PEO-012 "Update a manager identity" : event-driven
+      :: "Keeps manager data current."
+      "When the identity of a manager is updated, the system shall change the given attributes and record the update."
+      priority must
+
+    REQ-PEO-013 "Store a manager signature" : event-driven
+      :: "Manager signatures are printed on the conventions."
+      "When a signature image is stored for a manager, the system shall keep it with the date it was stored and record that it was stored."
+      priority must
+
+    REQ-PEO-014 "Remove a manager signature" : event-driven
+      :: "Signature can be withdrawn."
+      "When the signature of a manager is removed, the system shall leave the manager without stored signature and record the removal."
+      priority must
+
+    REQ-PEO-015 "Rotate an administrator password" : event-driven
+      :: "Administrators access the back-office."
+      "When the password of an administrator is rotated, the system shall replace the stored password hash and record the rotation."
+      priority must
+
+    REQ-PEO-016 "Consult the directory" : ubiquitous
+      :: "Read side of the directory."
+      "The system shall let consumers list clients, trainers and managers, and the learners of a client."
+      priority must
+
+  }
+
+  module "Structure" {
+
+    REQ-PEO-017 "Persistence of aggregates" : ubiquitous
+      :: "The domain is independent of the storage technology."
+      "The system shall persist and retrieve the aggregates of this context through the persistence ports the domain requires."
+      priority must
+
+    REQ-PEO-018 "Domain vocabulary and invariants" : ubiquitous
+      :: "Enumerations, value objects and read-only copies of data owned elsewhere define the language of the context."
+      "The system shall use the shared vocabulary, value types and reference data of this context consistently and shall enforce their validity rules."
+      priority must
+
+  }
+
+  module "Business rules" {
+
+    REQ-PEO-019 "RegistrationNumber: A SIRET has 14 digits and a SIREN has 9" : ubiquitous
+      :: "Invariant kindMatchesLength of RegistrationNumber, enforced by rejection."
+      source "src/domain/people/registration-number.ts"
+      "The system shall ensure that a SIRET has 14 digits and a SIREN has 9."
+      priority must
+
+    REQ-PEO-020 "RegistrationNumber: A SIREN has 9 digits" : ubiquitous
+      :: "Invariant sirenLength of RegistrationNumber, enforced by rejection."
+      source "src/domain/people/registration-number.ts"
+      "The system shall ensure that a SIREN has 9 digits."
+      priority must
+
+    REQ-PEO-021 "LearnerImporter: The client the learners are imported for must exist" : unwanted
+      :: "Guard clientMustExist of 'Import learners for a client'."
+      source "src/application/handlers/people/import-learners.ts"
+      "If the rule 'The client the learners are imported for must exist' is not met when 'Import learners for a client' is requested, then the system shall reject the request with the message 'No client found with this id'."
+      priority must
+
+    REQ-PEO-022 "Client: A company is registered once, by its SIRET or SIREN" : unwanted
+      :: "Guard registrationNumberNotYetRegistered of 'Register a client'."
+      source "src/domain/people/client.ts"
+      "If the rule 'A company is registered once, by its SIRET or SIREN' is not met when 'Register a client' is requested, then the system shall reject the request with the message 'A client with this registration number is already registered'."
+      priority must
+
+    REQ-PEO-023 "Client: The client must exist" : unwanted
+      :: "Guard clientMustExist of 'Update the client details'."
+      source "src/domain/people/client.ts"
+      "If the rule 'The client must exist' is not met when 'Update the client details' is requested, then the system shall reject the request with the message 'No client found with this id'."
+      priority must
+
+    REQ-PEO-024 "Learner: A learner slug is used once" : unwanted
+      :: "Guard slugNotTaken of 'Register a learner'."
+      source "src/domain/people/learner.ts"
+      "If the rule 'A learner slug is used once' is not met when 'Register a learner' is requested, then the system shall reject the request with the message 'A learner with this slug already exists'."
+      priority must
+
+    REQ-PEO-025 "Learner: The learner's client must exist" : unwanted
+      :: "Guard clientMustExist of 'Register a learner'."
+      source "src/domain/people/learner.ts"
+      "If the rule 'The learner's client must exist' is not met when 'Register a learner' is requested, then the system shall reject the request with the message 'No client found with this id'."
+      priority must
+
+    REQ-PEO-026 "Learner: The learner must exist" : unwanted
+      :: "Guard learnerMustExist of 'Update the learner identity'."
+      source "src/domain/people/learner.ts"
+      "If the rule 'The learner must exist' is not met when 'Update the learner identity' is requested, then the system shall reject the request with the message 'No learner found with this slug'."
+      priority must
+
+    REQ-PEO-027 "Trainer: A trainer email is registered once" : unwanted
+      :: "Guard trainerEmailNotTaken of 'Register a trainer'."
+      source "src/domain/people/trainer.ts"
+      "If the rule 'A trainer email is registered once' is not met when 'Register a trainer' is requested, then the system shall reject the request with the message 'A trainer with this email is already registered'."
+      priority must
+
+    REQ-PEO-028 "Trainer: The trainer must exist" : unwanted
+      :: "Guard trainerMustExist of 'Update the trainer identity'."
+      source "src/domain/people/trainer.ts"
+      "If the rule 'The trainer must exist' is not met when 'Update the trainer identity' is requested, then the system shall reject the request with the message 'No trainer found with this slug'."
+      priority must
+
+    REQ-PEO-029 "Trainer: The trainer must exist" : unwanted
+      :: "Guard trainerMustExist of 'Store the trainer signature'."
+      source "src/domain/people/trainer.ts"
+      "If the rule 'The trainer must exist' is not met when 'Store the trainer signature' is requested, then the system shall reject the request with the message 'No trainer found with this slug'."
+      priority must
+
+    REQ-PEO-030 "Trainer: There must be a stored signature to remove" : unwanted
+      :: "Guard signatureMustExist of 'Remove the trainer signature'."
+      source "src/domain/people/trainer.ts"
+      "If the rule 'There must be a stored signature to remove' is not met when 'Remove the trainer signature' is requested, then the system shall reject the request with the message 'This trainer has no stored signature to remove'."
+      priority must
+
+    REQ-PEO-031 "Manager: A manager slug is used once" : unwanted
+      :: "Guard managerSlugNotTaken of 'Register a manager'."
+      source "src/domain/people/manager.ts"
+      "If the rule 'A manager slug is used once' is not met when 'Register a manager' is requested, then the system shall reject the request with the message 'A manager with this slug already exists'."
+      priority must
+
+    REQ-PEO-032 "Manager: The manager must exist" : unwanted
+      :: "Guard managerMustExist of 'Update the manager identity'."
+      source "src/domain/people/manager.ts"
+      "If the rule 'The manager must exist' is not met when 'Update the manager identity' is requested, then the system shall reject the request with the message 'No manager found with this slug'."
+      priority must
+
+    REQ-PEO-033 "Manager: The manager must exist" : unwanted
+      :: "Guard managerMustExist of 'Store the manager signature'."
+      source "src/domain/people/manager.ts"
+      "If the rule 'The manager must exist' is not met when 'Store the manager signature' is requested, then the system shall reject the request with the message 'No manager found with this slug'."
+      priority must
+
+    REQ-PEO-034 "Manager: There must be a stored signature to remove" : unwanted
+      :: "Guard signatureMustExist of 'Remove the manager signature'."
+      source "src/domain/people/manager.ts"
+      "If the rule 'There must be a stored signature to remove' is not met when 'Remove the manager signature' is requested, then the system shall reject the request with the message 'This manager has no stored signature to remove'."
+      priority must
+
+    REQ-PEO-035 "Admin: The administrator must exist" : unwanted
+      :: "Guard adminMustExist of 'Rotate the administrator password'."
+      source "src/domain/people/admin.ts"
+      "If the rule 'The administrator must exist' is not met when 'Rotate the administrator password' is requested, then the system shall reject the request with the message 'No admin found with this username'."
+      priority must
+
+  }
+
+  module "Non-functional requirements" {
+
+    REQ-PEO-036 "Technical constraint (security) — " : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      "The system shall satisfy this technical constraint: aPI access for integrations uses revocable read or write scoped API keys stored only as hashes and shown once to the administrator who issues them (authentication and authorization — infrastructure)."
+      priority must
+
+    REQ-PEO-037 "Technical constraint (security) — " : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      "The system shall satisfy this technical constraint: administrator passwords and magic-link tokens are hashed with a one-way hash and verified in constant form (credential protection — infrastructure)."
+      priority must
+
+    REQ-PEO-038 "Technical constraint (security) — EmailAddress" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      source "src/domain/shared-kernel/signature-image.ts"
+      "The system shall satisfy this technical constraint: a signature image must be a PNG of at most 262144 bytes (binary payload check — technical image validation)."
+      priority must
+
+    REQ-PEO-041 "Technical constraint (operability) — Trainer" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/people/trainer.ts"
+      "The system shall satisfy this technical constraint: the signature becomes absent (no null literal in the grammar)."
+      priority could
+
+    REQ-PEO-043 "Technical constraint (operability) — Manager" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category operability."
+      source "src/domain/people/manager.ts"
+      "The system shall satisfy this technical constraint: the signature becomes absent (no null literal in the grammar)."
+      priority could
+
+    REQ-PEO-044 "Technical constraint (security) — Manager" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category security."
+      source "src/domain/people/admin.ts"
+      "The system shall satisfy this technical constraint: password hashing and verification are infrastructure (PasswordHasher); only the resulting hash is held by the domain."
+      priority must
+
+  }
+
+  module "Rules the domain grammar cannot express" {
+
+    REQ-PEO-039 "Business rule to clarify (LearnerImporter)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/application/handlers/people/import-learners.ts"
+      "The system shall apply this business rule: each row is imported independently — a row whose email (case-insensitive) is already known is skipped as 'Already imported', a row that fails registration is reported as an error with its reason, other rows are created with a slug generated from first and last name and suffixed -2, -3 … on collision (per-row outcome report cannot be expressed)."
+      priority should
+
+    REQ-PEO-040 "Business rule to clarify (Trainer)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/people/trainer.ts"
+      "The system shall apply this business rule: the lookup of the precondition above is by email (findByEmail), not by slug; the same person must keep the same slug and email in every role (trainer, learner, manager) — cross-aggregate identity consistency."
+      priority should
+
+    REQ-PEO-042 "Business rule to clarify (Manager)" : ubiquitous
+      :: "The domain grammar cannot express this rule faithfully; it needs confirmation by a domain expert."
+      source "src/domain/people/manager.ts"
+      "The system shall apply this business rule: a manager email must also be unique among managers, and the same person must keep the same slug and email as a trainer or learner (cross-aggregate identity consistency)."
+      priority should
+
+  }
+
+}

@@ -1,0 +1,110 @@
+# Distill Report — 2026-11-16
+
+Run mode: creation, unattended. Corpus: TypeScript (Cloudflare Workers, Hono, D1), sources under `src/`, 609 files. Codegraph artifacts were read, not regenerated. Every question the skill asks the user was decided and recorded below.
+
+## Assumptions made (no question could be asked)
+
+| Decision | Assumption |
+|---|---|
+| Bounded contexts | Five, one per top-level folder of `src/domain`: Catalog (`catalog`), People (`people`), Scheduling (`scheduling`), Compliance (`scheduling/compliance`, which the code itself treats as its own context: its commands use `type`, not `_type`, and the shared questionnaire comment names "the Compliance context"), Accounting (`accounting`). `shared-kernel` is duplicated into each file that uses it (Ulid, Slug, Money, EmailAddress, SignatureImage, Questionnaire), as the skill requires. |
+| Organisation | One organisation `Trainings` (the package name); each `.domain` file repeats the organisation block and declares only the subdomains its own context models. |
+| Subdomain classifications | All proposed, none confirmed (see Strategic Design). |
+| Aggregates | Only `Session` is an aggregate (children `Enrollment`, `AttendanceRecord`, `ProgressRecord`). Roots the code or the insights call aggregates but that own no child entity are written as entities: `Trainer`, `PaymentRecord`, `RegistreDocumentsQualiopi` (insights `concept: aggregate`), and `Program` (the code calls it an aggregate root; its content links are values). `EntreeDocument` and `ExistingTrainerSession` are values. |
+| Persistence ports | Each repository gets one `spi interface` named `<Thing>Persistence` (invented names, the code has the repository interfaces only); the repository carries the matching `described-by`. |
+| Cross-context reads | Handlers load other contexts' aggregates directly through repositories; the model writes them as `read-only entity` with `synced-via synchronous-query`, to give `resolves` something to name. |
+| Source names kept | Types, fields and commands keep the code's names (French Qualiopi names included). Enum values are camelCased; stored literals are kept as `= "…"`. No `// source-name:` marker was needed. |
+| Event field names | Events about an entity identified by `slug` or `username` carry a field with that same name. The validator warns that it expected `programId`-style names (21 warnings, Catalog and People). Renaming would break source vocabulary, so they stay. |
+| Type approximations | `Uint8Array` PNG → `string` (NOTE); `Answer = string \| string[]` → `list<string>`; `HH:MM` → `string` with a pattern; dates entered as ISO strings → `date`. |
+
+## Panel Resolutions
+Total ambiguous cases: 35
+| Verdict | Count | Patterns |
+|---------|-------|----------|
+| → model | 17 | aggregate vs entity (4 roots), cross-context lookups as read-only entities, overlap check as a domain service operation, `every … { exists … }` for membership, elvis for partial updates, state machines for Session, Convention, Survey, Needs assessment |
+| → omit (NOTE) | 5 | magic-link tokens, password hashing, Pennylane stub, never-raised error events, binary PNG type |
+| → UNCLEAR | 13 | see Grammar Gaps (some cases count in two columns: modelled in part, residue marked) |
+Resolution rate: 22/35 cases fully modelled or omitted (63%); 13 residual UNCLEAR markers.
+
+## Grammar Gaps
+Residual UNCLEAR markers: 19 (Catalog 5, People 1, Scheduling 5, Compliance 8)
+
+### List/collection removal and update-or-create (5 occurrences)
+Catalog "Remove a content link", "Reorder the content links"; Scheduling "Unassign a trainer", "Unenroll a learner", "Record a learner progress". The expression language can append (`+`) but has no remove, reorder or update-or-create on a collection, so the operations carry their guards, events and a marker for the effect.
+
+### Skip-if-present loops with side effects (3 occurrences)
+Compliance "Create the surveys of a session", "Create the needs assessments of a session", and the attestation fan-out of the reaction. `foreach` has no `continue`, and a reaction cannot fan out one command per cohort member with a computed amount.
+
+### Quantification over service call results (2 occurrences)
+Scheduling `TrainerOverlapChecker.hasOverlapFor`; Compliance "Submit a survey" (set equality between ratings' criteria and an enumeration). `every … in` takes a path, not a call result.
+
+### Cross-context and cross-aggregate guards (3 occurrences)
+Scheduling "Remove a session" (convention and payment live in two other contexts), Catalog "Remove a program" (all-or-nothing cascade into Scheduling), People "Register a manager" (identity consistency across three aggregates by email lookups). No cross-context precondition syntax; modelled as UNCLEAR rather than invented as an agreement because no reconciliation exists in the code: it is checked synchronously by the handler.
+
+### Fallback chains and normalisation (3 occurrences)
+Compliance convention signatory resolution, answer normalisation per question kind (`ReponsesBesoins`), ledger monotonic upsert (`RegistreDocumentsQualiopi`). Also Catalog: partial-update semantics (absent key versus explicit empty value), question-id uniqueness across nested lists.
+
+### Clearing an optional field
+`sets` cannot assign "no value" (no `null` literal). Four operations (remove needs questionnaire, unassign program manager, remove trainer/manager signature, unassign session manager) keep their guards and events and carry a NOTE.
+
+## Strategic Design — to confirm
+| Subdomain | Proposed classification | Evidence | Modeled by | Confirmed |
+|-----------|-------------------------|----------|------------|-----------|
+| SessionDelivery | core | package cluster `src/domain/scheduling` (densest rule set: capacity, overlap, attendance, lifecycle); code volume is a hint, not evidence of differentiation | Scheduling | to confirm |
+| QualiopiCompliance | core | package cluster `src/domain/scheduling/compliance`; the whole product revolves around Qualiopi documents (comments, French names preserved "per Qualiopi requirements") | Compliance | to confirm |
+| TrainingCatalog | supporting | package cluster `src/domain/catalog` | Catalog | to confirm |
+| PeopleDirectory | supporting | package cluster `src/domain/people` | People | to confirm |
+| PaymentTracking | supporting | package cluster `src/domain/accounting` (manual ledger) | Accounting | to confirm |
+| Bookkeeping | generic | wraps Pennylane behind `PennylaneClient` (stub adapter) | none (SPI only) | to confirm |
+| DocumentRendering | generic | wraps the Typst backend behind `DocumentRenderer` | none (SPI only) | to confirm |
+| TransactionalEmail | generic | wraps Resend behind `EmailSender` | none (SPI only) | to confirm |
+
+Shared concern worth deciding with the business: the Questionnaire is a shared-kernel value used by Catalog (defines it) and Compliance (snapshots it with the answers).
+
+## Requirement Coverage
+Total requirements generated: 98 (functional: 84, NFR: 14)
+| Context | Requirements | Functional | NFR/notes |
+|---|---|---|---|
+| Accounting | 8 | 7 | 1 |
+| Catalog | 22 | 19 | 3 |
+| People | 18 | 14 | 4 |
+| Scheduling | 24 | 20 | 4 |
+| Compliance | 26 | 24 | 2 |
+Domain constructs with satisfies: 237/237 (100%) — checked by script on every enum, value, entity, aggregate, service, interface, command, event, query, repository and reaction; `subdomain` carries none.
+NOTE markers promoted to requirements: 13/13 (classification NOTEs excluded and listed above)
+UNCLEAR markers promoted to requirements: 19/19
+Infrastructure elements promoted to NFRs: 5 (password hashing, magic links, attendance-sheet link expiry, PDF render best-effort, Pennylane stub)
+
+## Cross-validation findings
+- All `satisfies` references resolve to a requirement in the same context's `.sysreq`; requirement ids are unique and sequential per context.
+- `specy validate` passes on all 5 `.domain` and 5 `.sysreq` files (21 naming warnings, see assumptions).
+- The validator does not check dot-path or service-call resolution; this was done by hand: every service call names a declared service (`TypstDocumentRenderer`, `EmailSender`, `PennylaneClientStub`, `TrainerOverlapChecker`, `RegistreDocumentsQualiopi`).
+- Tests (`*.acceptance.test.ts`, `*.test.ts`) were not read operation by operation; the extraction rests on production code plus the codegraph insights. No test-only element was emitted, so none is annotated "evidenced by test". Branch decomposition from tests was not attempted.
+- One discrepancy: `CreateSurvey` (domain command, one learner) is not the command the handler uses; `createSurveysForSession` takes its own `CreateSurveysForSession` command declared in the handler file. Both are modelled.
+- Not modelled, deliberately: the `SessionLifecycle` guidance view (`application/services/session-lifecycle.ts`, a read-model projection over three aggregates), the learner CSV import, the REST/MCP operations layer (`application/api`), API keys and their scopes, e-mail templates, the web layer. These are presentation or infrastructure.
+- Orphan reaction target: the attestation auto-issue is wired by wrapping `completeSession` in `src/index.ts` (the `AutoIssueAttestationsPolicy` type is declared in the domain, the reactor is wired "at the composition seam"). It is modelled as an external event plus a reaction, which is its intent.
+
+## Codegraph Coverage
+Units explained: 2 (llm) | templated: 36 | failed: 0 | reused from a previous run: 1815 (the side-car was complete; no calls were made)
+Records below confidence 0.5: 5 in the domain and application layers (operations `handle`, `render`, `linkPayment`; types `QuestionKind`, `TrainerRatingCriterion`) plus 35 non-test modules, mostly web, crypto and helper files outside the domain scope. Read by hand: `QuestionKind`, `TrainerRatingCriterion`, `linkPayment`, and the domain-relevant handlers (`issue-convention`, `send-certificats`, `send-convocations`, `attended-hours`, `update-program-details`, `define-needs-questionnaire`, `remove-needs-questionnaire`, `sign-convention-as-client`, `remove-trainer-signature`, `update-session-dates`); left UNCLEAR because of confidence: 0. The remaining low-confidence modules are presentation or infrastructure and were not extracted.
+Concept disagreements (fact wins): insights `aggregate` for `RegistreDocumentsQualiopi`, `PaymentRecord`, `Trainer` → written as entity (no child entity); insights `entity` for `ExistingTrainerSession` → value (a plain interface with `id` and `schedule`, no lifecycle); insights `unknown` for `SessionSummary`, `SessionListItem` → values (read-model rows).
+Package cycles: 1 group of 5 presentation modules (`index.ts`, `application/web/{emargement,learner,trainer}.tsx`, `trainer/feuille-emargement-route.tsx`) and one of 2 (`_layout.tsx`, `_components/SideNav.tsx`); none in the domain layer, which depends only on `shared-kernel`. Type cycles: none relevant.
+Insights records used: 221 type records of the domain, interface and service layers (fingerprints stored in `.meta.json`), plus operation and module records of the handlers. Every precondition, message and cardinality was written from the source span read by hand, not from the insight prose alone.
+Cost: 0 calls in this run (the side-car pre-existed; its header reports 4,604 prompt + 2,158 completion tokens, $0.0028 for the two units it still generated).
+
+## Refactoring Summary
+Design smells detected: 13
+| Smell | Entity/Aggregate | Severity | Affected Requirements |
+|-------|------------------|----------|----------------------|
+| God entity | Session | medium | REQ-SCH-001..013 |
+| Transaction script | Compliance handlers (issueConvention, createEvaluationsBesoins, createSurveys, sendConvocations, sendCertificats) | high | REQ-CMP-001, 007, 010, 011, 021–023, 026 |
+| Weak aggregate boundaries | Session removal, Program removal | high | REQ-SCH-013, 014, REQ-CAT-011, 019 |
+| Missing reaction (policy wired at composition seam) | SessionCompleted → IssueAttestation | medium | REQ-CMP-005, 020 |
+| Orphan events / never-raised error events | Scheduling error events, most success events | medium | REQ-SCH-015 |
+| Missing temporal concerns | Link validity, convocation timing | medium | REQ-SCH-016, REQ-CMP-014 |
+| Primitive obsession | Half-day, `dayDate`, `contentLinkUrl`, command slugs as strings | medium | REQ-SCH-009, 011 |
+| Missing aggregate / person identity | Manager–Trainer–Learner | medium | REQ-PPL-012 |
+| Logic in application layer | `attendedHoursOf`, signatory resolution | medium | REQ-CMP-005, 015, 021 |
+| Missing state machine (implicit) | Convention, survey, needs assessment, ledger entry | low | REQ-CMP-003, 006, 008, 012 |
+| Missing event | Admin creation | low | REQ-PPL-011 |
+| Anemic core (partial) | QualiopiCompliance entities | low | REQ-CMP-009, 012 |
+| Concept disagreement | Aggregate roots without children | low | — |

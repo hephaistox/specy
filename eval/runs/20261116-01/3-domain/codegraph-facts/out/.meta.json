@@ -1,0 +1,561 @@
+{
+  "version": 1,
+  "lastRun": "2026-11-16T14:50:11Z",
+  "gitSha": null,
+  "codegraph": {
+    "model": "specy/codegraph/model.jsonl",
+    "facts": "specy/codegraph/domain-facts.json",
+    "insights": null,
+    "fingerprints": {}
+  },
+  "filemap": {
+    "src/application/handlers/accounting/index.ts": [
+      "api interface AccountingApi"
+    ],
+    "src/domain/accounting/repository.ts": [
+      "spi interface PaymentPersistence",
+      "repository PaymentRepository"
+    ],
+    "src/application/interfaces/pennylane-client.ts": [
+      "spi interface BookkeepingGateway"
+    ],
+    "src/domain/shared-kernel/money.ts": [
+      "enum Currency",
+      "value Money",
+      "enum Currency",
+      "value Money",
+      "enum Currency",
+      "value Money"
+    ],
+    "src/domain/accounting/payment-record.ts": [
+      "entity PaymentRecord"
+    ],
+    "src/domain/scheduling/session.ts": [
+      "read-only entity Session",
+      "enum SessionState",
+      "read-only entity Session",
+      "enum SessionState",
+      "value TrainerAssignment",
+      "invariant CompletedSessionKeepsATrainer",
+      "aggregate Session"
+    ],
+    "src/domain/people/client.ts": [
+      "read-only entity Client",
+      "read-only entity Client",
+      "entity Client",
+      "read-only entity Client"
+    ],
+    "src/infra/pennylane/client.ts": [
+      "infrastructure service PennylaneClient"
+    ],
+    "src/domain/accounting/commands.ts": [
+      "command RecordPayment",
+      "command LinkPaymentToPennylane"
+    ],
+    "src/domain/accounting/events.ts": [
+      "event PaymentRecorded",
+      "event PaymentLinkedToPennylane"
+    ],
+    "specy/accounting.sysreq": [
+      "REQ-ACC-001",
+      "REQ-ACC-002",
+      "REQ-ACC-003",
+      "REQ-ACC-004",
+      "REQ-ACC-005",
+      "REQ-ACC-006",
+      "REQ-ACC-007",
+      "REQ-ACC-008",
+      "REQ-ACC-009",
+      "REQ-ACC-010",
+      "REQ-ACC-011"
+    ],
+    "src/application/api/programs.ts": [
+      "api interface CatalogApi"
+    ],
+    "src/domain/catalog/repository.ts": [
+      "spi interface ProgramPersistence",
+      "value ProgramSummary",
+      "repository ProgramRepository"
+    ],
+    "src/domain/catalog/content-link-kind.ts": [
+      "enum ContentLinkKind"
+    ],
+    "src/domain/shared-kernel/questionnaire.ts": [
+      "enum QuestionKind",
+      "value Question",
+      "value Section",
+      "value Questionnaire",
+      "enum QuestionKind",
+      "value Question",
+      "value Section",
+      "value Questionnaire"
+    ],
+    "src/domain/shared-kernel/slug.ts": [
+      "value Slug",
+      "value Slug",
+      "value Slug",
+      "value Slug"
+    ],
+    "src/domain/catalog/content-link.ts": [
+      "value ContentLink"
+    ],
+    "src/domain/catalog/program.ts": [
+      "aggregate Program",
+      "read-only entity Program",
+      "read-only entity Program"
+    ],
+    "src/domain/people/manager.ts": [
+      "read-only entity Manager",
+      "entity Manager",
+      "read-only entity Manager"
+    ],
+    "src/domain/catalog/commands.ts": [
+      "command CreateProgram",
+      "command UpdateProgramDetails",
+      "command AddContentLink",
+      "command RemoveContentLink",
+      "command ReorderContentLinks",
+      "command DefineNeedsQuestionnaire",
+      "command RemoveNeedsQuestionnaire",
+      "command RemoveProgram",
+      "command AssignProgramManager",
+      "command UnassignProgramManager"
+    ],
+    "src/domain/catalog/events.ts": [
+      "event ProgramCreated",
+      "event ProgramDetailsUpdated",
+      "event ContentLinkAdded",
+      "event ContentLinkRemoved",
+      "event ContentLinksReordered",
+      "event NeedsQuestionnaireDefined",
+      "event NeedsQuestionnaireRemoved",
+      "event ProgramManagerAssigned",
+      "event ProgramManagerUnassigned",
+      "event ProgramRemoved"
+    ],
+    "specy/catalog.sysreq": [
+      "REQ-CAT-001",
+      "REQ-CAT-002",
+      "REQ-CAT-003",
+      "REQ-CAT-004",
+      "REQ-CAT-005",
+      "REQ-CAT-006",
+      "REQ-CAT-007",
+      "REQ-CAT-008",
+      "REQ-CAT-009",
+      "REQ-CAT-010",
+      "REQ-CAT-011",
+      "REQ-CAT-012",
+      "REQ-CAT-013",
+      "REQ-CAT-014",
+      "REQ-CAT-015",
+      "REQ-CAT-016",
+      "REQ-CAT-017",
+      "REQ-CAT-018",
+      "REQ-CAT-019",
+      "REQ-CAT-020",
+      "REQ-CAT-021"
+    ],
+    "src/application/handlers/compliance/index.ts": [
+      "api interface ComplianceApi"
+    ],
+    "src/domain/scheduling/compliance/repository.ts": [
+      "spi interface CompliancePersistence",
+      "repository ConventionRepository",
+      "repository AttestationRepository",
+      "repository SurveyRepository",
+      "repository LearnerEvaluationRepository",
+      "repository EvaluationDesBesoinsRepository",
+      "repository RegistreDocumentsQualiopiRepository"
+    ],
+    "src/application/interfaces/email-sender.ts": [
+      "spi interface ComplianceMailer",
+      "spi interface SchedulingMailer"
+    ],
+    "src/application/interfaces/document-renderer.ts": [
+      "spi interface DocumentRendering"
+    ],
+    "src/domain/scheduling/compliance/convention-de-formation.ts": [
+      "enum ConventionState",
+      "entity ConventionDeFormation"
+    ],
+    "src/domain/scheduling/compliance/satisfaction-survey.ts": [
+      "enum SurveyState",
+      "entity SatisfactionSurvey"
+    ],
+    "src/domain/scheduling/compliance/evaluation-des-besoins.ts": [
+      "enum EtatEvaluationBesoins",
+      "value ReponsesBesoins",
+      "entity EvaluationDesBesoins"
+    ],
+    "src/domain/scheduling/compliance/registre-documents-qualiopi.ts": [
+      "enum EtatDocument",
+      "value EntreeDocument",
+      "entity RegistreDocumentsQualiopi"
+    ],
+    "src/domain/scheduling/compliance/document-qualiopi.ts": [
+      "enum QualiopiDocument"
+    ],
+    "src/domain/scheduling/compliance/survey-criteria.ts": [
+      "enum TrainerRatingCriterion",
+      "enum ContentRatingCriterion"
+    ],
+    "src/domain/scheduling/compliance/program-snapshot.ts": [
+      "value ProgramSnapshot"
+    ],
+    "src/domain/scheduling/compliance/rating.ts": [
+      "value Rating"
+    ],
+    "src/domain/scheduling/compliance/skill-score.ts": [
+      "value SkillScore"
+    ],
+    "src/domain/scheduling/compliance/general-feedback.ts": [
+      "value GeneralFeedback"
+    ],
+    "src/application/handlers/compliance/attended-hours.ts": [
+      "domain service AttendanceHours"
+    ],
+    "src/application/handlers/compliance/send-convocations.ts": [
+      "application service DocumentDispatch"
+    ],
+    "src/application/policies/auto-issue-attestations.ts": [
+      "reaction AutoIssueAttestationsOnCompletion"
+    ],
+    "src/domain/scheduling/compliance/attestation-de-formation.ts": [
+      "entity AttestationDeFormation"
+    ],
+    "src/domain/scheduling/compliance/learner-evaluation.ts": [
+      "entity LearnerEvaluation"
+    ],
+    "src/domain/people/learner.ts": [
+      "read-only entity Learner",
+      "entity Learner",
+      "read-only entity Learner"
+    ],
+    "src/infra/d1/convention.ts": [
+      "infrastructure service ComplianceStore"
+    ],
+    "src/infra/resend/email-sender.ts": [
+      "infrastructure service EmailSender",
+      "infrastructure service EmailSender"
+    ],
+    "src/infra/typst/markdown-to-blocks.ts": [
+      "infrastructure service DocumentRenderer"
+    ],
+    "src/domain/scheduling/compliance/commands.ts": [
+      "command IssueConvention",
+      "command SignConventionAsOrg",
+      "command SignConventionAsClient",
+      "command IssueAttestation",
+      "command SubmitSurvey",
+      "command CreateEvaluationsBesoinsForSession",
+      "command SubmitEvaluationBesoins",
+      "command SendConvocations",
+      "command SendCertificats",
+      "command EvaluateLearner"
+    ],
+    "src/application/handlers/compliance/create-survey.ts": [
+      "command CreateSurveysForSession"
+    ],
+    "src/domain/scheduling/compliance/events.ts": [
+      "event ConventionIssued",
+      "event ConventionOrgSigned",
+      "event ConventionClientSigned",
+      "event AttestationIssued",
+      "event SurveyCreated",
+      "event SurveySubmitted",
+      "event BesoinsEvaluationCreated",
+      "event BesoinsEvaluationSubmitted",
+      "event ConvocationsSent",
+      "event CertificatsSent",
+      "event LearnerEvaluated"
+    ],
+    "src/domain/scheduling/events.ts": [
+      "external event SessionCompleted",
+      "event SessionPlanned",
+      "event SessionDatesUpdated",
+      "event SessionLocationUpdated",
+      "event TrainerAssigned",
+      "event TrainerUnassigned",
+      "event SessionManagerAssigned",
+      "event SessionManagerUnassigned",
+      "event LearnerEnrolled",
+      "event LearnerUnenrolled",
+      "event AttendanceRecorded",
+      "event AttendanceSigned",
+      "event ProgressRecorded",
+      "event SessionCompleted",
+      "event SessionRemoved"
+    ],
+    "specy/compliance.sysreq": [
+      "REQ-CMP-001",
+      "REQ-CMP-002",
+      "REQ-CMP-003",
+      "REQ-CMP-004",
+      "REQ-CMP-005",
+      "REQ-CMP-006",
+      "REQ-CMP-007",
+      "REQ-CMP-008",
+      "REQ-CMP-009",
+      "REQ-CMP-010",
+      "REQ-CMP-011",
+      "REQ-CMP-012",
+      "REQ-CMP-013",
+      "REQ-CMP-014",
+      "REQ-CMP-015",
+      "REQ-CMP-016",
+      "REQ-CMP-017",
+      "REQ-CMP-018",
+      "REQ-CMP-019",
+      "REQ-CMP-020",
+      "REQ-CMP-021",
+      "REQ-CMP-022",
+      "REQ-CMP-023",
+      "REQ-CMP-024",
+      "REQ-CMP-025",
+      "REQ-CMP-026",
+      "REQ-CMP-027",
+      "REQ-CMP-028",
+      "REQ-CMP-029",
+      "REQ-CMP-030",
+      "REQ-CMP-031",
+      "REQ-CMP-032",
+      "REQ-CMP-033",
+      "REQ-CMP-034",
+      "REQ-CMP-035",
+      "REQ-CMP-036",
+      "REQ-CMP-037",
+      "REQ-CMP-038",
+      "REQ-CMP-039",
+      "REQ-CMP-040",
+      "REQ-CMP-041",
+      "REQ-CMP-042",
+      "REQ-CMP-043"
+    ],
+    "src/application/api/clients.ts": [
+      "api interface PeopleApi"
+    ],
+    "src/domain/people/repository.ts": [
+      "spi interface ClientPersistence",
+      "spi interface LearnerPersistence",
+      "spi interface TrainerPersistence",
+      "spi interface ManagerPersistence",
+      "spi interface AdminPersistence",
+      "repository ClientRepository",
+      "repository LearnerRepository",
+      "repository TrainerRepository",
+      "repository ManagerRepository",
+      "repository AdminRepository"
+    ],
+    "src/application/interfaces/password-hasher.ts": [
+      "spi interface PasswordHashing"
+    ],
+    "src/domain/people/registration-number.ts": [
+      "enum RegistrationKind",
+      "value RegistrationNumber"
+    ],
+    "src/domain/shared-kernel/email-address.ts": [
+      "value EmailAddress"
+    ],
+    "src/domain/shared-kernel/signature-image.ts": [
+      "value SignatureImage",
+      "value SignatureImage"
+    ],
+    "src/domain/people/stored-signature.ts": [
+      "value StoredSignature"
+    ],
+    "src/application/handlers/people/import-learners.ts": [
+      "application service LearnerImport",
+      "command ImportLearners"
+    ],
+    "src/domain/people/trainer.ts": [
+      "entity Trainer",
+      "read-only entity Trainer"
+    ],
+    "src/domain/people/admin.ts": [
+      "entity Admin"
+    ],
+    "src/infra/crypto/password-hasher.ts": [
+      "infrastructure service PasswordHasher"
+    ],
+    "src/domain/people/commands.ts": [
+      "command RegisterClient",
+      "command UpdateClientDetails",
+      "command RegisterLearner",
+      "command UpdateLearnerIdentity",
+      "command RegisterTrainer",
+      "command UpdateTrainerIdentity",
+      "command StoreTrainerSignature",
+      "command RemoveTrainerSignature",
+      "command RegisterManager",
+      "command UpdateManagerIdentity",
+      "command StoreManagerSignature",
+      "command RemoveManagerSignature",
+      "command RotateAdminPassword"
+    ],
+    "src/domain/people/events.ts": [
+      "event ClientRegistered",
+      "event ClientDetailsUpdated",
+      "event LearnerRegistered",
+      "event LearnerIdentityUpdated",
+      "event TrainerRegistered",
+      "event TrainerIdentityUpdated",
+      "event TrainerSignatureStored",
+      "event TrainerSignatureRemoved",
+      "event ManagerRegistered",
+      "event ManagerIdentityUpdated",
+      "event ManagerSignatureStored",
+      "event ManagerSignatureRemoved",
+      "event AdminPasswordRotated"
+    ],
+    "specy/people.sysreq": [
+      "REQ-PPL-001",
+      "REQ-PPL-002",
+      "REQ-PPL-003",
+      "REQ-PPL-004",
+      "REQ-PPL-005",
+      "REQ-PPL-006",
+      "REQ-PPL-007",
+      "REQ-PPL-008",
+      "REQ-PPL-009",
+      "REQ-PPL-010",
+      "REQ-PPL-011",
+      "REQ-PPL-012",
+      "REQ-PPL-013",
+      "REQ-PPL-014",
+      "REQ-PPL-015",
+      "REQ-PPL-016",
+      "REQ-PPL-017",
+      "REQ-PPL-018",
+      "REQ-PPL-019",
+      "REQ-PPL-020",
+      "REQ-PPL-021",
+      "REQ-PPL-022",
+      "REQ-PPL-023",
+      "REQ-PPL-024",
+      "REQ-PPL-025",
+      "REQ-PPL-026",
+      "REQ-PPL-027",
+      "REQ-PPL-028",
+      "REQ-PPL-029"
+    ],
+    "src/application/api/sessions.ts": [
+      "api interface SchedulingApi"
+    ],
+    "src/domain/scheduling/repository.ts": [
+      "spi interface SessionPersistence",
+      "value SessionSummary",
+      "value SessionListItem",
+      "repository SessionRepository",
+      "query ListSessions",
+      "query FindUpcomingSessions"
+    ],
+    "src/application/interfaces/emargement-link-store.ts": [
+      "spi interface EmargementLinks",
+      "value EmargementLink"
+    ],
+    "src/application/interfaces/token-hasher.ts": [
+      "spi interface SigningTokens"
+    ],
+    "src/domain/scheduling/modality.ts": [
+      "enum Modality"
+    ],
+    "src/domain/scheduling/half-day.ts": [
+      "enum HalfDay"
+    ],
+    "src/domain/scheduling/signature-method.ts": [
+      "enum SignatureMethod"
+    ],
+    "src/domain/scheduling/session-schedule.ts": [
+      "value SessionSchedule"
+    ],
+    "src/domain/scheduling/enrollment.ts": [
+      "value Enrollment"
+    ],
+    "src/application/handlers/scheduling/open-emargement.ts": [
+      "application service EmargementService",
+      "command OpenEmargement"
+    ],
+    "src/domain/scheduling/attendance-record.ts": [
+      "entity AttendanceRecord"
+    ],
+    "src/domain/scheduling/progress-record.ts": [
+      "entity ProgressRecord"
+    ],
+    "src/infra/d1/emargement-link.ts": [
+      "infrastructure service EmargementLinkStore"
+    ],
+    "src/infra/crypto/token-hasher.ts": [
+      "infrastructure service TokenHasher"
+    ],
+    "src/domain/scheduling/commands.ts": [
+      "command ScheduleSession",
+      "command UpdateSessionDates",
+      "command UpdateSessionLocation",
+      "command AssignTrainer",
+      "command UnassignTrainer",
+      "command AssignSessionManager",
+      "command UnassignSessionManager",
+      "command EnrollLearner",
+      "command UnenrollLearner",
+      "command RecordAttendance",
+      "command SignAttendance",
+      "command RecordProgress",
+      "command CompleteSession",
+      "command RemoveSession"
+    ],
+    "src/application/handlers/scheduling/invite-learners-to-sign.ts": [
+      "command InviteLearnersToSign"
+    ],
+    "src/domain/scheduling/error-events.ts": [
+      "error event SessionCapacityExceeded",
+      "error event SessionAlreadyCompleted",
+      "error event TrainerScheduleConflict",
+      "error event LearnerNotEnrolled",
+      "error event AttendanceAlreadyRecorded"
+    ],
+    "specy/scheduling.sysreq": [
+      "REQ-SCH-001",
+      "REQ-SCH-002",
+      "REQ-SCH-003",
+      "REQ-SCH-004",
+      "REQ-SCH-005",
+      "REQ-SCH-006",
+      "REQ-SCH-007",
+      "REQ-SCH-008",
+      "REQ-SCH-009",
+      "REQ-SCH-010",
+      "REQ-SCH-011",
+      "REQ-SCH-012",
+      "REQ-SCH-013",
+      "REQ-SCH-014",
+      "REQ-SCH-015",
+      "REQ-SCH-016",
+      "REQ-SCH-017",
+      "REQ-SCH-018",
+      "REQ-SCH-019",
+      "REQ-SCH-020",
+      "REQ-SCH-021",
+      "REQ-SCH-022",
+      "REQ-SCH-023",
+      "REQ-SCH-024",
+      "REQ-SCH-025",
+      "REQ-SCH-026",
+      "REQ-SCH-027",
+      "REQ-SCH-028",
+      "REQ-SCH-029",
+      "REQ-SCH-030",
+      "REQ-SCH-032",
+      "REQ-SCH-031",
+      "REQ-SCH-033",
+      "REQ-SCH-034",
+      "REQ-SCH-035",
+      "REQ-SCH-036",
+      "REQ-SCH-037",
+      "REQ-SCH-038",
+      "REQ-SCH-039",
+      "REQ-SCH-040",
+      "REQ-SCH-041"
+    ]
+  }
+}

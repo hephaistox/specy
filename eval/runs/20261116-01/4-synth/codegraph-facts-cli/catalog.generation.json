@@ -1,0 +1,2327 @@
+{
+  "$schema": "https://specy.ai/schemas/generation/1.json",
+  "name": "catalog",
+  "description": "Starter scenario: one population per entity. Add outcomes (curve, total, share, mix, rate, rollup) to declare what the data must add up to.",
+  "kind": "dataset",
+  "synthetic": true,
+  "createdAt": "2026-11-16T15:04:20.917Z",
+  "createdBy": "specy-synthy 0.12.0",
+  "model": {
+    "id": "catalog",
+    "file": "../../3-domain/codegraph-facts-cli/out/catalog.domain",
+    "sha256": "a47704992ab471ad0b149805737bb38c56c3ddd54ca53e7b7d25d2099882a092",
+    "digest": "054297940161e4a641f5925015c383180d69fb88d312bc09526a11d8d9d2a81a",
+    "parser": {
+      "name": "specy-domain",
+      "version": "1.10.0"
+    }
+  },
+  "recipe": {
+    "tool": "specy-synthy",
+    "version": "0.12.0",
+    "seed": "42",
+    "scenario": {
+      "digest": "9d5a882d2661651e",
+      "inline": {
+        "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+        "name": "starter",
+        "description": "Starter scenario: one population per entity. Add outcomes (curve, total, share, mix, rate, rollup) to declare what the data must add up to.",
+        "domain": "catalog.domain",
+        "seed": 42,
+        "horizon": {
+          "from": "2026-05-01",
+          "to": "2026-11-01"
+        },
+        "populations": [
+          {
+            "entity": "Manager",
+            "count": 50
+          },
+          {
+            "entity": "Program",
+            "count": 100
+          }
+        ]
+      }
+    },
+    "asOf": "2026-11-01T00:00:00Z",
+    "horizon": {
+      "from": "2026-05-01T00:00:00Z",
+      "to": "2026-11-01T00:00:00Z"
+    },
+    "options": {
+      "checks": "facts"
+    }
+  },
+  "individuals": [
+    {
+      "$entity": "Manager",
+      "$id": "M-000001",
+      "firstName": "Thomas",
+      "lastName": "Morris"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000002",
+      "firstName": "Elias",
+      "lastName": "Bauer"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000003",
+      "firstName": "Vittoria",
+      "lastName": "Colombo"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000004",
+      "firstName": "Lukas",
+      "lastName": "Becker"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000005",
+      "firstName": "Bianca",
+      "lastName": "Grasso"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000006",
+      "firstName": "Ravi",
+      "lastName": "Green"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000007",
+      "firstName": "Lucas",
+      "lastName": "Nguyen"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000008",
+      "firstName": "Emil",
+      "lastName": "Schmitt"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000009",
+      "firstName": "Priya",
+      "lastName": "Lee"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000010",
+      "firstName": "Izan",
+      "lastName": "Lozano"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000011",
+      "firstName": "Joost",
+      "lastName": "Mulder"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000012",
+      "firstName": "Lina",
+      "lastName": "Henry"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000013",
+      "firstName": "Alejandro",
+      "lastName": "Díaz"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000014",
+      "firstName": "Sarah",
+      "lastName": "David"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000015",
+      "firstName": "Valeria",
+      "lastName": "Ruiz"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000016",
+      "firstName": "Gabriel",
+      "lastName": "Diallo"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000017",
+      "firstName": "Pablo",
+      "lastName": "Gil"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000018",
+      "firstName": "Marie",
+      "lastName": "Werner"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000019",
+      "firstName": "Louis",
+      "lastName": "Martinez"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000020",
+      "firstName": "Ella",
+      "lastName": "Jones"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000021",
+      "firstName": "Teun",
+      "lastName": "Huisman"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000022",
+      "firstName": "Nathan",
+      "lastName": "Dubois"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000023",
+      "firstName": "Noor",
+      "lastName": "van der Veen"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000024",
+      "firstName": "Chloé",
+      "lastName": "Robin"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000025",
+      "firstName": "Emilia",
+      "lastName": "Müller"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000026",
+      "firstName": "Valentina",
+      "lastName": "Núñez"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000027",
+      "firstName": "Paula",
+      "lastName": "Scholz"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000028",
+      "firstName": "Morag",
+      "lastName": "James"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000029",
+      "firstName": "Rory",
+      "lastName": "Smith"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000030",
+      "firstName": "Martín",
+      "lastName": "Gil"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000031",
+      "firstName": "Lukas",
+      "lastName": "Fischer"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000032",
+      "firstName": "Elena",
+      "lastName": "Colombo"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000033",
+      "firstName": "Sofía",
+      "lastName": "Jiménez"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000034",
+      "firstName": "Yusuf",
+      "lastName": "Hartmann"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000035",
+      "firstName": "Can",
+      "lastName": "Maier"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000036",
+      "firstName": "Léo",
+      "lastName": "Martin"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000037",
+      "firstName": "Lorenzo",
+      "lastName": "Santoro"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000038",
+      "firstName": "Leon",
+      "lastName": "Schulze"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000039",
+      "firstName": "Joshua",
+      "lastName": "James"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000040",
+      "firstName": "Sara",
+      "lastName": "Gómez"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000041",
+      "firstName": "Zoé",
+      "lastName": "Lefèvre"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000042",
+      "firstName": "Noah",
+      "lastName": "Petit"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000043",
+      "firstName": "Vittoria",
+      "lastName": "Costa"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000044",
+      "firstName": "Emil",
+      "lastName": "Neumann"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000045",
+      "firstName": "Daniel",
+      "lastName": "Domínguez"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000046",
+      "firstName": "Emil",
+      "lastName": "Schulz"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000047",
+      "firstName": "Álex",
+      "lastName": "Santos"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000048",
+      "firstName": "Léo",
+      "lastName": "André"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000049",
+      "firstName": "Muhammad",
+      "lastName": "Khan"
+    },
+    {
+      "$entity": "Manager",
+      "$id": "M-000050",
+      "firstName": "Arthur",
+      "lastName": "Bernard"
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000001",
+      "title": "Invoice delay quality tracking",
+      "shortDescription": "packaging address",
+      "longDescription": "guarantee address",
+      "durationHours": 46.69,
+      "learningObjectives": [
+        "tracking discount",
+        "cheers urgent"
+      ],
+      "targetAudience": "tracking cheers",
+      "prerequisites": null,
+      "evaluationMethod": null,
+      "content": "exchange support",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000002"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000002",
+      "title": "Order parcel available support",
+      "shortDescription": "quick address",
+      "longDescription": "pleased discount",
+      "durationHours": null,
+      "learningObjectives": [
+        "request fragile",
+        "packaging gift"
+      ],
+      "targetAudience": "advice discount",
+      "prerequisites": "support fragile",
+      "evaluationMethod": "stock delay",
+      "content": "delivery cheers",
+      "managerSlug": "cheers-careful-return",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000050"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000003",
+      "title": "Discount advice customer customer",
+      "shortDescription": null,
+      "longDescription": "return guarantee",
+      "durationHours": 476.99,
+      "learningObjectives": [],
+      "targetAudience": null,
+      "prerequisites": "available address",
+      "evaluationMethod": "tracking return",
+      "content": null,
+      "managerSlug": "stock-product-quality",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000004",
+      "title": "Delivery packaging discount",
+      "shortDescription": "support pleased",
+      "longDescription": "request waiting",
+      "durationHours": null,
+      "learningObjectives": [
+        "stock discount",
+        "waiting update"
+      ],
+      "targetAudience": "address guarantee",
+      "prerequisites": "invoice update",
+      "evaluationMethod": "order order",
+      "content": "order customer",
+      "managerSlug": "product-invoice-packaging",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000026"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000005",
+      "title": "Packaging order",
+      "shortDescription": "guarantee delivery",
+      "longDescription": null,
+      "durationHours": 41.97,
+      "learningObjectives": [],
+      "targetAudience": "packaging delivery",
+      "prerequisites": "parcel quality",
+      "evaluationMethod": "quick product",
+      "content": "support quick",
+      "managerSlug": "quality-urgent",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000029"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000006",
+      "title": "Packaging exchange cheers discount",
+      "shortDescription": "price parcel",
+      "longDescription": "support invoice",
+      "durationHours": 927.02,
+      "learningObjectives": [],
+      "targetAudience": null,
+      "prerequisites": "urgent fragile",
+      "evaluationMethod": "gift available",
+      "content": "stock gift",
+      "managerSlug": "customer-advice",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000011"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000007",
+      "title": "Urgent product exchange quality",
+      "shortDescription": "delivery pleased",
+      "longDescription": "quick tracking",
+      "durationHours": null,
+      "learningObjectives": [
+        "fragile quality",
+        "product return"
+      ],
+      "targetAudience": "update guarantee",
+      "prerequisites": null,
+      "evaluationMethod": null,
+      "content": "price available",
+      "managerSlug": "return-waiting-packaging",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000015"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000008",
+      "title": "Address pleased packaging",
+      "shortDescription": "gift gift",
+      "longDescription": "pleased invoice",
+      "durationHours": 705.22,
+      "learningObjectives": [
+        "product price",
+        "invoice delay"
+      ],
+      "targetAudience": "cheers delivery",
+      "prerequisites": "gift price",
+      "evaluationMethod": "packaging price",
+      "content": "advice request",
+      "managerSlug": "fragile-pleased",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000042"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000009",
+      "title": "Delay customer",
+      "shortDescription": null,
+      "longDescription": "packaging invoice",
+      "durationHours": 16.79,
+      "learningObjectives": [
+        "urgent delay"
+      ],
+      "targetAudience": "invoice quality",
+      "prerequisites": "customer delay",
+      "evaluationMethod": "careful product",
+      "content": "product price",
+      "managerSlug": "urgent-address",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000042"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000010",
+      "title": "Urgent guarantee address",
+      "shortDescription": "quality customer",
+      "longDescription": "discount return",
+      "durationHours": null,
+      "learningObjectives": [
+        "advice delay",
+        "tracking update"
+      ],
+      "targetAudience": null,
+      "prerequisites": null,
+      "evaluationMethod": "delivery parcel",
+      "content": "waiting invoice",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000038"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000011",
+      "title": "Exchange pleased",
+      "shortDescription": "pleased order",
+      "longDescription": "waiting address",
+      "durationHours": 898.28,
+      "learningObjectives": [
+        "product exchange",
+        "update tracking"
+      ],
+      "targetAudience": "support quality",
+      "prerequisites": "cheers urgent",
+      "evaluationMethod": "order urgent",
+      "content": "careful fragile",
+      "managerSlug": "gift-quality",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000015"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000012",
+      "title": "Pleased available",
+      "shortDescription": "delay delay",
+      "longDescription": "urgent support",
+      "durationHours": 515.3,
+      "learningObjectives": [
+        "customer urgent",
+        "careful price"
+      ],
+      "targetAudience": "waiting customer",
+      "prerequisites": "address price",
+      "evaluationMethod": "return guarantee",
+      "content": null,
+      "managerSlug": "gift-tracking",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000001"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000013",
+      "title": "Pleased quality invoice discount",
+      "shortDescription": null,
+      "longDescription": "quality gift",
+      "durationHours": 148.84,
+      "learningObjectives": [
+        "order fragile",
+        "careful advice",
+        "quick quick"
+      ],
+      "targetAudience": "product available",
+      "prerequisites": "request price",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "cheers-quality",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000017"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000014",
+      "title": "Advice guarantee",
+      "shortDescription": "invoice discount",
+      "longDescription": "customer address",
+      "durationHours": 0.76,
+      "learningObjectives": [
+        "customer discount"
+      ],
+      "targetAudience": "stock urgent",
+      "prerequisites": "parcel price",
+      "evaluationMethod": "stock pleased",
+      "content": null,
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000030"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000015",
+      "title": "Update parcel",
+      "shortDescription": null,
+      "longDescription": "packaging cheers",
+      "durationHours": 478.83,
+      "learningObjectives": [
+        "return delay",
+        "return gift"
+      ],
+      "targetAudience": "order quality",
+      "prerequisites": "advice exchange",
+      "evaluationMethod": "update available",
+      "content": "tracking address",
+      "managerSlug": "price-request-order",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000016",
+      "title": "Packaging address return",
+      "shortDescription": "product urgent",
+      "longDescription": "cheers invoice",
+      "durationHours": null,
+      "learningObjectives": [
+        "waiting return"
+      ],
+      "targetAudience": null,
+      "prerequisites": "guarantee stock",
+      "evaluationMethod": "exchange discount",
+      "content": "advice available",
+      "managerSlug": "update-return",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000006"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000017",
+      "title": "Careful delay guarantee",
+      "shortDescription": "request waiting",
+      "longDescription": "cheers exchange",
+      "durationHours": 146.76,
+      "learningObjectives": [
+        "delay return"
+      ],
+      "targetAudience": "price support",
+      "prerequisites": null,
+      "evaluationMethod": null,
+      "content": "available exchange",
+      "managerSlug": "careful-careful",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000040"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000018",
+      "title": "Waiting order",
+      "shortDescription": "stock parcel",
+      "longDescription": "guarantee fragile",
+      "durationHours": 647.42,
+      "learningObjectives": [
+        "support request",
+        "cheers request"
+      ],
+      "targetAudience": "price urgent",
+      "prerequisites": "cheers quick",
+      "evaluationMethod": "guarantee pleased",
+      "content": null,
+      "managerSlug": "delay-delivery-discount",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000012"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000019",
+      "title": "Discount waiting price",
+      "shortDescription": null,
+      "longDescription": null,
+      "durationHours": 575.36,
+      "learningObjectives": [
+        "quality update",
+        "stock exchange",
+        "product available"
+      ],
+      "targetAudience": "cheers quality",
+      "prerequisites": "price request",
+      "evaluationMethod": "product delivery",
+      "content": null,
+      "managerSlug": "parcel-gift-quality",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000002"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000020",
+      "title": "Guarantee address parcel request",
+      "shortDescription": "gift discount",
+      "longDescription": "parcel invoice",
+      "durationHours": null,
+      "learningObjectives": [
+        "available careful",
+        "urgent address",
+        "careful exchange"
+      ],
+      "targetAudience": null,
+      "prerequisites": "discount delay",
+      "evaluationMethod": "gift urgent",
+      "content": "careful return",
+      "managerSlug": "fragile-discount",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000016"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000021",
+      "title": "Return price discount",
+      "shortDescription": null,
+      "longDescription": "packaging urgent",
+      "durationHours": null,
+      "learningObjectives": [
+        "advice delay"
+      ],
+      "targetAudience": "delivery careful",
+      "prerequisites": "parcel available",
+      "evaluationMethod": "invoice packaging",
+      "content": null,
+      "managerSlug": "pleased-available",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000016"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000022",
+      "title": "Delivery quick",
+      "shortDescription": "waiting waiting",
+      "longDescription": "pleased update",
+      "durationHours": null,
+      "learningObjectives": [
+        "support urgent",
+        "price request",
+        "delay urgent"
+      ],
+      "targetAudience": "available price",
+      "prerequisites": "delivery quick",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "address-gift-urgent",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000002"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000023",
+      "title": "Gift guarantee return tracking",
+      "shortDescription": "guarantee fragile",
+      "longDescription": "discount pleased",
+      "durationHours": null,
+      "learningObjectives": [
+        "waiting cheers",
+        "careful quality",
+        "guarantee return"
+      ],
+      "targetAudience": "advice parcel",
+      "prerequisites": "price exchange",
+      "evaluationMethod": "guarantee update",
+      "content": "urgent careful",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000021"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000024",
+      "title": "Return invoice cheers",
+      "shortDescription": "quality price",
+      "longDescription": "order guarantee",
+      "durationHours": 50.28,
+      "learningObjectives": [
+        "return order"
+      ],
+      "targetAudience": "advice pleased",
+      "prerequisites": "order gift",
+      "evaluationMethod": "quality update",
+      "content": "pleased pleased",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000015"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000025",
+      "title": "Discount delivery customer price",
+      "shortDescription": null,
+      "longDescription": "invoice customer",
+      "durationHours": 104.07,
+      "learningObjectives": [
+        "support customer",
+        "discount address",
+        "parcel tracking"
+      ],
+      "targetAudience": "invoice guarantee",
+      "prerequisites": "advice fragile",
+      "evaluationMethod": "customer quality",
+      "content": null,
+      "managerSlug": "quality-gift-request",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000026",
+      "title": "Order pleased",
+      "shortDescription": "cheers return",
+      "longDescription": "order fragile",
+      "durationHours": 486.53,
+      "learningObjectives": [],
+      "targetAudience": "exchange pleased",
+      "prerequisites": "exchange order",
+      "evaluationMethod": "exchange delivery",
+      "content": "waiting customer",
+      "managerSlug": "delivery-urgent",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000026"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000027",
+      "title": "Parcel pleased delivery",
+      "shortDescription": null,
+      "longDescription": "price support",
+      "durationHours": 435.16,
+      "learningObjectives": [
+        "cheers stock",
+        "price parcel",
+        "discount customer"
+      ],
+      "targetAudience": "packaging update",
+      "prerequisites": "fragile delivery",
+      "evaluationMethod": "exchange order",
+      "content": "delivery order",
+      "managerSlug": "gift-delay-available",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000033"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000028",
+      "title": "Update fragile available",
+      "shortDescription": "customer cheers",
+      "longDescription": null,
+      "durationHours": 639.4,
+      "learningObjectives": [
+        "request tracking"
+      ],
+      "targetAudience": "careful address",
+      "prerequisites": "address invoice",
+      "evaluationMethod": "delay product",
+      "content": "urgent pleased",
+      "managerSlug": "address-discount-delay",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000039"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000029",
+      "title": "Tracking request parcel",
+      "shortDescription": "fragile pleased",
+      "longDescription": "price price",
+      "durationHours": 726.28,
+      "learningObjectives": [
+        "discount exchange",
+        "available tracking"
+      ],
+      "targetAudience": "gift careful",
+      "prerequisites": "tracking advice",
+      "evaluationMethod": "guarantee waiting",
+      "content": "advice guarantee",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000046"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000030",
+      "title": "Return delay",
+      "shortDescription": "delivery urgent",
+      "longDescription": "fragile price",
+      "durationHours": 871.09,
+      "learningObjectives": [
+        "cheers fragile",
+        "fragile quick",
+        "customer discount"
+      ],
+      "targetAudience": "advice price",
+      "prerequisites": "cheers waiting",
+      "evaluationMethod": "packaging available",
+      "content": "return quality",
+      "managerSlug": "support-delay",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000013"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000031",
+      "title": "Delay discount available",
+      "shortDescription": "fragile discount",
+      "longDescription": "advice careful",
+      "durationHours": 572.64,
+      "learningObjectives": [],
+      "targetAudience": "address packaging",
+      "prerequisites": "tracking quality",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "urgent-invoice",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000020"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000032",
+      "title": "Quick careful parcel",
+      "shortDescription": null,
+      "longDescription": "stock price",
+      "durationHours": 8.82,
+      "learningObjectives": [
+        "customer exchange"
+      ],
+      "targetAudience": "address customer",
+      "prerequisites": "stock parcel",
+      "evaluationMethod": "stock careful",
+      "content": "support order",
+      "managerSlug": "invoice-fragile",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000033",
+      "title": "Quick available product",
+      "shortDescription": null,
+      "longDescription": "guarantee discount",
+      "durationHours": 649.26,
+      "learningObjectives": [],
+      "targetAudience": "careful cheers",
+      "prerequisites": "update quality",
+      "evaluationMethod": null,
+      "content": "guarantee pleased",
+      "managerSlug": "order-guarantee",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000046"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000034",
+      "title": "Waiting request pleased",
+      "shortDescription": "quick gift",
+      "longDescription": null,
+      "durationHours": 40,
+      "learningObjectives": [
+        "stock available",
+        "parcel customer"
+      ],
+      "targetAudience": "return price",
+      "prerequisites": "product tracking",
+      "evaluationMethod": "guarantee delay",
+      "content": "tracking price",
+      "managerSlug": "exchange-request-price",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000003"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000035",
+      "title": "Invoice tracking",
+      "shortDescription": null,
+      "longDescription": null,
+      "durationHours": 195.82,
+      "learningObjectives": [],
+      "targetAudience": null,
+      "prerequisites": "pleased waiting",
+      "evaluationMethod": "return discount",
+      "content": null,
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000002"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000036",
+      "title": "Support support parcel request",
+      "shortDescription": "pleased exchange",
+      "longDescription": "available tracking",
+      "durationHours": 564.65,
+      "learningObjectives": [
+        "update customer",
+        "order request"
+      ],
+      "targetAudience": null,
+      "prerequisites": "fragile pleased",
+      "evaluationMethod": "tracking invoice",
+      "content": "careful available",
+      "managerSlug": "pleased-exchange",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000026"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000037",
+      "title": "Price quick stock",
+      "shortDescription": "available guarantee",
+      "longDescription": "return exchange",
+      "durationHours": 690.57,
+      "learningObjectives": [
+        "delivery exchange"
+      ],
+      "targetAudience": "cheers tracking",
+      "prerequisites": null,
+      "evaluationMethod": "price quality",
+      "content": "fragile guarantee",
+      "managerSlug": "packaging-discount-stock",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000001"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000038",
+      "title": "Parcel return",
+      "shortDescription": "fragile advice",
+      "longDescription": "quick tracking",
+      "durationHours": null,
+      "learningObjectives": [],
+      "targetAudience": "urgent careful",
+      "prerequisites": null,
+      "evaluationMethod": "delay waiting",
+      "content": "available tracking",
+      "managerSlug": "pleased-return",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000039",
+      "title": "Support product",
+      "shortDescription": "advice delay",
+      "longDescription": "delivery delay",
+      "durationHours": 542.74,
+      "learningObjectives": [
+        "guarantee guarantee",
+        "advice tracking",
+        "delay request"
+      ],
+      "targetAudience": null,
+      "prerequisites": "request available",
+      "evaluationMethod": "waiting fragile",
+      "content": "available pleased",
+      "managerSlug": "support-update",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000016"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000040",
+      "title": "Stock tracking order product",
+      "shortDescription": null,
+      "longDescription": "request discount",
+      "durationHours": null,
+      "learningObjectives": [
+        "tracking exchange",
+        "invoice pleased"
+      ],
+      "targetAudience": "tracking exchange",
+      "prerequisites": "pleased address",
+      "evaluationMethod": "price invoice",
+      "content": "urgent update",
+      "managerSlug": "waiting-tracking-gift",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000043"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000041",
+      "title": "Product exchange",
+      "shortDescription": "return guarantee",
+      "longDescription": null,
+      "durationHours": 870.19,
+      "learningObjectives": [
+        "stock exchange"
+      ],
+      "targetAudience": "available support",
+      "prerequisites": "tracking packaging",
+      "evaluationMethod": "price delay",
+      "content": "customer tracking",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000041"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000042",
+      "title": "Guarantee guarantee pleased",
+      "shortDescription": "quick tracking",
+      "longDescription": "update quality",
+      "durationHours": 491.78,
+      "learningObjectives": [],
+      "targetAudience": "advice careful",
+      "prerequisites": "cheers tracking",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "urgent-address",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000040"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000043",
+      "title": "Quick careful",
+      "shortDescription": "order waiting",
+      "longDescription": "guarantee discount",
+      "durationHours": 537.22,
+      "learningObjectives": [
+        "guarantee advice",
+        "parcel delay",
+        "invoice return"
+      ],
+      "targetAudience": "packaging update",
+      "prerequisites": "customer update",
+      "evaluationMethod": "address careful",
+      "content": null,
+      "managerSlug": "waiting-address",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000035"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000044",
+      "title": "Order order product parcel",
+      "shortDescription": "customer urgent",
+      "longDescription": "update customer",
+      "durationHours": 615.59,
+      "learningObjectives": [],
+      "targetAudience": "parcel invoice",
+      "prerequisites": "quick available",
+      "evaluationMethod": "urgent parcel",
+      "content": null,
+      "managerSlug": "quality-quality-delay",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000047"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000045",
+      "title": "Customer fragile price",
+      "shortDescription": null,
+      "longDescription": null,
+      "durationHours": 223.83,
+      "learningObjectives": [
+        "stock customer",
+        "price price"
+      ],
+      "targetAudience": "waiting quality",
+      "prerequisites": "update customer",
+      "evaluationMethod": "fragile waiting",
+      "content": "update guarantee",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000047"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000046",
+      "title": "Available waiting",
+      "shortDescription": null,
+      "longDescription": "gift gift",
+      "durationHours": null,
+      "learningObjectives": [
+        "invoice urgent",
+        "guarantee available"
+      ],
+      "targetAudience": "packaging price",
+      "prerequisites": null,
+      "evaluationMethod": "support price",
+      "content": null,
+      "managerSlug": null,
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000047",
+      "title": "Invoice fragile pleased gift",
+      "shortDescription": "pleased return",
+      "longDescription": "order parcel",
+      "durationHours": null,
+      "learningObjectives": [
+        "guarantee exchange"
+      ],
+      "targetAudience": "exchange cheers",
+      "prerequisites": "packaging quality",
+      "evaluationMethod": "gift product",
+      "content": "quality packaging",
+      "managerSlug": "urgent-careful-delivery",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000014"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000048",
+      "title": "Delivery tracking",
+      "shortDescription": "available exchange",
+      "longDescription": null,
+      "durationHours": 478.84,
+      "learningObjectives": [
+        "order quick",
+        "price customer",
+        "pleased quality"
+      ],
+      "targetAudience": null,
+      "prerequisites": "price careful",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "delay-price-careful",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000030"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000049",
+      "title": "Customer advice price order",
+      "shortDescription": "urgent gift",
+      "longDescription": "urgent request",
+      "durationHours": null,
+      "learningObjectives": [],
+      "targetAudience": "address update",
+      "prerequisites": "return parcel",
+      "evaluationMethod": "delay update",
+      "content": "packaging guarantee",
+      "managerSlug": "price-address-packaging",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000043"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000050",
+      "title": "Fragile available invoice exchange",
+      "shortDescription": null,
+      "longDescription": "quality packaging",
+      "durationHours": 3.1,
+      "learningObjectives": [
+        "guarantee delivery"
+      ],
+      "targetAudience": "available advice",
+      "prerequisites": null,
+      "evaluationMethod": "invoice delivery",
+      "content": null,
+      "managerSlug": "advice-support-return",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000047"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000051",
+      "title": "Fragile update gift delivery",
+      "shortDescription": "return discount",
+      "longDescription": null,
+      "durationHours": null,
+      "learningObjectives": [
+        "careful update",
+        "product update"
+      ],
+      "targetAudience": "customer request",
+      "prerequisites": "discount invoice",
+      "evaluationMethod": "quick customer",
+      "content": "pleased update",
+      "managerSlug": "advice-parcel-exchange",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000052",
+      "title": "Urgent invoice delay",
+      "shortDescription": null,
+      "longDescription": "waiting quality",
+      "durationHours": 4.84,
+      "learningObjectives": [
+        "customer discount",
+        "advice delivery",
+        "guarantee available"
+      ],
+      "targetAudience": "cheers available",
+      "prerequisites": null,
+      "evaluationMethod": "delivery advice",
+      "content": "available gift",
+      "managerSlug": "gift-waiting",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000053",
+      "title": "Address parcel",
+      "shortDescription": "support urgent",
+      "longDescription": "cheers packaging",
+      "durationHours": 520.67,
+      "learningObjectives": [],
+      "targetAudience": "invoice exchange",
+      "prerequisites": "update product",
+      "evaluationMethod": null,
+      "content": "gift update",
+      "managerSlug": "support-pleased-delivery",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000022"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000054",
+      "title": "Cheers invoice",
+      "shortDescription": "pleased guarantee",
+      "longDescription": "fragile quick",
+      "durationHours": null,
+      "learningObjectives": [
+        "product order"
+      ],
+      "targetAudience": "available quality",
+      "prerequisites": "order address",
+      "evaluationMethod": "pleased urgent",
+      "content": "urgent gift",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000032"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000055",
+      "title": "Request customer",
+      "shortDescription": "guarantee careful",
+      "longDescription": "order careful",
+      "durationHours": 61.9,
+      "learningObjectives": [
+        "quick support",
+        "tracking careful",
+        "price quick"
+      ],
+      "targetAudience": "parcel waiting",
+      "prerequisites": "order advice",
+      "evaluationMethod": "advice guarantee",
+      "content": "customer quick",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000033"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000056",
+      "title": "Return waiting",
+      "shortDescription": "exchange delivery",
+      "longDescription": "gift delay",
+      "durationHours": 940.2,
+      "learningObjectives": [
+        "order advice"
+      ],
+      "targetAudience": null,
+      "prerequisites": "invoice request",
+      "evaluationMethod": "parcel discount",
+      "content": "invoice quick",
+      "managerSlug": "order-waiting",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000057",
+      "title": "Stock update",
+      "shortDescription": null,
+      "longDescription": "advice guarantee",
+      "durationHours": 475.54,
+      "learningObjectives": [],
+      "targetAudience": "cheers cheers",
+      "prerequisites": "customer available",
+      "evaluationMethod": "quick careful",
+      "content": "discount customer",
+      "managerSlug": "customer-request",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000058",
+      "title": "Price urgent quick tracking",
+      "shortDescription": "stock return",
+      "longDescription": "available order",
+      "durationHours": 44.85,
+      "learningObjectives": [
+        "exchange tracking",
+        "support guarantee"
+      ],
+      "targetAudience": "return packaging",
+      "prerequisites": "gift waiting",
+      "evaluationMethod": "tracking address",
+      "content": null,
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000005"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000059",
+      "title": "Price quick available",
+      "shortDescription": "urgent delivery",
+      "longDescription": null,
+      "durationHours": 43.59,
+      "learningObjectives": [
+        "fragile advice"
+      ],
+      "targetAudience": null,
+      "prerequisites": "delay request",
+      "evaluationMethod": "tracking update",
+      "content": "packaging update",
+      "managerSlug": "customer-tracking",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000050"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000060",
+      "title": "Fragile fragile tracking",
+      "shortDescription": null,
+      "longDescription": "delay quality",
+      "durationHours": 592.8,
+      "learningObjectives": [
+        "stock available",
+        "delay invoice"
+      ],
+      "targetAudience": null,
+      "prerequisites": "order product",
+      "evaluationMethod": null,
+      "content": "available tracking",
+      "managerSlug": "careful-fragile",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000022"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000061",
+      "title": "Exchange urgent exchange",
+      "shortDescription": "gift exchange",
+      "longDescription": "support available",
+      "durationHours": null,
+      "learningObjectives": [
+        "pleased quality",
+        "update order"
+      ],
+      "targetAudience": "gift careful",
+      "prerequisites": "pleased pleased",
+      "evaluationMethod": null,
+      "content": "stock address",
+      "managerSlug": "parcel-exchange",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000030"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000062",
+      "title": "Return support request delivery",
+      "shortDescription": null,
+      "longDescription": "urgent pleased",
+      "durationHours": 636.79,
+      "learningObjectives": [
+        "gift available"
+      ],
+      "targetAudience": "request parcel",
+      "prerequisites": "quality delivery",
+      "evaluationMethod": "price packaging",
+      "content": "exchange available",
+      "managerSlug": null,
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000063",
+      "title": "Address quick price update",
+      "shortDescription": null,
+      "longDescription": "packaging fragile",
+      "durationHours": 37.97,
+      "learningObjectives": [
+        "delivery price",
+        "tracking update"
+      ],
+      "targetAudience": "advice stock",
+      "prerequisites": null,
+      "evaluationMethod": "return order",
+      "content": "request urgent",
+      "managerSlug": "packaging-pleased",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000014"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000064",
+      "title": "Urgent quality request invoice",
+      "shortDescription": null,
+      "longDescription": "support waiting",
+      "durationHours": null,
+      "learningObjectives": [
+        "stock request",
+        "discount address",
+        "waiting price"
+      ],
+      "targetAudience": "urgent tracking",
+      "prerequisites": "product invoice",
+      "evaluationMethod": "fragile price",
+      "content": "order product",
+      "managerSlug": "stock-guarantee",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000065",
+      "title": "Invoice urgent",
+      "shortDescription": null,
+      "longDescription": "quick delivery",
+      "durationHours": 329.76,
+      "learningObjectives": [
+        "fragile request",
+        "guarantee packaging"
+      ],
+      "targetAudience": "urgent gift",
+      "prerequisites": "gift quality",
+      "evaluationMethod": null,
+      "content": "order return",
+      "managerSlug": "exchange-exchange-urgent",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000042"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000066",
+      "title": "Pleased tracking tracking quick",
+      "shortDescription": "stock waiting",
+      "longDescription": "urgent invoice",
+      "durationHours": 349.31,
+      "learningObjectives": [
+        "waiting parcel"
+      ],
+      "targetAudience": "product urgent",
+      "prerequisites": "gift fragile",
+      "evaluationMethod": "careful quick",
+      "content": "order urgent",
+      "managerSlug": "advice-parcel-exchange",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000044"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000067",
+      "title": "Careful quality waiting gift",
+      "shortDescription": "return price",
+      "longDescription": "guarantee waiting",
+      "durationHours": 621.9,
+      "learningObjectives": [],
+      "targetAudience": "available quality",
+      "prerequisites": null,
+      "evaluationMethod": "fragile cheers",
+      "content": null,
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000006"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000068",
+      "title": "Packaging address",
+      "shortDescription": "delay invoice",
+      "longDescription": "urgent quick",
+      "durationHours": null,
+      "learningObjectives": [],
+      "targetAudience": null,
+      "prerequisites": "update customer",
+      "evaluationMethod": "cheers tracking",
+      "content": null,
+      "managerSlug": "fragile-return",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000017"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000069",
+      "title": "Guarantee delay quality",
+      "shortDescription": "parcel update",
+      "longDescription": "urgent careful",
+      "durationHours": 569.8,
+      "learningObjectives": [
+        "address update"
+      ],
+      "targetAudience": "cheers advice",
+      "prerequisites": "price discount",
+      "evaluationMethod": "update request",
+      "content": "available waiting",
+      "managerSlug": "return-update-waiting",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000048"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000070",
+      "title": "Support return discount",
+      "shortDescription": "product customer",
+      "longDescription": "quick urgent",
+      "durationHours": 716.9,
+      "learningObjectives": [
+        "advice packaging"
+      ],
+      "targetAudience": "return address",
+      "prerequisites": "tracking fragile",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "waiting-waiting-discount",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000071",
+      "title": "Delay packaging advice delay",
+      "shortDescription": "gift update",
+      "longDescription": null,
+      "durationHours": 987.36,
+      "learningObjectives": [],
+      "targetAudience": "update discount",
+      "prerequisites": "advice update",
+      "evaluationMethod": null,
+      "content": "available careful",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000017"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000072",
+      "title": "Pleased support delay delay",
+      "shortDescription": null,
+      "longDescription": "fragile cheers",
+      "durationHours": 475.32,
+      "learningObjectives": [
+        "delivery request"
+      ],
+      "targetAudience": "address customer",
+      "prerequisites": "advice waiting",
+      "evaluationMethod": "quick fragile",
+      "content": "return fragile",
+      "managerSlug": "discount-order-update",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000045"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000073",
+      "title": "Gift parcel",
+      "shortDescription": null,
+      "longDescription": "urgent pleased",
+      "durationHours": 5.68,
+      "learningObjectives": [
+        "discount urgent",
+        "advice parcel",
+        "delay tracking"
+      ],
+      "targetAudience": "pleased advice",
+      "prerequisites": "waiting product",
+      "evaluationMethod": "gift delay",
+      "content": null,
+      "managerSlug": "available-order-customer",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000028"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000074",
+      "title": "Invoice product parcel quick",
+      "shortDescription": "cheers delivery",
+      "longDescription": "quality delay",
+      "durationHours": 283.63,
+      "learningObjectives": [
+        "careful pleased"
+      ],
+      "targetAudience": "discount advice",
+      "prerequisites": "packaging quick",
+      "evaluationMethod": null,
+      "content": null,
+      "managerSlug": "pleased-advice",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000018"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000075",
+      "title": "Quality exchange tracking",
+      "shortDescription": "product gift",
+      "longDescription": "fragile delivery",
+      "durationHours": 400.65,
+      "learningObjectives": [
+        "gift quality",
+        "quality guarantee",
+        "customer guarantee"
+      ],
+      "targetAudience": "discount delay",
+      "prerequisites": null,
+      "evaluationMethod": "parcel update",
+      "content": "fragile careful",
+      "managerSlug": "update-tracking-delay",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000076",
+      "title": "Careful packaging",
+      "shortDescription": "invoice support",
+      "longDescription": "waiting delivery",
+      "durationHours": 380.38,
+      "learningObjectives": [
+        "guarantee pleased"
+      ],
+      "targetAudience": "support guarantee",
+      "prerequisites": "waiting pleased",
+      "evaluationMethod": "urgent order",
+      "content": "gift pleased",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000026"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000077",
+      "title": "Packaging parcel quality parcel",
+      "shortDescription": "address return",
+      "longDescription": "support delivery",
+      "durationHours": 606.38,
+      "learningObjectives": [
+        "gift delivery",
+        "stock order"
+      ],
+      "targetAudience": "stock exchange",
+      "prerequisites": "pleased update",
+      "evaluationMethod": "gift return",
+      "content": "guarantee price",
+      "managerSlug": null,
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000001"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000078",
+      "title": "Delivery available delivery return",
+      "shortDescription": "advice available",
+      "longDescription": "customer fragile",
+      "durationHours": 61.21,
+      "learningObjectives": [],
+      "targetAudience": "discount order",
+      "prerequisites": null,
+      "evaluationMethod": "quality quality",
+      "content": "update quick",
+      "managerSlug": "quick-pleased",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000079",
+      "title": "Quality gift",
+      "shortDescription": null,
+      "longDescription": "stock careful",
+      "durationHours": null,
+      "learningObjectives": [
+        "stock guarantee",
+        "product customer",
+        "careful exchange"
+      ],
+      "targetAudience": "guarantee parcel",
+      "prerequisites": null,
+      "evaluationMethod": "order stock",
+      "content": "gift quality",
+      "managerSlug": "cheers-update",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000045"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000080",
+      "title": "Waiting guarantee available",
+      "shortDescription": null,
+      "longDescription": "tracking parcel",
+      "durationHours": null,
+      "learningObjectives": [],
+      "targetAudience": "invoice waiting",
+      "prerequisites": "customer parcel",
+      "evaluationMethod": "support packaging",
+      "content": "advice quick",
+      "managerSlug": "price-quick-gift",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000005"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000081",
+      "title": "Discount quality quick",
+      "shortDescription": null,
+      "longDescription": "packaging guarantee",
+      "durationHours": 186.39,
+      "learningObjectives": [],
+      "targetAudience": "invoice gift",
+      "prerequisites": "request delivery",
+      "evaluationMethod": "urgent waiting",
+      "content": "address careful",
+      "managerSlug": "fragile-pleased",
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000082",
+      "title": "Available price update quick",
+      "shortDescription": "invoice quality",
+      "longDescription": "invoice cheers",
+      "durationHours": null,
+      "learningObjectives": [],
+      "targetAudience": "urgent cheers",
+      "prerequisites": null,
+      "evaluationMethod": "product packaging",
+      "content": "support careful",
+      "managerSlug": "urgent-cheers-waiting",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000018"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000083",
+      "title": "Waiting cheers",
+      "shortDescription": "exchange gift",
+      "longDescription": null,
+      "durationHours": null,
+      "learningObjectives": [
+        "delay request",
+        "invoice price"
+      ],
+      "targetAudience": "guarantee urgent",
+      "prerequisites": "product customer",
+      "evaluationMethod": null,
+      "content": "parcel delivery",
+      "managerSlug": "product-update",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000049"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000084",
+      "title": "Invoice available careful",
+      "shortDescription": "urgent quality",
+      "longDescription": "packaging order",
+      "durationHours": 547.05,
+      "learningObjectives": [],
+      "targetAudience": "quick urgent",
+      "prerequisites": "advice update",
+      "evaluationMethod": "order price",
+      "content": "fragile support",
+      "managerSlug": "exchange-product-product",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000022"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000085",
+      "title": "Return parcel exchange available",
+      "shortDescription": "fragile pleased",
+      "longDescription": "cheers invoice",
+      "durationHours": 32.95,
+      "learningObjectives": [
+        "gift stock",
+        "request discount"
+      ],
+      "targetAudience": "delay support",
+      "prerequisites": "careful urgent",
+      "evaluationMethod": "advice quick",
+      "content": "gift parcel",
+      "managerSlug": null,
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000086",
+      "title": "Quick support stock",
+      "shortDescription": "quick price",
+      "longDescription": "gift update",
+      "durationHours": 674.15,
+      "learningObjectives": [
+        "gift stock"
+      ],
+      "targetAudience": "address urgent",
+      "prerequisites": "fragile careful",
+      "evaluationMethod": "advice price",
+      "content": "price quick",
+      "managerSlug": null,
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000087",
+      "title": "Support quick urgent",
+      "shortDescription": "cheers return",
+      "longDescription": "careful tracking",
+      "durationHours": 143.55,
+      "learningObjectives": [],
+      "targetAudience": "waiting exchange",
+      "prerequisites": "packaging careful",
+      "evaluationMethod": "fragile product",
+      "content": null,
+      "managerSlug": "discount-fragile-quality",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000049"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000088",
+      "title": "Available exchange invoice",
+      "shortDescription": "stock support",
+      "longDescription": "invoice pleased",
+      "durationHours": 702.46,
+      "learningObjectives": [
+        "urgent quality",
+        "request price"
+      ],
+      "targetAudience": "return quality",
+      "prerequisites": "product urgent",
+      "evaluationMethod": null,
+      "content": "cheers pleased",
+      "managerSlug": "quality-tracking-invoice",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000010"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000089",
+      "title": "Gift discount return pleased",
+      "shortDescription": "available pleased",
+      "longDescription": "fragile stock",
+      "durationHours": 564.18,
+      "learningObjectives": [
+        "quality invoice",
+        "pleased delay"
+      ],
+      "targetAudience": "tracking packaging",
+      "prerequisites": null,
+      "evaluationMethod": "invoice address",
+      "content": "parcel product",
+      "managerSlug": null,
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000090",
+      "title": "Parcel gift",
+      "shortDescription": "gift product",
+      "longDescription": "return packaging",
+      "durationHours": null,
+      "learningObjectives": [
+        "stock pleased",
+        "delivery stock",
+        "request stock"
+      ],
+      "targetAudience": "packaging urgent",
+      "prerequisites": null,
+      "evaluationMethod": "delay address",
+      "content": "update customer",
+      "managerSlug": "careful-invoice",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000050"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000091",
+      "title": "Exchange stock return",
+      "shortDescription": "support product",
+      "longDescription": "waiting stock",
+      "durationHours": null,
+      "learningObjectives": [],
+      "targetAudience": "support request",
+      "prerequisites": "discount customer",
+      "evaluationMethod": "packaging advice",
+      "content": null,
+      "managerSlug": "packaging-update",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000012"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000092",
+      "title": "Gift guarantee exchange quality",
+      "shortDescription": null,
+      "longDescription": "waiting pleased",
+      "durationHours": 332.71,
+      "learningObjectives": [
+        "quick packaging",
+        "order parcel",
+        "delay quick"
+      ],
+      "targetAudience": "parcel fragile",
+      "prerequisites": "urgent discount",
+      "evaluationMethod": "tracking return",
+      "content": null,
+      "managerSlug": "quality-exchange-update",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000024"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000093",
+      "title": "Delay exchange stock order",
+      "shortDescription": null,
+      "longDescription": "stock careful",
+      "durationHours": null,
+      "learningObjectives": [
+        "delay stock",
+        "delay delay",
+        "request delay"
+      ],
+      "targetAudience": "gift order",
+      "prerequisites": "urgent careful",
+      "evaluationMethod": "exchange price",
+      "content": null,
+      "managerSlug": "exchange-order",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000010"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000094",
+      "title": "Exchange customer discount",
+      "shortDescription": "fragile guarantee",
+      "longDescription": "packaging address",
+      "durationHours": null,
+      "learningObjectives": [
+        "invoice order"
+      ],
+      "targetAudience": "cheers quick",
+      "prerequisites": "product quality",
+      "evaluationMethod": "update fragile",
+      "content": null,
+      "managerSlug": "gift-return",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000047"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000095",
+      "title": "Update gift",
+      "shortDescription": "cheers urgent",
+      "longDescription": null,
+      "durationHours": 68.78,
+      "learningObjectives": [
+        "waiting product",
+        "waiting discount",
+        "exchange pleased"
+      ],
+      "targetAudience": "available cheers",
+      "prerequisites": "cheers address",
+      "evaluationMethod": "urgent advice",
+      "content": "quality exchange",
+      "managerSlug": null,
+      "manager": null
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000096",
+      "title": "Invoice parcel",
+      "shortDescription": "careful careful",
+      "longDescription": "fragile tracking",
+      "durationHours": 133.8,
+      "learningObjectives": [
+        "address stock",
+        "urgent guarantee",
+        "discount discount"
+      ],
+      "targetAudience": "customer cheers",
+      "prerequisites": null,
+      "evaluationMethod": "quick stock",
+      "content": "packaging stock",
+      "managerSlug": "invoice-tracking",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000014"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000097",
+      "title": "Fragile urgent cheers packaging",
+      "shortDescription": "quick return",
+      "longDescription": null,
+      "durationHours": null,
+      "learningObjectives": [
+        "address advice",
+        "gift delivery",
+        "update delivery"
+      ],
+      "targetAudience": null,
+      "prerequisites": "quality tracking",
+      "evaluationMethod": null,
+      "content": "waiting gift",
+      "managerSlug": "support-delay-product",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000005"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000098",
+      "title": "Cheers tracking",
+      "shortDescription": "price packaging",
+      "longDescription": "advice order",
+      "durationHours": null,
+      "learningObjectives": [
+        "quality parcel"
+      ],
+      "targetAudience": "waiting delivery",
+      "prerequisites": null,
+      "evaluationMethod": "support delay",
+      "content": null,
+      "managerSlug": "cheers-tracking",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000049"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000099",
+      "title": "Customer cheers advice",
+      "shortDescription": "tracking support",
+      "longDescription": null,
+      "durationHours": 974.57,
+      "learningObjectives": [
+        "guarantee advice"
+      ],
+      "targetAudience": null,
+      "prerequisites": "guarantee waiting",
+      "evaluationMethod": "price exchange",
+      "content": "gift stock",
+      "managerSlug": "careful-customer",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000029"
+      }
+    },
+    {
+      "$entity": "Program",
+      "$id": "P-000100",
+      "title": "Quality price",
+      "shortDescription": "advice gift",
+      "longDescription": "quick return",
+      "durationHours": 390.58,
+      "learningObjectives": [
+        "request urgent",
+        "exchange request",
+        "invoice urgent"
+      ],
+      "targetAudience": "guarantee request",
+      "prerequisites": "pleased update",
+      "evaluationMethod": "cheers delay",
+      "content": "careful support",
+      "managerSlug": "guarantee-fragile",
+      "manager": {
+        "$ref": "Manager",
+        "id": "M-000048"
+      }
+    }
+  ]
+}

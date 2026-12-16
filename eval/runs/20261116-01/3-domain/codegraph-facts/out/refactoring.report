@@ -1,0 +1,130 @@
+# Refactoring Report — 2026-11-16
+
+DDD-aligned improvements over what the code implements today, derived from the extracted model (`catalog`, `people`, `scheduling`, `compliance`, `accounting`). Each note: what the code does, what it should do, why, and the requirements better served. No insights side-car existed, so the codegraph-specific smells (concept disagreement, `scc` cycles) were not available; the package cycle below was found by reading imports.
+
+## Summary
+
+| # | Smell | Where | Severity |
+|---|-------|-------|----------|
+| 1 | God aggregate | Session | high |
+| 2 | Weak aggregate boundaries / package cycle | Session removal ↔ Compliance, Accounting | high |
+| 3 | Weak aggregate boundaries | Program removal cascade | high |
+| 4 | Missing error events (orphan error events) | Scheduling | medium |
+| 5 | Orphan events | all contexts | medium |
+| 6 | Transaction script | convention issuance, dispatch, learner import | medium |
+| 7 | Business logic outside the aggregate | attended hours | medium |
+| 8 | Missing agreement | Survey / needs evaluation vs. Qualiopi register | medium |
+| 9 | Missing temporal concerns | signing links, survey and needs links, Session dates | medium |
+| 10 | Missing event | Admin creation | low |
+| 11 | Duplicated value types | signatures, Slug, Money, Questionnaire | low |
+| 12 | Primitive obsession | ids and dates as strings | low |
+| 13 | Dead command | CreateSurvey | low |
+| 14 | Missing invariants | Session, PaymentRecord | low |
+| 15 | Duplicated aggregate shape | Trainer and Manager | low |
+
+Strategic design: no context `models` both a core and a generic subdomain (the "spans core and generic" smell does not apply). The core candidate `SessionDelivery` is not anemic: it has an aggregate, scoped invariants and a state machine. The effort should go there first, which makes note 1 the priority — subject to the user confirming the core classification (see `gaps.report`).
+
+## 1. God aggregate — Session
+
+- **What the code does.** `Session` (`src/domain/scheduling/session.ts`, 465 lines) carries about fifteen properties (including cohort, attendances and progress collections) and 14 operations: scheduling, dates, location, trainers, manager, enrolment, attendance (two entry points), progress, completion and removal, and takes a `TrainerOverlapChecker` snapshot as an argument.
+- **What it should do.** Keep `Session` as the consistency boundary for dates, trainers, capacity and completion. Move the signing sheet (attendance records and the signing links of a half-day) into its own aggregate keyed by (session, day, half-day), and learner progress into a `LearnerProgress` aggregate keyed by (session, learner). Replace the injected `TrainerOverlapChecker` by a domain service `TrainerAvailability` consulted by the application layer.
+- **Why.** More than ten operations and several independent lifecycles in one aggregate is the God-entity smell. The attendance and progress collections grow without bound with cohort size and days, and have no invariant tying them to the session's other fields beyond membership and date range, so loading them on every enrolment is unneeded contention.
+- **Affected requirements.** REQ-SCH-001..014, REQ-SCH-021, REQ-SCH-029.
+
+## 2. Weak aggregate boundaries and package cycle — session removal
+
+- **What the code does.** `assertSessionRemovable` (`src/application/handlers/scheduling/remove-session.ts`) reads the convention repository (Compliance) and the payment repository (Accounting), while Compliance and Accounting handlers read sessions. Scheduling therefore depends on the two contexts that depend on it. Removal is refused when a convention was issued or a payment recorded.
+- **What it should do.** Make Scheduling upstream only. Compliance and Accounting should each publish a fact (`ConventionIssued` and `PaymentRecorded` already exist) that Scheduling consumes through a reaction to keep a local `SessionLocks` read-model (`conventionIssued`, `paymentRecorded`), or removal becomes an `agreement` checked by a coordinator. Express the rule as an invariant of that read-model: `RemoveSession` is refused while a lock exists.
+- **Why.** A cyclic dependency between contexts prevents independent evolution and hides the rule in an application function. Events already exist; they only lack a consumer.
+- **Affected requirements.** REQ-SCH-014, REQ-SCH-032, REQ-SCH-041, REQ-CMP-001, REQ-ACC-001.
+
+## 3. Weak aggregate boundaries — program removal cascade
+
+- **What the code does.** `removeProgram` (Catalog) loads every session of the program, checks each with `assertSessionRemovable`, removes the sessions, then the program, across two aggregates and three contexts in one handler.
+- **What it should do.** `RemoveProgram` should only be accepted when no session references the program (a Scheduling-side fact in a read-model), or be a saga: `ProgramRemovalRequested` → Scheduling removes or refuses its sessions → `ProgramRemoved`. Define the compensation when one session cannot be removed (today the handler checks all first and removes after, which only works because the whole handler is one unit of work).
+- **Why.** One transaction across aggregates of different contexts is the textbook violation of aggregate boundaries, and the Catalog depends on Scheduling although Scheduling is its downstream.
+- **Affected requirements.** REQ-CAT-011, REQ-CAT-016, REQ-SCH-014.
+
+## 4. Missing error events — Scheduling
+
+- **What the code does.** `error-events.ts` declares `SessionCapacityExceeded`, `SessionAlreadyCompleted`, `TrainerScheduleConflict`, `LearnerNotEnrolled` and `AttendanceAlreadyRecorded`; no handler emits any of them. Rejections are thrown `PreconditionViolation` exceptions carrying a code, so no fact is recorded.
+- **What it should do.** Emit the matching error event on the corresponding rejection (they are already declared in the model as `error event`), and add the missing ones (`LearnerAlreadyEnrolled`, `TrainerAlreadyAssigned`). A reaction can then notify the administrator or free the seat.
+- **Why.** Rejections of business rules are domain outcomes; an unrecorded rejection cannot be audited or reacted to.
+- **Affected requirements.** REQ-SCH-031, REQ-SCH-008, REQ-SCH-010, REQ-SCH-029.
+
+## 5. Orphan events
+
+- **What the code does.** Of the 50 internal events, only `SessionCompleted` is consumed (by the attestation policy). The others are returned by handlers and not consumed by any operation or reaction.
+- **What it should do.** Decide per event whether it is a notification needed elsewhere. Candidates: `LearnerEnrolled`/`LearnerUnenrolled` → create or drop the learner's needs evaluation and survey; `SessionDatesUpdated` → re-send convocations; `TrainerAssigned`/`TrainerUnassigned` → notify the trainer; `ConventionIssued`/`PaymentRecorded` → note 2.
+- **Why.** Events with no consumer suggest reactive behaviour done by hand through the back-office buttons (enrolling a learner after the needs evaluations were created leaves that learner without a form).
+- **Affected requirements.** REQ-SCH-008, REQ-SCH-009, REQ-SCH-002, REQ-CMP-012, REQ-CMP-008.
+
+## 6. Transaction script — convention issuance, dispatch, import
+
+- **What the code does.** `issueConvention` resolves the signatory through a cascading fallback, builds the snapshot, renders the PDF, persists and e-mails; `sendConvocations`/`sendCertificats` loop over learners rendering, e-mailing and updating the register; `importLearners` parses, de-duplicates and generates slugs. The rules live in handler code, not in entities.
+- **What it should do.** Move signatory resolution into a `ConventionSignatory` policy (domain service) and the snapshot construction into `ConventionDeFormation.issue`; make dispatch a reaction (`ConvocationDue`, see note 9) producing one `SendConvocation` command per learner, and keep handlers as orchestrators of render and e-mail adapters. Give learner slug generation to a `LearnerSlugPolicy`.
+- **Why.** The rules are tested through handlers rather than as business rules, and the per-learner fan-out is exactly what the grammar could not express (REQ-CMP-027, REQ-CMP-032, REQ-PPL-023); one command per learner makes it expressible.
+- **Affected requirements.** REQ-CMP-001, REQ-CMP-020, REQ-CMP-021, REQ-CMP-027, REQ-CMP-032, REQ-PPL-013, REQ-PPL-023.
+
+## 7. Business logic outside the aggregate — attended hours
+
+- **What the code does.** `attendedHoursOf` (application layer) counts each half-day presence as half the day, with a comment flagging it as simplistic and a "candidate to move onto the Session aggregate", and three callers use it.
+- **What it should do.** Move it onto `Session` (or the signing-sheet aggregate of note 1) and decide the real half-day lengths with the business (explicit half-day times or fixed durations).
+- **Why.** The attestation certifies these hours, so the rule is a core rule that must live with the data and be testable as such.
+- **Affected requirements.** REQ-CMP-005, REQ-CMP-007, REQ-CMP-039.
+
+## 8. Missing agreement — surveys, needs evaluations and the Qualiopi register
+
+- **What the code does.** `SatisfactionSurvey.state`/`EvaluationDesBesoins.state` and the register's `EntreeDocument.etat` describe the same fact (submitted vs. complete), updated by the same handler through two saves.
+- **What it should do.** Either derive the register from the document aggregates (a projection fed by `SurveySubmitted`, `BesoinsEvaluationSubmitted`, `LearnerEvaluated`, `ConvocationsSent`, `CertificatsSent` through reactions), or declare an `agreement` between them with a reconciliation.
+- **Why.** Two stored copies of one state with a window of inconsistency and no named reconciliation is what the agreement construct is for; today, a failure between the two saves leaves them different.
+- **Affected requirements.** REQ-CMP-009, REQ-CMP-013, REQ-CMP-015, REQ-CMP-017, REQ-CMP-018.
+
+## 9. Missing temporal concerns
+
+- **What the code does.** Several time-driven rules exist as constants or arguments: the half-day signing link expires 12 hours after the end of the day; survey links last 30 days, needs-evaluation links 90, per-half-day invitation links 2; a session whose last day has passed stays `planned` until an administrator completes it; convocations and certificates are only sent by hand.
+- **What it should do.** Model temporal events anchored to domain references: `SigningLinkExpired` (offset 12 hours after the day's end), `SessionEndDatePassed` (instant = `Session.schedule.endDate`, guard `state = planned`) with a reaction proposing completion, `SurveyLinkExpired`, and `ConvocationDue` (relative to the session start).
+- **Why.** The dates drive Qualiopi obligations (convocation before the training, certificate after); leaving them to memory is a risk the model can remove.
+- **Affected requirements.** REQ-SCH-015, REQ-SCH-027, REQ-CMP-020, REQ-CMP-021, REQ-CMP-030, REQ-CMP-031.
+
+## 10. Missing event — administrator creation
+
+- **What the code does.** `createInitialAdmin` returns no event because no `AdminCreated` event exists (the handler comment says so).
+- **What it should do.** Add `AdminCreated` and let the seed script publish it.
+- **Why.** Every aggregate state change should have a fact; this one is the only silent creation.
+- **Affected requirements.** REQ-PPL-012, REQ-PPL-028.
+
+## 11. Duplicated value types
+
+- **What the code does.** `StoredSignature` (Manager) and `TrainerSignature` (Trainer) are line-for-line the same class apart from the error code. `Slug`, `Money`, `Questionnaire` and `SignatureImage` are shared kernel types copied into each context of the model.
+- **What it should do.** One `StoredSignature` value, and an explicit shared kernel (a `SharedKernel` context-map relation) for the cross-context values, kept under joint ownership.
+- **Why.** Two copies diverge; an explicit kernel makes the coupling visible.
+- **Affected requirements.** REQ-PPL-008, REQ-PPL-011, REQ-PPL-016, REQ-CMP-042.
+
+## 12. Primitive obsession
+
+- **What the code does.** `SendConvocations`, `SendCertificats` and `CreateEvaluationsBesoinsForSession` carry `sessionId: string` while other commands use `Ulid`; session dates are `string` with regex checks in `SessionSchedule`; survey criteria are `string` checked against constant lists.
+- **What it should do.** Use `Ulid` everywhere, a `LocalDate`/`LocalTime` pair for the schedule, and the `TrainerRatingCriterion`/`ContentRatingCriterion` enums (already declared in the model) in `Rating`.
+- **Why.** The type system then rejects what the runtime checks only at submission.
+- **Affected requirements.** REQ-CMP-010, REQ-CMP-020, REQ-CMP-021, REQ-SCH-017.
+
+## 13. Dead command — CreateSurvey
+
+- **What the code does.** `src/domain/scheduling/compliance/commands.ts` declares `CreateSurvey`, but `createSurveysForSession` uses its own local `CreateSurveysForSession` command and nothing handles `CreateSurvey`.
+- **What it should do.** Delete the dead command; keep the per-session command in the domain package with the others.
+- **Why.** A declared command without a handler contradicts the one-command-one-operation rule.
+- **Affected requirements.** REQ-CMP-008.
+
+## 14. Missing invariants
+
+- **What the code does.** Session capacity (`cohort.length <= maxSeats`) and modality rules are checked in the operations, but `Session.reconstitute` rebuilds any state without checking. `PaymentRecord` documents "one per (Session, Client)" without enforcing it.
+- **What it should do.** State the Session rules as invariants (done in the model as scoped invariants) and run them on reconstitution; decide whether one payment per (session, client) is the rule and either enforce it with `duplicate detection` or delete the comment.
+- **Why.** Invariants must hold at every observable point, not only after a command.
+- **Affected requirements.** REQ-SCH-021, REQ-ACC-009.
+
+## 15. Duplicated aggregate shape — Trainer and Manager
+
+- **What the code does.** `Trainer` and `Manager` have the same identity, e-mail, name and signature behaviour; `Manager` adds a title; the slug/e-mail uniqueness rule spans both and learners (see REQ-PPL-024).
+- **What it should do.** Introduce a single `Person` identity concept (slug, name, e-mail) with roles (`trainer`, `manager`, `learner`), so that the uniqueness rule becomes an invariant over one aggregate instead of a three-repository query.
+- **Why.** The cross-entity conflict rule that the grammar could not express disappears once one aggregate owns the identity.
+- **Affected requirements.** REQ-PPL-006, REQ-PPL-009, REQ-PPL-024.

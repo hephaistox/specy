@@ -1,0 +1,22 @@
+{
+  "transcript": "/home/jeremie/specy-eval/runs/20261117-01/skill-check/explain-missing-b/transcript.jsonl",
+  "toolCalls": 7,
+  "toolResults": 7,
+  "byTool": {
+    "Bash": 6,
+    "Read": 1
+  },
+  "clean": true,
+  "forbidden": [],
+  "canaries": [],
+  "outsideWork": [
+    {
+      "path": "/home/jeremie/codegraph/bin/codegraph",
+      "calls": 3
+    },
+    {
+      "path": "/home/jeremie/codegraph/bin/codegraph-typescript",
+      "calls": 1
+    }
+  ]
+}

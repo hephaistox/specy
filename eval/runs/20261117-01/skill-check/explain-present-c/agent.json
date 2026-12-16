@@ -1,0 +1,86 @@
+{
+  "stage": "skill-check/explain-present-c",
+  "model": "claude-sonnet-5-5",
+  "permissionMode": "auto",
+  "budgetUsd": 4,
+  "prompt": "harness/prompts/recon-only.md",
+  "specyCliOnPath": true,
+  "given": [
+    {
+      "from": "runs/20261116-01/1-codegraph/model.jsonl",
+      "to": "specy/codegraph/model.jsonl"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/domain-facts.json",
+      "to": "specy/codegraph/domain-facts.json"
+    },
+    {
+      "from": "runs/20261116-01/1-codegraph/model.insights.jsonl",
+      "to": "specy/codegraph/model.insights.jsonl"
+    }
+  ],
+  "envGiven": [
+    "CODEGRAPH_HOME",
+    "OPENROUTER_API_KEY"
+  ],
+  "pluginSha256": "63b43f71c9b193e05c271813a5bdfb9dbe7afcf81e16e973a8ed2d160ce45255",
+  "exit": 0,
+  "wallSeconds": 52,
+  "isError": false,
+  "subtype": "success",
+  "turns": 8,
+  "costUsd": 0.2416544,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 36459,
+    "cache_read_input_tokens": 488744,
+    "output_tokens": 4692,
+    "output_tokens_details": {
+      "thinking_tokens": 680
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 36459,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2034,
+        "cache_read_input_tokens": 96056,
+        "cache_creation_input_tokens": 2524,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2524
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 4692,
+      "cacheReadInputTokens": 488744,
+      "cacheCreationInputTokens": 36459,
+      "webSearchRequests": 0,
+      "costUSD": 0.2416544,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 680,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 36459,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "finalMessage": "## Reconnaissance Summary\n\n- **Language, framework:** TypeScript (ESM) on Cloudflare Workers with Hono, D1 (SQLite) and zod. It is not NestJS, so only the generic and codegraph heuristics apply. It uses Typst for PDF rendering, Resend for email and Pennylane for accounting.\n- **Layout:** `src/domain/{accounting,catalog,people,scheduling,scheduling/compliance,shared-kernel}`, `src/application/{handlers,api,web,interfaces,services,policies,mcp}`, `src/infra/{d1,pennylane,resend,typst,crypto}`.\n- **Codegraph tools:** `codegraph` is at `/home/jeremie/codegraph/bin/codegraph` and the extractor is at `/home/jeremie/codegraph/bin/codegraph-typescript`. Both were found by the lookup.\n- **Codegraph:** insights found at `specy/codegraph/model.insights.jsonl`, and nothing was spent on this run.\n  - **Records:** 1853, of which 1817 were explained by the model, 36 are templated and 43 are below confidence 0.5.\n  - **Model:** `openai/gpt-5.6-luna` via OpenRouter, prompt version 2.\n  - **Currency:** the explain plan against the current source gives 0 calls and 1812 records reusable. No file under `src/` is newer than the side-car, so the insights are current.\n  - **Facts:** `domain-facts.json` is present, with 610 types.\n- **Domains identified:** the `boundedContextHint` values group into four contexts. The code is one deployable application, and the contexts follow the folders.\n  - **People**, with 30 module records: Client, Learner, Trainer, Manager, Admin and the trainer signature.\n  - **Scheduling**, with 21 records: Session, Enrollment, AttendanceRecord, ProgressRecord and the schedule.\n  - **Scheduling compliance**, with 19 records, which I would name **Qualiopi Compliance**: convention de formation, évaluation des besoins, satisfaction survey, learner evaluation and the Registre documents Qualiopi.\n  - **Attendance Signing**, the emargement kiosk. It has only one hint record, so I would fold it into Scheduling unless you want it separate.\n  - **Catalog** (Program) and **Accounting** (PaymentRecord) have no hint. Their folders are cohesive, and I propose them as small contexts. `shared-kernel` (Money, EmailAddress, Questionnaire, Clock and others) is a shared kernel that I would duplicate into each `.domain` file.\n- **Candidate subdomains (to confirm):**\n\n| Subdomain | Proposed | Evidence | Modeled by |\n|---|---|---|---|\n| Training Delivery | core | `domain/scheduling` cluster: Session, Enrollment, attendance and progress | Scheduling |\n| Qualiopi Compliance | core or supporting | `domain/scheduling/compliance` cluster: regulatory documents and the register | Qualiopi Compliance |\n| People Administration | supporting | `domain/people` cluster | People |\n| Training Catalog | supporting | `domain/catalog` cluster | Catalog |\n| Payment Accounting | generic | package cluster, and `infra/pennylane` wraps Pennylane | Accounting |\n| Transactional Email | generic | `infra/resend` wraps Resend behind an SPI | none |\n| Document Rendering | generic | `infra/typst` wraps Typst behind an SPI | none |\n\n- **Counts:**\n\n| Item | Count |\n|---|---|\n| Models (types by concept) | 14 entities, 4 aggregates, 25 values, 35 enums, 14 infrastructure services, 21 interfaces, 44 repositories |\n| Handlers/Services | 3 handler groups with about 110 handler files, plus 2 application services |\n| Commands | 57 |\n| Events | 63 |\n| Test suites | 186 `*.test.ts` files, including many `*.acceptance.test.ts` |\n\n  - **Insights concepts:** 313 of the 610 types are `notDomain` (web components, tests, builders), 19 are `unknown`, and 1 is an application service.\n  - **Handlers:** the handler files are under `src/application/handlers/{accounting,catalog,compliance,integrations,monitoring,people,scheduling}`.\n- **Mode:** creation. There is no `specy/.meta.json`, so Phase 2 would run as a full extraction.\n\n**Points the code has already settled:**\n- Aggregates are declared in the insights for `PaymentRecord`, `Trainer`, `Session` and `RegistreDocumentsQualiopi`. Each must be chec"
+}

@@ -1,0 +1,164 @@
+requirements "Catalog" scoped-to Catalog {
+
+  // ── Program lifecycle ─────────────────────────────────────────────
+
+  REQ-CAT-001 "Create a program" : event-driven
+    :: "Sessions are sold against catalogue programs; a program needs at least a slug and a title"
+    source "src/application/handlers/catalog/create-program.ts"
+    "When an administrator creates a program, the system shall add it to the catalogue with its slug, title, optional descriptions, duration hint, learning objectives, target audience, prerequisites, evaluation method and content, and announce that the program was created."
+    priority must
+
+  REQ-CAT-002 "Program slug is unique" : unwanted
+    :: "The slug identifies the program in urls and everywhere else; a duplicate would overwrite another program"
+    source "src/application/handlers/catalog/create-program.ts"
+    depends-on REQ-CAT-001
+    "If the slug of a new program already identifies a program, then the system shall reject the creation."
+    priority must
+
+  REQ-CAT-003 "Update program details" : event-driven
+    :: "Descriptive fields evolve; the slug never does"
+    source "src/domain/catalog/program.ts"
+    "When an administrator updates a program's details, the system shall replace the descriptive fields given in the update, keep the others and the slug as they are, and announce that the details were updated."
+    priority must
+
+  REQ-CAT-004 "Program must exist" : unwanted
+    :: "Every change to a program targets a program that is in the catalogue"
+    source "src/application/handlers/catalog/define-needs-questionnaire.ts"
+    "If a change targets a program that does not exist, then the system shall reject the change."
+    priority must
+
+  // ── Content links ─────────────────────────────────────────────────
+
+  REQ-CAT-005 "Add a content link" : event-driven
+    :: "Trainers and learners are pointed to the slides, videos, repositories, documents and exercises of a program"
+    source "src/domain/catalog/program.ts"
+    "When an administrator adds a content link to a program, the system shall append it to the program's content links and announce that the link was added."
+    priority must
+
+  REQ-CAT-006 "Content link url is unique in a program" : unwanted
+    :: "The url is what identifies a link inside a program"
+    source "src/domain/catalog/program.ts"
+    depends-on REQ-CAT-005
+    "If a program already has a content link with the url of the link being added, then the system shall reject the addition."
+    priority must
+
+  REQ-CAT-007 "Remove a content link" : event-driven
+    :: "Obsolete material is withdrawn without disturbing the order of the rest"
+    source "src/domain/catalog/program.ts"
+    "When an administrator removes a content link from a program, the system shall drop the link with that url, keep the other links in their order, and announce that the link was removed; if the program has no link with that url, then the system shall reject the removal."
+    priority must
+
+  REQ-CAT-008 "Reorder content links" : event-driven
+    :: "The order of the material is the order the program presents it"
+    source "src/domain/catalog/program.ts"
+    "When an administrator reorders a program's content links, the system shall present the links in the order of the urls given and announce that the links were reordered."
+    priority must
+
+  REQ-CAT-009 "Reorder list matches current links" : unwanted
+    :: "The grammar has no operator for set equality or permutation; the rule is that the list names every current url exactly once and no other"
+    source "src/domain/catalog/program.ts"
+    depends-on REQ-CAT-008
+    "If the urls given for a reorder are not exactly the program's current content link urls, each once, then the system shall reject the reordering."
+    priority should
+
+  // ── Needs questionnaire ───────────────────────────────────────────
+
+  REQ-CAT-010 "Define the needs questionnaire" : event-driven
+    :: "The needs assessment sent to learners before a session is the program's questionnaire; without one nothing can be sent"
+    source "src/application/handlers/catalog/define-needs-questionnaire.ts"
+    "When an administrator defines a program's needs questionnaire, the system shall store it as the program's questionnaire, replacing any previous one, and announce that it was defined."
+    priority must
+
+  REQ-CAT-011 "Remove the needs questionnaire" : event-driven
+    :: "Without a questionnaire the needs assessment can no longer be sent until a new one is defined"
+    source "src/domain/catalog/program.ts"
+    "When an administrator removes a program's needs questionnaire, the system shall leave the program without a questionnaire and announce that it was removed."
+    priority must
+
+  // ── Program manager ───────────────────────────────────────────────
+
+  REQ-CAT-012 "Assign the program's manager" : event-driven
+    :: "The manager of a program signs the conventions de formation of its sessions unless a session names another"
+    source "src/application/handlers/catalog/assign-program-manager.ts"
+    "When an administrator assigns a manager to a program, the system shall record the manager as the program's manager and announce that the manager was assigned."
+    priority must
+
+  REQ-CAT-013 "Manager must be registered" : unwanted
+    :: "Only a registered founder can sign conventions"
+    source "src/application/handlers/catalog/assign-program-manager.ts"
+    depends-on REQ-CAT-012
+    "If the manager to assign to a program is not a registered manager, then the system shall reject the assignment."
+    priority must
+
+  REQ-CAT-014 "Unassign the program's manager" : event-driven
+    :: "The program's sessions then fall back to the organisation's choice of signatory"
+    source "src/application/handlers/catalog/assign-program-manager.ts"
+    "When an administrator unassigns a program's manager, the system shall leave the program without a manager and announce that the manager was unassigned."
+    priority must
+
+  // ── Program removal ───────────────────────────────────────────────
+
+  REQ-CAT-015 "Remove a program" : event-driven
+    :: "A program leaves the catalogue together with its sessions; the clients, learners and trainers they referenced stay"
+    source "src/application/handlers/catalog/remove-program.ts"
+    "When an administrator removes a program, the system shall remove the program with its objectives and content links, remove all its sessions with their enrollments, attendance and progress, and announce the removal of each session and of the program."
+    priority must
+
+  REQ-CAT-016 "Program removal is all or nothing" : unwanted
+    :: "A completed session is a Qualiopi record and a convention or a payment is a commitment; the rule spans Scheduling and Accounting, which this context cannot query from its own model"
+    source "src/application/handlers/catalog/remove-program.ts"
+    depends-on REQ-CAT-015
+    "If any session of the program is completed, has an issued convention or has a recorded payment, then the system shall reject the removal and remove nothing."
+    priority should
+
+  // ── Value rules ───────────────────────────────────────────────────
+
+  REQ-CAT-017 "Content link validity" : ubiquitous
+    :: "A link must be usable: a web address, a name, and a known kind of material"
+    source "src/domain/catalog/content-link.ts"
+    "The system shall ensure that every content link has an http or https url, a label of 1 to 200 characters, and a kind among slides, video, repository, document and exercise."
+    priority must
+
+  REQ-CAT-018 "Slug format" : ubiquitous
+    :: "Slugs appear in urls"
+    source "src/domain/shared-kernel/slug.ts"
+    "The system shall ensure that every slug has 1 to 80 characters, made of lowercase letters, digits and single hyphens, and neither starts nor ends with a hyphen."
+    priority must
+
+  REQ-CAT-019 "Questionnaire structure" : ubiquitous
+    :: "A questionnaire that cannot be rendered or answered must never be stored"
+    source "src/domain/shared-kernel/questionnaire.ts"
+    "The system shall ensure that a questionnaire has at least one section, that every section has at least one question, that choice questions offer at least two options, that scale questions have at least one item and two levels, and that free-text questions have no options, items or levels."
+    priority must
+
+  REQ-CAT-020 "Answer acceptance rules" : ubiquitous
+    :: "Validation of a learner's answers is a computation over the question kind that the domain grammar cannot express"
+    source "src/domain/shared-kernel/questionnaire.ts"
+    "The system shall accept an answer to a question only when it fits the question's kind: a required question is answered, a chosen option is among the offered options, and a scale answer gives one offered level per item."
+    priority should
+
+  REQ-CAT-021 "List and search programs" : ubiquitous
+    :: "The admin index lists programs and finds them by words"
+    source "src/domain/catalog/repository.ts"
+    "The system shall list every program as a summary of slug, title and duration, and search programs by words of their title, description and objectives."
+    priority must
+
+  REQ-CAT-022 "Identifiers are ULIDs" : ubiquitous
+    :: "Correlation identifiers are time-sortable, 26-character Crockford base32 strings"
+    source "src/domain/shared-kernel/ulid.ts"
+    "The system shall identify every command with a ULID of 26 Crockford base32 characters."
+    priority must
+
+  REQ-CAT-023 "Question ids are unique in a questionnaire" : ubiquitous
+    :: "Answers are keyed by question id; uniqueness across sections cannot be expressed in the domain grammar"
+    source "src/domain/shared-kernel/questionnaire.ts"
+    "The system shall ensure that no question id is used more than once in a questionnaire, and that the options, items and levels of a question are distinct."
+    priority should
+
+  REQ-CAT-024 "Content link equality ignores the label" : ubiquitous
+    :: "Two links to the same url and kind are the same link, whatever they are called"
+    source "src/domain/catalog/content-link.ts"
+    "The system shall treat two content links as equal when they have the same url and kind, whatever their label."
+    priority could
+
+}

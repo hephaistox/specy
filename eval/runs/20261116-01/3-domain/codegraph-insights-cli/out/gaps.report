@@ -1,0 +1,101 @@
+# Distill Report — 2026-11-16
+
+Unattended run: no question was asked; every decision below is an assumption to review.
+
+## Panel Resolutions
+
+No deliberation panel was run (single unattended pass). Ambiguous cases were resolved by the rules of the Decision Tests.
+
+Total ambiguous cases: 35 (18 UNCLEAR + 17 NOTE markers, excluding subdomain classification notes)
+
+| Verdict | Count | Patterns |
+|---------|-------|----------|
+| → model | 9 | partial update patches as `x ?: x`; uniqueness of email / registration number / session as `duplicate detection`; "load then refuse if defined" as `resolves` + `is not defined`; cross-context existence checks as `read-only entity` with `synchronous-query`; list append with `+`; list removal and clearing as postconditions on `state_after`; sealed convention states as a state machine |
+| → omit (NOTE) | 17 | best-effort PDF rendering and e-mail, per-learner dispatch persistence, token hashing and link expiry, API keys, health probe, binary content held as a string, union-shaped answers held as a string map, declared-but-never-raised error events, absence-as-no-record |
+| → UNCLEAR | 18 | see Grammar Gaps |
+Resolution rate: 9/35 modelled, 17/35 noted, 18 residual UNCLEAR kept as `should` requirements (some cases overlap two verdicts).
+
+Assumptions taken in place of questions:
+
+- Four bounded contexts, one per top-level package of `src/domain` (`catalog`, `people`, `scheduling`, `accounting`). `scheduling/compliance` is kept inside Scheduling (the code nests it) as part of one module `Sessions`; `shared-kernel` becomes a module `SharedTypes` of the Scheduling context and its types are duplicated in the other files, as the skill requires.
+- Aggregates without child entities (`Program`, `Client`, `Trainer`, `Manager`, `Learner`, `Admin`, `PaymentRecord`, and the Scheduling compliance documents) are emitted as `aggregate` because the code names them aggregates and each owns a repository. Only `Session` has child entities (`Enrollment`, `AttendanceRecord`, `ProgressRecord`) and `RegistreDocumentsQualiopi` holds its entries as a value list.
+- `RegistreDocumentsQualiopi.EntreeDocument` is a value (the code says "immutable value type"), so its state machine is carried by value postconditions, not by a `states` block.
+- Renames forced by grammar keywords: field `required` → `isRequired`; module `SharedKernel` → `SharedTypes`.
+- Event fields keep the source names (`slug`, `username`); the validator warns (21 warnings in `catalog.domain` and `people.domain`) that these events carry no field it recognises as the identifier of the entity (it expects `...Id` style names). Kept for fidelity to the code.
+- `Ulid` is modelled as a value with a pattern; `correlationId` is a `string` in compliance and accounting commands and a `Ulid` elsewhere, as in the source.
+- Left out as presentation or infrastructure (Decision Test 2): `src/application/web`, `api`, `mcp`, `src/infra/*` (D1, crypto, Pennylane, Resend, Typst adapters beyond their SPI signatures), e-mail templates, i18n, and the `ApiKey` handlers (promoted to REQ-SCH-083).
+- The attestation policy is wired in `src/index.ts` as a wrapper around `completeSession`, not as an event listener; it is modelled as the reaction `IssueAttestationsOnSessionCompleted`.
+- Tests were not read: no `*.test.ts` file was opened. Operations rest on production code only.
+- Codegraph: the domain layer is small (about 6,400 lines), so the type and handler sources were read directly. The insights side-car was used only as a cross-check (see Codegraph Coverage); the `domain-facts.json` dossier was not opened. No fact or insight was copied without its source being read.
+
+## Grammar Gaps
+
+Residual UNCLEAR markers: 18
+
+### Value validation that needs byte- or number-level operators (3 occurrences)
+Two-decimal amounts (`Money`, in Accounting and Scheduling) and PNG signature bytes / size (`SignatureImage`, in People and Scheduling). The grammar has no operator for whole-number tests or binary content.
+
+### Questionnaire rules over nested lists (4 occurrences)
+Answer acceptance by question kind, uniqueness of question ids and of options, items and levels across nested lists (Catalog, Scheduling).
+
+### List-element operations (3 occurrences)
+Reordering with set equality (`ReorderContentLinks`), register initialisation and upsert of a list element (`RegistreDocumentsQualiopi`), each criterion rated exactly once in a survey.
+
+### Cross-aggregate and cross-context lookups (5 occurrences)
+Trainer conflict lookup over a trainer's other sessions; invitations to learners who have not signed; per-row import outcomes; program removal cascading to sessions and refused by conventions and payments of other contexts; attestation fan-out with time arithmetic.
+
+### Cascading defaults and derivations (3 occurrences)
+Convention signatory resolution (manager chosen, else session's, program's, only registered, else fixed representative) with program snapshot construction; the session checklist derivation.
+
+## Strategic Design — to confirm
+
+| Subdomain | Proposed classification | Evidence | Modeled by | Confirmed |
+|-----------|-------------------------|----------|------------|-----------|
+| SessionDelivery | core | package cluster `src/domain/scheduling` (sessions, cohort, attendance, trainer assignment); rule density is highest here, which is a hint, not proof of differentiation | Scheduling | to confirm |
+| QualiopiCompliance | supporting | package cluster `src/domain/scheduling/compliance` (five documents, convention, attestations, register); regulatory, specific, not differentiating | Scheduling | to confirm |
+| TrainingCatalog | supporting | package cluster `src/domain/catalog` | Catalog | to confirm |
+| PeopleDirectory | supporting | package cluster `src/domain/people` | People | to confirm |
+| PaymentTracking | supporting | package cluster `src/domain/accounting` | Accounting | to confirm |
+| BookkeepingPackage | generic | wraps Pennylane (`src/infra/pennylane`) behind SPI `BookkeepingGateway`; no context models it | none (SPI only) | to confirm |
+| EmailDelivery | generic | wraps Resend (`src/infra/resend`) behind SPI `EmailSending`; no context models it | none (SPI only) | to confirm |
+| DocumentRendering | generic | wraps the Typst backend (`src/infra/typst`) behind SPI `DocumentRendering`; no context models it | none (SPI only) | to confirm |
+
+`BookkeepingPackage` is declared in `accounting.domain`, `EmailDelivery` and `DocumentRendering` in `scheduling.domain`. The Scheduling file declares the two subdomains it models plus the two generic ones it reaches through SPIs; the other files declare only their own.
+
+## Requirement Coverage
+
+Total requirements generated: 157 — Accounting 14, Catalog 24, People 36, Scheduling 83. By priority: must 124, should 18 (all UNCLEAR-sourced), could 15 (NOTE-sourced gaps). Functional vs NFR is not a separate field in the `.sysreq`; the NFRs are the `could`/infrastructure ones (REQ-ACC-012, REQ-SCH-036, 053, 054, 063 to 065, 083, REQ-PPL-032, 033).
+Domain constructs with satisfies: all emitted constructs except subdomains (no body) — checked by script: every `REQ-` reference in a `.domain` resolves in its `.sysreq`, and every requirement is referenced by at least one construct.
+NOTE markers promoted to requirements: 17/17 (subdomain classification notes go to Strategic Design above)
+UNCLEAR markers promoted to requirements: 18/18 (priority `should`)
+Infrastructure elements promoted to NFRs: 8 (best-effort rendering of the convention and of filled PDFs, per-learner dispatch persistence, signing-link tokens, password hashing, API keys / tokens / health probe, e-mail delivery, PDF rendering, bookkeeping call ordering)
+
+## Codegraph Coverage
+
+Insights header counts: 1,853 records — 2 explained in this run, 36 templated, 1,815 reused from a previous run, 0 failed. By level: 608 operations (llm) + 36 (template), 610 types, 599 modules.
+Records below confidence 0.5: 43 — read by hand: 0 (none concern the `src/domain` layer I extracted from; I did not list them) — left UNCLEAR: 0.
+Package cycles: the TypeScript "modules" are files. The only mutually dependent groups (sizes 2 to 5) are in `src/application/web` (UI layer); none in `src/domain` or the handlers.
+Concept disagreements between the insights and my reading (the fact wins): the insights type `Client`, `Learner`, `Manager`, `Program`, `Admin` as `entity` and `Trainer` as `aggregate`, while the code comments call `Program` and `Client` aggregate roots and the five classes have the same shape; I emitted all as `aggregate`. `QuestionKind`, `TrainerRatingCriterion`, `SessionListItem`, `SessionSummary` came out `unknown`; `ProgramSummary` came out `notDomain`; I modelled them as an enum and values. `AddContentLink` is typed `interface` and `ExistingTrainerSession` `entity` (it is a read-only lookup row, modelled as the service operation `TrainerAvailability.hasConflict`).
+Cost: none spent (no call to `codegraph`).
+
+## Refactoring Summary
+
+Design smells detected: 12 (details in `refactoring.report`)
+| Smell | Entity/Aggregate | Severity | Affected Requirements |
+|-------|------------------|----------|----------------------|
+| Missing uniqueness check (data loss) | Trainer, Learner | high | REQ-PPL-006, REQ-PPL-007, REQ-PPL-019, REQ-PPL-020 |
+| Weak aggregate boundaries | Session removal, Program removal | high | REQ-SCH-023, REQ-SCH-024, REQ-CAT-015, REQ-CAT-016 |
+| Reaction wired outside the domain | Session completion → attestations | high | REQ-SCH-021, REQ-SCH-027, REQ-SCH-079 |
+| Transaction script | Compliance handlers | medium | REQ-SCH-030, REQ-SCH-032, REQ-SCH-038, REQ-SCH-042, REQ-SCH-050, REQ-SCH-051 |
+| Cross-aggregate mutation without agreement | RegistreDocumentsQualiopi | medium | REQ-SCH-052, REQ-SCH-046, REQ-SCH-049 |
+| Orphan and unraised events | Session error events, most events | medium | REQ-SCH-066 |
+| Context spans core and supporting | Scheduling | medium | REQ-SCH-001 to REQ-SCH-083 |
+| Missing temporal concerns | Session, learner links | medium | REQ-SCH-018, REQ-SCH-038, REQ-SCH-042, REQ-SCH-050, REQ-SCH-063 |
+| Missing state machine | EntreeDocument | low | REQ-SCH-046, REQ-SCH-047, REQ-SCH-048 |
+| Primitive obsession | SessionSchedule, Rating, ids | low | REQ-SCH-004, REQ-SCH-041, REQ-SCH-073 |
+| Missing enforcement | PaymentRecord | low | REQ-ACC-013 |
+| Concept disagreement (codegraph) | Client, Learner, Manager, Program, Admin | low | REQ-PPL-001, REQ-CAT-001 |
+
+## Meta
+
+`specy/.meta.json` records the filemap of this run. It carries `gitSha: null` because the repository has no commit yet; the next run therefore falls back to full update mode. The file may be committed or git-ignored (your choice); `specy/codegraph/` holds large artifacts that are worth ignoring or keeping out of review.

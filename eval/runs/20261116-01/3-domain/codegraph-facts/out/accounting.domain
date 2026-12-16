@@ -1,0 +1,284 @@
+organization Trainings :: "Training organisation back-office (programs, sessions, Qualiopi compliance, payments)" {
+
+    // NOTE: classification to confirm — package cluster src/domain/accounting (payment records per session and client) with its own vocabulary
+    subdomain PaymentTracking supporting :: "Recording the payments clients make for sessions"
+
+    // NOTE: classification to confirm — wraps the Pennylane accounting package behind the PennylaneClient port; no context of its own
+    subdomain Bookkeeping generic :: "Keeping the books in the accounting package"
+
+    context Accounting (acc) :: "Manual recording of client payments and their reconciliation with the accounting package" {
+
+        requirements-source "accounting.sysreq"
+        models PaymentTracking
+
+        map {
+            // NOTE: Accounting reads sessions and clients from other contexts through shared repositories; the patterns are inferred
+            downstream Scheduling : CS
+            downstream People : CS
+        }
+
+        module Accounting :: "Payment records" {
+
+            exposes {
+                AccountingApi
+            }
+
+            requires {
+                PaymentPersistence
+                BookkeepingGateway
+            }
+
+            // =============================================================================
+            // Interfaces
+            // =============================================================================
+
+            // source: src/application/handlers/accounting/index.ts
+            api interface AccountingApi :: "What consumers may do with payments" {
+                satisfies [REQ-ACC-005]
+                exposes PaymentRecord.recordPayment
+                exposes PaymentRecord.linkPaymentToPennylane
+            }
+
+            // source: src/domain/accounting/repository.ts
+            spi interface PaymentPersistence :: "What the domain needs to persist payment records" {
+                satisfies [REQ-ACC-006]
+                describes PaymentRepository
+                load(id: uuid) : PaymentRecord
+                save(payment: PaymentRecord)
+                findBySession(sessionId: uuid) : list<PaymentRecord>
+                findByClient(clientId: uuid) : list<PaymentRecord>
+            }
+
+            // source: src/application/interfaces/pennylane-client.ts
+            spi interface BookkeepingGateway :: "What the domain needs from the accounting package" {
+                satisfies [REQ-ACC-007]
+                describes PennylaneClient
+                linkPayment(paymentId: uuid, ref: string)
+            }
+
+            // =============================================================================
+            // Enums
+            // =============================================================================
+
+            // source: src/domain/shared-kernel/money.ts
+            enum Currency :: "Supported currencies" {
+                satisfies [REQ-ACC-004]
+                eur
+                usd
+            }
+
+            // =============================================================================
+            // Value Objects
+            // =============================================================================
+
+            // source: src/domain/shared-kernel/money.ts
+            value Money :: "A non-negative amount with at most two decimals, in a currency" {
+                satisfies [REQ-ACC-004]
+                fields {
+                    amount : decimal min(0)
+                    currency : Currency
+                }
+                // UNCLEAR: the amount must be finite and have at most 2 decimal places (decimal precision cannot be expressed)
+            }
+
+            // =============================================================================
+            // Entities
+            // =============================================================================
+
+            // source: src/domain/accounting/payment-record.ts
+            entity PaymentRecord :: "A manually entered record of a payment received from a client for a session" {
+                satisfies [REQ-ACC-001]
+                identity id : uuid
+                fields {
+                    sessionId : uuid immutable
+                    clientId : uuid immutable
+                    amount : Money immutable
+                    recordedAt : datetime immutable
+                    recordedByAdminUsername : string immutable
+                    pennylaneRef : string optional
+                    notes : string optional immutable
+                }
+                // NOTE: the code documents one payment record per (session, client) but neither the entity nor the handler enforces it
+
+                operations {
+                    "Record a payment" on RecordPayment {
+                        satisfies [REQ-ACC-001]
+                        unsafe
+                        resolves Session from recordPayment.sessionId
+                        resolves Client from recordPayment.clientId
+
+                        precondition sessionMustExist :: "The payment is for an existing session" {
+                            Session is defined
+                        } rejects "The session does not exist"
+
+                        precondition clientMustExist :: "The payment comes from an existing client" {
+                            Client is defined
+                        } rejects "The client does not exist"
+
+                        precondition clientIsSessionClient :: "The payer is the client the session was planned for" {
+                            Session.clientId = recordPayment.clientId
+                        } rejects "This client is not the client of the session"
+
+                        creates PaymentRecord {
+                            sessionId = recordPayment.sessionId
+                            clientId = recordPayment.clientId
+                            amount = recordPayment.amount
+                            recordedAt = recordPayment.recordedAt
+                            recordedByAdminUsername = recordPayment.recordedByAdminUsername
+                            notes = recordPayment.notes
+                        }
+                        // NOTE: the payment identifier is generated by the handler, not taken from the command's id; the accounting reference starts empty
+
+                        emits PaymentRecorded {
+                            id = PaymentRecord.id
+                        }
+                    }
+
+                    "Link a payment to Pennylane" on LinkPaymentToPennylane {
+                        satisfies [REQ-ACC-002]
+                        unsafe
+                        resolves PaymentRecord from linkPaymentToPennylane.id
+
+                        precondition paymentMustExist :: "The payment must exist" {
+                            PaymentRecord is defined
+                        } rejects "The payment does not exist"
+
+                        precondition notYetLinked :: "A payment is linked to the accounting package once" {
+                            PaymentRecord.pennylaneRef is not defined
+                        } rejects "The payment is already linked to a Pennylane reference"
+
+                        sets PaymentRecord {
+                            pennylaneRef = linkPaymentToPennylane.pennylaneRef
+                        }
+
+                        PennylaneClient.linkPayment(PaymentRecord.id, linkPaymentToPennylane.pennylaneRef) :: "Tell the accounting package which payment the reference designates"
+
+                        postcondition referenceStored :: "The payment carries the accounting reference" {
+                            state_after.pennylaneRef = linkPaymentToPennylane.pennylaneRef
+                        }
+
+                        emits PaymentLinkedToPennylane {
+                            id = PaymentRecord.id
+                        }
+                    }
+                }
+
+                invariants {
+                    linkedReferenceNotBlank :: "A linked payment has a non-empty Pennylane reference" {
+                        if pennylaneRef is defined { size(pennylaneRef) > 0 }
+                        enforcement rejection
+                    }
+                }
+            }
+
+            // =============================================================================
+            // Read-only entities (owned by Scheduling and People)
+            // =============================================================================
+
+            // source: src/domain/scheduling/session.ts
+            read-only entity Session :: "Session a payment is for; owned by Scheduling" {
+                satisfies [REQ-ACC-001]
+                sourced-from Scheduling
+                synced-via synchronous-query
+                identity id : uuid
+                fields {
+                    clientId : uuid
+                }
+            }
+
+            // source: src/domain/people/client.ts
+            read-only entity Client :: "Client who pays; owned by People" {
+                satisfies [REQ-ACC-001]
+                sourced-from People
+                synced-via synchronous-query
+                identity id : uuid
+                fields {
+                    legalName : string
+                }
+            }
+
+            // =============================================================================
+            // Repositories
+            // =============================================================================
+
+            // source: src/domain/accounting/repository.ts
+            repository PaymentRepository for PaymentRecord {
+                satisfies [REQ-ACC-006]
+                described-by PaymentPersistence
+                load(id: uuid) : PaymentRecord
+                save(payment: PaymentRecord)
+                findBySession(sessionId: uuid) : list<PaymentRecord>
+                findByClient(clientId: uuid) : list<PaymentRecord>
+            }
+
+            // =============================================================================
+            // Infrastructure services
+            // =============================================================================
+
+            // source: src/infra/pennylane/client.ts
+            infrastructure service PennylaneClient :: "Accounting package adapter (Pennylane)" {
+                satisfies [REQ-ACC-007]
+                described-by BookkeepingGateway
+                operations {
+                    linkPayment(paymentId: uuid, ref: string)
+                }
+            }
+
+            // =============================================================================
+            // Commands
+            // =============================================================================
+
+            // source: src/domain/accounting/commands.ts
+            command RecordPayment :: "Record a payment received from a client for a session" {
+                satisfies [REQ-ACC-001]
+                identity correlationId : uuid
+                fields {
+                    id : uuid
+                    sessionId : uuid
+                    clientId : uuid
+                    amount : Money
+                    recordedAt : datetime
+                    recordedByAdminUsername : string
+                    notes : string optional
+                }
+            }
+
+            // source: src/domain/accounting/commands.ts
+            command LinkPaymentToPennylane :: "Link a recorded payment to its reference in the accounting package" {
+                satisfies [REQ-ACC-002]
+                identity correlationId : uuid
+                fields {
+                    id : uuid
+                    pennylaneRef : string
+                }
+            }
+
+            // =============================================================================
+            // Events
+            // =============================================================================
+
+            // source: src/domain/accounting/events.ts
+            event PaymentRecorded :: "A payment was recorded" {
+                satisfies [REQ-ACC-001]
+                about PaymentRecord
+                caused-by RecordPayment
+                fields {
+                    id : uuid
+                }
+            }
+
+            // source: src/domain/accounting/events.ts
+            event PaymentLinkedToPennylane :: "A payment was linked to its accounting reference" {
+                satisfies [REQ-ACC-002]
+                about PaymentRecord
+                caused-by LinkPaymentToPennylane
+                fields {
+                    id : uuid
+                }
+            }
+
+        } // module Accounting
+
+    } // context Accounting
+
+} // organization Trainings

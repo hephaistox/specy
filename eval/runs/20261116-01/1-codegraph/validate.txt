@@ -1,0 +1,4 @@
+checked 1 model — 21598 entities (80 stubs), 33625 edges, lang ts
+  /home/jeremie/specy-eval/runs/20261116-01/1-codegraph/model.jsonl
+
+OK — every model conforms: closure, no self-reference, provenance, candidates, profile, anchors, ids.

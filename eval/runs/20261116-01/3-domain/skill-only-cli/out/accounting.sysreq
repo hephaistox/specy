@@ -1,0 +1,90 @@
+requirements "accounting" scoped-to Accounting {
+
+  module "Use cases" {
+
+    REQ-ACC-001 "Accounting use cases are exposed" : ubiquitous
+      :: "Single public surface of the accounting module."
+      "The system shall expose to its consumers the use cases to record a payment and to link it to its Pennylane reference."
+      priority must
+
+    REQ-ACC-002 "Record a payment" : event-driven
+      :: "Payments are the accounting evidence of what clients paid."
+      "When a payment received for a session is recorded, the system shall keep it with the amount, the date, the administrator who recorded it and optional notes, and record that it was recorded."
+      priority must
+
+    REQ-ACC-003 "Link a payment to Pennylane" : event-driven
+      :: "Ties the payment to the accounting package."
+      "When a Pennylane reference is attached to a payment, the system shall keep the reference on the payment and record that it was linked."
+      priority must
+
+    REQ-ACC-004 "Consult payments" : ubiquitous
+      :: "Read side of the payments."
+      "The system shall let consumers list the payments recorded for a session and for a client."
+      priority must
+
+  }
+
+  module "Structure" {
+
+    REQ-ACC-005 "Persistence of aggregates" : ubiquitous
+      :: "The domain is independent of the storage technology."
+      "The system shall persist and retrieve the aggregates of this context through the persistence ports the domain requires."
+      priority must
+
+    REQ-ACC-006 "Domain vocabulary and invariants" : ubiquitous
+      :: "Enumerations, value objects and read-only copies of data owned elsewhere define the language of the context."
+      "The system shall use the shared vocabulary, value types and reference data of this context consistently and shall enforce their validity rules."
+      priority must
+
+    REQ-ACC-007 "External integrations" : ubiquitous
+      :: "Vendor products are interchangeable behind ports."
+      "The system shall reach external products (email, document rendering, accounting) only through the ports the domain requires."
+      priority must
+
+  }
+
+  module "Business rules" {
+
+    REQ-ACC-008 "Money: The currency is EUR or USD" : ubiquitous
+      :: "Invariant currencyKnown of Money, enforced by rejection."
+      source "src/domain/shared-kernel/money.ts"
+      "The system shall ensure that the currency is EUR or USD."
+      priority must
+
+    REQ-ACC-009 "PaymentRecord: The session paid for must exist" : unwanted
+      :: "Guard sessionMustExist of 'Record a payment'."
+      source "src/domain/accounting/payment-record.ts"
+      "If the rule 'The session paid for must exist' is not met when 'Record a payment' is requested, then the system shall reject the request with the message 'The session does not exist'."
+      priority must
+
+    REQ-ACC-010 "PaymentRecord: The paying client must exist" : unwanted
+      :: "Guard clientMustExist of 'Record a payment'."
+      source "src/domain/accounting/payment-record.ts"
+      "If the rule 'The paying client must exist' is not met when 'Record a payment' is requested, then the system shall reject the request with the message 'The client does not exist'."
+      priority must
+
+    REQ-ACC-011 "PaymentRecord: The payer must be the client the session was sold to" : unwanted
+      :: "Guard clientMustBeTheSessionClient of 'Record a payment'."
+      source "src/domain/accounting/payment-record.ts"
+      "If the rule 'The payer must be the client the session was sold to' is not met when 'Record a payment' is requested, then the system shall reject the request with the message 'This client is not the client of the session'."
+      priority must
+
+    REQ-ACC-012 "PaymentRecord: A payment is linked to Pennylane once" : unwanted
+      :: "Guard notYetLinked of 'Link a payment to Pennylane'."
+      source "src/domain/accounting/payment-record.ts"
+      "If the rule 'A payment is linked to Pennylane once' is not met when 'Link a payment to Pennylane' is requested, then the system shall reject the request with the message 'This payment is already linked to a Pennylane reference'."
+      priority must
+
+  }
+
+  module "Non-functional requirements" {
+
+    REQ-ACC-013 "Technical constraint (resilience) — Money" : ubiquitous
+      :: "Not part of the domain model (infrastructure or modelling gap); category resilience."
+      source "src/infra/pennylane/client.ts"
+      "The system shall satisfy this technical constraint: the Pennylane client is a stub today (real methods later)."
+      priority must
+
+  }
+
+}

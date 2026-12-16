@@ -1,0 +1,49 @@
+requirements "Accounting" scoped-to Accounting {
+
+  // ── Functional ────────────────────────────────────────────────────
+
+  REQ-ACC-001 "Record a payment for a session" : event-driven
+    :: "The back-office keeps a manual ledger of what each client paid for a session"
+    "When an administrator records a payment for a session, the system shall create a payment record carrying the session, the client, the amount, the recording date, the administrator's username and optional notes, and shall announce that the payment was recorded."
+    priority must
+
+  REQ-ACC-002 "Link a payment to Pennylane" : event-driven
+    :: "A payment is reconciled with the accounting package by attaching its Pennylane reference"
+    "When an administrator links a payment record to a Pennylane reference, the system shall store the reference on the payment record and shall announce that the payment was linked."
+    priority must
+
+  REQ-ACC-003 "Pennylane is told about the link" : event-driven
+    :: "The accounting package must learn which payment each reference stands for"
+    depends-on REQ-ACC-002
+    "When a payment record has been linked to a Pennylane reference, the system shall tell Pennylane which reference the payment is linked to."
+    priority must
+
+  REQ-ACC-004 "Session and client must exist" : unwanted
+    :: "A payment can only be recorded against a known session and a known client"
+    depends-on REQ-ACC-001
+    "If the session or the client of a payment to record does not exist, then the system shall reject the recording."
+    priority must
+
+  REQ-ACC-005 "Payer must be the session's client" : unwanted
+    :: "A payment received from someone other than the client the session was sold to would mis-state the ledger"
+    depends-on REQ-ACC-001
+    "If the client named in a payment is not the client the session was sold to, then the system shall reject the recording."
+    priority must
+
+  REQ-ACC-006 "Valid amounts and identifiers" : ubiquitous
+    :: "Amounts are money: never negative, to the cent; identifiers are ULIDs"
+    "The system shall ensure that every monetary amount is not negative and has at most two decimal places, and that every identifier is a 26-character Crockford base32 ULID."
+    priority must
+
+  REQ-ACC-007 "Payments are retrievable by session and by client" : ubiquitous
+    :: "The administrator reviews payments per session and per client; the code also refuses removal of a session that has a payment (see the Scheduling context)"
+    "The system shall retrieve payment records by identifier, by session and by client."
+    priority must
+
+  // ── Non-functional ────────────────────────────────────────────────
+
+  REQ-ACC-008 "Pennylane adapter is a stub" : ubiquitous
+    :: "The adapter to the accounting package only exists as a stub today (real methods are planned); the link is currently stored locally and not transmitted"
+    "The system shall provide an adapter to the Pennylane accounting package that transmits payment links; until then the adapter is a placeholder."
+    priority could
+}

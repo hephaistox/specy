@@ -1,0 +1,522 @@
+requirements "Scheduling" scoped-to Scheduling {
+
+  REQ-SCH-001 "Schedule a session" : event-driven
+    :: "A session is the unit the organisation sells and delivers"
+    source "src/application/handlers/scheduling/schedule-session.ts"
+    "When an administrator schedules a session of a program for a client, the system shall create a planned session with its trainers, dates, place, price and seats, and announce that the session was planned."
+    priority must
+
+  REQ-SCH-002 "Program, client and trainers must exist" : unwanted
+    :: "A session cannot be sold against unknown references"
+    source "src/application/handlers/scheduling/schedule-session.ts"
+    depends-on REQ-SCH-001
+    "If the program, the client or any trainer of a session being scheduled does not exist, then the system shall reject the scheduling."
+    priority must
+
+  REQ-SCH-003 "Session id is never reused" : unwanted
+    :: "Saving is an upsert: reusing an id would overwrite an existing session"
+    source "src/application/handlers/scheduling/schedule-session.ts"
+    depends-on REQ-SCH-001
+    "If a session already exists with the id of the session being scheduled, then the system shall reject the scheduling."
+    priority must
+
+  REQ-SCH-004 "Session schedule validity" : ubiquitous
+    :: "A schedule is a span of dates with one daily window and an explicit total duration"
+    source "src/domain/scheduling/session-schedule.ts"
+    "The system shall ensure that a session ends on or after the day it starts, that its daily window ends after it starts, and that its total taught duration is a positive number of hours."
+    priority must
+
+  REQ-SCH-005 "Place required by modality" : unwanted
+    :: "An in-person session needs somewhere to go, a remote one needs somewhere to connect"
+    source "src/domain/scheduling/session.ts"
+    "If an in-person session has no location, or a remote session has no meeting url, then the system shall reject the scheduling or the change of place."
+    priority must
+
+  REQ-SCH-006 "Seats and trainer required" : unwanted
+    :: "A session with no seat or no trainer cannot run"
+    source "src/domain/scheduling/session.ts"
+    depends-on REQ-SCH-001
+    "If a session being scheduled offers fewer than one seat or has no trainer, then the system shall reject the scheduling."
+    priority must
+
+  REQ-SCH-007 "Session must exist" : unwanted
+    :: "Every change targets a known session"
+    source "src/application/handlers/scheduling/complete-session.ts"
+    "If a change targets a session that does not exist, then the system shall reject the change."
+    priority must
+
+  REQ-SCH-008 "Update the session dates" : event-driven
+    :: "Dates move; trainers must stay free"
+    source "src/application/handlers/scheduling/update-session-dates.ts"
+    "When an administrator changes a session's dates, the system shall replace its schedule and announce that the dates were updated."
+    priority must
+
+  REQ-SCH-009 "A trainer is never double-booked" : unwanted
+    :: "A trainer cannot teach two sessions at once"
+    source "src/domain/scheduling/session.ts"
+    "If a trainer would teach two sessions sharing a day and overlapping daily time windows, then the system shall reject the scheduling, the assignment or the new dates."
+    priority must
+
+  REQ-SCH-010 "Assign and unassign trainers" : event-driven
+    :: "Trainers come and go until the session is delivered"
+    source "src/application/handlers/scheduling/assign-trainer.ts"
+    "When an administrator assigns a trainer to a session, the system shall add the trainer once with the assignment date, and when a trainer is unassigned, the system shall remove them, and in both cases announce the change; the system shall never leave a completed session without a trainer."
+    priority must
+
+  REQ-SCH-011 "Session manager" : event-driven
+    :: "The manager who signs the convention may differ from the program's"
+    source "src/application/handlers/scheduling/assign-session-manager.ts"
+    "When an administrator names a manager for a session, the system shall record that the manager signs this session's convention instead of the program's, and when the manager is unassigned, the system shall fall back to the program's manager; if the manager is not registered, then the system shall reject the assignment."
+    priority must
+
+  REQ-SCH-012 "Enroll or unenroll a learner" : event-driven
+    :: "The cohort is the list of learners who attend"
+    source "src/application/handlers/scheduling/enroll-learner.ts"
+    "When an administrator enrolls a learner in a planned session, the system shall add the learner to the cohort with the enrollment date, and when a learner is unenrolled, the system shall remove them, and in both cases announce the change; if the learner does not exist or the session is no longer planned, then the system shall reject the change."
+    priority must
+
+  REQ-SCH-013 "Cohort capacity and uniqueness" : unwanted
+    :: "A seat is taken once and seats are limited"
+    source "src/domain/scheduling/session.ts"
+    depends-on REQ-SCH-012
+    "If a session is full or the learner is already in its cohort, then the system shall reject the enrollment."
+    priority must
+
+  REQ-SCH-014 "Learner must be enrolled to leave" : unwanted
+    :: "Only a member of the cohort can be unenrolled"
+    source "src/domain/scheduling/session.ts"
+    depends-on REQ-SCH-012
+    "If a learner who is not in the cohort is unenrolled, then the system shall reject the unenrollment."
+    priority must
+
+  REQ-SCH-015 "Record an attendance" : event-driven
+    :: "A presence is noted by a trainer or confirmed by the learner through a link"
+    source "src/application/handlers/scheduling/record-attendance.ts"
+    "When a presence is recorded for a learner at a half-day of a planned session, the system shall note the presence with its method and moment and announce that the attendance was recorded; if the learner is not enrolled, the day is outside the session, or the half-day was already recorded, then the system shall reject it."
+    priority must
+
+  REQ-SCH-016 "Sign an attendance by hand" : event-driven
+    :: "The attendance sheet carries the learner's drawn signature"
+    source "src/application/handlers/scheduling/sign-attendance.ts"
+    depends-on REQ-SCH-015
+    "When a learner signs a half-day by hand, the system shall note the presence with the drawn signature under the same rules as any attendance and announce that the attendance was signed."
+    priority must
+
+  REQ-SCH-017 "Attendance record rules" : ubiquitous
+    :: "Absence is the lack of a record; a hand signature always carries its image"
+    source "src/domain/scheduling/attendance-record.ts"
+    "The system shall ensure that a presence signed by hand carries its drawn signature and that no other presence does, and that a learner has at most one presence per half-day of a session."
+    priority must
+
+  REQ-SCH-018 "Half-day signing surfaces" : event-driven
+    :: "Learners sign from the room link or from a personal link"
+    source "src/application/handlers/scheduling/open-emargement.ts"
+    "When a trainer opens a half-day for signing, the system shall issue a room signing link scoped to the session, day and half-day, and when invitations are requested, the system shall e-mail a personal signing link to the learners who have not signed that half-day and announce that invitations were sent."
+    priority must
+
+  REQ-SCH-019 "Signing only while planned and within the session" : unwanted
+    :: "Signing a day outside a session or after delivery is meaningless"
+    source "src/application/handlers/scheduling/emargement-preconditions.ts"
+    depends-on REQ-SCH-018
+    "If a signing link or invitation is requested for a session that does not exist, is no longer planned, or for a day outside its dates, then the system shall reject the request."
+    priority must
+
+  REQ-SCH-020 "Invitations go to those who have not signed" : unwanted
+    :: "Re-inviting learners who already signed would be noise; the per-learner lookup cannot be expressed in the grammar"
+    source "src/application/handlers/scheduling/invite-learners-to-sign.ts"
+    depends-on REQ-SCH-018
+    "If every enrolled learner has already signed the half-day, then the system shall reject the invitation request; otherwise the system shall invite only the learners without a presence for that half-day."
+    priority should
+
+  REQ-SCH-021 "Complete a session" : event-driven
+    :: "Completing a session closes delivery and triggers the compliance documents"
+    source "src/application/handlers/scheduling/complete-session.ts"
+    "When an administrator or a trainer completes a session, the system shall mark it done with the completion date and announce that the session was completed."
+    priority must
+
+  REQ-SCH-022 "Completion preconditions" : unwanted
+    :: "A session is completed once and by someone who taught it"
+    source "src/domain/scheduling/session.ts"
+    depends-on REQ-SCH-021
+    "If a session is already completed or has no trainer, then the system shall reject its completion."
+    priority must
+
+  REQ-SCH-023 "Remove a planned session" : event-driven
+    :: "A mistaken or cancelled session can disappear with everything that hangs on it"
+    source "src/application/handlers/scheduling/remove-session.ts"
+    "When an administrator removes a planned session, the system shall remove it with its enrollments, attendance, progress, tokens and links, keep the client, learners and trainers it referenced, and announce that the session was removed."
+    priority must
+
+  REQ-SCH-024 "Some sessions must stay" : unwanted
+    :: "A completed session is a Qualiopi record; a convention or a payment is a commitment"
+    source "src/application/handlers/scheduling/remove-session.ts"
+    depends-on REQ-SCH-023
+    "If a session is completed, has an issued convention, or has a recorded payment, then the system shall reject its removal and change nothing."
+    priority must
+
+  REQ-SCH-025 "Issue an attestation" : event-driven
+    :: "Each learner receives proof of training"
+    source "src/application/handlers/compliance/issue-attestation.ts"
+    "When an attestation is issued to a learner for a session, the system shall record it with the program snapshot and the hours attended, notify the learner by e-mail, and announce that the attestation was issued; if the learner does not exist, then the system shall reject it."
+    priority must
+
+  REQ-SCH-026 "Program snapshot" : ubiquitous
+    :: "Documents show the program as it was when they were issued"
+    source "src/domain/scheduling/compliance/program-snapshot.ts"
+    "The system shall keep with every convention and attestation a frozen copy of the program's slug, title, objectives and the session's duration as they were at issuance."
+    priority must
+
+  REQ-SCH-027 "Attestations follow completion" : event-driven
+    :: "Qualiopi requires proof of training for every learner of a delivered session"
+    source "src/application/policies/auto-issue-attestations.ts"
+    "When a session is completed, the system shall issue an attestation of training for its enrolled learners."
+    priority must
+
+  REQ-SCH-028 "Attested hours are not negative" : unwanted
+    :: "Hours attended are a count of time"
+    source "src/domain/scheduling/compliance/attestation-de-formation.ts"
+    depends-on REQ-SCH-025
+    "If the hours attended on an attestation are negative, then the system shall reject the attestation."
+    priority must
+
+  REQ-SCH-029 "Convention signature states" : state-driven
+    :: "A convention moves from draft to fully signed as parties sign"
+    source "src/domain/scheduling/compliance/convention-de-formation.ts"
+    "While a convention has been signed by neither party, by the organisation only, or by the client only, the system shall hold it as draft, organisation-signed or client-signed, and when both parties have signed, the system shall hold it as fully signed."
+    priority must
+
+  REQ-SCH-030 "Issue a convention" : event-driven
+    :: "The convention is the tripartite agreement between the organisation, the client and the session"
+    source "src/application/handlers/compliance/issue-convention.ts"
+    "When an administrator issues the convention of a session, the system shall record it as a draft with the session's price and the program snapshot, send it to the client's contact by e-mail, and announce that the convention was issued."
+    priority must
+
+  REQ-SCH-031 "One convention per session" : unwanted
+    :: "A second convention would contradict the first"
+    source "src/application/handlers/compliance/issue-convention.ts"
+    depends-on REQ-SCH-030
+    "If a convention has already been issued for a session, or the session or its program does not exist, then the system shall reject the issuance."
+    priority must
+
+  REQ-SCH-032 "Convention signatory resolution" : event-driven
+    :: "Who signs for the organisation depends on cascading defaults the grammar cannot express"
+    source "src/application/handlers/compliance/issue-convention.ts"
+    depends-on REQ-SCH-030
+    "When a convention is issued, the system shall name as the organisation's signatory the manager chosen, else the session's manager, else the program's manager, else the only registered manager; if several managers are registered and no default applies, then the system shall require the choice, and if none is registered, the organisation's fixed representative shall sign."
+    priority should
+
+  REQ-SCH-033 "Organisation signs a convention" : event-driven
+    :: "The organisation commits"
+    source "src/application/handlers/compliance/sign-convention-as-org.ts"
+    "When the organisation signs a convention, the system shall record the signature date, move the convention to organisation-signed or fully signed, and announce the signature."
+    priority must
+
+  REQ-SCH-034 "Client signs a convention" : event-driven
+    :: "The client commits"
+    source "src/application/handlers/compliance/sign-convention-as-client.ts"
+    "When the client signs a convention, the system shall record the signature date, move the convention to client-signed or fully signed, and announce the signature."
+    priority must
+
+  REQ-SCH-035 "Each party signs once" : unwanted
+    :: "A signature date is never rewritten"
+    source "src/domain/scheduling/compliance/convention-de-formation.ts"
+    "If a party that has already signed a convention signs it again, or the convention does not exist, then the system shall reject the signature."
+    priority must
+
+  REQ-SCH-036 "Convention PDF is rendered best-effort" : ubiquitous
+    :: "A rendering outage must not block the commercial act of issuing a convention"
+    source "src/application/handlers/compliance/issue-convention.ts"
+    "The system shall issue a convention even when its PDF cannot be rendered, and shall render the PDF again when it is next requested."
+    priority could
+
+  REQ-SCH-037 "Needs answers keep their questionnaire" : ubiquitous
+    :: "A document re-renders exactly as it was asked, even after the program's questionnaire changes"
+    source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+    "The system shall keep every learner's needs answers together with the questionnaire they answer."
+    priority must
+
+  REQ-SCH-038 "Create the needs assessments" : event-driven
+    :: "Each learner fills the program's questionnaire before the session"
+    source "src/application/handlers/compliance/create-evaluation-besoins.ts"
+    "When the needs assessments of a session are created, the system shall create a pending assessment and e-mail a personal link valid 90 days to each enrolled learner who has none, note the dispatch in the register, and announce each creation."
+    priority must
+
+  REQ-SCH-039 "Submit a needs assessment" : event-driven
+    :: "The learner's answers are the evidence required by Qualiopi"
+    source "src/application/handlers/compliance/submit-evaluation-besoins.ts"
+    "When a learner submits their needs assessment, the system shall store the answers, mark the assessment submitted, mark the document complete in the register, and announce the submission."
+    priority must
+
+  REQ-SCH-040 "Forms are submitted once" : unwanted
+    :: "A submitted form is immutable"
+    source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+    "If a learner-filled form that has already been submitted is submitted again, or the form does not exist, then the system shall reject the submission."
+    priority must
+
+  REQ-SCH-041 "Satisfaction survey" : event-driven
+    :: "Learners rate the trainer and the training after the session"
+    source "src/application/handlers/compliance/submit-survey.ts"
+    "When a learner submits their satisfaction survey, the system shall require a rating from 1 to 5 for every trainer criterion and every training criterion and the four yes/no general questions, store them, mark the survey submitted, mark the document complete in the register, and announce the submission."
+    priority must
+
+  REQ-SCH-042 "Create the surveys" : event-driven
+    :: "Surveys go out once the session is done"
+    source "src/application/handlers/compliance/create-survey.ts"
+    "When the surveys of a session are created, the system shall create a pending survey and e-mail a personal link valid 30 days to each enrolled learner who has none, note the dispatch in the register, and announce each creation."
+    priority must
+
+  REQ-SCH-043 "Evaluate a learner" : event-driven
+    :: "The trainer records what each learner acquired"
+    source "src/application/handlers/compliance/evaluate-learner.ts"
+    "When a trainer evaluates a learner, the system shall store their skill scores from 0 to 5 and written assessment, mark the document complete in the register without e-mailing the learner, and announce the evaluation."
+    priority must
+
+  REQ-SCH-044 "Evaluation preconditions" : unwanted
+    :: "Only a trainer of the session evaluates, once per learner, with content"
+    source "src/application/handlers/compliance/evaluate-learner.ts"
+    depends-on REQ-SCH-043
+    "If the trainer is not assigned to the session, the learner was already evaluated, no skill score is given, or the written assessment is empty, then the system shall reject the evaluation."
+    priority must
+
+  REQ-SCH-045 "The five Qualiopi documents" : ubiquitous
+    :: "The dossier lists them in the order a training unfolds"
+    source "src/domain/scheduling/compliance/document-qualiopi.ts"
+    "The system shall track, for every learner of a session, the needs assessment, the convocation, the training evaluation, the trainer's evaluation and the certificate of completion, in that order."
+    priority must
+
+  REQ-SCH-046 "Register of documents" : ubiquitous
+    :: "The register is the audit ledger of dispatch and completion; the content lives in its own aggregates"
+    source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+    "The system shall keep one register per session recording, for each learner and document, its state, dispatch date, e-mail message id, completion date and stored PDF key."
+    priority must
+
+  REQ-SCH-047 "Dispatch is recorded" : event-driven
+    :: "Proof that a document was sent"
+    source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+    "When a document is e-mailed to a learner, the system shall mark it sent with the date and message id unless it is already complete; if the document is the trainer's evaluation, then the system shall reject it as never e-mailed."
+    priority must
+
+  REQ-SCH-048 "Completion is recorded" : event-driven
+    :: "Proof that a document was completed"
+    source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+    "When a learner or trainer completes a document, the system shall mark it complete once and never regress it; if the document is a receive-only PDF, then the system shall reject it."
+    priority must
+
+  REQ-SCH-049 "Register initialisation" : ubiquitous
+    :: "The grammar cannot express the matrix initialisation or the upsert of a list element"
+    source "src/domain/scheduling/compliance/registre-documents-qualiopi.ts"
+    "The system shall start a session's register with one pending entry per enrolled learner and per document, and shall create a missing entry as pending when it is first touched."
+    priority should
+
+  REQ-SCH-050 "Send the convocations" : event-driven
+    :: "Learners are notified before the session"
+    source "src/application/handlers/compliance/send-convocations.ts"
+    "When the convocations of a session are sent, the system shall render a PDF convocation for each enrolled learner, e-mail it, note the dispatch and the PDF in the register, and announce that the convocations were sent when at least one was sent."
+    priority must
+
+  REQ-SCH-051 "Send the certificates" : event-driven
+    :: "Learners receive their certificate once the session is done"
+    source "src/application/handlers/compliance/send-certificats.ts"
+    "When the certificates of a session are sent, the system shall render a PDF certificate for each learner holding an attestation, e-mail it, note the dispatch and the PDF in the register, and announce that the certificates were sent when at least one was sent."
+    priority must
+
+  REQ-SCH-052 "Register stays in step with submissions" : event-driven
+    :: "One writer keeps the audit projection consistent"
+    source "src/application/handlers/compliance/submit-survey.ts"
+    "When a needs assessment, a survey or a trainer's evaluation is submitted, the system shall mark the matching register entry complete in the same flow."
+    priority must
+
+  REQ-SCH-053 "Filled PDFs are generated best-effort" : ubiquitous
+    :: "A rendering or e-mail outage must not lose a learner's submission"
+    source "src/application/handlers/compliance/generate-and-record.ts"
+    "The system shall generate, store and e-mail the filled PDF of a submitted form on a best-effort basis, and shall never fail the submission because of it."
+    priority could
+
+  REQ-SCH-054 "Dispatch progress survives failures" : ubiquitous
+    :: "A later failure must not lose the fact that earlier learners were already e-mailed"
+    source "src/application/handlers/compliance/send-convocations.ts"
+    "The system shall save the register after each learner is e-mailed, so that a later failure never loses earlier dispatches."
+    priority could
+
+  REQ-SCH-055 "Certificates go to attestation holders" : ubiquitous
+    :: "The loop of the handler runs over attestations; the model approximates it by the cohort"
+    source "src/application/handlers/compliance/send-certificats.ts"
+    "The system shall send certificates only to learners who hold an attestation for the session."
+    priority could
+
+  REQ-SCH-056 "Convocations only while planned" : unwanted
+    :: "A convocation is a pre-training notice"
+    source "src/application/handlers/compliance/send-convocations.ts"
+    depends-on REQ-SCH-050
+    "If convocations are sent for a session that is no longer planned, or whose program or client does not exist, then the system shall reject the request."
+    priority must
+
+  REQ-SCH-057 "Certificates only once done" : unwanted
+    :: "The certificate attests completion"
+    source "src/application/handlers/compliance/send-certificats.ts"
+    depends-on REQ-SCH-051
+    "If certificates are sent for a session that is not completed, or whose program or client does not exist, then the system shall reject the request."
+    priority must
+
+  REQ-SCH-058 "Questionnaire required before the needs assessment" : unwanted
+    :: "Without a questionnaire there is nothing to send"
+    source "src/application/handlers/compliance/create-evaluation-besoins.ts"
+    depends-on REQ-SCH-038
+    "If the program of a session defines no needs questionnaire, then the system shall reject the creation of the session's needs assessments."
+    priority must
+
+  REQ-SCH-059 "Trainer's evaluation is never e-mailed" : ubiquitous
+    :: "It is filled in the back-office by the trainer"
+    source "src/domain/scheduling/compliance/document-qualiopi.ts"
+    "The system shall never e-mail the trainer's evaluation of a learner to anyone."
+    priority must
+
+  REQ-SCH-060 "Session lifecycle checklist" : ubiquitous
+    :: "Operators see where a session stands and what to do next"
+    source "src/application/services/session-lifecycle.ts"
+    "The system shall present each session as an ordered checklist of trainer, cohort, convention, convention signatures, needs assessment, convocations, attendance, completion, surveys and certificates, with its phase and progress."
+    priority must
+
+  REQ-SCH-061 "Checklist derivation" : ubiquitous
+    :: "The grammar cannot express the prioritised derivation of step states"
+    source "src/application/services/session-lifecycle.ts"
+    depends-on REQ-SCH-060
+    "The system shall mark exactly one step as the current next action and mark each other step done, to do, blocked with a reason, or not applicable according to the session's state, convention and register."
+    priority should
+
+  REQ-SCH-062 "List sessions" : ubiquitous
+    :: "Administrators browse sessions and see what is coming"
+    source "src/domain/scheduling/repository.ts"
+    "The system shall list every session latest first with its program, client, dates, state and enrollment count, and list the next upcoming sessions soonest first."
+    priority must
+
+  REQ-SCH-063 "Signing links are hashed tokens" : ubiquitous
+    :: "Only the hash of a link token is stored; a room link lives until the end of its day plus 12 hours, a personal link two days, and a new room link revokes the previous one"
+    source "src/application/handlers/scheduling/open-emargement.ts"
+    "The system shall store only the hash of every signing link token, expire a room link 12 hours after the end of its day and a personal link two days after sending, and revoke the previous room link of a half-day when a new one is opened."
+    priority must
+
+  REQ-SCH-064 "E-mail delivery" : event-driven
+    :: "Documents reach learners and clients by e-mail"
+    source "src/application/interfaces/email-sender.ts"
+    "When the system sends a document or a link to a person, the system shall send an e-mail through the e-mail provider, with an optional rendered PDF attached, and keep the provider's message id."
+    priority must
+
+  REQ-SCH-065 "PDF rendering" : event-driven
+    :: "Qualiopi documents are PDF files produced by a rendering backend"
+    source "src/application/interfaces/document-renderer.ts"
+    "When a document is to be sent or shown, the system shall render it as a PDF through the rendering backend and keep a capability token for the stored file."
+    priority must
+
+  REQ-SCH-066 "Error events are not raised" : ubiquitous
+    :: "The domain declares five error events but handlers reject with a precondition violation instead; the intent needs confirming"
+    source "src/domain/scheduling/error-events.ts"
+    "When a session operation is refused, the system shall announce the refusal as an error event."
+    priority could
+
+  REQ-SCH-067 "Absence is not recorded" : ubiquitous
+    :: "Only presences are recorded"
+    source "src/domain/scheduling/attendance-record.ts"
+    "The system shall treat the lack of a presence record for a learner and half-day as an absence."
+    priority could
+
+  REQ-SCH-068 "Incomplete progress is completed, not duplicated" : ubiquitous
+    :: "A legacy incomplete record for the same learner and link is completed instead of a second one being created"
+    source "src/domain/scheduling/session.ts"
+    "If an incomplete progress record exists for a learner and a content link, then the system shall complete it instead of creating a second record."
+    priority could
+
+  REQ-SCH-069 "Record a learner's progress" : event-driven
+    :: "Progress tracks the program's material the learner went through"
+    source "src/application/handlers/scheduling/record-progress.ts"
+    "When a learner's progress on a content link is recorded, the system shall note the completion date for that learner and link and announce that progress was recorded; if the learner is not enrolled, then the system shall reject it."
+    priority must
+
+  REQ-SCH-070 "Amounts are non-negative and in a known currency" : ubiquitous
+    :: "Prices are finite, non-negative sums in euros or US dollars"
+    source "src/domain/shared-kernel/money.ts"
+    "The system shall ensure that every monetary amount is a finite, non-negative number expressed in euros or US dollars."
+    priority must
+
+  REQ-SCH-071 "Questionnaire structure" : ubiquitous
+    :: "A questionnaire that cannot be rendered or answered must never be stored"
+    source "src/domain/shared-kernel/questionnaire.ts"
+    "The system shall ensure that a questionnaire has at least one section, that every section has at least one question, that choice questions offer at least two options, that scale questions have at least one item and two levels, and that free-text questions have no options, items or levels."
+    priority must
+
+  REQ-SCH-072 "Slug format" : ubiquitous
+    :: "Slugs appear in urls"
+    source "src/domain/shared-kernel/slug.ts"
+    "The system shall ensure that every slug has 1 to 80 characters, made of lowercase letters, digits and single hyphens, and neither starts nor ends with a hyphen."
+    priority must
+
+  REQ-SCH-073 "Identifiers are ULIDs" : ubiquitous
+    :: "Identifiers are time-sortable, 26-character Crockford base32 strings"
+    source "src/domain/shared-kernel/ulid.ts"
+    "The system shall identify every session, document and attendance with a ULID of 26 Crockford base32 characters."
+    priority must
+
+  REQ-SCH-074 "Signature image format" : ubiquitous
+    :: "The domain grammar cannot test the bytes of a binary value"
+    source "src/domain/shared-kernel/signature-image.ts"
+    "The system shall accept as a signature image only a PNG file of at most 256 KiB."
+    priority should
+
+  REQ-SCH-075 "Amounts have at most two decimal places" : ubiquitous
+    :: "The grammar has no operator to test a whole number of cents"
+    source "src/domain/shared-kernel/money.ts"
+    "The system shall reject any monetary amount with more than two decimal places."
+    priority should
+
+  REQ-SCH-076 "Answer acceptance rules" : ubiquitous
+    :: "Validation of a learner's answers is a computation over the question kind"
+    source "src/domain/shared-kernel/questionnaire.ts"
+    "The system shall accept an answer to a question only when it fits the question's kind: a required question is answered, a chosen option is among the offered options, and a scale answer gives one offered level per item."
+    priority should
+
+  REQ-SCH-077 "Question ids are unique in a questionnaire" : ubiquitous
+    :: "Answers are keyed by question id; uniqueness across sections cannot be expressed"
+    source "src/domain/shared-kernel/questionnaire.ts"
+    "The system shall ensure that no question id is used more than once in a questionnaire, and that the options, items and levels of a question are distinct."
+    priority should
+
+  REQ-SCH-078 "Trainer conflict lookup" : ubiquitous
+    :: "The conflict check needs a lookup over the trainer's other sessions that the grammar cannot express"
+    source "src/domain/scheduling/session.ts"
+    depends-on REQ-SCH-009
+    "The system shall consider a trainer in conflict when another of their sessions shares a day with the schedule and has an overlapping daily time window, ignoring the session being changed."
+    priority should
+
+  REQ-SCH-079 "Attestation fan-out and attended hours" : event-driven
+    :: "The reaction issues one command per learner and computes time arithmetic the grammar cannot express"
+    source "src/application/policies/auto-issue-attestations.ts"
+    depends-on REQ-SCH-027
+    "When a session is completed, the system shall issue one attestation per enrolled learner who has none yet, counting as hours attended half the daily time window for every half-day the learner signed."
+    priority should
+
+  REQ-SCH-080 "Survey criteria are rated exactly once" : unwanted
+    :: "Distinctness within a list cannot be expressed"
+    source "src/domain/scheduling/compliance/satisfaction-survey.ts"
+    depends-on REQ-SCH-041
+    "If a survey rates a criterion twice or omits one, then the system shall reject the submission."
+    priority should
+
+  REQ-SCH-081 "Signature image binary content" : ubiquitous
+    :: "The grammar has no byte type, so the image is carried as text in the model"
+    source "src/domain/shared-kernel/signature-image.ts"
+    "The system shall keep a signature image as binary content and shall not alter it when storing or reproducing it."
+    priority could
+
+  REQ-SCH-082 "Needs answers have several shapes" : ubiquitous
+    :: "An answer is a text, a list of options or one level per item; the model holds them as strings"
+    source "src/domain/scheduling/compliance/evaluation-des-besoins.ts"
+    "The system shall keep a text answer as given, a multiple-choice answer as the list of chosen options, and a scale answer as one level per item in the questions' order."
+    priority could
+
+  REQ-SCH-083 "Integration access, tokens and monitoring" : ubiquitous
+    :: "Authorization and monitoring mechanisms around the domain: they protect and observe it but carry no business rule of their own"
+    source "src/application/handlers/integrations/issue-api-key.ts"
+    "The system shall let an administrator issue and revoke API keys with a read or write scope for integrations, store only the hash of every API key and magic-link token, and expose a health check of the PDF rendering backend."
+    priority could
+
+}

@@ -1,0 +1,87 @@
+[
+  {
+    "rule": "domain imports only domain",
+    "checked": 330,
+    "violations": []
+  },
+  {
+    "rule": "application never imports infra",
+    "checked": 2468,
+    "violations": [
+      {
+        "from": "src/application/handlers/compliance/__fakes__/test-deps.ts",
+        "to": "src/infra/typst/in-memory.ts",
+        "count": 3,
+        "kinds": [
+          "import",
+          "invocation",
+          "reference"
+        ],
+        "provenances": [
+          "declared"
+        ],
+        "toIsTest": false
+      },
+      {
+        "from": "src/application/handlers/compliance/deps.ts",
+        "to": "src/infra/d1/session-token.ts",
+        "count": 2,
+        "kinds": [
+          "import",
+          "reference"
+        ],
+        "provenances": [
+          "declared"
+        ],
+        "toIsTest": false
+      },
+      {
+        "from": "src/application/handlers/compliance/issue-learner-link.ts",
+        "to": "src/infra/d1/session-token.ts",
+        "count": 3,
+        "kinds": [
+          "import",
+          "invocation",
+          "reference"
+        ],
+        "provenances": [
+          "declared"
+        ],
+        "toIsTest": false
+      },
+      {
+        "from": "src/application/web/_middleware/token-auth.ts",
+        "to": "src/infra/d1/session-token.ts",
+        "count": 14,
+        "kinds": [
+          "access",
+          "import",
+          "invocation",
+          "reference"
+        ],
+        "provenances": [
+          "declared"
+        ],
+        "toIsTest": false
+      },
+      {
+        "from": "src/application/web/admin.tsx",
+        "to": "src/infra/d1/session-token.ts",
+        "count": 2,
+        "kinds": [
+          "import",
+          "reference"
+        ],
+        "provenances": [
+          "declared"
+        ],
+        "toIsTest": false
+      }
+    ]
+  },
+  {
+    "rule": "infra never imports web, api or handlers",
+    "checked": 199,
+    "violations": []
+  }
+]

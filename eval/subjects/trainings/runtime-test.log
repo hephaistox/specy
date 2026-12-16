@@ -1,0 +1,271 @@
+
+> test
+> sh scripts/test.sh
+
+
+ RUN  v3.2.4 /home/jeremie/specy-eval/subjects/trainings/runtime
+
+Using vars defined in .dev.vars
+[vpw:info] Starting single runtime for vitest.config.ts...
+ ✓ src/application/web/admin.test.tsx (32 tests) 5152ms
+ ✓ src/application/handlers/scheduling/scheduling.handlers.test.ts (35 tests) 156ms
+ ✓ src/infra/d1/session.test.ts (18 tests) 738ms
+ ✓ src/application/api/sessions.acceptance.test.ts (28 tests) 3626ms
+stderr | src/application/handlers/compliance/compliance.test.ts > issueConvention > still issues the convention when PDF rendering fails (best-effort)
+[issueConvention] convention render failed typst backend unavailable
+
+ ✓ src/application/handlers/compliance/compliance.test.ts (20 tests) 101ms
+ ✓ src/application/web/trainer.test.tsx (22 tests) 1929ms
+ ✓ src/application/web/learner.test.tsx (17 tests) 114ms
+ ✓ src/domain/scheduling/session.test.ts (43 tests) 179ms
+ ✓ src/infra/typst/request-builder.test.ts (25 tests) 126ms
+ ✓ src/domain/scheduling/compliance/compliance.test.ts (47 tests) 183ms
+ ✓ src/infra/d1/program.test.ts (17 tests) 1347ms
+   ✓ D1ProgramRepository > keeps the manager assigned to the program  475ms
+ ✓ src/application/web/_middleware/token-auth.test.ts (11 tests) 54ms
+ ✓ src/domain/catalog/program.test.ts (26 tests) 92ms
+ ✓ src/application/learner/evaluation-besoins.acceptance.test.ts (2 tests) 413ms
+ ✓ src/application/emargement/kiosk-sign.acceptance.test.ts (4 tests) 645ms
+ ✓ src/application/api/programs.acceptance.test.ts (14 tests) 809ms
+ ✓ src/application/admin/schedule-session.acceptance.test.ts (1 test) 444ms
+   ✓ Admin schedules a session and issues a convention (acceptance) > creates program, client, learners, trainer, session, enrolls learners, issues convention  324ms
+ ✓ src/application/emargement/emargement-locale.acceptance.test.ts (3 tests) 570ms
+ ✓ src/infra/d1/convention.test.ts (11 tests) 746ms
+ ✓ src/application/web/emargement/kiosk-pages.test.tsx (17 tests) 94ms
+ ✓ src/application/learner/sign-and-survey.acceptance.test.ts (2 tests) 448ms
+ ✓ src/application/handlers/compliance/render-feuille-emargement.test.ts (7 tests) 31ms
+ ✓ src/infra/typst/typst-document-renderer.test.ts (10 tests) 40ms
+ ✓ src/infra/d1/trainer.test.ts (15 tests) 555ms
+ ✓ src/application/learner/besoins-sent-individually.acceptance.test.ts (3 tests) 823ms
+   ✓ A learner enrolled after the needs assessment was sent answers it (acceptance) > sent to them alone from the cohort, their answers are recorded and the register reads complete  350ms
+ ✓ src/application/api/learners.acceptance.test.ts (10 tests) 616ms
+ ✓ src/application/admin/define-needs-questionnaire.acceptance.test.ts (3 tests) 655ms
+ ✓ src/application/admin/session-cockpit-locale.acceptance.test.ts (3 tests) 790ms
+ ✓ src/application/web/admin/programs/pages.test.tsx (21 tests) 89ms
+ ✓ src/application/compliance/signatories.acceptance.test.ts (6 tests) 661ms
+ ✓ src/infra/d1/payment.test.ts (9 tests) 690ms
+ ✓ src/infra/d1/survey.test.ts (7 tests) 561ms
+ ✓ src/application/admin/email-send.acceptance.test.ts (4 tests) 870ms
+ ✓ src/test/scaffolding.test.ts (24 tests) 346ms
+ ✓ src/application/web/_middleware/cookie-auth.test.ts (9 tests) 41ms
+stderr | src/application/admin/open-learner-document.acceptance.test.ts > Admin opens a learner document whose PDF the backend lost (acceptance) > renders it again from the learner’s answers, keeps the new key and sends the admin to it
+{"event":"learner_document_pdf_stale_key","sessionId":"01JV00000000000000000S0001","learnerSlug":"learner-1","document":"evaluation-besoins"}
+
+stderr | src/application/admin/open-learner-document.acceptance.test.ts > Admin opens a learner document whose PDF the backend lost (acceptance) > shows the failure page, not a dead link, when the backend is down while rendering it again
+{"event":"learner_document_pdf_stale_key","sessionId":"01JV00000000000000000S0002","learnerSlug":"learner-2","document":"evaluation-besoins"}
+
+stderr | src/application/admin/open-learner-document.acceptance.test.ts > Admin opens a learner document whose PDF the backend lost (acceptance) > shows the failure page, not a dead link, when the backend is down while rendering it again
+{"event":"learner_document_pdf_render_failed","kind":"unavailable","httpStatus":503,"sessionId":"01JV00000000000000000S0002","document":"evaluation-besoins","backendHost":"typst.test","message":"Typst backend unreachable at typst.test"}
+
+ ✓ src/application/admin/open-learner-document.acceptance.test.ts (2 tests) 548ms
+ ✓ src/domain/shared-kernel/questionnaire.test.ts (15 tests) 61ms
+ ✓ src/application/admin/import-learners.acceptance.test.ts (3 tests) 859ms
+ ✓ src/infra/d1/session-token.test.ts (9 tests) 548ms
+ ✓ src/application/learner/sign-attendance.acceptance.test.ts (3 tests) 438ms
+ ✓ src/application/trainer/emargement-invitations.acceptance.test.ts (2 tests) 429ms
+ ✓ src/application/admin/schedule-session-standalone.acceptance.test.ts (3 tests) 668ms
+ ✓ src/application/handlers/scheduling/invite-learners-to-sign.test.ts (9 tests) 34ms
+ ✓ src/infra/d1/attestation.test.ts (7 tests) 537ms
+ ✓ src/application/api/sessions.test.ts (7 tests) 25ms
+ ✓ src/infra/d1/evaluation.test.ts (5 tests) 437ms
+ ✓ src/application/admin/edit-session.acceptance.test.ts (2 tests) 628ms
+   ✓ Edit session from the Sessions UI (acceptance) > lists the session, links to it, exposes Edit + learners + doc-send, and persists edits  363ms
+ ✓ src/application/web/admin/operation-coverage.test.ts (2 tests) 10ms
+ ✓ src/application/web/admin/sessions/panels/EmailPreviewPanel.test.tsx (18 tests) 56ms
+ ✓ src/application/trainer/trainer-signature.acceptance.test.ts (4 tests) 423ms
+ ✓ src/application/admin/trainer-signature.acceptance.test.ts (3 tests) 619ms
+ ✓ src/application/api/programs-needs-questionnaire.acceptance.test.ts (5 tests) 407ms
+ ✓ src/application/web/learner/SignAttendancePage.test.tsx (14 tests) 63ms
+ ✓ src/application/admin/cohort-documents.acceptance.test.ts (3 tests) 660ms
+ ✓ src/application/compliance/qualiopi-register-sync.acceptance.test.ts (1 test) 442ms
+   ✓ Qualiopi register completion sync + admin matrix (acceptance) > marks formation & acquis complete and shows the status matrix  309ms
+ ✓ src/application/web/admin/programs/questionnaire-text.test.ts (13 tests) 49ms
+ ✓ src/application/admin/submit-besoins-proxy.acceptance.test.ts (2 tests) 590ms
+ ✓ src/domain/people/trainer.test.ts (19 tests) 66ms
+ ✓ src/application/admin/try-needs-questionnaire.acceptance.test.ts (2 tests) 477ms
+ ✓ src/infra/d1/evaluation-besoins.test.ts (6 tests) 433ms
+ ✓ src/application/admin/per-learner-email.acceptance.test.ts (3 tests) 662ms
+ ✓ src/application/services/session-lifecycle.test.ts (10 tests) 56ms
+ ✓ src/infra/d1/client.test.ts (10 tests) 388ms
+ ✓ src/application/api/clients.acceptance.test.ts (7 tests) 453ms
+ ✓ src/infra/d1/learner.test.ts (7 tests) 361ms
+ ✓ src/application/admin/feuille-emargement.acceptance.test.ts (2 tests) 381ms
+ ✓ src/application/api/api-access.acceptance.test.ts (3 tests) 545ms
+ ✓ src/application/handlers/compliance/email-preview.test.ts (10 tests) 39ms
+ ✓ src/application/compliance/send-certificats.acceptance.test.ts (2 tests) 258ms
+ ✓ src/application/web/learner/BesoinsForm.test.tsx (11 tests) 40ms
+ ✓ src/application/api/trainers.acceptance.test.ts (7 tests) 472ms
+ ✓ src/application/admin/issue-convention.acceptance.test.ts (2 tests) 634ms
+ ✓ src/application/trainer/attendance-and-evaluate.acceptance.test.ts (1 test) 316ms
+ ✓ src/domain/scheduling/compliance/registre-documents-qualiopi.test.ts (14 tests) 49ms
+ ✓ src/application/admin/manager-signature.acceptance.test.ts (2 tests) 498ms
+ ✓ src/application/api/remove-program-and-session.acceptance.test.ts (5 tests) 558ms
+ ✓ src/application/admin/remove-program.acceptance.test.ts (3 tests) 744ms
+ ✓ src/application/admin/test-generate-document.acceptance.test.ts (2 tests) 465ms
+ ✓ src/application/admin/assign-manager.acceptance.test.ts (2 tests) 605ms
+ ✓ src/application/trainer/feuille-emargement.acceptance.test.ts (2 tests) 266ms
+ ✓ src/application/handlers/compliance/training-header.test.ts (10 tests) 50ms
+ ✓ src/application/admin/send-documents-error.acceptance.test.ts (2 tests) 459ms
+ ✓ src/application/handlers/catalog/remove-program.test.ts (5 tests) 19ms
+ ✓ src/infra/d1/registre-documents-qualiopi.test.ts (4 tests) 346ms
+ ✓ src/application/mcp/mcp.acceptance.test.ts (4 tests) 361ms
+stderr | src/application/handlers/compliance/open-learner-document.test.ts > openLearnerDocument > hands back the bytes of a PDF the backend could not store, keeping the lost key off the register
+{"event":"learner_document_pdf_stale_key","sessionId":"01JV00000000000000000S0004","learnerSlug":"learner-4","document":"evaluation-besoins"}
+
+ ✓ src/application/handlers/compliance/open-learner-document.test.ts (5 tests) 443ms
+ ✓ src/application/web/_middleware/emargement-link-auth.test.ts (11 tests) 46ms
+ ✓ src/application/handlers/people/register-manager.test.ts (7 tests) 34ms
+ ✓ src/application/compliance/send-convocations.acceptance.test.ts (2 tests) 240ms
+ ✓ src/application/web/admin/sessions/Detail.test.tsx (8 tests) 43ms
+ ✓ src/domain/people/client.test.ts (13 tests) 45ms
+ ✓ src/infra/resend/templates.test.ts (20 tests) 66ms
+ ✓ src/application/admin/sessions-list.acceptance.test.ts (2 tests) 404ms
+ ✓ src/application/handlers/scheduling/sign-attendance.test.ts (4 tests) 17ms
+ ✓ src/application/handlers/scheduling/remove-session.test.ts (5 tests) 19ms
+ ✓ src/domain/people/learner.test.ts (12 tests) 48ms
+ ✓ src/application/web/admin/programs/QuestionnairePreview.test.tsx (10 tests) 37ms
+ ✓ src/test/seed-dev.test.ts (2 tests) 223ms
+ ✓ src/application/api/_http/operation.test.ts (8 tests) 33ms
+ ✓ src/application/admin/typst-health.acceptance.test.ts (2 tests) 402ms
+ ✓ src/infra/d1/client-registration-number.migration.test.ts (7 tests) 232ms
+ ✓ src/domain/catalog/content-link.test.ts (14 tests) 64ms
+ ✓ src/application/api/program-and-session-manager.acceptance.test.ts (3 tests) 511ms
+ ✓ src/application/admin/register-client.acceptance.test.ts (2 tests) 394ms
+ ✓ src/application/compliance/trainer-signature-on-documents.acceptance.test.ts (2 tests) 268ms
+ ✓ src/infra/d1/admin.test.ts (6 tests) 296ms
+ ✓ src/application/handlers/scheduling/open-emargement.test.ts (6 tests) 23ms
+ ✓ src/application/web/admin/sessions/New.test.tsx (9 tests) 29ms
+ ✓ src/infra/d1/emargement-link.test.ts (4 tests) 303ms
+ ✓ src/application/api/programs.test.ts (6 tests) 22ms
+ ✓ src/application/handlers/people/import-learners.test.ts (4 tests) 21ms
+ ✓ src/application/handlers/compliance/learner-forms.test.ts (7 tests) 27ms
+ ✓ src/application/handlers/accounting/record-payment.test.ts (5 tests) 16ms
+ ✓ src/application/web/_i18n/bundles.test.ts (10 tests) 76ms
+ ✓ src/application/api/managers.acceptance.test.ts (3 tests) 381ms
+ ✓ src/infra/resend/email-sender.test.ts (7 tests) 30ms
+ ✓ src/domain/people/admin.test.ts (15 tests) 59ms
+ ✓ src/application/web/_layout.test.tsx (13 tests) 48ms
+ ✓ src/application/handlers/monitoring/check-typst-health.test.ts (8 tests) 27ms
+ ✓ src/domain/scheduling/compliance/evaluation-des-besoins.test.ts (8 tests) 34ms
+ ✓ src/application/handlers/scheduling/schedule-session.test.ts (2 tests) 10ms
+stderr | src/application/handlers/compliance/generate-and-record.test.ts > generateAndRecord > neither records nor emails a link when the backend could not store the PDF
+[generateAndRecord] evaluation-besoins rendered but not stored by the backend
+
+ ✓ src/application/handlers/compliance/generate-and-record.test.ts (2 tests) 227ms
+ ✓ src/domain/scheduling/session-schedule.test.ts (12 tests) 42ms
+ ✓ src/application/web/admin/sessions/sections/SessionLifecycleSection.test.tsx (3 tests) 17ms
+ ✓ src/infra/d1/typst-health.test.ts (4 tests) 256ms
+ ✓ src/application/handlers/people/parse-learner-import.test.ts (9 tests) 27ms
+ ✓ src/infra/d1/manager.test.ts (4 tests) 284ms
+ ✓ src/application/web/trainer/TrainerSignaturePage.test.tsx (4 tests) 19ms
+ ✓ src/application/services/session-lifecycle-dates.test.ts (2 tests) 10ms
+ ✓ src/application/handlers/accounting/link-payment-to-pennylane.test.ts (5 tests) 16ms
+ ✓ src/application/interfaces/email-delivery.test.ts (8 tests) 25ms
+ ✓ src/application/web/admin/sessions/sections/EmargementSection.test.tsx (3 tests) 12ms
+ ✓ src/application/web/_components/Table.test.tsx (9 tests) 32ms
+ ✓ src/application/handlers/catalog/define-needs-questionnaire.test.ts (5 tests) 22ms
+ ✓ src/application/mcp/tool-call.test.ts (5 tests) 21ms
+ ✓ src/application/web/_components/FormField.test.tsx (10 tests) 27ms
+ ✓ src/infra/typst/probe.test.ts (5 tests) 16ms
+ ✓ src/application/handlers/compliance/besoins-payload.test.ts (3 tests) 12ms
+ ✓ src/infra/crypto/password-hasher.test.ts (6 tests) 460ms
+ ✓ src/application/web/_components/SignaturePad.test.tsx (6 tests) 18ms
+ ✓ src/application/handlers/people/register-client.test.ts (5 tests) 18ms
+ ✓ src/application/web/admin/sessions/List.test.tsx (7 tests) 24ms
+ ✓ src/application/api/_middleware/api-key-auth.test.ts (18 tests) 505ms
+ ✓ src/application/web/admin/sessions/schema.test.ts (7 tests) 27ms
+ ✓ src/domain/accounting/accounting.test.ts (10 tests) 32ms
+stdout | src/infra/typst/document-renderer.test.ts > TypstDocumentRendererStub > returns a PDF named after the document and participant
+[TypstDocumentRendererStub] would render convocation-participants for Jane Doe → 02-convocation-a-la-formation-jane-doe.pdf
+
+ ✓ src/infra/typst/document-renderer.test.ts (2 tests) 12ms
+ ✓ src/domain/shared-kernel/money.test.ts (15 tests) 44ms
+ ✓ src/application/handlers/catalog/create-program.test.ts (3 tests) 11ms
+ ✓ src/infra/typst/markdown-to-blocks.test.ts (7 tests) 24ms
+ ✓ src/application/web/admin/managers/pages.test.tsx (4 tests) 20ms
+ ✓ src/infra/d1/api-key-store.test.ts (4 tests) 252ms
+ ✓ src/domain/scheduling/compliance/document-qualiopi.test.ts (5 tests) 15ms
+ ✓ src/application/handlers/compliance/email-templates.test.ts (5 tests) 16ms
+ ✓ src/application/web/emargement/find-enrolled-learner.test.ts (4 tests) 15ms
+ ✓ src/domain/scheduling/attendance-record.test.ts (4 tests) 14ms
+ ✓ src/application/handlers/people/store-trainer-signature.test.ts (3 tests) 11ms
+ ✓ src/application/web/_components/OpButton.test.tsx (5 tests) 19ms
+ ✓ src/application/web/_components/Button.test.tsx (12 tests) 30ms
+ ✓ src/domain/people/manager.test.ts (4 tests) 13ms
+ ✓ src/application/handlers/catalog/reorder-content-links.test.ts (3 tests) 10ms
+ ✓ src/infra/crypto/token-hasher.test.ts (8 tests) 26ms
+ ✓ src/application/handlers/integrations/issue-api-key.test.ts (5 tests) 252ms
+ ✓ src/application/handlers/scheduling/signature-image-form.test.ts (5 tests) 18ms
+ ✓ src/application/handlers/people/register-learner.test.ts (3 tests) 12ms
+ ✓ src/application/web/learner/besoins-form-fields.test.ts (4 tests) 13ms
+ ✓ src/application/web/_components/FlashMessage.test.tsx (7 tests) 23ms
+ ✓ src/infra/typst/stored-pdf-probe.test.ts (4 tests) 15ms
+ ✓ src/infra/crypto/base64url.test.ts (7 tests) 54ms
+ ✓ src/application/web/_components/PageHead.test.tsx (5 tests) 15ms
+ ✓ src/domain/shared-kernel/email-address.test.ts (11 tests) 33ms
+ ✓ src/application/api/learners.test.ts (2 tests) 9ms
+ ✓ src/application/handlers/scheduling/signature-image-data-url.test.ts (4 tests) 17ms
+ ✓ src/application/web/_components/SideNav.test.tsx (5 tests) 18ms
+ ✓ scripts/hash-password.test.ts (4 tests) 345ms
+ ✓ src/application/handlers/catalog/add-content-link.test.ts (3 tests) 12ms
+ ✓ src/domain/shared-kernel/slug.test.ts (13 tests) 35ms
+ ✓ src/application/handlers/catalog/remove-content-link.test.ts (3 tests) 12ms
+ ✓ src/application/web/admin/sessions/email-send.schema.test.ts (7 tests) 21ms
+ ✓ src/domain/shared-kernel/signature-image.test.ts (5 tests) 18ms
+ ✓ scripts/copy-typst-assets.test.ts (1 test) 7ms
+ ✓ src/domain/shared-kernel/ulid.test.ts (9 tests) 26ms
+ ✓ src/application/web/_middleware/token-log-strip.test.ts (7 tests) 21ms
+ ✓ src/application/handlers/people/remove-trainer-signature.test.ts (3 tests) 12ms
+ ✓ src/application/web/_components/SelectField.test.tsx (3 tests) 13ms
+ ✓ src/application/web/admin/sessions/sections/SessionInfoSection.test.tsx (3 tests) 10ms
+ ✓ src/application/handlers/people/update-learner-identity.test.ts (2 tests) 8ms
+ ✓ src/application/services/duration-format.test.ts (11 tests) 29ms
+ ✓ src/application/handlers/people/update-client-details.test.ts (2 tests) 9ms
+ ↓ src/infra/typst/typst-document-renderer.smoke.test.ts (1 test | 1 skipped)
+ ✓ src/domain/people/registration-number.test.ts (9 tests) 26ms
+ ✓ src/application/handlers/catalog/update-program-details.test.ts (2 tests) 9ms
+ ✓ src/application/handlers/people/update-trainer-identity.test.ts (2 tests) 12ms
+ ✓ src/application/handlers/people/rotate-admin-password.test.ts (2 tests) 11ms
+ ✓ src/application/handlers/people/register-trainer.test.ts (2 tests) 8ms
+ ✓ src/application/web/_components/Section.test.tsx (5 tests) 12ms
+ ✓ src/application/web/admin/pdf-render-failure.test.ts (4 tests) 13ms
+ ✓ src/application/web/admin/RemoveSection.test.tsx (3 tests) 10ms
+ ✓ src/domain/people/trainer-signature.test.ts (3 tests) 11ms
+ ✓ src/application/web/_i18n/locale.test.ts (6 tests) 20ms
+ ✓ src/application/web/admin/trainers/pages.test.tsx (2 tests) 11ms
+ ✓ src/domain/scheduling/session-timeline.test.ts (2 tests) 8ms
+ ✓ src/application/web/_components/TextAreaField.test.tsx (3 tests) 12ms
+ ✓ src/infra/typst/filename.test.ts (2 tests) 9ms
+ ✓ src/application/web/_components/Stat.test.tsx (4 tests) 13ms
+ ✓ src/application/api/operations.test.ts (4 tests) 16ms
+ ✓ src/application/handlers/people/create-initial-admin.test.ts (2 tests) 8ms
+ ✓ src/application/web/_i18n/qualiopi-doc-names.test.ts (2 tests) 7ms
+ ✓ src/application/web/learner/AttestationPage.test.tsx (1 test) 6ms
+ ✓ src/application/web/videos.test.ts (2 tests) 13ms
+ ✓ src/domain/scheduling/progress-record.test.ts (2 tests) 8ms
+ ✓ src/application/web/_components/Icon.test.tsx (3 tests) 12ms
+ ✓ src/application/web/_middleware/referrer-policy.test.ts (3 tests) 12ms
+ ✓ src/domain/shared-kernel/errors.test.ts (3 tests) 14ms
+ ✓ src/domain/scheduling/compliance/convention-signatory.test.ts (3 tests) 12ms
+ ✓ src/application/web/admin/Dashboard.test.tsx (3 tests) 13ms
+ ✓ src/application/web/admin/sessions/panels/SignatorySelect.test.tsx (1 test) 5ms
+ ✓ src/domain/scheduling/session-manager.test.ts (3 tests) 12ms
+ ✓ src/application/web/_components/DescriptionList.test.tsx (3 tests) 11ms
+ ✓ src/application/api/_http/errors.test.ts (12 tests) 36ms
+ ✓ src/application/web/trainer/signature-data-url.test.ts (2 tests) 17ms
+ ✓ src/application/web/_components/Badge.test.tsx (9 tests) 28ms
+ ✓ src/application/web/admin/sessions/sections/EditSessionSection.test.tsx (2 tests) 9ms
+ ✓ src/application/web/_middleware/locale.test.ts (2 tests) 9ms
+ ✓ src/application/web/trainer/session-url.test.ts (3 tests) 11ms
+ ✓ src/domain/shared-kernel/clock.test.ts (2 tests) 9ms
+ ✓ src/application/web/_components/EmptyState.test.tsx (1 test) 6ms
+ ✓ src/domain/scheduling/session-removal.test.ts (2 tests) 8ms
+ ✓ src/domain/scheduling/enrollment.test.ts (1 test) 6ms
+
+ Test Files  227 passed | 1 skipped (228)
+      Tests  1567 passed | 1 skipped (1568)
+   Start at  14:43:05
+   Duration  158.76s (transform 2.52s, setup 340ms, collect 102.43s, tests 52.45s, environment 0ms, prepare 151ms)
+
+[vpw:debug] Shutting down runtimes...
+npm test exit=0

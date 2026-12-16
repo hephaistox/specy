@@ -1,0 +1,29 @@
+{
+  "transcript": "/home/jeremie/specy-eval/runs/20261116-01/3-domain/codegraph-facts/transcript.jsonl",
+  "toolCalls": 54,
+  "toolResults": 54,
+  "byTool": {
+    "Bash": 54
+  },
+  "clean": true,
+  "forbidden": [],
+  "canaries": [],
+  "outsideWork": [
+    {
+      "path": "/home/jeremie/specy",
+      "calls": 3
+    },
+    {
+      "path": "/home/jeremie/specy/sandbox/uber-simplified/platform-nfr.sysreq",
+      "calls": 2
+    },
+    {
+      "path": "/home/jeremie/specy/sandbox/uber-simplified/payment.sysreq",
+      "calls": 1
+    },
+    {
+      "path": "/home/jeremie/specy/bin",
+      "calls": 1
+    }
+  ]
+}

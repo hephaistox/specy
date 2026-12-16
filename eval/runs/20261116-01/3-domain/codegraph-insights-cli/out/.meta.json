@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "lastRun": "2026-11-16T15:49:34Z",
+  "gitSha": null,
+  "filemap": {
+    "src/application/handlers/accounting/index.ts": [
+      "api interface AccountingApi"
+    ],
+    "src/domain/accounting/repository.ts": [
+      "spi interface PaymentPersistence",
+      "repository PaymentRepository"
+    ],
+    "src/application/interfaces/pennylane-client.ts": [
+      "spi interface BookkeepingGateway"
+    ],
+    "src/domain/shared-kernel/money.ts": [
+      "enum Currency",
+      "value Money",
+      "enum Currency",
+      "value Money"
+    ],
+    "src/domain/shared-kernel/ulid.ts": [
+      "value Ulid",
+      "value Ulid",
+      "value Ulid",
+      "value Ulid"
+    ],
+    "src/infra/pennylane/": [
+      "infrastructure service PennylaneAdapter"
+    ],
+    "src/application/handlers/accounting/record-payment.ts": [
+      "read-only entity Session",
+      "read-only entity Client"
+    ],
+    "src/domain/accounting/payment-record.ts": [
+      "aggregate PaymentRecord"
+    ],
+    "src/domain/accounting/commands.ts": [
+      "command RecordPayment",
+      "command LinkPaymentToPennylane"
+    ],
+    "src/domain/accounting/events.ts": [
+      "event PaymentRecorded",
+      "event PaymentLinkedToPennylane"
+    ],
+    "src/application/api/programs.ts": [
+      "api interface CatalogApi"
+    ],
+    "src/domain/catalog/repository.ts": [
+      "spi interface ProgramPersistence",
+      "value ProgramSummary",
+      "repository ProgramRepository",
+      "query ListPrograms",
+      "query SearchPrograms"
+    ],
+    "src/domain/catalog/content-link-kind.ts": [
+      "enum ContentLinkKind"
+    ],
+    "src/domain/shared-kernel/questionnaire.ts": [
+      "enum QuestionKind",
+      "value Question",
+      "value Section",
+      "value Questionnaire",
+      "enum QuestionKind",
+      "value Question",
+      "value Section",
+      "value Questionnaire"
+    ],
+    "src/domain/shared-kernel/slug.ts": [
+      "value Slug",
+      "value Slug",
+      "value Slug"
+    ],
+    "src/domain/catalog/content-link.ts": [
+      "value ContentLink"
+    ],
+    "src/application/handlers/catalog/assign-program-manager.ts": [
+      "read-only entity Manager"
+    ],
+    "src/domain/catalog/program.ts": [
+      "aggregate Program"
+    ],
+    "src/domain/catalog/commands.ts": [
+      "command CreateProgram",
+      "command UpdateProgramDetails",
+      "command AddContentLink",
+      "command RemoveContentLink",
+      "command ReorderContentLinks",
+      "command DefineNeedsQuestionnaire",
+      "command RemoveNeedsQuestionnaire",
+      "command AssignProgramManager",
+      "command UnassignProgramManager",
+      "command RemoveProgram"
+    ],
+    "src/domain/catalog/events.ts": [
+      "event ProgramCreated",
+      "event ProgramDetailsUpdated",
+      "event ContentLinkAdded",
+      "event ContentLinkRemoved",
+      "event ContentLinksReordered",
+      "event NeedsQuestionnaireDefined",
+      "event NeedsQuestionnaireRemoved",
+      "event ProgramManagerAssigned",
+      "event ProgramManagerUnassigned",
+      "event ProgramRemoved"
+    ],
+    "src/application/api/clients.ts": [
+      "api interface PeopleApi"
+    ],
+    "": [
+      "api interface PeopleApi",
+      "domain service FeuilleEmargement"
+    ],
+    "src/domain/people/repository.ts": [
+      "spi interface ClientPersistence",
+      "spi interface TrainerPersistence",
+      "spi interface ManagerPersistence",
+      "spi interface LearnerPersistence",
+      "spi interface AdminPersistence",
+      "repository ClientRepository",
+      "repository TrainerRepository",
+      "repository ManagerRepository",
+      "repository LearnerRepository",
+      "repository AdminRepository"
+    ],
+    "src/domain/people/registration-number.ts": [
+      "enum RegistrationKind",
+      "value RegistrationNumber"
+    ],
+    "src/domain/shared-kernel/email-address.ts": [
+      "value EmailAddress"
+    ],
+    "src/domain/shared-kernel/signature-image.ts": [
+      "value SignatureImage",
+      "value SignatureImage"
+    ],
+    "src/domain/people/trainer-signature.ts": [
+      "value TrainerSignature"
+    ],
+    "src/domain/people/stored-signature.ts": [
+      "value StoredSignature"
+    ],
+    "src/application/handlers/people/parse-learner-import.ts": [
+      "value LearnerImportRow"
+    ],
+    "src/application/handlers/people/import-learners.ts": [
+      "application service LearnerImportService",
+      "command ImportLearners"
+    ],
+    "src/domain/people/client.ts": [
+      "aggregate Client"
+    ],
+    "src/domain/people/trainer.ts": [
+      "aggregate Trainer"
+    ],
+    "src/domain/people/manager.ts": [
+      "aggregate Manager"
+    ],
+    "src/domain/people/learner.ts": [
+      "aggregate Learner"
+    ],
+    "src/domain/people/admin.ts": [
+      "aggregate Admin"
+    ],
+    "src/domain/people/commands.ts": [
+      "command RegisterClient",
+      "command UpdateClientDetails",
+      "command RegisterTrainer",
+      "command UpdateTrainerIdentity",
+      "command StoreTrainerSignature",
+      "command RemoveTrainerSignature",
+      "command RegisterManager",
+      "command UpdateManagerIdentity",
+      "command StoreManagerSignature",
+      "command RemoveManagerSignature",
+      "command RegisterLearner",
+      "command UpdateLearnerIdentity",
+      "command RotateAdminPassword"
+    ],
+    "src/domain/people/events.ts": [
+      "event ClientRegistered",
+      "event ClientDetailsUpdated",
+      "event TrainerRegistered",
+      "event TrainerIdentityUpdated",
+      "event TrainerSignatureStored",
+      "event TrainerSignatureRemoved",
+      "event ManagerRegistered",
+      "event ManagerIdentityUpdated",
+      "event ManagerSignatureStored",
+      "event ManagerSignatureRemoved",
+      "event LearnerRegistered",
+      "event LearnerIdentityUpdated",
+      "event AdminPasswordRotated"
+    ],
+    "src/application/interfaces/email-sender.ts": [
+      "spi interface EmailSending"
+    ],
+    "src/application/interfaces/document-renderer.ts": [
+      "spi interface DocumentRendering",
+      "value RenderedDocument"
+    ],
+    "src/infra/resend/": [
+      "infrastructure service ResendEmailAdapter"
+    ],
+    "src/infra/typst/": [
+      "infrastructure service TypstRenderingAdapter"
+    ],
+    "src/application/api/sessions.ts": [
+      "api interface SessionApi"
+    ],
+    "src/domain/scheduling/repository.ts": [
+      "spi interface SessionPersistence",
+      "value SessionSummary",
+      "value SessionListItem",
+      "repository SessionRepository",
+      "query ListSessions",
+      "query ListUpcomingSessions"
+    ],
+    "src/domain/scheduling/compliance/repository.ts": [
+      "spi interface ConventionPersistence",
+      "spi interface AttestationPersistence",
+      "spi interface SurveyPersistence",
+      "spi interface LearnerEvaluationPersistence",
+      "spi interface NeedsEvaluationPersistence",
+      "spi interface RegistryPersistence",
+      "repository ConventionRepository",
+      "repository AttestationRepository",
+      "repository SurveyRepository",
+      "repository LearnerEvaluationRepository",
+      "repository EvaluationDesBesoinsRepository",
+      "repository RegistreDocumentsQualiopiRepository"
+    ],
+    "src/domain/scheduling/modality.ts": [
+      "enum Modality"
+    ],
+    "src/domain/scheduling/half-day.ts": [
+      "enum HalfDay"
+    ],
+    "src/domain/scheduling/signature-method.ts": [
+      "enum SignatureMethod"
+    ],
+    "src/domain/scheduling/session.ts": [
+      "enum SessionState",
+      "value TrainerAssignment",
+      "domain service TrainerAvailability",
+      "aggregate Session"
+    ],
+    "src/domain/scheduling/compliance/convention-de-formation.ts": [
+      "enum ConventionState",
+      "aggregate ConventionDeFormation"
+    ],
+    "src/domain/scheduling/compliance/document-qualiopi.ts": [
+      "enum DocumentQualiopi"
+    ],
+    "src/domain/scheduling/compliance/registre-documents-qualiopi.ts": [
+      "enum DocumentState",
+      "value EntreeDocument",
+      "aggregate RegistreDocumentsQualiopi"
+    ],
+    "src/domain/scheduling/compliance/satisfaction-survey.ts": [
+      "enum FormState",
+      "aggregate SatisfactionSurvey"
+    ],
+    "src/application/services/session-lifecycle.ts": [
+      "enum LifecyclePhase",
+      "enum StepState",
+      "enum StepKey",
+      "value LifecycleStep",
+      "value SessionLifecycle",
+      "query GetSessionLifecycle"
+    ],
+    "src/domain/scheduling/session-schedule.ts": [
+      "value SessionSchedule"
+    ],
+    "src/domain/scheduling/compliance/program-snapshot.ts": [
+      "value ProgramSnapshot"
+    ],
+    "src/domain/scheduling/compliance/rating.ts": [
+      "value Rating"
+    ],
+    "src/domain/scheduling/compliance/skill-score.ts": [
+      "value SkillScore"
+    ],
+    "src/domain/scheduling/compliance/general-feedback.ts": [
+      "value GeneralFeedback"
+    ],
+    "src/domain/scheduling/compliance/evaluation-des-besoins.ts": [
+      "value ReponsesBesoins",
+      "aggregate EvaluationDesBesoins"
+    ],
+    "src/application/handlers/scheduling/open-emargement.ts": [
+      "domain service FeuilleEmargement",
+      "command OpenEmargement"
+    ],
+    "src/application/policies/auto-issue-attestations.ts": [
+      "reaction IssueAttestationsOnSessionCompleted"
+    ],
+    "src/application/handlers/scheduling/schedule-session.ts": [
+      "read-only entity Program",
+      "read-only entity Client",
+      "read-only entity Trainer"
+    ],
+    "src/application/handlers/scheduling/enroll-learner.ts": [
+      "read-only entity Learner"
+    ],
+    "src/application/handlers/scheduling/assign-session-manager.ts": [
+      "read-only entity Manager"
+    ],
+    "src/application/handlers/scheduling/remove-session.ts": [
+      "read-only entity PaymentRecord"
+    ],
+    "src/domain/scheduling/enrollment.ts": [
+      "entity Enrollment"
+    ],
+    "src/domain/scheduling/attendance-record.ts": [
+      "entity AttendanceRecord"
+    ],
+    "src/domain/scheduling/progress-record.ts": [
+      "entity ProgressRecord"
+    ],
+    "src/domain/scheduling/compliance/survey-criteria.ts": [
+      "enum TrainerRatingCriterion",
+      "enum ContentRatingCriterion"
+    ],
+    "src/domain/scheduling/compliance/attestation-de-formation.ts": [
+      "aggregate AttestationDeFormation"
+    ],
+    "src/domain/scheduling/compliance/learner-evaluation.ts": [
+      "aggregate LearnerEvaluation"
+    ],
+    "src/domain/scheduling/commands.ts": [
+      "command ScheduleSession",
+      "command UpdateSessionDates",
+      "command UpdateSessionLocation",
+      "command AssignTrainer",
+      "command UnassignTrainer",
+      "command AssignSessionManager",
+      "command UnassignSessionManager",
+      "command EnrollLearner",
+      "command UnenrollLearner",
+      "command RecordAttendance",
+      "command SignAttendance",
+      "command RecordProgress",
+      "command CompleteSession",
+      "command RemoveSession"
+    ],
+    "src/application/handlers/scheduling/invite-learners-to-sign.ts": [
+      "command InviteLearnersToSign",
+      "event SigningInvitationsSent"
+    ],
+    "src/domain/scheduling/compliance/commands.ts": [
+      "command IssueConvention",
+      "command SignConventionAsOrg",
+      "command SignConventionAsClient",
+      "command IssueAttestation",
+      "command SubmitSurvey",
+      "command CreateEvaluationsBesoinsForSession",
+      "command SubmitEvaluationBesoins",
+      "command SendConvocations",
+      "command SendCertificats",
+      "command EvaluateLearner"
+    ],
+    "src/application/handlers/compliance/create-survey.ts": [
+      "command CreateSurveysForSession"
+    ],
+    "src/domain/scheduling/events.ts": [
+      "event SessionPlanned",
+      "event SessionDatesUpdated",
+      "event SessionLocationUpdated",
+      "event TrainerAssigned",
+      "event TrainerUnassigned",
+      "event SessionManagerAssigned",
+      "event SessionManagerUnassigned",
+      "event LearnerEnrolled",
+      "event LearnerUnenrolled",
+      "event AttendanceRecorded",
+      "event AttendanceSigned",
+      "event ProgressRecorded",
+      "event SessionCompleted",
+      "event SessionRemoved"
+    ],
+    "src/domain/scheduling/error-events.ts": [
+      "error event SessionCapacityExceeded",
+      "error event SessionAlreadyCompleted",
+      "error event TrainerScheduleConflict",
+      "error event LearnerNotEnrolled",
+      "error event AttendanceAlreadyRecorded"
+    ],
+    "src/domain/scheduling/compliance/events.ts": [
+      "event ConventionIssued",
+      "event ConventionOrgSigned",
+      "event ConventionClientSigned",
+      "event AttestationIssued",
+      "event SurveyCreated",
+      "event SurveySubmitted",
+      "event BesoinsEvaluationCreated",
+      "event BesoinsEvaluationSubmitted",
+      "event ConvocationsSent",
+      "event CertificatsSent",
+      "event LearnerEvaluated"
+    ]
+  },
+  "codegraph": {
+    "model": "specy/codegraph/model.jsonl",
+    "insights": "specy/codegraph/model.insights.jsonl",
+    "domainFacts": "specy/codegraph/domain-facts.json",
+    "usedAs": "cross-check only; definitions were extracted from the source files read directly",
+    "fingerprints": {}
+  }
+}
