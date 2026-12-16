@@ -1,4 +1,7 @@
-![Specy.AI logo](./specy-ai-logo.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./specy-ai-logo-white.svg">
+  <img src="./specy-ai-logo.svg" alt="specy" width="200">
+</picture>
 
 > **The most critical aspect of software is the domain concepts it handles. Specy explicitly defines and structures these concepts to transform them directly into code.**
 
