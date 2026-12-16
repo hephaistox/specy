@@ -1,0 +1,1279 @@
+// =============================================================================
+// Specy — Domain Model Grammar (.domain)
+//
+// Normative concrete syntax for the domain metamodel.
+// Every production here has a counterpart in src/metamodels/DOMAIN-METAMODEL.md;
+// section references are given as (metamodel: <Section>).
+//
+// Two conformance levels share this grammar (metamodel: Conformance levels):
+// `strict` (the default, for designed models) and `observed` (for models
+// extracted from code), stated by a bounded context for everything written in
+// it. The clauses a strict model requires and an extraction cannot always
+// establish are written optional here (rule 22 lists them); the semantic rules at the foot of this
+// file say which are rejections under `strict` and findings under `observed`
+// (rules 21 to 28). Every other production is legal at both levels.
+//
+// EBNF (ISO 14977 style)
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Top-level structure
+//
+// The outer containers (organization > context > module) may be ELIDED: a file
+// may start at a context, a module, or a bare definition. An elided container is
+// implicit, not absent — a definition still belongs to exactly one module, which
+// belongs to exactly one context, which belongs to one organization.
+// -----------------------------------------------------------------------------
+
+domainFile       = { comment | topLevelElement } ;
+
+topLevelElement  = organizationDef
+                 | boundedContextDef
+                 | moduleDef
+                 | definition ;
+
+// -----------------------------------------------------------------------------
+// Organization  (metamodel: Organization)
+// -----------------------------------------------------------------------------
+
+// Subdomains may be declared before, between or after the bounded contexts; an
+// organization still has at least one bounded context.
+organizationDef  = "organization" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ requirementsSourceDecl ]
+                 , { comment | subdomainDecl }
+                 , boundedContextDef , { comment | subdomainDecl | boundedContextDef }
+                 , "}" ;
+
+// requirements-source may sit on the organization OR on a bounded context.
+requirementsSourceDecl = "requirements-source" , stringLiteral ;
+
+// -----------------------------------------------------------------------------
+// Subdomain  (metamodel: Subdomain)
+//
+// Problem space: a part of the business the organization has to deal with,
+// whether or not software exists for it, classified by its strategic value.
+// A bounded context (solution space) names the subdomains it models with
+// `models`. A subdomain has no body, hence no `satisfies`.
+//
+// `subdomain`, `core`, `supporting`, `generic` and `models` are keywords only in
+// these positions; elsewhere they remain ordinary identifiers.
+// -----------------------------------------------------------------------------
+
+subdomainDecl    = "subdomain" , typeName , subdomainClassification
+                 , [ description ] , [ metadataBlock ] ;
+
+subdomainClassification = "core" | "supporting" | "generic" ;
+
+// -----------------------------------------------------------------------------
+// Bounded Context  (metamodel: Bounded Context, Conformance levels)
+//
+// `conformance` fixes the level of everything written in the context; absent =
+// `strict`. A module or a definition written outside any context (an elided
+// context) is `strict` (rule 21). `strict` and `observed` are keywords only in
+// this position; elsewhere they remain ordinary identifiers.
+// -----------------------------------------------------------------------------
+
+boundedContextDef = "context" , typeName , [ shortname ] , [ conformance ] , [ description ] , [ metadataBlock ] , "{"
+                  , [ satisfiesDecl ]
+                  , [ requirementsSourceDecl ]
+                  , [ modelsClause ]
+                  , [ contextMapBlock ]
+                  , { comment | moduleDef | definition }
+                  , "}" ;
+
+shortname        = "(" , identifier , ")" ;
+
+conformance      = "strict" | "observed" ;
+
+// The subdomains this context is a model of. Each name must be a subdomain declared
+// by the organization (semantic rules 12 and 13 below).
+modelsClause     = "models" , typeName , { "," , typeName } ;
+
+// -----------------------------------------------------------------------------
+// Context Map — relations between bounded contexts
+// (metamodel: Context map patterns)
+// -----------------------------------------------------------------------------
+
+// Each entry states the DECLARING context's own position and pattern: inside X, "downstream Y : ACL" = X is downstream of Y and applies an ACL.
+contextMapBlock  = "map" , "{" , { comment | contextRelation } , "}" ;
+
+contextRelation  = upstreamRelation
+                 | downstreamRelation
+                 | symmetricRelation ;
+
+upstreamRelation   = "upstream"   , typeName , ":" , upstreamPattern ;
+downstreamRelation = "downstream" , typeName , ":" , downstreamPattern ;
+symmetricRelation  = "symmetric"  , typeName , ":" , symmetricPattern ;
+
+upstreamPattern   = "OHS" ;
+
+downstreamPattern = "CS" | "Conformist" | "ACL" ;
+
+symmetricPattern  = "SharedKernel" | "PublishedLanguage" | "Partnership" | "SeparateWays" ;
+
+// -----------------------------------------------------------------------------
+// Module  (metamodel: Module)
+//
+// A module's two interface relations are NOT symmetric and are declared apart:
+//   exposes    { ApiName }     — the module's public surface (API interfaces)
+//   requires   { SpiName }     — the capabilities it needs (SPI interfaces)
+//   depends on { ModuleName }  — other modules it depends on
+// -----------------------------------------------------------------------------
+
+moduleDef        = "module" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ requirementsSourceDecl ]   (* when the outer containers are elided,
+                                                   the module IS the top level *)
+                 , [ exposesBlock ]
+                 , [ requiresBlock ]
+                 , [ dependsBlock ]
+                 , { comment | definition }
+                 , "}" ;
+
+exposesBlock     = "exposes"  , "{" , typeName , { typeName } , "}" ;
+
+requiresBlock    = "requires" , "{" , typeName , { typeName } , "}" ;
+
+dependsBlock     = "depends" , "on" , "{" , typeName , { typeName } , "}" ;
+
+// -----------------------------------------------------------------------------
+// Definitions — all domain concepts within a module
+// -----------------------------------------------------------------------------
+
+definition       = enumDef
+                 | valueDef
+                 | entityDef
+                 | readOnlyEntityDef
+                 | aggregateDef
+                 | commandDef
+                 | queryDef
+                 | eventDef
+                 | externalEventDef
+                 | errorEventDef
+                 | temporalEventDef
+                 | domainServiceDef
+                 | applicationServiceDef
+                 | infrastructureServiceDef
+                 | repositoryDef
+                 | interfaceDef
+                 | reactionDef
+                 | invariantDef
+                 | agreementDef ;
+
+// -----------------------------------------------------------------------------
+// Interface — a port  (metamodel: Interface)
+//
+// Every interface declares its role.
+//   api interface — DRIVING port (inbound). It SELECTS operations that already
+//                   exist on entities, aggregates, domain or application services
+//                   and publishes exactly that subset. `exposes` names them.
+//   spi interface — DRIVEN port (outbound). It DEFINES the operations the domain
+//                   needs from an external capability. `describes` names the
+//                   infrastructure service or repository that fulfils the contract.
+// -----------------------------------------------------------------------------
+
+interfaceDef     = interfaceRole , "interface" , typeName
+                 , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , { comment | interfaceMember }
+                 , "}" ;
+
+interfaceRole    = "api" | "spi" ;
+
+interfaceMember  = exposesClause          (* api only *)
+                 | describesClause        (* spi only *)
+                 | operationSignature ;   (* spi: the contract; api: optional restatement *)
+
+exposesClause    = "exposes" , dotPath ;
+
+describesClause  = "describes" , typeName ;
+
+// A signature with no body. Preconditions on an interface operation reference
+// arguments only (metamodel: Precondition).
+operationSignature = identifier , "(" , [ paramList ] , ")" , [ ":" , fieldType ]
+                   , [ description ] , [ metadataBlock ]
+                   , [ "{" , [ satisfiesDecl ] , { conditionClause | comment } , "}" ] ;
+
+// -----------------------------------------------------------------------------
+// Satisfies — traceability link to system requirements
+// (metamodel: Convention, Requirement Traceability)
+//
+// Placement is uniform: ALWAYS the first element inside the body braces.
+// -----------------------------------------------------------------------------
+
+satisfiesDecl    = "satisfies" , "[" , requirementId , { "," , requirementId } , "]" ;
+
+requirementId    = "REQ" , "-" , idSegment , "-" , idNumber ;
+
+idSegment        = upperLetter , { upperLetter | digit | "-" } ;
+
+idNumber         = digit , digit , digit ;
+
+// -----------------------------------------------------------------------------
+// Enum (Referential)  (metamodel: Enums)
+//
+// Values are either primitive labels, primitive literals, or — with `of` — the
+// instances of a value type, which must then declare a `code` field.
+// -----------------------------------------------------------------------------
+
+enumDef          = "enum" , typeName , [ "of" , typeName ]
+                 , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ enumValue , { [ "," ] , enumValue } ]   (* one at least under strict: rule 22 *)
+                 , "}" ;
+
+enumValue        = identifier , [ "=" , literalValue ] , [ description ] ;
+
+// -----------------------------------------------------------------------------
+// Value Type  (metamodel: Value Type)
+// -----------------------------------------------------------------------------
+
+valueDef         = "value" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 ,   fieldsBlock
+                 , [ "operations" , "{" , { comment | valueOpDef } , "}" ]
+                 , [ invariantsBlock ]
+                 , "}" ;
+
+// A value operation returns a new value. Its body may carry the preconditions of
+// the "transactional constructor" (metamodel: Value Type).
+valueOpDef       = identifier , "(" , [ paramList ] , ")" , ":" , fieldType
+                 , [ description ] , [ metadataBlock ]
+                 , [ "{" , operationBody , "}" ] ;
+
+// -----------------------------------------------------------------------------
+// Entity  (metamodel: Entity)
+// -----------------------------------------------------------------------------
+
+entityDef        = "entity" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ identityDecl ]        (* required under strict: rule 22 *)
+                 , [ duplicateDetectionBlock ]
+                 ,   fieldsBlock
+                 , [ referencesBlock ]
+                 , [ operationsBlock ]
+                 , [ statesBlock ]
+                 , [ invariantsBlock ]
+                 , "}" ;
+
+identityDecl            = "identity" , fieldName , ":" , fieldType ;
+
+duplicateDetectionBlock = "duplicate" , "detection" , "{" , expression , "}" ;
+
+fieldsBlock             = "fields" , "{" , { comment | fieldDecl } , "}" ;
+
+referencesBlock         = "references" , "{" , { comment | referenceDecl } , "}" ;
+
+operationsBlock         = "operations" , "{" , { comment | operationDef } , "}" ;
+
+statesBlock             = "states" , "{" , { comment | stateMachineDef } , "}" ;
+
+invariantsBlock         = "invariants" , "{" , { comment | scopedInvariantDef } , "}" ;
+
+// -----------------------------------------------------------------------------
+// Read-only Entity (Master Data)  (metamodel: Read-only Entity)
+//
+// State owned by an upstream context or external system: observable here, not
+// mutable here. The operations block admits only SAFE clauses — there is no
+// `sets`, `creates` or `emits` — so the "no unsafe operations" rule is enforced
+// by the grammar, not by a validator.
+//
+// The projection write path lives OUTSIDE the domain layer, in the adapter named
+// by `projected-by`. It is therefore not modelled as an operation or a reaction.
+// -----------------------------------------------------------------------------
+
+readOnlyEntityDef = "read-only" , "entity" , typeName
+                  , [ description ] , [ metadataBlock ] , "{"
+                  , [ satisfiesDecl ]
+                  , [ sourcedFromClause ]  (* required under strict: rule 22 *)
+                  , [ syncedViaClause ]
+                  , [ projectedByClause ]
+                  , [ identityDecl ]       (* required under strict: rule 22 *)
+                  ,   fieldsBlock
+                  , [ referencesBlock ]
+                  , [ safeOperationsBlock ]
+                  , [ invariantsBlock ]
+                  , "}" ;
+
+// The source: a context or an external system, then, for a context of the model,
+// the entity the read-only entity is a copy of (`Ordering.Product`). The map says
+// which field of the source each slot takes (`title = name`); a slot it leaves out
+// takes the source's field of the same name.
+sourcedFromClause = "sourced-from" , ( typeName | stringLiteral ) , [ "." , typeName ]
+                  , [ "{" , [ sourceMapEntry , { [ "," ] , sourceMapEntry } ] , "}" ] ;
+
+sourceMapEntry    = fieldName , "=" , identifier , { "." , identifier } ;
+
+// An asynchronous projection says when it is refreshed: after each change of a
+// source instance (`on change`, the default), or on a schedule (a cron expression).
+syncedViaClause   = "synced-via" , syncPattern ;
+
+syncPattern       = "synchronous-query"
+                  | "asynchronous-projection" , [ refreshClause ] ;
+
+refreshClause     = "on" , "change"
+                  | "every" , stringLiteral ;
+
+// The infrastructure service (an ACL adapter) that refreshes the local read-model.
+// Meaningful only with `synced-via asynchronous-projection`.
+projectedByClause = "projected-by" , typeName ;
+
+safeOperationsBlock = "operations" , "{" , { comment | safeOpDef } , "}" ;
+
+safeOpDef         = identifier , "(" , [ paramList ] , ")" , [ ":" , fieldType ]
+                  , [ description ] , [ metadataBlock ] , "{"
+                  , [ satisfiesDecl ] , [ "safe" ]
+                  , { safeOperationClause }
+                  , "}" ;
+
+safeOperationClause = preconditionClause
+                    | postconditionClause
+                    | resolvesClause
+                    | serviceCallClause
+                    | safeForeachClause
+                    | returnsClause
+                    | comment ;
+
+safeForeachClause = "foreach" , dotPath , "as" , identifier , "{"
+                  , { safeOperationClause }
+                  , "}" ;
+
+// -----------------------------------------------------------------------------
+// Aggregate  (metamodel: Aggregate)
+//
+// An aggregate IS its root entity — it carries the identity, fields, operations,
+// states and invariants of the root directly. There is no separate `root` clause:
+// `entities { }` lists the NON-ROOT children of the cluster, which are reachable
+// only by navigating from the aggregate and derive no repository of their own.
+// They are 0..n: an aggregate without the clause is the cluster of its root alone.
+// -----------------------------------------------------------------------------
+
+aggregateDef     = "aggregate" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ identityDecl ]        (* required under strict: rule 22 *)
+                 , [ duplicateDetectionBlock ]
+                 ,   fieldsBlock
+                 , [ "entities" , "{" , typeName , { typeName } , "}" ]
+                 , [ referencesBlock ]
+                 , [ operationsBlock ]
+                 , [ statesBlock ]
+                 , [ invariantsBlock ]
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// References and cardinality
+// -----------------------------------------------------------------------------
+
+referenceDecl    = fieldName , ":" , typeName , cardinality , [ description ] ;
+
+cardinality      = unsignedInteger , ".." , ( unsignedInteger | "n" | "N" ) ;
+
+// -----------------------------------------------------------------------------
+// State Machine  (metamodel: State machine)
+// -----------------------------------------------------------------------------
+
+stateMachineDef  = "machine" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , { comment | stateDef | transitionDef }
+                 , "}" ;
+
+// A state carries its own invariants (which must hold while the entity occupies it).
+stateDef         = ( "state" | "final" ) , stateName , [ description ] , [ metadataBlock ]
+                 , [ "{" , [ satisfiesDecl ] , [ invariantsBlock ] , "}" ] ;
+
+// A transition is triggered by an entity operation, so `on` must be able to name
+// EITHER form of operation: an internal one (identifier) or a command-triggered
+// one (its "Label" string), or that one by the command it handles (typeName): the
+// operation that command triggers.
+//
+// Conditions on a transition are named and 0..n — a precondition declares its
+// violation reason, exactly as on an operation (metamodel: Condition).
+// A transition may declare the events it raises when it is taken, after those of
+// its operation: `pending --> failed on "Fail" { emits PaymentFailed { … } }`.
+// Such an `emits` may be guarded like an operation's (effectGuard).
+transitionDef    = transitionSource , "-->" , stateName , "on" , operationRef
+                 , [ description ] , [ metadataBlock ]
+                 , [ "{" , [ satisfiesDecl ] , { conditionClause | comment } , { emitsClause | comment } , "}" ] ;
+
+transitionSource = "[*]" | stateName ;
+
+stateName        = identifier ;
+
+operationRef     = identifier | typeName | stringLiteral ;
+
+// -----------------------------------------------------------------------------
+// Operations  (metamodel: Operation)
+//
+// Two forms:
+//   Command-triggered:  "Label" on CommandType { ... }
+//   Internal:           name(params) : ReturnType { ... }
+//
+// An operation is owned by exactly one artefact. The SAME body serves entity,
+// aggregate, value-type, domain-service and application-service operations — a
+// command may target a domain service, so a service operation must be able to
+// take a command and emit events just like an entity operation.
+//
+// There is NO event-triggered operation form: an event reaches a command only
+// through a `reaction` (metamodel: Reaction).
+// -----------------------------------------------------------------------------
+
+operationDef     = commandTriggeredOp | internalOp ;
+
+commandTriggeredOp = stringLiteral , "on" , typeName
+                   , [ description ] , [ metadataBlock ] , "{"
+                   , operationBody
+                   , "}" ;
+
+internalOp         = identifier , "(" , [ paramList ] , ")" , [ ":" , fieldType ]
+                   , [ description ] , [ metadataBlock ] , "{"
+                   , operationBody
+                   , "}" ;
+
+operationBody    = [ satisfiesDecl ] , [ safetyDecl ] , [ "idempotent" ]
+                 , { operationClause } ;
+
+// safe   = no mutation, read-only.  unsafe = mutates domain state.
+safetyDecl       = "safe" | "unsafe" ;
+
+operationClause  = preconditionClause
+                 | postconditionClause
+                 | resolvesClause
+                 | createsClause
+                 | setsClause
+                 | emitsClause
+                 | serviceCallClause
+                 | foreachClause
+                 | returnsClause
+                 | comment ;
+
+// -----------------------------------------------------------------------------
+// Conditions — precondition and postcondition
+// (metamodel: Condition (precondition and postcondition))
+//
+// A condition is scoped to a BEHAVIOR: an operation or a single transition.
+//
+// A precondition's enforcement is implicit and always rejection, so it declares
+// no strategy — but it MUST declare a violation reason (`rejects`).
+// A postcondition has neither: its failure is a defect, not a domain outcome.
+// -----------------------------------------------------------------------------
+
+conditionClause  = preconditionClause | postconditionClause ;
+
+// `raising` names the error event a refusal by this precondition raises.
+preconditionClause  = "precondition" , conditionName
+                    , [ description ] , [ metadataBlock ] , "{"
+                    , [ satisfiesDecl ]
+                    , expression
+                    , "}" , "rejects" , stringLiteral , [ "raising" , typeName ] ;
+
+postconditionClause = "postcondition" , conditionName
+                    , [ description ] , [ metadataBlock ] , "{"
+                    , [ satisfiesDecl ]
+                    , expression      (* may reference state_before, state_after and arguments *)
+                    , "}" ;
+
+conditionName    = identifier | stringLiteral ;
+
+// -----------------------------------------------------------------------------
+// Operation body clauses
+// -----------------------------------------------------------------------------
+
+resolvesClause    = "resolves" , typeName , "from" , dotPath ;
+
+createsClause     = "creates" , typeName , "{" , { assignmentClause } , "}" , [ effectGuard ] ;
+
+setsClause        = "sets" , typeName , "{" , { assignmentClause } , "}" , [ effectGuard ] ;
+
+// `emits` is the concrete syntax of the event's 1..1 "raised by" relation.
+emitsClause       = "emits" , typeName , [ "{" , { assignmentClause } , "}" ] , [ effectGuard ] ;
+
+assignmentClause  = fieldName , "=" , valueExpr ;
+
+serviceCallClause = dotPath , "(" , [ argList ] , ")" , [ description ] , [ effectGuard ] ;
+
+// The guard of an effect clause (metamodel: Guarded effect): the clause takes
+// effect only when the predicate holds, and the operation goes on either way.
+//   emits LargeOrderPlaced { orderId = Order.id } when { Order.totalAmount >= 10000 }
+// It is evaluated with the clause, over what the clause's own expressions read
+// (rule 28). `when` remains an ordinary identifier elsewhere: the `{` that
+// follows it tells the guard from a call `when(…)`.
+effectGuard       = "when" , "{" , expression , "}" ;
+
+returnsClause     = "returns" , valueExpr ;
+
+foreachClause     = "foreach" , dotPath , "as" , identifier , "{"
+                  , { operationClause }
+                  , "}" ;
+
+// -----------------------------------------------------------------------------
+// Command  (metamodel: Command)
+//
+// A command MUST carry an identifier: it is the correlation id of the causality
+// chain it opens (under `observed`, its absence is a finding: rule 22). Its
+// target and the operation it triggers are declared by the inverse edge — the
+// `"Label" on CommandType` operation of the owning artefact.
+// -----------------------------------------------------------------------------
+
+commandDef       = "command" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ identityDecl ]        (* required under strict: rule 22 *)
+                 ,   fieldsBlock
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Query  (metamodel: Query)
+//
+// A query is safe and idempotent by definition, and reads current state through
+// the read surface of a repository.
+// -----------------------------------------------------------------------------
+
+queryDef         = "query" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ "reads-from" , typeName ]   (* required under strict: rule 22 *)
+                 ,   fieldsBlock
+                 , [ "returns" , fieldType ]     (* required under strict: rule 22 *)
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Event (internal — raised by an operation within our bounded context)
+// (metamodel: Event, Internal Event)
+//
+//   about     — the entity this event is a fact about; the event's fields must
+//               then carry that entity's identifier.
+//   caused-by — the command or query that originated it (the causation link).
+// -----------------------------------------------------------------------------
+
+eventDef         = "event" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ aboutClause ]
+                 , [ causedByClause ]
+                 ,   fieldsBlock
+                 , "}" ;
+
+aboutClause      = "about" , typeName ;
+
+causedByClause   = "caused-by" , typeName ;
+
+// -----------------------------------------------------------------------------
+// External Event  (metamodel: External Event)
+//
+// Consumed from an upstream bounded context or external system. It is consumed
+// THROUGH A REACTION, exactly like an internal event — there is no `triggers`
+// clause naming commands directly, because that would skip the reaction's guard,
+// which is what lets this context decide whether the upstream fact still matters
+// to it.
+//
+// An upstream event consumed only to refresh a read-model is NOT an external
+// event: it belongs to the projection adapter (see Read-only Entity).
+// -----------------------------------------------------------------------------
+
+externalEventDef = "external" , "event" , typeName
+                 , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ "from" , ( typeName | stringLiteral ) ]   (* required under strict: rule 22 *)
+                 , [ aboutClause ]
+                 ,   fieldsBlock      (* must carry an id — the correlation id *)
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Error Event — raised by an operation on failure  (metamodel: Error Event)
+// -----------------------------------------------------------------------------
+
+errorEventDef    = "error" , "event" , typeName
+                 , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ aboutClause ]
+                 , [ causedByClause ]
+                 ,   fieldsBlock
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Temporal Event — a domain fact caused by the passage of time
+// (metamodel: Temporal Event)
+//
+// Time alone is never the cause: every temporal event is anchored to a domain
+// reference — an event, an entity instant field, or a standing schedule.
+//
+// `about` binds the entity whose state the guard reads.
+//
+// Three flavors:
+//   relative:  fires after a duration from a reference event
+//   absolute:  fires at an instant described by an entity field
+//   recurring: fires on each occurrence of a schedule expression
+// -----------------------------------------------------------------------------
+
+temporalEventDef = relativeTemporalEvent
+                 | absoluteTemporalEvent
+                 | recurringTemporalEvent
+                 | unanchoredTemporalEvent ;   (* observed only: rule 22 *)
+
+relativeTemporalEvent = "temporal" , "event" , typeName
+                      , [ description ] , [ metadataBlock ] , "{"
+                      , [ satisfiesDecl ]
+                      , [ aboutClause ]
+                      ,   "reference" , typeName
+                      ,   "offset" , valueExpr      (* e.g. ride.estimatedArrival + 5 minutes *)
+                      , [ guardBlock ]
+                      ,   fieldsBlock
+                      , "}" ;
+
+absoluteTemporalEvent = "temporal" , "event" , typeName
+                      , [ description ] , [ metadataBlock ] , "{"
+                      , [ satisfiesDecl ]
+                      , [ aboutClause ]
+                      ,   "instant" , dotPath
+                      , [ guardBlock ]
+                      ,   fieldsBlock
+                      , "}" ;
+
+recurringTemporalEvent = "temporal" , "event" , typeName
+                       , [ description ] , [ metadataBlock ] , "{"
+                       , [ satisfiesDecl ]
+                       , [ aboutClause ]
+                       ,   "schedule" , stringLiteral
+                       , [ guardBlock ]
+                       ,   fieldsBlock
+                       , "}" ;
+
+// A temporal event whose anchor an extraction could not state: legal in an
+// `observed` context only, where its absence is the finding `no-anchor`.
+unanchoredTemporalEvent = "temporal" , "event" , typeName
+                        , [ description ] , [ metadataBlock ] , "{"
+                        , [ satisfiesDecl ]
+                        , [ aboutClause ]
+                        , [ guardBlock ]
+                        ,   fieldsBlock
+                        , "}" ;
+
+// Evaluated at firing time. If false, the event is silently suppressed — no fact
+// is recorded and no reaction triggers. This is what absorbs cancellation.
+guardBlock       = "guard" , "{" , expression , "}" ;
+
+// -----------------------------------------------------------------------------
+// Domain Service  (metamodel: Domain Service)
+//
+// Operations spanning several entities or aggregates. It may be targeted by a
+// command and may change entity state, so it uses the full operation form.
+// -----------------------------------------------------------------------------
+
+domainServiceDef = "domain" , "service" , typeName
+                 , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ callsBlock ]
+                 ,   operationsBlock
+                 , "}" ;
+
+// The infrastructure services this service depends on (through their SPIs).
+callsBlock       = "calls" , "{" , typeName , { typeName } , "}" ;
+
+// -----------------------------------------------------------------------------
+// Application Service  (metamodel: Application Service)
+//
+// Orchestrates use cases; contains no domain logic. It is reached through an API
+// interface — the driving port.
+// -----------------------------------------------------------------------------
+
+applicationServiceDef = "application" , "service" , typeName
+                      , [ description ] , [ metadataBlock ] , "{"
+                      , [ satisfiesDecl ]
+                      , [ exposedByClause ]
+                      ,   operationsBlock
+                      , "}" ;
+
+exposedByClause  = "exposed-by" , typeName ;
+
+// -----------------------------------------------------------------------------
+// Infrastructure Service  (metamodel: Infrastructure Service)
+//
+// An adapter fulfilling an SPI contract. The domain model records the SIGNATURES
+// it provides, never an adapter body — the implementation lives outside the model.
+// The Anti-Corruption Layer is an infrastructure service.
+// -----------------------------------------------------------------------------
+
+infrastructureServiceDef = "infrastructure" , "service" , typeName
+                         , [ description ] , [ metadataBlock ] , "{"
+                         , [ satisfiesDecl ]
+                         , [ describedByClause ]
+                         ,   "operations" , "{" , { comment | operationSignature } , "}"
+                         , "}" ;
+
+describedByClause = "described-by" , typeName ;
+
+// -----------------------------------------------------------------------------
+// Repository  (metamodel: Repository)
+//
+// A collection-like persistence port DERIVED from an entity or aggregate — never
+// hand-authored. It is a kind of infrastructure service, so it too is described
+// by an SPI, and its operations are signatures only.
+//
+// A repository derived from a read-only entity is itself `read-only`: it exposes
+// getById / findByField / search, never store or remove.
+// -----------------------------------------------------------------------------
+
+repositoryDef    = [ "read-only" ] , "repository" , typeName , [ "for" , typeName ]   (* required under strict: rule 22 *)
+                 , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 , [ describedByClause ]
+                 , { comment | operationSignature }
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Reaction  (metamodel: Reaction)
+//
+// THE ONLY WAY AN EVENT CAUSES A COMMAND. Uniform across all four event types —
+// internal, external, error and temporal. An event never reaches a command
+// directly.
+//
+// The guard is a predicate over domain state, evaluated when the event arrives.
+// A reaction with no guard fires on every occurrence of its trigger.
+// -----------------------------------------------------------------------------
+
+// The command's fields may be mapped from the event (`event.<field>`) and from the
+// instance it is about; a field left out is filled by name.
+reactionDef      = "reaction" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 ,   "triggered-by" , typeName , { "," , typeName }
+                 , [ guardBlock ]
+                 ,   "effects" , typeName , [ "{" , { assignmentClause } , "}" ]
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Invariant  (metamodel: Invariant)
+//
+// A named boolean expression over state that must hold at every observable point
+// of its consistency boundary. EVERY invariant declares its enforcement strategy.
+//
+// Top-level form: scoped by `on`, which takes a dot-path so an invariant can be
+// scoped to an entity (`on Order`) or to one of its states (`on Order.paid`).
+// -----------------------------------------------------------------------------
+
+invariantDef     = "invariant" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 ,   "on" , dotPath
+                 ,   "must" , "{" , expression , "}"
+                 ,   "enforcement" , enforcementStrategy
+                 , "}" ;
+
+enforcementStrategy = "rejection"                    (* refuse the operation; no state change *)
+                    | "compensation" , [ typeName ]  (* accept, then issue a corrective command;
+                                                        the command is required under strict: rule 22 *)
+                    | "alert" ;                      (* record the violation for review *)
+
+// Scoped form: inside an `invariants { }` block, the owner is the enclosing
+// entity, aggregate, value type or state, so no `on` clause is needed.
+scopedInvariantDef = identifier , [ "(" , [ paramList ] , ")" ]
+                   , [ description ] , [ metadataBlock ] , "{"
+                   , [ satisfiesDecl ]
+                   ,   expression
+                   ,   "enforcement" , enforcementStrategy
+                   , "}" ;
+
+// -----------------------------------------------------------------------------
+// Agreement — a property spanning several aggregates  (metamodel: Agreement)
+//
+// No single transaction can verify it, so it is maintained by coordination
+// (a reconciliation) rather than enforced atomically. Bilateral (2) or
+// multilateral (n) — never unilateral.
+// -----------------------------------------------------------------------------
+
+agreementDef     = "agreement" , typeName , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 ,   "participants" , "{" , typeName , "," , typeName , { "," , typeName } , "}"
+                 ,   "predicate" , "{" , expression , "}"
+                 ,   reconciliationDef
+                 , "}" ;
+
+// -----------------------------------------------------------------------------
+// Reconciliation — the enforcement counterpart of an agreement
+// (metamodel: Reconciliation)
+// -----------------------------------------------------------------------------
+
+reconciliationDef = "reconciliation" , typeName , [ description ] , [ metadataBlock ] , "{"
+                  , [ satisfiesDecl ]
+                  ,   "trigger" , reconciliationTrigger
+                  ,   "detection" , detectionStrategy
+                  ,   "compensation" , "{" , typeName , { "," , typeName } , "}"
+                  , [ "coordination" , coordinationStyle ]
+                  , [ escalationChainDef ]
+                  , "}" ;
+
+reconciliationTrigger = "event" , typeName , { "," , typeName }   (* reactive *)
+                      | "schedule" , stringLiteral ;              (* periodic *)
+
+detectionStrategy = "query" | "event-sourced" ;
+
+coordinationStyle = "choreography" | "orchestration" ;
+
+// -----------------------------------------------------------------------------
+// Escalation Chain — ordered recovery steps when compensation fails
+// (metamodel: Escalation chain)
+//
+// An escalation chain MUST TERMINATE. The rule is encoded structurally rather
+// than left to a validator: the chain is zero or more non-terminal steps followed
+// by exactly one terminal step. `retry` and `compensate` can themselves fail, so
+// they cannot end the chain; `alert`, `suspend` and `manual` are end states.
+// -----------------------------------------------------------------------------
+
+escalationChainDef = "escalation" , [ description ] , [ metadataBlock ] , "{"
+                   , [ satisfiesDecl ]
+                   , { nonTerminalStep }
+                   , terminalStep
+                   , "}" ;
+
+nonTerminalStep  = "step" , identifier , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 ,   "when" , "{" , expression , "}"
+                 ,   "action" , nonTerminalAction
+                 , "}" ;
+
+terminalStep     = "step" , identifier , [ description ] , [ metadataBlock ] , "{"
+                 , [ satisfiesDecl ]
+                 ,   "when" , "{" , expression , "}"
+                 ,   "action" , terminalAction
+                 , "}" ;
+
+nonTerminalAction = "retry" , "(" , unsignedInteger , ")"   (* max attempts *)
+                  | "compensate" , "{" , typeName , { "," , typeName } , "}" ;
+
+terminalAction   = "alert" , stringLiteral
+                 | "suspend"
+                 | "manual" , stringLiteral ;
+
+// -----------------------------------------------------------------------------
+// Fields
+// -----------------------------------------------------------------------------
+
+fieldDecl        = fieldName , ":" , fieldType , { constraint }
+                 , [ description ] , [ satisfiesDecl ] ;
+
+fieldName        = identifier ;
+
+fieldType        = primitiveType
+                 | collectionType
+                 | typeName
+                 | opaqueType ;
+
+// A type the type language has no word for, as the code writes it
+// (`opaque "java.lang.StringBuilder"`, `opaque "Order | Order[]"`); `opaque "?"`
+// where the code writes none. `observed` only (rule 23) (metamodel: Opaque).
+// `opaque` is a keyword only before a string literal, in a type or an expression;
+// elsewhere it remains an ordinary identifier.
+opaqueType       = "opaque" , stringLiteral ;
+
+primitiveType    = "string"
+                 | "int" | "integer"
+                 | "long"
+                 | "decimal"
+                 | "boolean"
+                 | "date"
+                 | "datetime"
+                 | "time"
+                 | "duration"
+                 | "uuid"
+                 | "void" ;   (* an operation that returns nothing *)
+
+collectionType   = ( "list" | "set" | "map" ) , "<" , fieldType , [ "," , fieldType ] , ">" ;
+
+// -----------------------------------------------------------------------------
+// Constraints
+//
+// `code` marks the field by which an enum's value-type instances are referenced
+// (metamodel: Enums — "the value type must declare a code field").
+// -----------------------------------------------------------------------------
+
+constraint       = "required"
+                 | "optional"
+                 | "unique"
+                 | "immutable"
+                 | "ordered"
+                 | "code"
+                 | "default" , "(" , literalValue , ")"
+                 | "min" , "(" , number , ")"
+                 | "max" , "(" , number , ")"
+                 | "range" , "(" , number , "," , number , ")"
+                 | "minLength" , "(" , unsignedInteger , ")"
+                 | "maxLength" , "(" , unsignedInteger , ")"
+                 | "pattern" , "(" , stringLiteral , ")"
+                 | "scale" , "(" , unsignedInteger , ")"      (* a decimal field: its decimals *)
+                 | "past"
+                 | "future"
+                 | "pastOrPresent"
+                 | "futureOrPresent" ;
+
+// -----------------------------------------------------------------------------
+// Parameters and arguments
+// -----------------------------------------------------------------------------
+
+paramList        = paramDecl , { "," , paramDecl } ;
+
+paramDecl        = identifier , ":" , fieldType ;
+
+// A call's arguments are all named or all positional. `name = value` is a named
+// argument wherever both readings are possible; a comparison passed as a positional
+// argument is written in parentheses: `f((a = b))`.
+argList          = namedArgList
+                 | expression , { "," , expression } ;
+
+namedArgList     = namedArg , { "," , namedArg } ;
+
+namedArg         = identifier , "=" , valueExpr ;
+
+// -----------------------------------------------------------------------------
+// Description — :: operator
+// Attaches a human-readable description to any construct. Does not change semantics.
+// -----------------------------------------------------------------------------
+
+description      = "::" , stringLiteral ;
+
+// -----------------------------------------------------------------------------
+// Metadata — arbitrary key/value annotations
+// -----------------------------------------------------------------------------
+
+metadataBlock    = "meta" , "{" , { metadataEntry } , "}" ;
+
+metadataEntry    = identifier , "=" , literalValue ;
+
+// -----------------------------------------------------------------------------
+// Expressions
+//
+// The expression language is orthogonal to the metamodel: the metamodel only ever
+// says "a predicate expression" or "a value expression". What follows is therefore
+// descriptive of the language, not derived from a metamodel concept.
+//
+// Precedence, loosest to tightest:
+//   ?:  <  or  <  and  <  not  <  comparison  <  + -  <  * /  <  unary
+// -----------------------------------------------------------------------------
+
+expression       = coalesceExpr ;
+
+// Elvis / null-coalescing: `a ?: b` is `b` when `a` is null.
+coalesceExpr     = orExpr , { "?:" , orExpr } ;
+
+orExpr           = andExpr , { "or" , andExpr } ;
+
+andExpr          = notExpr , { "and" , notExpr } ;
+
+notExpr          = [ "not" ] , comparison ;
+
+// A comparison may be followed by a ternary tail: `cond ? whenTrue : whenFalse`.
+comparison       = addExpr , [ compTail ] , [ ternaryTail ] ;
+
+compTail         = compOp , addExpr
+                 | "matches" , ( stringLiteral | regexLiteral )
+                 | "contains" , dotPath
+                 | "does" , "not" , "contain" , dotPath ;
+
+ternaryTail      = "?" , valueExpr , ":" , valueExpr ;
+
+compOp           = "=" | "!=" | ">" | "<" | ">=" | "<=" ;
+
+addExpr          = mulExpr , { ( "+" | "-" ) , mulExpr } ;
+
+mulExpr          = unaryExpr , { ( "*" | "/" ) , unaryExpr } ;
+
+unaryExpr        = opaqueExpr
+                 | ifExpr
+                 | everyExpr
+                 | quantifierExpr
+                 | dotPath , "is" , "defined"
+                 | dotPath , "is" , "not" , "defined"
+                 | dotPath , "is" , "null"
+                 | dotPath , "is" , "not" , "null"
+                 | dotPath , "in" , "{" , valueList , "}"
+                 | dotPath , "not" , "in" , "{" , valueList , "}"
+                 | durationLiteral
+                 | callExpr
+                 | dotPath
+                 | literal
+                 | "(" , expression , ")" ;
+
+// An expression that cannot be stated in this language, worded as the code or a
+// reading words it: `opaque "the quantity is zero or more"`. It is a predicate
+// or a value nobody can evaluate, and its text names nothing a rule resolves.
+// `observed` only (rule 23) (metamodel: Opaque).
+opaqueExpr       = "opaque" , stringLiteral ;
+
+// if — logical implication (if A then B ≡ not A or B).
+ifExpr           = "if" , expression , "{" , expression , "}"
+                 | "if" , expression , "then" , expression , "else" , expression ;
+
+// every — universal quantifier over a collection. The binder is an identifier,
+// matching `foreach ... as <identifier>`.
+everyExpr        = "every" , identifier , "in" , dotPath , "{" , expression , "}" ;
+
+// exists / forall — quantifiers with an optional filter.
+quantifierExpr   = ( "exists" | "forall" ) , identifier , "in" , dotPath
+                 , [ "where" , expression ] ;
+
+// A duration value. Needed by a relative temporal event's offset, e.g.
+//   offset ride.estimatedDriverArrivalTime + 5 minutes
+// Spaced form: `5 minutes`. Compact form: `5min`, `24h`, `30days`, `2businessDays` —
+// one lexical token, the unit adjacent to the number (no whitespace), followed by no
+// letter, digit or underscore. The compact units are no keywords: `d`, `h`, `s`, `w`,
+// `y` and `ms` are identifiers everywhere else.
+durationLiteral  = unsignedInteger , durationUnit
+                 | compactDuration ;
+
+durationUnit     = "seconds" | "minutes" | "hours" | "days"
+                 | "weeks" | "months" | "years"
+                 | "min" | "businessDay" | "businessDays" ;
+
+compactDuration  = unsignedInteger , ( durationUnit | compactDurationUnit ) ;   (* one token, no space *)
+
+compactDurationUnit = "ms" | "s" | "h" | "d" | "w" | "y" ;
+
+// A call. One production covers both a built-in function and a service call —
+// they are indistinguishable syntactically, and resolving which is which needs a
+// symbol table, not the grammar.
+//
+// Built-ins: count, sum, min, max, avg, abs, size, isEmpty, isNotEmpty, append,
+//            now, today.
+callExpr         = dotPath , "(" , [ argList ] , ")" ;
+
+// -----------------------------------------------------------------------------
+// Dot-path: references to fields across the model
+//
+// `?.` is safe navigation: it yields null instead of failing on a null receiver.
+// `[ expr ]` subscripts a collection.
+// -----------------------------------------------------------------------------
+
+dotPath          = pathSegment , { ( "." | "?." ) , pathSegment } ;
+
+pathSegment      = identifier , [ "[" , expression , "]" ] ;   (* a quoted text is a literal, never a segment *)
+
+// -----------------------------------------------------------------------------
+// Value expressions (right-hand side of assignments, offsets, arguments)
+// -----------------------------------------------------------------------------
+
+valueExpr        = arrayLiteral | expression ;
+
+arrayLiteral     = "[" , valueExpr , { "," , valueExpr } , "]" ;
+
+valueList        = valueExpr , { "," , valueExpr } ;
+
+// -----------------------------------------------------------------------------
+// Literals and identifiers
+// -----------------------------------------------------------------------------
+
+literalValue     = stringLiteral | number | "true" | "false" | "null" ;
+
+literal          = literalValue ;
+
+// A bracketed regex used by `matches`, e.g. [a-zA-Z0-9-]+
+regexLiteral     = "[" , { character } , "]" , [ "*" | "+" | "?" ] ;
+
+stringLiteral    = '"' , { character } , '"' ;
+
+number           = [ "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
+
+unsignedInteger  = digit , { digit } ;
+
+typeName         = pascalCaseId | quotedName ;
+
+// An identifier may be either case. Convention (and the DSL style guide) is
+// camelCase for field names, enum values and operation names; PascalCase is
+// reserved for type names.
+//
+// IMPLEMENTATION NOTE: the Langium parser lexes PascalCase as TYPE_NAME before it
+// tries ID, and accepts it wherever an identifier stands where nothing else may
+// start with a type name: a context shortname (`ORD`), an operation, a parameter,
+// an identity, a reference, a field, an enum value, a state, a scoped invariant,
+// a condition, an escalation step, an assignment's field, a quantifier's binder.
+// Two positions take camelCase only there: a call's named argument, since
+// `f(Status = x)` is read as a comparison passed positionally, and a metadata
+// key. The tree-sitter (GLR) parser accepts both everywhere. A capitalised name
+// in those two positions is written quoted (`@"Status"`), and both parsers agree.
+identifier       = camelCaseId | pascalCaseId | quotedName ;
+
+pascalCaseId     = upperLetter , { letter | digit } ;
+
+camelCaseId      = lowerLetter , { letter | digit } ;
+
+// A QUOTED NAME is a name the two rules above cannot hold, as the code spells it
+// (metamodel: Names and quoting): a string literal prefixed with `@`, not empty,
+// on one line — `@"Basket.Line"`, `@"packages/order/src/routes.ts"`, `@"#secret"`,
+// `@"reference"`. It is legal wherever a type name or an identifier is, declared
+// or referenced, at both levels. It is ONE segment whatever it contains (its dots
+// qualify nothing), it is never a keyword, and it is the same name as its bare
+// spelling when it has one: `@"Order"` is `Order` (rule 24). The string has no
+// escape, as every string of this grammar: a name holding `"` cannot be written.
+quotedName       = "@" , '"' , character , { character } , '"' ;
+
+// -----------------------------------------------------------------------------
+// Comments
+//
+// A comment may appear between any two tokens. Four forms are conventions the
+// tooling reads; all four are still comments to this grammar, and none is
+// carried by the JSON, YAML or Markdown encodings (metamodel: Convention,
+// Findings, Evidence and basis):
+//   `// source: path:start-end [basis]`  an EVIDENCE anchor: the source location
+//                                  of the element, or of the clause, it follows.
+//                                  Expected on every element of an `observed`
+//                                  context, conventionally on the line after its
+//                                  header. The basis word says how what follows
+//                                  is known; absent = `declared` (rule 27).
+//   `// basis: <basis>`            the basis alone, where nothing anchors the
+//                                  element (a context, a package): rule 27.
+//   `// description: <basis>`      the basis of the element's `::` description,
+//                                  where it is not the element's own; likewise
+//                                  `// pattern: <basis>` after a context-map
+//                                  entry, for its pattern: rule 27.
+//   `// FINDING: <code>: <text>`   a FINDING: what the extraction says about the
+//                                  element, or the clause, it follows. The code
+//                                  is one of a closed list (rule 26).
+//
+// basis            = "declared" | "derived" | "generated" | "claimed" | "said" ;
+// -----------------------------------------------------------------------------
+
+comment          = "//" , { character } , newline ;
+
+// -----------------------------------------------------------------------------
+// Character classes
+// -----------------------------------------------------------------------------
+
+upperLetter      = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I"
+                 | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R"
+                 | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z" ;
+
+lowerLetter      = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i"
+                 | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r"
+                 | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
+
+letter           = upperLetter | lowerLetter ;
+
+digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+
+character        = letter | digit | " " | "!" | "@" | "#" | "$" | "%" | "^"
+                 | "&" | "*" | "(" | ")" | "-" | "_" | "=" | "+" | "["
+                 | "]" | "{" | "}" | "|" | "\\" | ":" | ";" | "'" | ","
+                 | "." | "<" | ">" | "/" | "?" | "~" | "`" ;
+
+newline          = "\n" ;
+
+// =============================================================================
+// Semantic rules — TRUE of the metamodel, NOT expressible in a context-free
+// grammar. These belong to the validator (src/langium/specy-domain/src/language/
+// specy-domain-validator.ts), not here.
+//
+//  1. An event declared `about E` must carry a field referencing E's identifier.
+//  2. An internal or error event is raised by exactly ONE operation (1..1
+//     "raised by"): no two operations may `emits` the same event type.
+//  3. A command produces at least one event (1..n): the operation it triggers
+//     must contain at least one `emits`.
+//  4. A command is targeted by exactly ONE operation (1..1): no two artefacts may
+//     both declare `"..." on C` for the same command C.
+//  5. A non-root child entity listed in an aggregate's `entities { }` must NOT
+//     have a repository derived for it.
+//  6. A state machine has exactly one start state (one `[*] --> s` transition).
+//     Under `observed` a machine may have none: the code names none. (The domain
+//     validator does not check this rule at either level; the RDF shapes do.)
+//  7. Multiple state machines on one entity must govern DISJOINT aspects of state.
+//  8. `projected-by` is meaningful only with `synced-via asynchronous-projection`.
+//  9. An `spi interface` must have exactly one `describes`; an `api interface`
+//     must have none, and its `exposes` dot-paths must resolve to operations owned
+//     by an entity, aggregate, domain service or application service of its module.
+//     An spi that names no provider is reported under `strict`; under `observed`
+//     its absence is the finding `no-provider` (rule 26).
+// 10. An enum declared `of V` requires V to have exactly one `code` field.
+// 11. Recomputation heuristic: when a temporal event's `offset` or `instant`
+//     depends on a mutable value, the deadline must follow that value: the event
+//     that changes it is (or raises) the reference event of a relative temporal
+//     event, or the value is the instant field of an absolute one. A reaction
+//     cannot re-arm a deadline. Absence is a modeling gap, detectable by audit.
+// 12. Every name in a context's `models` clause must be a subdomain declared by
+//     the organization the context belongs to.
+// 13. When an organization declares at least one subdomain, every one of its
+//     bounded contexts states `models` (1..n); a context that does not is
+//     reported. An organization that declares no subdomain is unconstrained, so
+//     models written before subdomains existed stay valid.
+// 14. `raising E` names an error event.
+// 15. A reaction's `effects C { … }` maps fields of C, each once.
+// 16. `sourced-from Context.Entity { slot = field }`: the entity is an entity or
+//     aggregate of that context, each slot a member of the read-only entity,
+//     mapped once, each field a member of the source entity.
+// 17. A refresh clause (`on change`, `every "…"`) is on an asynchronous
+//     projection; a schedule is a cron expression of five or six fields.
+// 18. `scale(n)` is on a decimal field, n a whole number.
+// 19. Advisory: a one-segment name in an expression names something the model
+//     declares (a field, reference, identity, parameter, variable, enum member,
+//     state, command binding or definition); a bare name is never a text. A
+//     name derived from an aggregate's child no reference names (`books` for
+//     `entities { Book }`) is read as that collection, and reported.
+// 20. Advisory: a type name in a field, identity or parameter is declared by a
+//     file of the model (the files of one organization, read together).
+//
+// Rules 21 to 28 are tagged with the conformance level they apply at: [both]
+// applies identically at both levels; [strict: reject / observed: finding] is a
+// rejection in a `strict` context and a reported finding in an `observed` one;
+// [observed only] concerns what only an `observed` context writes. A finding is
+// named by its code (rule 26). Rules 1 to 20 apply at both levels.
+//
+// 21. Conformance level [both]: a context's level governs every module and
+//     definition written in it. A file, a module or a definition outside any
+//     context is `strict`. Each context of an organization states its own level.
+//     A `strict` model that validates with no error and no warning validates
+//     as well with the level word changed to `observed`, with no finding
+//     (metamodel: Conformance levels).
+// 22. Required clauses [strict: reject / observed: finding]: an entity, an
+//     aggregate, a read-only entity and a command declare an `identity`
+//     (`no-identity`); a read-only entity states `sourced-from` (`no-source`); a
+//     query states `reads-from` (`no-repository`) and `returns` (`no-return`);
+//     `enforcement compensation` names its command (`no-compensating-command`);
+//     a repository, read-only or not, names its entity with `for`
+//     (`no-entity`); an external event states `from` (`no-source`); a temporal
+//     event has an anchor (`no-anchor`); an enum lists at least one value
+//     (`no-value`).
+// 23. Opaque [strict: reject / observed: finding]: `opaque "…"` shall not appear in a `strict` context,
+//     as a type or as an expression. Under `observed` each is the finding
+//     `opaque`. An opaque expression is not evaluated and its text is not read
+//     for names (rule 19 does not apply to it); an opaque type has no members.
+// 24. Names [both]: a quoted name `@"…"` is not empty and holds no line break,
+//     is ONE segment whatever it contains, and is never a keyword. Names are
+//     compared as their text: `@"Order"` and `Order` are the same name, declared
+//     or referenced. The case conventions of the identifiers are not checked on
+//     a quoted name.
+// 25. Executability [both]: a model holding an `opaque` expression, or a
+//     clause rule 22 lets an `observed` context leave out, is a description; a
+//     tool that runs a model (an interpreter, a generator of instances) may
+//     refuse it, and shall not evaluate an opaque expression.
+// 26. Findings [observed only]: a finding is written
+//     `// FINDING: <code>: <text>` after the element, or the clause, it is
+//     about; the text is free and the codes are a closed list (metamodel:
+//     Findings). An unknown code, or a finding in a `strict` context, is
+//     reported. A RECOMPUTABLE finding follows from the text of the model, and a
+//     validator reports it whether or not it is written: `no-identity`,
+//     `no-source`, `no-repository`, `no-return`, `no-compensating-command`,
+//     `no-entity`, `no-anchor`, `no-value` (rule 22), `no-provider` (rule 9),
+//     `opaque` (rule 23). A TESTIMONY is a
+//     fact about the code that the text does not hold; only the extraction can
+//     give it, and it shall be written: `candidate-concept`, `unowned-operation`,
+//     `misplaced-behaviour`, `safe-disagrees`, `implied-command`,
+//     `implied-query`, `implied-event`, `unraised-event`,
+//     `unanchored-precondition`, `unguarded-write`, `unevidenced-transition`,
+//     `unknown-state`, `unqualified-dependency`, `mutual-dependency`.
+// 27. Evidence and basis [observed only, advisory]: every element and clause
+//     of an `observed` context should carry a `// source:` anchor, or a
+//     `// basis:` comment where nothing anchors it. The basis words are one
+//     vocabulary with the Data & Operation model's: `declared`, a fact read in
+//     the code (the default when no word is written); `derived`, computed from
+//     facts; `generated`, a fact of code a generator produced; `claimed`, a
+//     reading (a person's or a model's) whose references were checked; `said`,
+//     a person's statement in a file the extraction was given. A description is
+//     always a reading: where the element's own basis is not `claimed`,
+//     `// description: claimed` says so; a context-map entry's pattern may
+//     rest on another basis than its position, `// pattern: said`. No rule reads the words; they tell a
+//     reviewer what to check first.
+// 28. Guarded effect [both]: the guard of an effect clause (`creates`, `sets`,
+//     `emits` or a service call, followed by `when { p }`) is a predicate. It is
+//     evaluated with its clause, over what the clause's own expressions may
+//     read: the arguments, the resolved and created instances, and the variable
+//     of an enclosing `foreach`. The guard of a `creates`, a `sets` or a call
+//     sees the state the earlier clauses left, in the order of the body; the
+//     guard of an `emits` sees, like its payload, the state the operation
+//     leaves. When it does not hold the clause has no effect and the
+//     operation goes on: a guard never refuses (that is a precondition) and has
+//     no other arm (that is another guarded clause, or a conditional expression
+//     in an assignment). A guarded `emits` still counts for rules 2 and 3. Under
+//     `observed` the predicate may be `opaque` (rule 23).
+// =============================================================================
