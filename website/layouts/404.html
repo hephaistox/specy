@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 — Page Not Found | {{ .Site.Title }}</title>
+    <link rel="icon" type="image/svg+xml" href="/img/specy-ai-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+    {{ $styles := resources.Get "css/main.css" | css.PostCSS }}
+    <link rel="stylesheet" href="{{ $styles.RelPermalink }}">
+    <style>
+        .error-page {
+            min-height: calc(100vh - 68px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 2rem;
+        }
+
+        .error-inner {
+            text-align: center;
+            max-width: 560px;
+        }
+
+        .error-code {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            color: #E46863;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .error-code::before,
+        .error-code::after {
+            content: '';
+            display: block;
+            height: 1px;
+            width: 3rem;
+            background: #E46863;
+            opacity: 0.5;
+        }
+
+        .error-heading {
+            font-family: 'EB Garamond', Georgia, serif;
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 700;
+            color: #1B2A35;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            margin: 0 0 1.25rem;
+        }
+
+        .error-sub {
+            font-family: 'IBM Plex Sans Condensed', sans-serif;
+            font-size: 1rem;
+            color: #6B7280;
+            line-height: 1.65;
+            margin: 0 0 2.5rem;
+        }
+
+        .error-struct {
+            display: inline-block;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            background: #F3F1EE;
+            border: 1px solid #E0DDD8;
+            border-radius: 8px;
+            padding: 1.25rem 1.75rem;
+            text-align: left;
+            color: #9A8F87;
+            line-height: 1.8;
+            margin-bottom: 2.75rem;
+        }
+
+        .error-struct .token-key   { color: #1B2A35; }
+        .error-struct .token-val   { color: #E46863; }
+        .error-struct .token-dim   { color: #B8B2AC; }
+
+        .error-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body class="specy-body">
+    {{ partial "header.html" . }}
+
+    <div class="error-page">
+        <div class="error-inner">
+
+            <p class="error-code">404 — Not Found</p>
+
+            <h1 class="error-heading">This page doesn't exists.</h1>
+
+            <p class="error-sub">
+                The page you're looking for wasn't designed, built, tested and deployed.<br>
+            </p>
+
+            <div class="error-struct">
+                <span class="token-dim">// specy/concepts/missing-page.struct</span><br>
+                <span class="token-dim">{</span><br>
+                &nbsp;&nbsp;<span class="token-key">name</span><span class="token-dim">:</span> <span class="token-val">"Missing page"</span><span class="token-dim">,</span><br>
+                &nbsp;&nbsp;<span class="token-key">status</span><span class="token-dim">:</span> <span class="token-val">"not_found"</span><span class="token-dim">,</span><br>
+                &nbsp;&nbsp;<span class="token-key">path</span><span class="token-dim">:</span> <span class="token-val" id="error-path">"/"</span><span class="token-dim">,</span><br>
+                &nbsp;&nbsp;<span class="token-key">suggestion</span><span class="token-dim">:</span> <span class="token-val">"go_home"</span><br>
+                <span class="token-dim">}</span>
+            </div>
+
+            <div class="error-actions">
+                <a href="/" class="specy-btn-coral px-6 py-3 rounded-xl text-base font-medium transition-all inline-block">
+                    Back to home
+                </a>
+                <a href="/reference/" class="specy-btn-ghost px-6 py-3 rounded-xl text-base font-medium transition-all inline-block" style="color: #1B2A35; border-color: rgba(27,42,53,0.25);">
+                    Browse reference
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        var path = window.location.pathname;
+        var el = document.getElementById('error-path');
+        if (el && path) el.textContent = '"' + path + '"';
+    </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{{ define "main" }}
+<div class="ref-layout">
+
+    <!-- Left sidebar -->
+    {{ partial "reference-nav.html" . }}
+
+    <!-- Content area -->
+    <div class="ref-content">
+        {{ .Content }}
+    </div>
+
+</div>
+{{ end }}

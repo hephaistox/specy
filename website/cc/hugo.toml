@@ -1,0 +1,8 @@
+baseURL = 'https://cc.specy.ai/'
+title = 'Claude Code Cheat Sheet — defsquare'
+defaultContentLanguage = 'en'
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true

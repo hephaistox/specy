@@ -1,0 +1,309 @@
+<svg class="dm-diagram" role="img" aria-label="Specy Enterprise Architecture Metamodel diagram" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2618 2092">
+<title>Specy Enterprise Architecture Metamodel</title>
+<defs><style>.dm-b{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700;fill:#1b2935}.dm-r{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:400;fill:#1b2935}.dm-t{font-family:"EB Garamond",serif;font-weight:700;fill:#1c2631}.dm-c{fill:none;stroke:#e46765;stroke-linecap:round;stroke-linejoin:round}</style>
+<filter id="dm-shadow" x="-5%" y="-15%" width="112%" height="132%"><feDropShadow dx="6" dy="6" stdDeviation="3.5" flood-color="#000" flood-opacity="0.4"/></filter></defs>
+<rect width="2618" height="2092" fill="#ebebeb"/>
+<g fill="none" stroke="#1e2d3b" stroke-width="3" stroke-dasharray="11 8.634"><line x1="11.5" y1="10.5" x2="2603" y2="10.5"/><line x1="2603" y1="10.5" x2="2603" y2="2077"/><line x1="11.5" y1="10.5" x2="11.5" y2="2077"/><line x1="11.5" y1="2077" x2="2603" y2="2077"/></g>
+<rect x="735.5" y="35.5" width="1147" height="159" rx="27" fill="#fff" stroke="#1c2631" stroke-width="3" filter="url(#dm-shadow)"/>
+<text class="dm-t" font-size="63.1" text-anchor="middle" x="1309" y="101.0">Enterprise Architecture</text>
+<text class="dm-t" font-size="63.1" text-anchor="middle" x="1309" y="170.0">Metamodel</text>
+<g class="groups">
+<a href="#governance-package" class="dm-group" aria-label="Governance">
+<rect x="36" y="222" width="2522" height="358" rx="14" fill="none" stroke="#1b2935" stroke-width="2" stroke-dasharray="11 8"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="60" y="260">GOVERNANCE</text>
+<text class="dm-r" font-size="21.5" x="242.4" y="260">cross-cutting — constrains every element of every package</text>
+</a>
+<a href="#strategy-package" class="dm-group" aria-label="Strategy">
+<rect x="470" y="620" width="432" height="682" rx="14" fill="none" stroke="#1b2935" stroke-width="2" stroke-dasharray="11 8"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="494" y="658">STRATEGY</text>
+<text class="dm-r" font-size="21.5" x="636.1" y="658">why</text>
+</a>
+<a href="#organization-package" class="dm-group" aria-label="Organization">
+<rect x="470" y="1342" width="432" height="358" rx="14" fill="none" stroke="#1b2935" stroke-width="2" stroke-dasharray="11 8"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="494" y="1380">ORGANIZATION</text>
+<text class="dm-r" font-size="21.5" x="701.0" y="1380">who</text>
+</a>
+<a href="#domain-package" class="dm-group" aria-label="Domain">
+<rect x="1022" y="816" width="432" height="618" rx="14" fill="#dedede" stroke="#1b2935" stroke-width="2"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="1046" y="854">DOMAIN</text>
+<text class="dm-r" font-size="21.5" x="1161.3" y="854">.domain</text>
+</a>
+<a href="#system-package" class="dm-group" aria-label="System">
+<rect x="1574" y="720" width="432" height="496" rx="14" fill="#dedede" stroke="#1b2935" stroke-width="2"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="1598" y="758">SYSTEM</text>
+<text class="dm-r" font-size="21.5" x="1709.1" y="758">.arch, level 0</text>
+</a>
+<a href="#data-package" class="dm-group" aria-label="Data">
+<rect x="1574" y="1256" width="432" height="334" rx="14" fill="#dedede" stroke="#1b2935" stroke-width="2"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="1598" y="1294">DATA</text>
+<text class="dm-r" font-size="21.5" x="1678.0" y="1294">.dataop, .arch</text>
+</a>
+<a href="#deployment-package" class="dm-group" aria-label="Deployment">
+<rect x="2126" y="800" width="432" height="660" rx="14" fill="#dedede" stroke="#1b2935" stroke-width="2"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="2150" y="838">DEPLOYMENT</text>
+<text class="dm-r" font-size="21.5" x="2328.4" y="838">.arch</text>
+</a>
+<a href="#transformation-package" class="dm-group" aria-label="Transformation">
+<rect x="36" y="1740" width="2522" height="196" rx="14" fill="none" stroke="#1b2935" stroke-width="2" stroke-dasharray="11 8"/>
+<text class="dm-b" font-size="24" letter-spacing="2.2" x="60" y="1914">TRANSFORMATION</text>
+<text class="dm-r" font-size="21.5" x="304.3" y="1914">cross-cutting — moves every package from one plateau to the next</text>
+</a>
+</g>
+<g class="edges">
+<path class="dm-c" stroke-width="2.5" d="M110.0,1190.0 C110.0,786.0 110.0,786.0 110.0,382.0"/>
+<path class="dm-c" stroke-width="2.5" d="M110.0,1326.0 C110.0,1545.0 110.0,1545.0 110.0,1764.0"/>
+<path class="dm-c" stroke-width="2.5" d="M360.0,1230.8 C427.0,1230.8 427.0,1059.0 494.0,1059.0"/>
+<path class="dm-c" stroke-width="2.5" d="M360.0,1285.2 C427.0,1285.2 427.0,1457.0 494.0,1457.0"/>
+<path class="dm-c" stroke-width="2.5" d="M686.0,792.0 C686.0,822.0 686.0,810.0 686.0,840.0"/>
+<path class="dm-c" stroke-width="2.5" d="M686.0,1002.0 C686.0,972.0 686.0,984.0 686.0,954.0"/>
+<path class="dm-c" stroke-width="2.5" d="M686.0,1116.0 C686.0,1146.0 686.0,1134.0 686.0,1164.0"/>
+<path class="dm-c" stroke-width="2.5" d="M686.0,1514.0 C686.0,1544.0 686.0,1532.0 686.0,1562.0"/>
+<path class="dm-c" stroke-width="2.5" d="M878.0,897.0 C962.0,897.0 962.0,931.0 1046.0,931.0"/>
+<path class="dm-c" stroke-width="2.5" d="M878.0,1619.0 C962.0,1619.0 962.0,1142.0 1046.0,1142.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1238.0,988.0 C1238.0,1038.0 1238.0,1038.0 1238.0,1088.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1238.0,1196.0 C1238.0,1246.0 1238.0,1246.0 1238.0,1296.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1430.0,1142.0 C1514.0,1142.0 1514.0,835.0 1598.0,835.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1430.0,1353.0 C1514.0,1353.0 1514.0,1371.0 1598.0,1371.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1790.0,892.0 C1790.0,922.0 1790.0,910.0 1790.0,940.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1790.0,1030.0 C1790.0,1060.0 1790.0,1048.0 1790.0,1078.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1874.5,1192.0 C1874.5,1253.0 1874.5,1253.0 1874.5,1314.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1790.0,1428.0 C1790.0,1458.0 1790.0,1446.0 1790.0,1476.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1982.0,998.5 C2066.0,998.5 2066.0,1135.0 2150.0,1135.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1982.0,967.0 C2023.5,967.0 2065.1,761.5 2065.1,556.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1982.0,1371.0 C2066.0,1371.0 2066.0,1379.0 2150.0,1379.0"/>
+<path class="dm-c" stroke-width="2.5" d="M2342.0,948.0 C2342.0,1013.0 2342.0,1013.0 2342.0,1078.0"/>
+<path class="dm-c" stroke-width="2.5" d="M2342.0,1192.0 C2342.0,1257.0 2342.0,1257.0 2342.0,1322.0"/>
+<path class="dm-c" stroke-width="2.5" d="M581.0,337.0 C646.0,337.0 646.0,337.0 711.0,337.0"/>
+<path class="dm-c" stroke-width="2.5" d="M320.5,382.0 C320.5,412.0 320.5,412.0 320.5,442.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1232.0,319.9 C1297.0,319.9 1297.0,319.9 1362.0,319.9"/>
+<path class="dm-c" stroke-width="2.5" d="M1232.0,354.1 C1297.0,354.1 1297.0,499.0 1362.0,499.0"/>
+<path class="dm-c" stroke-width="2.5" d="M971.5,394.0 C971.5,424.0 971.5,412.0 971.5,442.0"/>
+<path class="dm-c" stroke-width="2.5" d="M2013.0,337.0 C1948.0,337.0 1948.0,499.0 1883.0,499.0"/>
+<path class="dm-c" stroke-width="2.5" d="M2273.5,394.0 C2273.5,424.0 2273.5,412.0 2273.5,442.0"/>
+<path class="dm-c" stroke-width="2.5" d="M711.0,1821.0 C646.0,1821.0 646.0,1821.0 581.0,1821.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1362.0,1821.0 C1297.0,1821.0 1297.0,1821.0 1232.0,1821.0"/>
+<path class="dm-c" stroke-width="2.5" d="M1883.0,1821.0 C1948.0,1821.0 1948.0,1821.0 2013.0,1821.0"/>
+</g>
+<g class="cards">
+<text class="dm-r" font-size="28.65" text-anchor="start" x="120.0" y="614.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="120.0" y="1716.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="463.0" y="1051.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="463.0" y="1486.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="696.0" y="830.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="696.0" y="986.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="696.0" y="1154.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="696.0" y="1552.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1015.0" y="960.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1015.0" y="1134.0">1</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1248.0" y="1078.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1248.0" y="1286.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1567.0" y="827.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1567.0" y="1400.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1800.0" y="930.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1800.0" y="1068.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1884.5" y="1248.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1800.0" y="1466.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="2119.0" y="1164.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2075.1" y="614.0">0..1</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="2119.0" y="1408.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2352.0" y="1068.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2352.0" y="1312.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="702.0" y="329.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="330.5" y="432.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1353.0" y="311.9">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="1353.0" y="528.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="981.5" y="432.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1892.0" y="528.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="2283.5" y="432.0">0..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="590.0" y="1813.0">2</text>
+<text class="dm-r" font-size="28.65" text-anchor="start" x="1241.0" y="1813.0">1..n</text>
+<text class="dm-r" font-size="28.65" text-anchor="end" x="2004.0" y="1813.0">1..n</text>
+</g>
+<g class="nodes">
+<a href="#principle" class="dm-node" aria-label="Principle">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M67.5,292 Q60,292 60,299.5 L60,374.5 Q60,382 67.5,382 L573.5,382 Q581,382 581,374.5 L581,299.5 Q581,292 573.5,292 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="320.5" y="336">Principle</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="320.5" y="364">statement, rationale, implications</text>
+</a>
+<a href="#practice" class="dm-node" aria-label="Practice">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M167.5,442 Q160,442 160,449.5 L160,548.5 Q160,556 167.5,556 L573.5,556 Q581,556 581,548.5 L581,449.5 Q581,442 573.5,442 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="370.5" y="482">Practice</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="370.5" y="510">what people do, why and how;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="370.5" y="538">radar ring: adopt | trial | assess | hold</text>
+</a>
+<a href="#rule" class="dm-node" aria-label="Rule">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M718.5,280 Q711,280 711,287.5 L711,386.5 Q711,394 718.5,394 L1224.5,394 Q1232,394 1232,386.5 L1232,287.5 Q1232,280 1224.5,280 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="971.5" y="320">Rule</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="971.5" y="348">checkable constraint;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="971.5" y="376">risk, severity, remediation window</text>
+</a>
+<a href="#pattern" class="dm-node" aria-label="Pattern">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M718.5,442 Q711,442 711,449.5 L711,548.5 Q711,556 718.5,556 L1224.5,556 Q1232,556 1232,548.5 L1232,449.5 Q1232,442 1224.5,442 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="971.5" y="482">Pattern</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="971.5" y="510">reusable way to comply with rules;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="971.5" y="538">candidate | proven | deprecated</text>
+</a>
+<a href="#fitness-function" class="dm-node" aria-label="Fitness Function">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1369.5,280 Q1362,280 1362,287.5 L1362,386.5 Q1362,394 1369.5,394 L1875.5,394 Q1883,394 1883,386.5 L1883,287.5 Q1883,280 1875.5,280 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1622.5" y="320">Fitness Function</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1622.5" y="348">preventive | detective check</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1622.5" y="376">on model, code or runtime</text>
+</a>
+<a href="#waiver" class="dm-node" aria-label="Waiver">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1369.5,442 Q1362,442 1362,449.5 L1362,548.5 Q1362,556 1369.5,556 L1875.5,556 Q1883,556 1883,548.5 L1883,449.5 Q1883,442 1875.5,442 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1622.5" y="482">Waiver</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1622.5" y="510">time-boxed exception</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1622.5" y="538">for named elements</text>
+</a>
+<a href="#decision" class="dm-node" aria-label="Decision">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2020.5,280 Q2013,280 2013,287.5 L2013,386.5 Q2013,394 2020.5,394 L2526.5,394 Q2534,394 2534,386.5 L2534,287.5 Q2534,280 2526.5,280 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2273.5" y="320">Decision</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2273.5" y="348">context, alternatives, consequences; decider, scope;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2273.5" y="376">establishes principles, rules, patterns, plateaus, gaps</text>
+</a>
+<a href="#technology" class="dm-node" aria-label="Technology">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2020.5,442 Q2013,442 2013,449.5 L2013,548.5 Q2013,556 2020.5,556 L2526.5,556 Q2534,556 2534,548.5 L2534,449.5 Q2534,442 2526.5,442 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2273.5" y="482">Technology</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2273.5" y="510">component | library;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2273.5" y="538">radar ring: adopt | trial | assess | hold</text>
+</a>
+<a href="#enterprise" class="dm-node" aria-label="Enterprise">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M67.5,1190 Q60,1190 60,1197.5 L60,1318.5 Q60,1326 67.5,1326 L352.5,1326 Q360,1326 360,1318.5 L360,1197.5 Q360,1190 352.5,1190 Z"/>
+<text class="dm-b" font-size="45.1" text-anchor="middle" x="210" y="1251">Enterprise</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="210" y="1284">the root; the organization of</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="210" y="1312">.domain and .arch models</text>
+</a>
+<a href="#value-stream" class="dm-node" aria-label="Value Stream">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M501.5,678 Q494,678 494,685.5 L494,784.5 Q494,792 501.5,792 L870.5,792 Q878,792 878,784.5 L878,685.5 Q878,678 870.5,678 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="686" y="718">Value Stream</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="746">ordered stages, each</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="774">a business capability</text>
+</a>
+<a href="#capability" class="dm-node" aria-label="Capability">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M501.5,840 Q494,840 494,847.5 L494,946.5 Q494,954 501.5,954 L870.5,954 Q878,954 878,946.5 L878,847.5 Q878,840 870.5,840 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="686" y="880">Capability</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="908">what the enterprise can do:</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="936">business | technical</text>
+</a>
+<a href="#goal" class="dm-node" aria-label="Goal">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M501.5,1002 Q494,1002 494,1009.5 L494,1108.5 Q494,1116 501.5,1116 L870.5,1116 Q878,1116 878,1108.5 L878,1009.5 Q878,1002 870.5,1002 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="686" y="1042">Goal</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1070">outcome pursued, measured</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1098">by metrics, with a horizon</text>
+</a>
+<a href="#metric" class="dm-node" aria-label="Metric">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M501.5,1164 Q494,1164 494,1171.5 L494,1270.5 Q494,1278 501.5,1278 L870.5,1278 Q878,1278 878,1270.5 L878,1171.5 Q878,1164 870.5,1164 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="686" y="1204">Metric</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1232">indicator, source, frequency;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1260">leading | lagging</text>
+</a>
+<a href="#team" class="dm-node" aria-label="Team">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M501.5,1400 Q494,1400 494,1407.5 L494,1506.5 Q494,1514 501.5,1514 L870.5,1514 Q878,1514 878,1506.5 L878,1407.5 Q878,1400 870.5,1400 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="686" y="1440">Team</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1468">stream-aligned | platform |</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1496">enabling | complicated-subsystem</text>
+</a>
+<a href="#ownership" class="dm-node" aria-label="Ownership">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M501.5,1562 Q494,1562 494,1569.5 L494,1668.5 Q494,1676 501.5,1676 L870.5,1676 Q878,1676 878,1668.5 L878,1569.5 Q878,1562 870.5,1562 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="686" y="1602">Ownership</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1630">one team, one element, one role:</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="686" y="1658">owner | steward | operator | sponsor</text>
+</a>
+<a href="#subdomain" class="dm-node" aria-label="Subdomain">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1053.5,874 Q1046,874 1046,881.5 L1046,980.5 Q1046,988 1053.5,988 L1422.5,988 Q1430,988 1430,980.5 L1430,881.5 Q1430,874 1422.5,874 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1238" y="914">Subdomain</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1238" y="942">problem space:</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1238" y="970">core | supporting | generic</text>
+</a>
+<a href="#bounded-context" class="dm-node" aria-label="Bounded Context">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1053.5,1088 Q1046,1088 1046,1095.5 L1046,1188.5 Q1046,1196 1053.5,1196 L1422.5,1196 Q1430,1196 1430,1188.5 L1430,1095.5 Q1430,1088 1422.5,1088 Z"/>
+<text class="dm-b" font-size="45.1" text-anchor="middle" x="1238" y="1149">Bounded Context</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1238" y="1182">one language, one owning team</text>
+</a>
+<a href="#aggregate" class="dm-node" aria-label="Aggregate">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1053.5,1296 Q1046,1296 1046,1303.5 L1046,1402.5 Q1046,1410 1053.5,1410 L1422.5,1410 Q1430,1410 1430,1402.5 L1430,1303.5 Q1430,1296 1422.5,1296 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1238" y="1336">Aggregate</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1238" y="1364">consistency boundary;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1238" y="1392">system of record for its data</text>
+</a>
+<a href="#system" class="dm-node" aria-label="System">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1605.5,778 Q1598,778 1598,785.5 L1598,884.5 Q1598,892 1605.5,892 L1974.5,892 Q1982,892 1982,884.5 L1982,785.5 Q1982,778 1974.5,778 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1790" y="818">System</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="846">unit of the application portfolio;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="874">.arch level 0</text>
+</a>
+<a href="#container" class="dm-node" aria-label="Container">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1605.5,940 Q1598,940 1598,947.5 L1598,1022.5 Q1598,1030 1605.5,1030 L1974.5,1030 Q1982,1030 1982,1022.5 L1982,947.5 Q1982,940 1974.5,940 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1790" y="984">Container</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="1012">deployable or runnable unit</text>
+</a>
+<a href="#api" class="dm-node" aria-label="API">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1605.5,1078 Q1598,1078 1598,1085.5 L1598,1184.5 Q1598,1192 1605.5,1192 L1974.5,1192 Q1982,1192 1982,1184.5 L1982,1085.5 Q1982,1078 1974.5,1078 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1790" y="1118">API</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="1146">published surface; consumed through</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="1174">dependencies with criticality</text>
+</a>
+<a href="#schema" class="dm-node" aria-label="Schema">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1605.5,1314 Q1598,1314 1598,1321.5 L1598,1420.5 Q1598,1428 1605.5,1428 L1974.5,1428 Q1982,1428 1982,1420.5 L1982,1321.5 Q1982,1314 1974.5,1314 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1790" y="1354">Schema</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="1382">data shape, at rest or in motion;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="1410">classification, retention</text>
+</a>
+<a href="#lineage" class="dm-node" aria-label="Lineage">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1605.5,1476 Q1598,1476 1598,1483.5 L1598,1558.5 Q1598,1566 1605.5,1566 L1974.5,1566 Q1982,1566 1982,1558.5 L1982,1483.5 Q1982,1476 1974.5,1476 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1790" y="1520">Lineage</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1790" y="1548">a schema derives from another</text>
+</a>
+<a href="#environment" class="dm-node" aria-label="Environment">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2157.5,858 Q2150,858 2150,865.5 L2150,940.5 Q2150,948 2157.5,948 L2526.5,948 Q2534,948 2534,940.5 L2534,865.5 Q2534,858 2526.5,858 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2342" y="902">Environment</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2342" y="930">production, staging, …</text>
+</a>
+<a href="#node" class="dm-node" aria-label="Node">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2157.5,1078 Q2150,1078 2150,1085.5 L2150,1184.5 Q2150,1192 2157.5,1192 L2526.5,1192 Q2534,1192 2534,1184.5 L2534,1085.5 Q2534,1078 2526.5,1078 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2342" y="1118">Node</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2342" y="1146">where containers run: provider,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2342" y="1174">region, zone; nodes nest</text>
+</a>
+<a href="#resource" class="dm-node" aria-label="Resource">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2157.5,1322 Q2150,1322 2150,1329.5 L2150,1428.5 Q2150,1436 2157.5,1436 L2526.5,1436 Q2534,1436 2534,1428.5 L2534,1329.5 Q2534,1322 2526.5,1322 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2342" y="1362">Resource</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2342" y="1390">provisioned unit;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2342" y="1418">where data lives; tenancy</text>
+</a>
+<a href="#plateau" class="dm-node" aria-label="Plateau">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M67.5,1764 Q60,1764 60,1771.5 L60,1870.5 Q60,1878 67.5,1878 L573.5,1878 Q581,1878 581,1870.5 L581,1771.5 Q581,1764 573.5,1764 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="320.5" y="1804">Plateau</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="320.5" y="1832">baseline | transition | target;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="320.5" y="1860">elements with provenance and verified-on</text>
+</a>
+<a href="#gap" class="dm-node" aria-label="Gap">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M718.5,1764 Q711,1764 711,1771.5 L711,1870.5 Q711,1878 718.5,1878 L1224.5,1878 Q1232,1878 1232,1870.5 L1232,1771.5 Q1232,1764 1224.5,1764 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="971.5" y="1804">Gap</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="971.5" y="1832">the difference between two plateaus;</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="971.5" y="1860">impact, effort</text>
+</a>
+<a href="#initiative" class="dm-node" aria-label="Initiative">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M1369.5,1764 Q1362,1764 1362,1771.5 L1362,1870.5 Q1362,1878 1369.5,1878 L1875.5,1878 Q1883,1878 1883,1870.5 L1883,1771.5 Q1883,1764 1875.5,1764 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="1622.5" y="1804">Initiative</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1622.5" y="1832">body of work that closes gaps</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="1622.5" y="1860">and serves goals</text>
+</a>
+<a href="#milestone" class="dm-node" aria-label="Milestone">
+<path fill="#fbfbfb" stroke="#1b2935" stroke-width="2" d="M2020.5,1764 Q2013,1764 2013,1771.5 L2013,1870.5 Q2013,1878 2020.5,1878 L2526.5,1878 Q2534,1878 2534,1870.5 L2534,1771.5 Q2534,1764 2526.5,1764 Z"/>
+<text class="dm-b" font-size="28.65" text-anchor="middle" x="2273.5" y="1804">Milestone</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2273.5" y="1832">dated checkpoint; plateau reached,</text>
+<text class="dm-r" font-size="21.5" text-anchor="middle" x="2273.5" y="1860">metric value contributed</text>
+</a>
+</g>
+<a href="https://specy.ai" xlink:href="https://specy.ai" target="_blank" rel="noopener"><title>specy.ai</title><g id="dm-logo" transform="translate(40,1972) scale(1.1325,1.1050)"><path d="M24.3566 45C23.1406 45 22.0206 44.696 20.9966 44.088C20.0046 43.48 19.2046 42.68 18.5966 41.688C17.9886 40.664 17.6846 39.544 17.6846 38.328V35.688H24.0206V38.04C24.0206 38.2 24.0686 38.344 24.1646 38.472C24.2926 38.568 24.4366 38.616 24.5966 38.616H45.2846C45.4446 38.616 45.5726 38.568 45.6686 38.472C45.7966 38.344 45.8606 38.2 45.8606 38.04V31.464C45.8606 31.304 45.7966 31.176 45.6686 31.08C45.5726 30.984 45.4446 30.936 45.2846 30.936H24.3566C23.1406 30.936 22.0206 30.632 20.9966 30.024C20.0046 29.416 19.2046 28.616 18.5966 27.624C17.9886 26.6 17.6846 25.464 17.6846 24.216V17.112C17.6846 15.896 17.9886 14.792 18.5966 13.8C19.2046 12.776 20.0046 11.96 20.9966 11.352C22.0206 10.744 23.1406 10.44 24.3566 10.44H45.5726C46.7886 10.44 47.8926 10.744 48.8846 11.352C49.9086 11.96 50.7246 12.776 51.3326 13.8C51.9406 14.792 52.2446 15.896 52.2446 17.112V19.752H45.8606V17.4C45.8606 17.24 45.7966 17.112 45.6686 17.016C45.5726 16.888 45.4446 16.824 45.2846 16.824H24.5966C24.4366 16.824 24.2926 16.888 24.1646 17.016C24.0686 17.112 24.0206 17.24 24.0206 17.4V23.976C24.0206 24.136 24.0686 24.264 24.1646 24.36C24.2926 24.456 24.4366 24.504 24.5966 24.504H45.5726C46.7886 24.504 47.8926 24.808 48.8846 25.416C49.9086 26.024 50.7246 26.84 51.3326 27.864C51.9406 28.856 52.2446 29.976 52.2446 31.224V38.328C52.2446 39.544 51.9406 40.664 51.3326 41.688C50.7246 42.68 49.9086 43.48 48.8846 44.088C47.8926 44.696 46.7886 45 45.5726 45H24.3566Z" fill="#F65E5E"/>
+<path d="M57.3889 56.04V17.16H79.0369C80.2529 17.16 81.3569 17.464 82.3489 18.072C83.3729 18.68 84.1729 19.48 84.7489 20.472C85.3569 21.464 85.6609 22.568 85.6609 23.784V38.376C85.6609 39.592 85.3569 40.696 84.7489 41.688C84.1729 42.68 83.3729 43.48 82.3489 44.088C81.3569 44.696 80.2529 45 79.0369 45H63.6769V56.04H57.3889ZM64.2529 38.712H78.7969C78.9569 38.712 79.0849 38.664 79.1809 38.568C79.3089 38.44 79.3729 38.296 79.3729 38.136V24.024C79.3729 23.864 79.3089 23.736 79.1809 23.64C79.0849 23.512 78.9569 23.448 78.7969 23.448H64.2529C64.0929 23.448 63.9489 23.512 63.8209 23.64C63.7249 23.736 63.6769 23.864 63.6769 24.024V38.136C63.6769 38.296 63.7249 38.44 63.8209 38.568C63.9489 38.664 64.0929 38.712 64.2529 38.712ZM95.7439 45C94.5279 45 93.4239 44.696 92.4319 44.088C91.4399 43.48 90.6399 42.68 90.0319 41.688C89.4239 40.696 89.1199 39.592 89.1199 38.376V23.784C89.1199 22.568 89.4239 21.464 90.0319 20.472C90.6399 19.48 91.4399 18.68 92.4319 18.072C93.4239 17.464 94.5279 17.16 95.7439 17.16H110.768C111.984 17.16 113.088 17.464 114.08 18.072C115.104 18.68 115.904 19.48 116.48 20.472C117.088 21.464 117.392 22.568 117.392 23.784V34.248H95.4079V38.136C95.4079 38.296 95.4559 38.44 95.5519 38.568C95.6799 38.664 95.8239 38.712 95.9839 38.712H117.392V45H95.7439ZM95.4079 28.584H111.104V24.024C111.104 23.864 111.04 23.736 110.912 23.64C110.816 23.512 110.688 23.448 110.528 23.448H95.9839C95.8239 23.448 95.6799 23.512 95.5519 23.64C95.4559 23.736 95.4079 23.864 95.4079 24.024V28.584ZM127.853 45C126.637 45 125.533 44.696 124.541 44.088C123.549 43.48 122.749 42.68 122.141 41.688C121.533 40.696 121.229 39.592 121.229 38.376V23.784C121.229 22.568 121.533 21.464 122.141 20.472C122.749 19.48 123.549 18.68 124.541 18.072C125.533 17.464 126.637 17.16 127.853 17.16H149.453V23.448H128.093C127.933 23.448 127.789 23.512 127.661 23.64C127.565 23.736 127.517 23.864 127.517 24.024V38.136C127.517 38.296 127.565 38.44 127.661 38.568C127.789 38.664 127.933 38.712 128.093 38.712H149.501V45H127.853ZM158.828 55.32V48.984H175.58C175.74 48.984 175.868 48.92 175.964 48.792C176.092 48.696 176.156 48.568 176.156 48.408V45H160.796C159.612 45 158.508 44.696 157.484 44.088C156.492 43.48 155.692 42.68 155.084 41.688C154.476 40.696 154.172 39.592 154.172 38.376V17.256H160.46V38.136C160.46 38.296 160.508 38.44 160.604 38.568C160.732 38.664 160.876 38.712 161.036 38.712H175.58C175.74 38.712 175.868 38.664 175.964 38.568C176.092 38.44 176.156 38.296 176.156 38.136V17.256H182.444V48.696C182.444 49.912 182.156 51.016 181.58 52.008C181.004 53.032 180.204 53.832 179.18 54.408C178.188 55.016 177.084 55.32 175.868 55.32H158.828ZM187.608 45V38.712H193.896V45H187.608ZM205.011 45C203.795 45 202.675 44.696 201.651 44.088C200.659 43.48 199.859 42.68 199.251 41.688C198.675 40.696 198.387 39.592 198.387 38.376V27.912H220.371V24.024C220.371 23.864 220.307 23.736 220.179 23.64C220.083 23.512 219.955 23.448 219.795 23.448H198.387V17.16H220.035C221.251 17.16 222.355 17.464 223.347 18.072C224.371 18.68 225.171 19.48 225.747 20.472C226.355 21.464 226.659 22.568 226.659 23.784V45H205.011ZM205.251 38.712H220.371V33.576H204.675V38.136C204.675 38.296 204.723 38.44 204.819 38.568C204.947 38.664 205.091 38.712 205.251 38.712ZM231.715 45V17.16H238.003V45H231.715ZM231.715 14.376V8.04H238.003V14.376H231.715Z" fill="#1A2A36"/>
+<path d="M7 48H15V55H0V0H15V7H7V48Z" fill="#F65E5E"/>
+<path d="M255 55H240V48H248V7H240V0H255V55Z" fill="#F65E5E"/></g></a>
+<g class="legend">
+<rect x="430" y="2007" width="48" height="30" rx="6" fill="none" stroke="#1b2935" stroke-width="2" stroke-dasharray="11 8"/>
+<text class="dm-r" font-size="21.5" x="492.0" y="2030">enterprise scope — described by this metamodel only</text>
+<rect x="1012.74" y="2007" width="48" height="30" rx="6" fill="#dedede" stroke="#1b2935" stroke-width="2"/>
+<text class="dm-r" font-size="21.5" x="1074.7" y="2030">bounded-context scope — described by the Specy models (.domain, .arch, .dataop)</text>
+</g>
+</svg>

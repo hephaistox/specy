@@ -1,0 +1,125 @@
+[
+  {
+    "id": "center",
+    "type": "concept",
+    "position": { "x": 32.01, "y": 92.18 },
+    "style": { "width": 230 },
+    "data": {
+      "title": ".spec File",
+      "points": [],
+      "variant": "center"
+    }
+  },
+  {
+    "id": "header",
+    "type": "concept",
+    "position": { "x": -468.23, "y": -167.37 },
+    "style": { "width": 340 },
+    "data": {
+      "icon": "/assets/icons/name.svg",
+      "iconAlt": "Header icon",
+      "title": "Header",
+      "href": "#header",
+      "points": [
+        "Identifies the spec and pins it to a model version.",
+        "Enables staleness detection when models evolve after writing."
+      ]
+    }
+  },
+  {
+    "id": "narrative",
+    "type": "concept",
+    "position": { "x": -158.10, "y": -358.37 },
+    "style": { "width": 360 },
+    "data": {
+      "icon": "/assets/icons/scenarios.svg",
+      "iconAlt": "Narrative icon",
+      "title": "Narrative",
+      "href": "#narrative",
+      "points": [
+        "The original business requirement in the user's own words.",
+        "Preserved verbatim, never rewritten or interpreted."
+      ]
+    }
+  },
+  {
+    "id": "concepts",
+    "type": "concept",
+    "position": { "x": 248.87, "y": -376.88 },
+    "style": { "width": 400 },
+    "data": {
+      "icon": "/assets/icons/definition.svg",
+      "iconAlt": "Concepts icon",
+      "title": "Concepts",
+      "href": "#concepts",
+      "points": [
+        "Inventory of every business concept involved in the spec.",
+        "Each mapped as existing, new, or ambiguous against the current model."
+      ]
+    }
+  },
+  {
+    "id": "confrontation",
+    "type": "concept",
+    "position": { "x": 592.43, "y": -4.67 },
+    "style": { "width": 380 },
+    "data": {
+      "icon": "/assets/icons/invariants.svg",
+      "iconAlt": "Confrontation icon",
+      "title": "Confrontation",
+      "href": "#confrontation",
+      "points": [
+        "Validates the spec against the existing model.",
+        "Detects contradictions, impacts, gaps, and coverage issues."
+      ]
+    }
+  },
+  {
+    "id": "changes",
+    "type": "concept",
+    "position": { "x": 580.32, "y": 297.76 },
+    "style": { "width": 400 },
+    "data": {
+      "icon": "/assets/icons/gear.svg",
+      "iconAlt": "Changes icon",
+      "title": "Changes",
+      "href": "#changes",
+      "points": [
+        "Projected modifications in native Specy syntax.",
+        "Uses add, modify, and remove operators targeting .struct and .flow files."
+      ]
+    }
+  },
+  {
+    "id": "impact",
+    "type": "concept",
+    "position": { "x": 106.94, "y": 368.90 },
+    "style": { "width": 409 },
+    "data": {
+      "icon": "/assets/icons/behavior.svg",
+      "iconAlt": "Impact icon",
+      "title": "Impact",
+      "href": "#impact",
+      "points": [
+        "Traces how struct changes affect existing flow constructs.",
+        "Every interaction, policy, and invariant is labeled none or affected."
+      ]
+    }
+  },
+  {
+    "id": "lifecycle",
+    "type": "concept",
+    "position": { "x": -464.29, "y": 92.68 },
+    "style": { "width": 340 },
+    "data": {
+      "icon": "/assets/icons/key-attributes.svg",
+      "iconAlt": "Lifecycle icon",
+      "title": "Lifecycle",
+      "href": "#lifecycle",
+      "points": [
+        "Progresses from created to active to realized.",
+        "Verification checks if projected changes are present in the model."
+      ]
+    }
+  }
+]

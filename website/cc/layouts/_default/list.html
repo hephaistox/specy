@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Site.Title }}</title>
+    <link rel="icon" type="image/svg+xml" href="/img/specy-ai-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Fira+Code:wght@300;400;500;600;700&family=IBM+Plex+Sans+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --specy-coral: #E46863;
+            --specy-coral-hover: #d45a55;
+            --specy-dark-blue: #1B2A35;
+            --specy-cream-from: #FDFCFB;
+            --specy-cream-via: #FEFAF6;
+            --specy-cream-to: #FEF8F3;
+            --specy-body-font: 'IBM Plex Sans Condensed', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --specy-heading-font: 'EB Garamond', Georgia, serif;
+            --specy-mono-font: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            --section-gap: 2rem;
+        }
+
+        html { }
+
+        body {
+            font-family: var(--specy-body-font);
+            color: var(--specy-dark-blue);
+            background: linear-gradient(135deg, var(--specy-cream-from), var(--specy-cream-via), var(--specy-cream-to));
+            min-height: 100vh;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Print ── */
+        @media print {
+            body { background: white; font-size: 9pt; }
+            .cc-hero, .cc-nav-bar, .cc-footer, .cc-print-btn { display: none !important; }
+            .cc-grid { column-count: 2 !important; column-gap: 12pt !important; }
+            .cc-section { break-inside: avoid; page-break-inside: avoid; padding: 10pt !important; }
+            .cc-section-content tr { padding: 2pt 0 !important; }
+        }
+
+        /* ── Hero ── */
+        .cc-hero {
+            background: linear-gradient(135deg, rgba(27,42,53,1) 0%, rgba(26,50,64,1) 59%, rgba(38,73,94,1) 100%);
+            padding: 5rem 2rem 3rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cc-hero h1 {
+            font-family: var(--specy-heading-font);
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+            position: relative;
+        }
+
+        .cc-hero h1 span {
+            color: var(--specy-coral);
+        }
+
+        .cc-hero .cc-subtitle {
+            font-size: 1.15rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .cc-hero .cc-version {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: var(--specy-mono-font);
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.4);
+            position: relative;
+        }
+
+        .cc-hero .cc-version span {
+            color: rgba(255,255,255,0.4);
+        }
+
+        .cc-print-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 1.2rem;
+            padding: 0.5rem 1.2rem;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            color: rgba(255,255,255,0.7);
+            font-family: var(--specy-body-font);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .cc-print-btn:hover {
+            background: rgba(255,255,255,0.14);
+            color: white;
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        /* ── Sticky Nav ── */
+        .cc-nav-bar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            padding: 0.6rem 1.5rem;
+            overflow-x: auto;
+            display: flex;
+            gap: 0.4rem;
+            justify-content: center;
+            flex-wrap: nowrap;
+        }
+
+        .cc-nav-link {
+            font-family: var(--specy-body-font);
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--specy-dark-blue);
+            opacity: 0.55;
+            text-decoration: none;
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .cc-nav-link:hover {
+            opacity: 1;
+            background: rgba(228,104,99,0.08);
+        }
+
+        .cc-nav-link.active {
+            opacity: 1;
+            background: var(--specy-coral);
+            color: white;
+        }
+
+        /* ── Grid Layout ── */
+        .cc-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--section-gap) 1.5rem 4rem;
+        }
+
+        .cc-grid {
+            column-count: 3;
+            column-gap: var(--section-gap);
+        }
+
+        /* ── Section Card ── */
+        .cc-section {
+            background: #FFFFFF;
+            border: 1.5px solid rgba(0,0,0,0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            break-inside: avoid;
+            margin-bottom: var(--section-gap);
+        }
+
+        .cc-section:hover {
+            border-color: rgba(0,0,0,0.15);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            transform: translateY(-2px);
+        }
+
+        .cc-section-header {
+            font-family: var(--specy-heading-font);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid var(--specy-coral);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .cc-section-header .emoji {
+            font-size: 1.3rem;
+        }
+
+        /* ── Section Content (rendered markdown) ── */
+        .cc-section-content h2 {
+            font-family: var(--specy-body-font);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--specy-coral);
+            margin: 1rem 0 0.4rem;
+            padding-left: 0.25rem;
+        }
+
+        .cc-section-content h2:first-child {
+            margin-top: 0;
+        }
+
+        .cc-section-content h2 a {
+            color: var(--specy-dark-blue);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(228,104,99,0.3);
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .cc-section-content h2 a:hover {
+            color: var(--specy-coral);
+            border-bottom-color: var(--specy-coral);
+        }
+
+        .cc-section-content table {
+            width: 100%;
+            border-collapse: collapse;
+            border: none;
+        }
+
+        .cc-section-content thead {
+            display: none;
+        }
+
+        .cc-section-content tbody tr {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            padding: 0.3rem 0.4rem;
+            border-radius: 6px;
+            transition: background 0.15s;
+            min-height: 1.8rem;
+        }
+
+        .cc-section-content tbody tr:hover {
+            background: rgba(228,104,99,0.04);
+        }
+
+        .cc-section-content tbody td:first-child {
+            font-family: var(--specy-mono-font);
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--specy-dark-blue);
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-width: 140px;
+        }
+
+        .cc-section-content tbody td:last-child {
+            font-size: 0.85rem;
+            color: #4A5568;
+            flex: 1;
+            line-height: 1.5;
+        }
+
+        .cc-section-content tbody td {
+            border: none;
+            padding: 0;
+        }
+
+        /* ── Code inline ── */
+        code {
+            font-family: var(--specy-mono-font);
+            font-size: 0.8em;
+            background: #f4f1ee;
+            color: var(--specy-dark-blue);
+            border: 1px solid rgba(0,0,0,0.06);
+            border-radius: 4px;
+            padding: 0.1rem 0.35rem;
+        }
+
+
+        /* ── Doc links in content ── */
+        .cc-section-content a {
+            color: var(--specy-dark-blue);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(228,104,99,0.3);
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .cc-section-content a:hover {
+            color: var(--specy-coral);
+            border-bottom-color: var(--specy-coral);
+        }
+
+        .cc-section-header a,
+        a.cc-title-link {
+            color: inherit;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .cc-section-header a:hover,
+        a.cc-title-link:hover {
+            color: var(--specy-coral);
+            text-decoration: underline;
+            text-decoration-color: var(--specy-coral);
+            text-underline-offset: 3px;
+        }
+
+        .cc-section-header a::after,
+        a.cc-title-link::after {
+            content: ' \2197';
+            font-size: 0.7em;
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+
+        .cc-section-header a:hover::after,
+        a.cc-title-link:hover::after {
+            opacity: 0.7;
+        }
+
+        /* ── Footer ── */
+        .cc-footer {
+            text-align: center;
+            padding: 2rem 1.5rem 3rem;
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        .cc-footer a {
+            color: var(--specy-coral);
+            text-decoration: none;
+        }
+
+        .cc-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* ── Logo ── */
+        .cc-hero-logo {
+            display: block;
+            height: 28px;
+            margin: 0 auto 1.5rem;
+            opacity: 0.85;
+        }
+
+        /* ── When to use ── */
+        .cc-when {
+            margin: -0.25rem 0 0.75rem;
+            padding: 0.6rem 0.75rem;
+            background: linear-gradient(135deg, rgba(228,104,99,0.04), rgba(228,104,99,0.08));
+            border-left: 3px solid var(--specy-coral);
+            border-radius: 0 6px 6px 0;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            color: #4A5568;
+        }
+
+        .cc-when strong {
+            color: var(--specy-dark-blue);
+            font-weight: 600;
+        }
+
+        .cc-when code {
+            font-size: 0.72rem;
+            padding: 0.05rem 0.25rem;
+        }
+
+        .cc-when-meta {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .cc-when-tag {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.25rem;
+            font-size: 0.7rem;
+            line-height: 1.3;
+            background: rgba(27,42,53,0.05);
+            border: 1px solid rgba(27,42,53,0.08);
+            border-radius: 4px;
+            padding: 0.2rem 0.45rem;
+            white-space: nowrap;
+        }
+
+        .cc-when-tag-label {
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            text-transform: uppercase;
+            font-size: 0.58rem;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Glossary ── */
+        .cc-glossary {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem 1.5rem 0;
+        }
+
+        .cc-glossary-title {
+            font-family: var(--specy-heading-font);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin-bottom: 0.75rem;
+        }
+
+        .cc-glossary-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+        }
+
+        .cc-glossary-grid p {
+            font-size: 0.72rem;
+            line-height: 1.45;
+            color: #4A5568;
+            flex: 0 0 calc(33.333% - 0.67rem);
+            margin: 0;
+        }
+
+        .cc-glossary-grid p strong {
+            font-family: var(--specy-mono-font);
+            font-weight: 600;
+            font-size: 0.72rem;
+            color: var(--specy-dark-blue);
+        }
+
+        @media (max-width: 840px) {
+            .cc-glossary-grid p {
+                flex: 0 0 100%;
+            }
+        }
+
+        /* ── References Section ── */
+        .cc-references {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1.5rem 2rem;
+        }
+
+        .cc-references-header {
+            font-family: var(--specy-heading-font);
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin-bottom: 0.25rem;
+        }
+
+        .cc-references-subtitle {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 1.5rem;
+        }
+
+        .cc-references-content h2 {
+            font-family: var(--specy-heading-font);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--specy-dark-blue);
+            margin: 1.5rem 0 0.5rem;
+            padding-bottom: 0.35rem;
+            border-bottom: 1px solid rgba(228,104,99,0.2);
+        }
+
+        .cc-references-content h2:first-child {
+            margin-top: 0;
+        }
+
+        .cc-references-content h3 {
+            font-family: var(--specy-body-font);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--specy-coral);
+            margin: 1rem 0 0.3rem;
+        }
+
+        .cc-references-content ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            column-count: 3;
+            column-gap: 2rem;
+        }
+
+        .cc-references-content li {
+            font-size: 0.82rem;
+            line-height: 1.5;
+            padding: 0.2rem 0;
+            break-inside: avoid;
+        }
+
+        .cc-references-content li a {
+            color: var(--specy-dark-blue);
+            text-decoration: none;
+            border-bottom: 1px dashed rgba(228,104,99,0.3);
+            transition: border-color 0.2s, color 0.2s;
+        }
+
+        .cc-references-content li a:hover {
+            color: var(--specy-coral);
+            border-bottom-color: var(--specy-coral);
+        }
+
+        @media print {
+            .cc-references-content ul { column-count: 3 !important; }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 840px) {
+            .cc-grid {
+                column-count: 1;
+            }
+            .cc-hero { padding: 3rem 1.5rem 2rem; }
+            .cc-section-content tbody td:first-child { min-width: 110px; }
+            .cc-references-content ul { column-count: 1; }
+        }
+
+        /* ── Reveal animation ── */
+        @keyframes ccReveal {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .cc-reveal {
+            animation: ccReveal 0.5s ease both;
+        }
+
+        .cc-section:nth-child(2)  { animation-delay: 0.06s; }
+        .cc-section:nth-child(3)  { animation-delay: 0.12s; }
+        .cc-section:nth-child(4)  { animation-delay: 0.18s; }
+        .cc-section:nth-child(5)  { animation-delay: 0.24s; }
+        .cc-section:nth-child(6)  { animation-delay: 0.30s; }
+        .cc-section:nth-child(7)  { animation-delay: 0.36s; }
+        .cc-section:nth-child(8)  { animation-delay: 0.42s; }
+        .cc-section:nth-child(9)  { animation-delay: 0.48s; }
+        .cc-section:nth-child(10) { animation-delay: 0.54s; }
+    </style>
+</head>
+<body>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+<div class="cc-hero">
+    <a href="https://defsquare.com"><img src="/img/defsquare-logo-white.svg" alt="defsquare" class="cc-hero-logo"></a>
+    <h1>Claude Code <span>Cheat Sheet</span></h1>
+    <button class="cc-print-btn" onclick="window.print()">&#x1F5A8;&#xFE0F; Print</button>
+</div>
+
+<!-- ══════════════════ NAV ══════════════════ -->
+<nav class="cc-nav-bar" id="ccNav">
+    {{- range .Params.sections }}
+    {{- $page := $.GetPage . }}
+    {{- if $page }}
+    <a href="#{{ . }}" class="cc-nav-link">{{ $page.Params.nav_label | default $page.Title }}</a>
+    {{- end }}
+    {{- end }}
+</nav>
+
+<!-- ══════════════════ GLOSSARY ══════════════════ -->
+{{ $glossary := .GetPage "glossary" }}
+{{ if $glossary }}
+<div class="cc-glossary">
+    <div class="cc-glossary-title">Glossary</div>
+    <div class="cc-glossary-grid">
+        {{ $glossary.Content }}
+    </div>
+</div>
+{{ end }}
+
+<!-- ══════════════════ CONTENT ══════════════════ -->
+<div class="cc-container">
+<div class="cc-grid">
+
+{{- range .Params.sections }}
+{{- $page := $.GetPage . }}
+{{- if $page }}
+{{ partial "section-card.html" $page }}
+{{- end }}
+{{- end }}
+
+</div><!-- /cc-grid -->
+</div><!-- /cc-container -->
+
+<!-- ══════════════════ SKILLS and TOOLS ══════════════════ -->
+{{ $refs := .GetPage "skills-and-tools" }}
+{{ if $refs }}
+<div class="cc-references">
+    <div class="cc-references-header">{{ $refs.Title }}</div>
+    <div class="cc-references-content">
+        {{ $refs.Content }}
+    </div>
+</div>
+{{ end }}
+
+<!-- ══════════════════ REFERENCES ══════════════════ -->
+{{ $refs := .GetPage "links-and-references" }}
+{{ if $refs }}
+<div class="cc-references">
+    <div class="cc-references-header">{{ $refs.Title }}</div>
+    <div class="cc-references-content">
+        {{ $refs.Content }}
+    </div>
+</div>
+{{ end }}
+
+<!-- ══════════════════ FOOTER ══════════════════ -->
+<div class="cc-footer">
+</div>
+
+<script>
+
+// ── Sticky nav active state ──
+var sections = document.querySelectorAll('.cc-section[id]');
+var navLinks = document.querySelectorAll('.cc-nav-link');
+var navObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+            navLinks.forEach(function(l) { l.classList.remove('active'); });
+            var link = document.querySelector('.cc-nav-link[href="#' + entry.target.id + '"]');
+            if (link) link.classList.add('active');
+        }
+    });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(function(s) { navObserver.observe(s); });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode }}">
+<head>
+    {{ partial "head.html" . }}
+    <link rel="stylesheet" href="/css/reference.css">
+</head>
+<body class="specy-body">
+    {{ partial "header.html" . }}
+
+    <div class="ref-concept-layout">
+
+        {{ partial "reference-nav.html" . }}
+
+        {{/* The page body is the verbatim *-METAMODEL.md from the skill repo (scripts/sync-metamodels.sh).
+             Its doctoc block is dropped (the page builds its own table of contents), its H1 is hoisted
+             above the diagram, and a Markdown image of the diagram is dropped (the page embeds the
+             clickable one). */}}
+        {{ $m := .Params.metamodel }}
+        {{ $h1 := index (findRE "(?m)^# .+$" .RawContent 1) 0 | default (printf "# %s" .Title) | strings.TrimPrefix "# " }}
+        {{ $md := .RawContent | replaceRE "(?s)<!-- START doctoc.*?END doctoc[^>]*-->" "" | replaceRE "(?m)^# .+\n" "" | replaceRE "(?m)^!\\[[^\\]]*\\]\\([^)]*-metamodel\\.svg\\)\n+" "" }}
+        <div class="ref-concept-main">
+            <article class="article-section ref-metamodel">
+                <div class="ref-metamodel-body">
+                    <div class="ref-metamodel-kicker">Metamodel specification · verbatim from <a href="{{ $m.source }}" target="_blank" rel="noopener">{{ $m.file }}</a> · <a href="{{ .Params.markdownUrl }}">raw Markdown</a></div>
+                    <h1 id="{{ $h1 | anchorize }}">{{ $h1 }}</h1>
+                </div>
+                {{ partial "metamodel-diagram.html" (dict "page" . "self" true) }}
+                <div class="ref-metamodel-body">
+                    <nav class="concept-toc ref-metamodel-toc" aria-label="On this page">
+                        <p class="concept-toc__label">Table of Content</p>
+                        {{ .TableOfContents }}
+                    </nav>
+                    {{ .RenderString (dict "display" "block") $md }}
+                </div>
+            </article>
+        </div>
+    </div>
+</body>
+</html>

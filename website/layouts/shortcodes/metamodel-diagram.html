@@ -1,0 +1,5 @@
+{{- /* Embed a layer's generated metamodel diagram. Usage: {{< metamodel-diagram layer="prd" >}} */ -}}
+{{- $layer := .Get "layer" -}}
+{{- $page := site.GetPage (printf "/reference/%s/metamodel" $layer) -}}
+{{- if not $page }}{{ errorf "[metamodel-diagram] no metamodel page at /reference/%s/metamodel" $layer }}{{ end -}}
+{{ partial "metamodel-diagram.html" (dict "page" $page "self" false) }}

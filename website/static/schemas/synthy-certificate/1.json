@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specy.ai/schemas/synthy-certificate/1.json",
+  "title": "synthy certificate, format 1",
+  "description": "certificate.json of a folder synthy wrote: every question asked of the tables by an SQL engine that shares no code with the generator, its observed answer and verdict, and the SHA-256 of the files the answers hold for. verify.py, next to it, re-verifies it with Python and DuckDB alone. A reader ignores members it does not know.",
+  "type": "object",
+  "required": ["passed", "engine", "verifiedAt", "summary", "hard", "advisory", "plausibility", "manifest"],
+  "properties": {
+    "$schema": { "type": "string", "description": "This schema's $id. Absent from certificates written before synthy 0.9." },
+    "passed": { "type": "boolean", "description": "Every hard question gave its expected answer." },
+    "engine": { "type": "string", "description": "The SQL engine that answered, and its version." },
+    "verifiedAt": { "type": "string", "format": "date-time" },
+    "files": {
+      "type": "object",
+      "description": "SHA-256 of every table file and of questions.json, by path relative to this file's folder: the bytes these answers hold for.",
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["hard", "advisory", "plausibility"],
+      "properties": {
+        "hard": { "$ref": "#/$defs/count" },
+        "advisory": { "$ref": "#/$defs/count" },
+        "plausibility": { "$ref": "#/$defs/count" }
+      }
+    },
+    "hard": { "type": "array", "items": { "$ref": "#/$defs/result" } },
+    "advisory": { "type": "array", "items": { "$ref": "#/$defs/result" } },
+    "plausibility": { "type": "array", "items": { "$ref": "#/$defs/result" } },
+    "manifest": { "$ref": "https://specy.ai/schemas/synthy-manifest/1.json", "description": "The folder's manifest, without its plan and warnings." }
+  },
+  "$defs": {
+    "count": {
+      "type": "object",
+      "required": ["total", "passed"],
+      "properties": { "total": { "type": "integer", "minimum": 0 }, "passed": { "type": "integer", "minimum": 0 } }
+    },
+    "result": {
+      "description": "A question of questions.json, with what the engine answered.",
+      "allOf": [
+        { "$ref": "https://specy.ai/schemas/synthy-questions/1.json#/$defs/question" },
+        {
+          "type": "object",
+          "required": ["passed"],
+          "properties": {
+            "observed": { "description": "The engine's answer; absent when the question failed to run." },
+            "passed": { "type": "boolean" },
+            "error": { "type": "string", "description": "Why the question failed to run." }
+          }
+        }
+      ]
+    }
+  }
+}

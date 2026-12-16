@@ -1,0 +1,154 @@
+<header class="specy-header">
+    <nav class="container mx-auto px-6 py-3">
+        <div class="flex items-center justify-between">
+            <div class="specy-logo">
+                <a href="/" class="flex items-center">
+                    <img src="/img/specy-ai-logo-white.svg" alt="{{ .Site.Title }}" class="h-8 logo-white"/>
+                    <img src="/img/specy-ai-logo-blue-on-white.svg" alt="{{ .Site.Title }}" class="h-8 logo-dark"/>
+                </a>
+            </div>
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="/#specs" class="specy-nav-link">Features</a>
+                <div class="specy-nav-dropdown">
+                    <button type="button" class="specy-nav-link specy-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="false">
+                        Docs
+                        <svg class="specy-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="specy-nav-dropdown-menu" role="menu">
+                        <a href="/reference/home/overview/" class="specy-nav-dropdown-item" role="menuitem">
+                            <span class="specy-nav-dropdown-title">Reference</span>
+                            <span class="specy-nav-dropdown-sub">Our Metamodels — PRD, System Requirements, Domain Model</span>
+                        </a>
+                        <a href="/examples/uber/overview/" class="specy-nav-dropdown-item" role="menuitem">
+                            <span class="specy-nav-dropdown-title">Examples</span>
+                            <span class="specy-nav-dropdown-sub">Worked walkthroughs — RideNow (Uber-like)</span>
+                        </a>
+                        <div class="specy-nav-dropdown-footer">More examples coming soon</div>
+                    </div>
+                </div>
+                <a href="/blog/" class="specy-nav-link">Blog</a>
+                <a href="/about/" class="specy-nav-link">About</a>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="https://github.com/specy-ai/skills" class="specy-gh-link" target="_blank" rel="noopener" title="View Specy on GitHub">
+                    <svg viewBox="0 0 98 96" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z"/></svg>
+                    <span class="specy-gh-label">specy-ai/skills</span>
+                </a>
+                <a href="/#contact" class="specy-btn-header">
+                    Get a demo
+                </a>
+                <button type="button" class="specy-mobile-burger md:hidden" aria-controls="specy-mobile-drawer" aria-expanded="false" aria-label="Open navigation">
+                    <svg class="specy-mobile-burger-icon specy-mobile-burger-icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                    <svg class="specy-mobile-burger-icon specy-mobile-burger-icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<div class="specy-mobile-drawer-backdrop" hidden></div>
+<aside id="specy-mobile-drawer" class="specy-mobile-drawer" aria-hidden="true">
+    <nav class="specy-mobile-nav">
+        <a href="/#specs" class="specy-mobile-nav-item">Features</a>
+        <div class="specy-mobile-nav-group">
+            <span class="specy-mobile-nav-label">Docs</span>
+            <a href="/reference/home/overview/" class="specy-mobile-nav-item specy-mobile-nav-item--sub">Reference</a>
+            <a href="/examples/uber/overview/" class="specy-mobile-nav-item specy-mobile-nav-item--sub">Examples</a>
+        </div>
+        <a href="/blog/" class="specy-mobile-nav-item">Blog</a>
+        <a href="/about/" class="specy-mobile-nav-item">About</a>
+        <a href="https://github.com/specy-ai/skills" class="specy-mobile-nav-item specy-mobile-nav-item--gh" target="_blank" rel="noopener">
+            <svg viewBox="0 0 98 96" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z"/></svg>
+            GitHub
+        </a>
+        <a href="/#contact" class="specy-mobile-nav-cta">Get a demo</a>
+    </nav>
+</aside>
+<script>
+// On pages without a hero, force the header into scrolled (dark) mode immediately
+(function() {
+    if (!document.querySelector('.specy-hero')) {
+        document.querySelector('.specy-header').classList.add('scrolled');
+    }
+})();
+
+// Click-to-toggle for nav dropdowns (hover still works via CSS, this just adds
+// explicit click/tap support for touch devices and keyboard users).
+(function() {
+    document.querySelectorAll('.specy-nav-dropdown').forEach(function(dd) {
+        var trigger = dd.querySelector('.specy-nav-dropdown-trigger');
+        if (!trigger) return;
+
+        trigger.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var isOpen = dd.classList.toggle('is-open');
+            trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        // Close on outside click
+        document.addEventListener('click', function(e) {
+            if (!dd.contains(e.target)) {
+                dd.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        // Close on Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && dd.classList.contains('is-open')) {
+                dd.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            }
+        });
+
+        // Close when clicking a menu item (so the dropdown closes after navigation)
+        dd.querySelectorAll('.specy-nav-dropdown-item').forEach(function(item) {
+            item.addEventListener('click', function() {
+                dd.classList.remove('is-open');
+                trigger.setAttribute('aria-expanded', 'false');
+            });
+        });
+    });
+})();
+
+// Mobile burger drawer
+(function () {
+    var body = document.body;
+    var btn = document.querySelector('.specy-mobile-burger');
+    var backdrop = document.querySelector('.specy-mobile-drawer-backdrop');
+    var drawer = document.getElementById('specy-mobile-drawer');
+    if (!btn || !backdrop || !drawer) return;
+
+    function open() {
+        body.classList.add('specy-mobile-drawer-open');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'Close navigation');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.hidden = false;
+    }
+    function close() {
+        body.classList.remove('specy-mobile-drawer-open');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Open navigation');
+        drawer.setAttribute('aria-hidden', 'true');
+        backdrop.hidden = true;
+    }
+    function toggle() {
+        if (body.classList.contains('specy-mobile-drawer-open')) close(); else open();
+    }
+
+    btn.addEventListener('click', toggle);
+    backdrop.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && body.classList.contains('specy-mobile-drawer-open')) close();
+    });
+    drawer.addEventListener('click', function (e) {
+        if (e.target.closest('a')) close();
+    });
+    window.addEventListener('resize', function () {
+        if (window.innerWidth >= 768 && body.classList.contains('specy-mobile-drawer-open')) close();
+    });
+})();
+</script>

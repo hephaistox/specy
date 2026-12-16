@@ -1,0 +1,13 @@
+{{- /* The generated diagram of a metamodel page. dict "page" (the metamodel page) "self" (true when
+       rendered on that page). Node links become absolute so the figure also works embedded elsewhere. */ -}}
+{{- $page := .page -}}
+{{- $m := $page.Params.metamodel -}}
+{{- $svg := resources.Get $m.diagram -}}
+{{- if not $svg }}{{ errorf "metamodel-diagram: missing asset %s" $m.diagram }}{{ end -}}
+<figure class="ref-metamodel-diagram">
+    {{ replace $svg.Content "href=\"#" (printf "href=\"%s#" $page.RelPermalink) | safeHTML }}
+    <figcaption>
+        <span>{{ if .self }}Click any node to jump to its definition.{{ else }}Click any node to jump to its definition in the <a href="{{ $page.RelPermalink }}">{{ $page.Title }}</a>.{{ end }}</span>
+        <a href="{{ $svg.RelPermalink }}" download="{{ $m.download }}">Download the diagram (SVG)</a>
+    </figcaption>
+</figure>

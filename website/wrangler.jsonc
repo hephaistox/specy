@@ -1,0 +1,25 @@
+{
+  "name": "specyai",
+  "compatibility_date": "2026-02-19",
+  "main": "src/index.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // API routes hit the Worker first; everything else is served as a static asset.
+    "run_worker_first": ["/api/*"]
+  },
+  // Destination and sender for the contact form. CONTACT_FROM must be on a domain
+  // onboarded to Cloudflare Email Service; CONTACT_TO must be a verified destination.
+  "vars": {
+    "CONTACT_TO": "jeremie@defsquare.com",
+    "CONTACT_FROM": "contact@specy.ai"
+  },
+  // Cloudflare Email Service send binding, restricted to the single destination.
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "jeremie@defsquare.com"
+    }
+  ]
+}

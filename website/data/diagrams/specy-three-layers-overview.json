@@ -1,0 +1,851 @@
+{
+  "version": 1,
+  "metamodel": {
+    "name": "entity-relation",
+    "elementTypes": [
+      {
+        "name": "concept",
+        "description": "A concept, entity, or abstract element in the metamodel. Rendered as an er-concept box on the diagram."
+      }
+    ],
+    "relationTypes": [
+      {
+        "name": "composition",
+        "description": "Whole\u2013part containment; the source composes (owns) the target.",
+        "sourceElementType": "concept",
+        "targetElementType": "concept"
+      },
+      {
+        "name": "dependency",
+        "description": "Uses-a relationship; the source depends on the target to function.",
+        "sourceElementType": "concept",
+        "targetElementType": "concept"
+      },
+      {
+        "name": "association",
+        "description": "Generic directed link between two concepts without ownership or inheritance semantics.",
+        "sourceElementType": "concept",
+        "targetElementType": "concept"
+      },
+      {
+        "name": "generalization",
+        "description": "Inheritance/is-a; the target is a generalization of the source.",
+        "sourceElementType": "concept",
+        "targetElementType": "concept"
+      }
+    ]
+  },
+  "model": {
+    "id": "specy-three-layers",
+    "name": "Specy Three Layers \u2014 Overview",
+    "metamodel": "entity-relation",
+    "elements": [
+      {
+        "id": "product",
+        "type": "concept",
+        "data": {
+          "name": "Product",
+          "url": "/reference/prd/product-and-problem/"
+        }
+      },
+      {
+        "id": "persona",
+        "type": "concept",
+        "data": {
+          "name": "Persona",
+          "url": "/reference/prd/personas-and-jobs/"
+        }
+      },
+      {
+        "id": "job",
+        "type": "concept",
+        "data": {
+          "name": "Job",
+          "url": "/reference/prd/personas-and-jobs/#job"
+        }
+      },
+      {
+        "id": "goal",
+        "type": "concept",
+        "data": {
+          "name": "Goal",
+          "url": "/reference/prd/goals-and-metrics/"
+        }
+      },
+      {
+        "id": "feature",
+        "type": "concept",
+        "data": {
+          "name": "Feature",
+          "url": "/reference/prd/features-and-stories/#feature"
+        }
+      },
+      {
+        "id": "user-story",
+        "type": "concept",
+        "data": {
+          "name": "User Story",
+          "url": "/reference/prd/features-and-stories/#user-story"
+        }
+      },
+      {
+        "id": "journey",
+        "type": "concept",
+        "data": {
+          "name": "Journey",
+          "url": "/reference/prd/features-and-stories/#journey"
+        }
+      },
+      {
+        "id": "ears-requirement",
+        "type": "concept",
+        "data": {
+          "name": "EARS Requirement",
+          "url": "/reference/sysreq/ears-fundamentals/"
+        }
+      },
+      {
+        "id": "requirement-set",
+        "type": "concept",
+        "data": {
+          "name": "Requirement Set",
+          "url": "/reference/sysreq/ears-fundamentals/#requirement-set"
+        }
+      },
+      {
+        "id": "entity",
+        "type": "concept",
+        "data": {
+          "name": "Entity",
+          "url": "/reference/domain/entities-and-values/#entity"
+        }
+      },
+      {
+        "id": "operation",
+        "type": "concept",
+        "data": {
+          "name": "Operation",
+          "url": "/reference/domain/modules-and-interfaces/#operation"
+        }
+      },
+      {
+        "id": "invariant",
+        "type": "concept",
+        "data": {
+          "name": "Invariant",
+          "url": "/reference/domain/properties/#invariant"
+        }
+      },
+      {
+        "id": "policy",
+        "type": "concept",
+        "data": {
+          "name": "Policy",
+          "url": "/reference/domain/properties/#reaction"
+        }
+      },
+      {
+        "id": "event",
+        "type": "concept",
+        "data": {
+          "name": "Event",
+          "url": "/reference/domain/commands-queries-events/#event"
+        }
+      },
+      {
+        "id": "code",
+        "type": "concept",
+        "data": {
+          "name": "Code"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "id": "r01",
+        "type": "composition",
+        "sourceElementId": "product",
+        "targetElementId": "persona",
+        "data": {}
+      },
+      {
+        "id": "r02",
+        "type": "composition",
+        "sourceElementId": "product",
+        "targetElementId": "job",
+        "data": {}
+      },
+      {
+        "id": "r03",
+        "type": "composition",
+        "sourceElementId": "product",
+        "targetElementId": "goal",
+        "data": {}
+      },
+      {
+        "id": "r04",
+        "type": "composition",
+        "sourceElementId": "product",
+        "targetElementId": "feature",
+        "data": {}
+      },
+      {
+        "id": "r05",
+        "type": "composition",
+        "sourceElementId": "product",
+        "targetElementId": "user-story",
+        "data": {}
+      },
+      {
+        "id": "r06",
+        "type": "composition",
+        "sourceElementId": "product",
+        "targetElementId": "journey",
+        "data": {}
+      },
+      {
+        "id": "r07",
+        "type": "association",
+        "sourceElementId": "ears-requirement",
+        "targetElementId": "requirement-set",
+        "data": {}
+      },
+      {
+        "id": "r08",
+        "type": "dependency",
+        "sourceElementId": "product",
+        "targetElementId": "ears-requirement",
+        "data": {}
+      },
+      {
+        "id": "r09",
+        "type": "dependency",
+        "sourceElementId": "ears-requirement",
+        "targetElementId": "entity",
+        "data": {}
+      },
+      {
+        "id": "r10",
+        "type": "dependency",
+        "sourceElementId": "entity",
+        "targetElementId": "code",
+        "data": {}
+      }
+    ]
+  },
+  "diagram": {
+    "nodes": [
+      {
+        "id": "node-frame-prd",
+        "type": "er-frame",
+        "position": {
+          "x": 12,
+          "y": 12
+        },
+        "style": {
+          "width": 800,
+          "height": 220
+        },
+        "data": {
+          "name": "Product Requirements Document (PRD)",
+          "selectable": false,
+          "draggable": false,
+          "zIndex": -1
+        },
+        "selectable": false,
+        "draggable": false,
+        "zIndex": -1
+      },
+      {
+        "id": "node-frame-sysreq",
+        "type": "er-frame",
+        "position": {
+          "x": 12,
+          "y": 260
+        },
+        "style": {
+          "width": 800,
+          "height": 130
+        },
+        "data": {
+          "name": "System Requirements (sysreq)",
+          "selectable": false,
+          "draggable": false,
+          "zIndex": -1
+        },
+        "selectable": false,
+        "draggable": false,
+        "zIndex": -1
+      },
+      {
+        "id": "node-frame-domain",
+        "type": "er-frame",
+        "position": {
+          "x": 12,
+          "y": 430
+        },
+        "style": {
+          "width": 800,
+          "height": 150
+        },
+        "data": {
+          "name": "Domain Model",
+          "selectable": false,
+          "draggable": false,
+          "zIndex": -1
+        },
+        "selectable": false,
+        "draggable": false,
+        "zIndex": -1
+      },
+      {
+        "id": "node-product",
+        "type": "er-concept",
+        "position": {
+          "x": 60,
+          "y": 115
+        },
+        "style": {
+          "width": 110,
+          "height": 52
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "product"
+          },
+          "name": "Product",
+          "url": "/reference/prd/product-and-problem/",
+          "emphasis": true
+        }
+      },
+      {
+        "id": "node-persona",
+        "type": "er-concept",
+        "position": {
+          "x": 290,
+          "y": 85
+        },
+        "style": {
+          "width": 120,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "persona"
+          },
+          "name": "Persona",
+          "url": "/reference/prd/personas-and-jobs/"
+        }
+      },
+      {
+        "id": "node-job",
+        "type": "er-concept",
+        "position": {
+          "x": 430,
+          "y": 85
+        },
+        "style": {
+          "width": 120,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "job"
+          },
+          "name": "Job",
+          "url": "/reference/prd/personas-and-jobs/#job"
+        }
+      },
+      {
+        "id": "node-goal",
+        "type": "er-concept",
+        "position": {
+          "x": 570,
+          "y": 85
+        },
+        "style": {
+          "width": 120,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "goal"
+          },
+          "name": "Goal",
+          "url": "/reference/prd/goals-and-metrics/"
+        }
+      },
+      {
+        "id": "node-feature",
+        "type": "er-concept",
+        "position": {
+          "x": 290,
+          "y": 145
+        },
+        "style": {
+          "width": 120,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "feature"
+          },
+          "name": "Feature",
+          "url": "/reference/prd/features-and-stories/#feature"
+        }
+      },
+      {
+        "id": "node-user-story",
+        "type": "er-concept",
+        "position": {
+          "x": 430,
+          "y": 145
+        },
+        "style": {
+          "width": 120,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "user-story"
+          },
+          "name": "User Story",
+          "url": "/reference/prd/features-and-stories/#user-story"
+        }
+      },
+      {
+        "id": "node-journey",
+        "type": "er-concept",
+        "position": {
+          "x": 570,
+          "y": 145
+        },
+        "style": {
+          "width": 120,
+          "height": 32
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "journey"
+          },
+          "name": "Journey",
+          "url": "/reference/prd/features-and-stories/#journey"
+        }
+      },
+      {
+        "id": "node-ears-requirement",
+        "type": "er-concept",
+        "position": {
+          "x": 25,
+          "y": 325
+        },
+        "style": {
+          "width": 180,
+          "height": 44
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "ears-requirement"
+          },
+          "name": "EARS Requirement",
+          "url": "/reference/sysreq/ears-fundamentals/",
+          "emphasis": true
+        }
+      },
+      {
+        "id": "node-requirement-set",
+        "type": "er-concept",
+        "position": {
+          "x": 260,
+          "y": 330
+        },
+        "style": {
+          "width": 160,
+          "height": 36
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "requirement-set"
+          },
+          "name": "Requirement Set",
+          "url": "/reference/sysreq/ears-fundamentals/#requirement-set"
+        }
+      },
+      {
+        "id": "node-entity",
+        "type": "er-concept",
+        "position": {
+          "x": 60,
+          "y": 510
+        },
+        "style": {
+          "width": 110,
+          "height": 40
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "entity"
+          },
+          "name": "Entity",
+          "url": "/reference/domain/entities-and-values/#entity",
+          "emphasis": true
+        }
+      },
+      {
+        "id": "node-operation",
+        "type": "er-concept",
+        "position": {
+          "x": 200,
+          "y": 510
+        },
+        "style": {
+          "width": 130,
+          "height": 40
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "operation"
+          },
+          "name": "Operation",
+          "url": "/reference/domain/modules-and-interfaces/#operation"
+        }
+      },
+      {
+        "id": "node-invariant",
+        "type": "er-concept",
+        "position": {
+          "x": 360,
+          "y": 510
+        },
+        "style": {
+          "width": 110,
+          "height": 40
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "invariant"
+          },
+          "name": "Invariant",
+          "url": "/reference/domain/properties/#invariant"
+        }
+      },
+      {
+        "id": "node-policy",
+        "type": "er-concept",
+        "position": {
+          "x": 500,
+          "y": 510
+        },
+        "style": {
+          "width": 110,
+          "height": 40
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "policy"
+          },
+          "name": "Policy",
+          "url": "/reference/domain/properties/#reaction"
+        }
+      },
+      {
+        "id": "node-event",
+        "type": "er-concept",
+        "position": {
+          "x": 640,
+          "y": 510
+        },
+        "style": {
+          "width": 100,
+          "height": 40
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "event"
+          },
+          "name": "Event",
+          "url": "/reference/domain/commands-queries-events/#event"
+        }
+      },
+      {
+        "id": "node-code",
+        "type": "er-concept",
+        "position": {
+          "x": 60,
+          "y": 625
+        },
+        "style": {
+          "width": 110,
+          "height": 44
+        },
+        "data": {
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "elementId": "code"
+          },
+          "name": "Code",
+          "emphasis": true
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-r01",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-persona",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r01"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r02",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-job",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r02"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r03",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-goal",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r03"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r04",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-feature",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r04"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r05",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-user-story",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r05"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r06",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-journey",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r06"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r07",
+        "type": "er-edge",
+        "source": "node-ears-requirement",
+        "target": "node-requirement-set",
+        "sourceHandle": "source-right",
+        "targetHandle": "target-left",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 2
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 2
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r07"
+          },
+          "points": []
+        }
+      },
+      {
+        "id": "edge-r08",
+        "type": "er-edge",
+        "source": "node-product",
+        "target": "node-ears-requirement",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.6
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r08"
+          },
+          "points": [],
+          "label": "source (provenance)"
+        }
+      },
+      {
+        "id": "edge-r09",
+        "type": "er-edge",
+        "source": "node-ears-requirement",
+        "target": "node-entity",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.6
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r09"
+          },
+          "points": [],
+          "label": "satisfied-by"
+        }
+      },
+      {
+        "id": "edge-r10",
+        "type": "er-edge",
+        "source": "node-entity",
+        "target": "node-code",
+        "sourceHandle": "source-bottom",
+        "targetHandle": "target-top",
+        "style": {
+          "stroke": "#F65D60",
+          "strokeWidth": 1.6
+        },
+        "data": {
+          "edgeType": "er-edge",
+          "style": {
+            "stroke": "#F65D60",
+            "strokeWidth": 1.6
+          },
+          "modelRef": {
+            "modelId": "specy-three-layers",
+            "relationId": "r10"
+          },
+          "points": [],
+          "label": "realized in"
+        }
+      }
+    ]
+  }
+}

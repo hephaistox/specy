@@ -1,0 +1,58 @@
+{{ define "main" }}
+<div style="padding-top: 68px; background: #FDFCFB; min-height: 100vh;">
+    <div class="container mx-auto px-6 py-16 md:py-24">
+        <div class="max-w-5xl mx-auto">
+            <a href="/blog/" class="blog-back-link" style="margin-bottom: 2rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Back to blog
+            </a>
+            <p class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2" style="font-family: 'IBM Plex Sans Condensed', sans-serif;">Tag</p>
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-12 scroll-reveal" style="font-family: 'EB Garamond', serif;">
+                {{ .Title }}
+            </h1>
+
+            <div class="blog-grid">
+                {{ range .Pages }}
+                <div class="blog-card scroll-reveal">
+                    {{ with .Params.cover }}
+                    <a href="{{ $.Permalink }}"><img src="{{ . }}" alt="{{ $.Title }}" class="blog-card-cover"></a>
+                    {{ end }}
+                    <div class="blog-card-body">
+                        <h2><a href="{{ .Permalink }}" style="text-decoration: none; color: inherit;">{{ .Title }}</a></h2>
+                        <p>{{ .Description }}</p>
+                        <div class="blog-meta" style="margin-top: auto;">
+                            <span>{{ .Date.Format "2 Jan 2006" }}</span>
+                            <span class="blog-reading-time">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                {{ .ReadingTime }} min
+                            </span>
+                        </div>
+                        {{ with .Params.tags }}
+                        <div style="margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                            {{ range . }}{{ partial "blog-tag.html" . }}{{ end }}
+                        </div>
+                        {{ end }}
+                    </div>
+                </div>
+                {{ end }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.scroll-reveal').forEach(function(el) {
+        observer.observe(el);
+    });
+})();
+</script>
+{{ end }}
