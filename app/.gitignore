@@ -1,0 +1,33 @@
+# Client models stay local — the repo ships their anonymized equivalents in
+# ../metamodels/examples/. Every model the app serves from this folder stays
+# local too (client files, merged landscapes, symlinks into ../metamodels/examples):
+# the app skips a missing file. Keep other client material under local/, or list
+# its names in .git/info/exclude, which is never committed: this repository is public.
+/local/
+**/*.arch
+**/*.domain
+**/*.sysreq
+**/*.prd
+**/*.synth
+
+# Hosted app (hosting/): generated assets, dependencies, local state, dev identity
+hosting/dist/
+hosting/node_modules/
+hosting/.wrangler/
+hosting/.dev.vars
+
+# Editors and OS
+*.swp
+.DS_Store
+/.idea/
+# Claude Code local worktrees
+.claude/worktrees/
+
+# Client material beside a model (audit deliverables, instance stories, generations, landscape sources): local
+Defsquare-*.pdf
+*-instances/
+*.generations/
+*.arch-sources/
+
+# Word lists, grammars and givens a .synth reads (trainings.vocab/…): client material, local like the scenario
+*.vocab

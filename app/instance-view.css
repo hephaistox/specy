@@ -1,0 +1,257 @@
+/* Instances beside the class diagram (instance-view.js): the Domain Diagram tab's canvas and a
+   pane holding the instance diagram, side by side, with a drag handle between them. Tokens from
+   ds-tokens.css; the cards inside the canvas are styled by the engine bundle. */
+
+.iv-split { flex: 1; min-height: 0; display: flex; }
+.iv-split > .flow-host { flex: 1 1 0; min-width: 0; }
+.iv-slot {
+  flex: 0 0 50%; min-width: 320px; max-width: calc(100% - 240px);
+  display: flex; min-height: 0;
+  background: var(--ds-white);
+  border-left: 1px solid var(--border-strong);
+}
+.iv-slot[hidden], .iv-resizer[hidden] { display: none; }
+.iv-resizer {
+  flex: 0 0 7px; margin: 0 -3px; z-index: 5;
+  cursor: col-resize; touch-action: none; background: transparent;
+}
+.iv-resizer:hover, .iv-resizer:focus-visible, .iv-resizing .iv-resizer {
+  background: linear-gradient(to right, transparent 2px, var(--fg-accent) 2px, var(--fg-accent) 5px, transparent 5px);
+  outline: none;
+}
+.iv-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+.iv-resizing .flow-host, .iv-resizing .iv-host { pointer-events: none; }
+
+/* the bar button: the visible way to the instances of the selected class card */
+.diagram-open.iv-toggle { border-color: var(--fg-accent); color: var(--ds-red-500); }
+.diagram-open.iv-toggle:hover { background: rgba(246, 94, 94, 0.06); }
+
+.iv-pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; font-size: var(--fs-xs); }
+.iv-head {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2);
+  padding: 5px var(--sp-3); border-bottom: 1px solid var(--border-default);
+}
+.iv-head .grow { flex: 1; }
+.iv-title {
+  font-family: var(--font-display-condensed); font-weight: var(--weight-bold);
+  font-size: var(--fs-sm); letter-spacing: -0.01em;
+}
+.iv-close {
+  border: none; background: transparent; cursor: pointer;
+  font-size: 18px; line-height: 1; color: var(--fg-subtle); padding: 2px 4px;
+}
+.iv-close:hover { color: var(--fg-accent); }
+.iv-close:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 1px; }
+
+.iv-ctl { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--fg-muted); white-space: nowrap; min-width: 0; }
+.iv-ctl select, .iv-ctl input[type="number"] {
+  font: inherit; font-size: 11px; color: var(--fg-default);
+  border: 1px solid var(--border-strong); border-radius: var(--r-1); background: var(--ds-white);
+  padding: 2px 4px; max-width: 280px; min-width: 0; text-overflow: ellipsis;
+}
+.iv-ctl input[type="number"] { width: 46px; }
+.iv-ctl select:focus-visible, .iv-ctl input:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 1px; }
+.iv-source select { max-width: 340px; }
+
+.iv-ctl input[type="text"] {
+  font: inherit; font-size: 11px; color: var(--fg-default);
+  border: 1px solid var(--border-strong); border-radius: var(--r-1); background: var(--ds-white);
+  padding: 2px 6px; width: 200px; max-width: 100%;
+}
+.iv-btn {
+  font: inherit; font-size: 11px; font-weight: var(--weight-semi); cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--border-strong); border-radius: var(--r-1); background: var(--ds-white);
+  color: var(--fg-default); padding: 2px 9px;
+}
+.iv-btn:hover { border-color: var(--fg-accent); color: var(--fg-accent); }
+.iv-btn:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 1px; }
+.iv-btn:disabled { opacity: 0.45; cursor: default; }
+.iv-btn:disabled:hover { border-color: var(--border-strong); color: var(--fg-default); }
+.iv-btn.primary { background: var(--ds-blue-700); border-color: var(--ds-blue-700); color: var(--ds-white); }
+.iv-btn.primary:hover { background: var(--ds-blue-600); color: var(--ds-white); }
+.iv-dirty-off { visibility: hidden; }
+.iv-dirty {
+  font-size: 10px; font-weight: var(--weight-semi); letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  color: var(--ds-beige-800); border: 1px dashed var(--ds-beige-500); border-radius: var(--r-1); padding: 1px 6px; cursor: help;
+}
+
+/* editing (phase 3, wave 2): the switch, what is not saved, what the last edit says, the picker */
+.iv-edit-switch { font-weight: var(--weight-semi); color: var(--fg-default); cursor: pointer; }
+.iv-edit-switch input { margin: 0; accent-color: var(--ds-red-400); }
+.iv-unsaved {
+  font-size: 10px; font-weight: var(--weight-semi); letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  color: var(--ds-white); background: var(--ds-beige-700); border-radius: var(--r-1); padding: 2px 6px; cursor: help;
+  white-space: nowrap;
+}
+.iv-flag.bad { border-color: rgba(203, 78, 78, 0.5); color: var(--ds-red-500); }
+.iv-edit-notice:empty { display: none; }
+.iv-edit-notice {
+  flex: 0 0 auto; display: flex; align-items: flex-start; gap: var(--sp-2);
+  padding: 6px var(--sp-3); border-bottom: 1px solid var(--border-default); background: var(--bg-alt);
+  font-size: 11px;
+}
+.iv-edit-notice .iv-notice { flex: 1; }
+.iv-dangling { margin: 4px 0 0; padding-left: 18px; font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-muted); }
+.iv-changed { color: var(--ds-red-500); }
+.iv-picker[hidden] { display: none; }
+.iv-picker {
+  flex: 0 1 auto; max-height: 45%; display: flex; flex-direction: column; gap: 6px; min-height: 0;
+  padding: 8px var(--sp-3); border-bottom: 1px solid var(--border-strong); background: var(--bg-alt);
+  font-size: 11px;
+}
+.iv-picker-head { color: var(--fg-default); }
+.iv-picker input[type="search"] {
+  font: inherit; font-size: 11px; border: 1px solid var(--border-strong); border-radius: var(--r-1);
+  padding: 3px 6px; background: var(--ds-white); max-width: 360px;
+}
+.iv-picker input[type="search"]:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 1px; }
+.iv-picker-body { overflow-y: auto; min-height: 0; }
+.iv-picker-list { list-style: none; margin: 0; padding: 0; }
+.iv-picker-list li { padding: 2px 0; }
+.iv-picker-actions { display: flex; gap: 6px; }
+
+/* Save as…: a form under the head, then what was stored */
+.iv-save {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 6px var(--sp-3); border-bottom: 1px solid var(--border-default); background: var(--bg-alt);
+  font-size: 11px; color: var(--fg-muted);
+}
+.iv-save[hidden] { display: none; }
+.iv-save .iv-hint { flex: 1 0 100%; }
+.iv-save code { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-default); }
+.iv-saved { color: var(--fg-default); }
+.iv-hint.bad { color: var(--ds-red-500); }
+
+/* what is on screen: synthetic, which generation, how it was made, is it stale */
+.iv-banner {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 6px var(--sp-3);
+  background: var(--ds-beige-100); border-bottom: 1px solid var(--border-default);
+  font-size: 11px; color: var(--fg-muted);
+}
+.iv-synthetic {
+  font-size: 10px; font-weight: var(--weight-bold); letter-spacing: var(--tracking-wider); text-transform: uppercase;
+  color: var(--ds-beige-800); background: var(--ds-beige-300); padding: 2px 6px; border-radius: var(--r-1);
+}
+.iv-gen-name { font-weight: var(--weight-semi); color: var(--fg-default); overflow-wrap: anywhere; }
+.iv-made { white-space: nowrap; }
+.iv-stale, .iv-fresh, .iv-unknown {
+  font-size: 10px; font-weight: var(--weight-semi); letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  padding: 2px 6px; border-radius: var(--r-1); cursor: help;
+}
+.iv-stale { color: var(--ds-white); background: var(--ds-red-450); }
+.iv-version { color: var(--ds-beige-800); border: 1px dashed var(--ds-beige-500); border-radius: var(--r-1); padding: 1px 6px; }
+.iv-notice { color: var(--fg-default); }
+.iv-notice.bad { color: var(--ds-red-500); }
+.iv-fresh { color: var(--fg-muted); border: 1px solid var(--border-strong); }
+.iv-unknown { color: var(--ds-beige-800); border: 1px dashed var(--ds-beige-500); }
+.iv-flag {
+  font: inherit; font-size: 11px; cursor: pointer;
+  border: 1px solid var(--border-strong); border-radius: var(--r-1); background: var(--ds-white);
+  color: var(--fg-default); padding: 1px 7px;
+}
+.iv-flag.warn { border-color: rgba(141, 126, 99, 0.45); color: var(--ds-beige-800); }
+.iv-flag[aria-expanded="true"] { background: var(--ds-blue-700); border-color: var(--ds-blue-700); color: var(--ds-white); }
+.iv-flag:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 1px; }
+
+.iv-lists:empty { display: none; }
+.iv-lists { flex: 0 1 auto; max-height: 30%; overflow-y: auto; border-bottom: 1px solid var(--border-default); }
+.iv-list { list-style: none; margin: 0; padding: 4px var(--sp-3); }
+.iv-list li { padding: 3px 0; line-height: 1.4; border-bottom: 1px dotted var(--border-default); overflow-wrap: anywhere; }
+.iv-list li:last-child { border-bottom: none; }
+.iv-list .chip { font-size: 10px; padding: 0 5px; }
+.iv-where { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-subtle); }
+.iv-decl { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-subtle); margin-top: 2px; }
+
+/* the class looked at, and the lens of a dataset */
+.iv-class, .iv-lens {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 5px var(--sp-3); border-bottom: 1px solid var(--border-default);
+}
+.iv-lens:empty { display: none; }
+.iv-class .badge { margin-right: -4px; }
+.iv-class-name { font-weight: var(--weight-semi); color: var(--fg-default); }
+.iv-count { color: var(--fg-muted); }
+.iv-hint { color: var(--fg-subtle); font-size: 11px; }
+.iv-link {
+  font: inherit; font-size: 11px; font-weight: var(--weight-semi); cursor: pointer;
+  border: none; background: transparent; padding: 0; color: var(--ds-red-500); text-decoration: none;
+}
+.iv-link:hover { text-decoration: underline; }
+.iv-link:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 1px; }
+
+.iv-host { flex: 1; min-height: 0; position: relative; }
+.iv-host .react-flow { background: var(--bg-alt); }
+.iv-host > .diagram-missing { margin: var(--sp-3); }
+.iv-wait { padding: var(--sp-5) var(--sp-4); color: var(--fg-muted); font-size: var(--fs-sm); line-height: var(--lh-normal); }
+.iv-wait.bad { color: var(--ds-red-500); }
+.iv-wait p { margin: 0 0 var(--sp-3); max-width: 640px; }
+.iv-wait code { font-family: var(--font-mono); font-size: 11px; }
+.iv-host > .iv-conflicts { margin: 0 var(--sp-4); max-width: 720px; }
+
+/* the footer: what is selected, then the pane's own legend (it wraps under it when narrow) */
+.iv-foot {
+  flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px var(--sp-4);
+  padding: 5px var(--sp-3); border-top: 1px solid var(--border-default);
+  font-size: 11px; color: var(--fg-muted); line-height: 1.4;
+}
+.iv-sel { flex: 1 1 260px; min-width: 0; }
+.iv-sel-name { font-family: var(--font-mono); font-weight: var(--weight-semi); color: var(--fg-default); }
+.iv-sel b { color: var(--fg-default); }
+.iv-legend {
+  flex: 0 1 auto; margin-left: auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-3);
+  font-size: 10.5px; color: var(--fg-subtle);
+}
+.iv-leg { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.iv-stroke { flex: 0 0 auto; overflow: visible; }
+.iv-stroke line { stroke: var(--ds-blue-700, #172741); stroke-width: 1.2; }
+.iv-stroke path { fill: var(--ds-blue-700, #172741); }
+.iv-stroke.owns line { stroke-width: 1.8; }
+.iv-stroke.same line { stroke: var(--ds-red-350, #bf3d5e); }
+.iv-ok { color: var(--color-success); font-weight: var(--weight-bold); }
+.iv-ko { color: var(--ds-red-450); font-weight: var(--weight-bold); margin-right: 2px; }
+.legend-hidden .iv-legend { display: none; }
+
+/* the timeline (phase 5): the stepper, the step looked at in words, what is exact at it */
+.iv-pane:focus { outline: none; }
+.iv-timeline[hidden] { display: none; }
+.iv-timeline {
+  flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px;
+  padding: 5px var(--sp-3); border-bottom: 1px solid var(--border-default); background: var(--bg-alt);
+  font-size: 11px;
+}
+.iv-tl-bar { display: flex; align-items: center; gap: 4px; }
+.iv-tl-btn { padding: 1px 6px; line-height: 1.2; }
+.iv-tl-scrub { flex: 1 1 auto; min-width: 80px; margin: 0 6px; accent-color: var(--ds-blue-700); }
+.iv-tl-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-default); white-space: nowrap; }
+.iv-tl-at { color: var(--fg-muted); white-space: nowrap; }
+/* the stepper keeps one height at every step, so the canvas below it never moves while stepping: two
+   lines for what the step did, two for what is said below (the rest in their tooltips) */
+.iv-tl-line {
+  color: var(--fg-default); line-height: 15px; height: 30px; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.iv-tl-more { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; line-height: 18px; height: 36px; overflow: hidden; }
+.iv-tl-more input[type=checkbox] { margin: 0 4px 0 0; vertical-align: -2px; }
+.iv-tl-move { font-family: var(--font-mono); font-size: 10.5px; color: var(--fg-muted); }
+.iv-refused { color: var(--ds-red-500); font-weight: var(--weight-semi); cursor: help; }
+.iv-offers { color: var(--fg-muted); }
+/* the executability report (phase 7): by context, what the page can run */
+.iv-report { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; }
+.iv-report-ctx > b { font-size: 11px; }
+.iv-report-ok { color: var(--fg-muted); font-size: 10.5px; }
+.iv-edit-off { color: var(--fg-muted); }
+.iv-link:disabled { color: var(--fg-subtle); cursor: default; }
+
+@media (max-width: 860px) {
+  .iv-split.open { flex-direction: column; }
+  .iv-split.open > .flow-host { min-height: 280px; }
+  .iv-split.open .iv-slot { flex-basis: auto !important; max-width: none; min-width: 0; height: 60vh; border-left: none; border-top: 1px solid var(--border-strong); }
+  .iv-split.open .iv-resizer { display: none; }
+}
+
+/* Export tests… (phase 9): a range of steps written as acceptance tests */
+.iv-tests { padding: 6px var(--sp-3); display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+.iv-tests-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.iv-tests input[type="number"] { width: 6em; }
