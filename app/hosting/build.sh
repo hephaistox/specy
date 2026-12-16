@@ -31,7 +31,7 @@ instances-to-diagram.js
 generation-to-diagram.js
 stub-runner.js
 instance-view.js
-assets/specy-ai-logo-white-orbitron.svg
+assets/specy-ai-logo-white.svg
 vendor/specy-diagram-engine.js
 vendor/specy-domain-langium.js
 vendor/synthy.js
