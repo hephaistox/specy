@@ -1,0 +1,366 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.1.0"
+  },
+  "organizations": [
+    {
+      "name": "Depot",
+      "description": "Test fixture: the four kinds of stub (OPERATION_SEMANTICS.md §11)",
+      "contexts": [
+        {
+          "name": "Stock",
+          "description": "Items in store",
+          "contextMap": [
+            {
+              "direction": "upstream",
+              "pattern": "OHS",
+              "target": "Shop"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Items",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "ItemStatus",
+                    "values": [
+                      {
+                        "name": "open"
+                      },
+                      {
+                        "name": "closed"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Item",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": "string"
+                      },
+                      {
+                        "name": "weight",
+                        "type": "int",
+                        "constraints": [
+                          "default(0)"
+                        ]
+                      },
+                      {
+                        "name": "label",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "status",
+                        "type": "ItemStatus",
+                        "constraints": [
+                          "default(open)"
+                        ]
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Weigh an item",
+                        "on": "WeighItem",
+                        "trigger": {
+                          "command": "WeighItem"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ItemWeighed"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Item",
+                            "source": "weighItem.itemId"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Item",
+                            "assignments": [
+                              {
+                                "field": "weight",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "weight"
+                                  },
+                                  "args": {
+                                    "args": [
+                                      {
+                                        "path": "Item.title"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ItemWeighed",
+                            "assignments": [
+                              {
+                                "field": "itemId",
+                                "value": {
+                                  "path": "Item.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Label an item",
+                        "on": "LabelItem",
+                        "trigger": {
+                          "command": "LabelItem"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ItemLabelled"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Item",
+                            "source": "labelItem.itemId"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Item",
+                            "assignments": [
+                              {
+                                "field": "label",
+                                "value": {
+                                  "path": "labelItem.label"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ItemLabelled",
+                            "assignments": [
+                              {
+                                "field": "itemId",
+                                "value": {
+                                  "path": "Item.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Check an item",
+                        "on": "CheckItem",
+                        "trigger": {
+                          "command": "CheckItem"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ItemChecked"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Item",
+                            "source": "checkItem.itemId"
+                          },
+                          {
+                            "kind": "precondition",
+                            "name": "reachable",
+                            "exprs": [
+                              {
+                                "kind": "call",
+                                "path": {
+                                  "path": "Scale.ready"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "Item.title"
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "reason": "The scale is not ready"
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ItemChecked",
+                            "assignments": [
+                              {
+                                "field": "itemId",
+                                "value": {
+                                  "path": "Item.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "Scale",
+                    "operations": [
+                      {
+                        "name": "ready",
+                        "accepts": [
+                          "title : string"
+                        ],
+                        "returns": "boolean"
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "WeighItem",
+                    "identity": {
+                      "name": "itemId",
+                      "type": "uuid"
+                    }
+                  },
+                  {
+                    "kind": "command",
+                    "name": "LabelItem",
+                    "identity": {
+                      "name": "itemId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "label",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "CheckItem",
+                    "identity": {
+                      "name": "itemId",
+                      "type": "uuid"
+                    }
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "ItemWeighed",
+                    "about": "Item",
+                    "causedBy": "WeighItem",
+                    "fields": [
+                      {
+                        "name": "itemId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "ItemLabelled",
+                    "about": "Item",
+                    "causedBy": "LabelItem",
+                    "fields": [
+                      {
+                        "name": "itemId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "ItemChecked",
+                    "about": "Item",
+                    "causedBy": "CheckItem",
+                    "fields": [
+                      {
+                        "name": "itemId",
+                        "type": "uuid"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop",
+          "description": "What buyers see",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Stock"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Listings",
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "Listing",
+                    "description": "An item as the shop lists it",
+                    "sourcedFrom": "Stock",
+                    "sourceEntity": "Item",
+                    "sourceMap": [
+                      {
+                        "slot": "heading",
+                        "field": "title"
+                      }
+                    ],
+                    "syncedVia": "asynchronous-projection",
+                    "refresh": {
+                      "mode": "on-change"
+                    },
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "heading",
+                        "type": "string"
+                      },
+                      {
+                        "name": "weight",
+                        "type": "int"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

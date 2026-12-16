@@ -1,0 +1,2805 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.3.0"
+  },
+  "organizations": [
+    {
+      "name": "RetailMediaCo",
+      "description": "A retail-media network selling on-site and off-site advertising for a group of retailers",
+      "contexts": [
+        {
+          "name": "Sales",
+          "description": "Selling advertising to brands and agencies: accounts, pipeline, rate card, signed orders and contracts",
+          "contextMap": [
+            {
+              "direction": "upstream",
+              "pattern": "OHS",
+              "target": "Finance"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Finance"
+            },
+            {
+              "direction": "symmetric",
+              "pattern": "Partnership",
+              "target": "Campaign"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Selling",
+              "description": "From a prospect to a signed sales order",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "OpportunityStage",
+                    "description": "How far a deal is in the pipeline",
+                    "values": [
+                      {
+                        "name": "prospecting"
+                      },
+                      {
+                        "name": "proposal"
+                      },
+                      {
+                        "name": "negotiation"
+                      },
+                      {
+                        "name": "won"
+                      },
+                      {
+                        "name": "lost"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "enum",
+                    "name": "AdFormat",
+                    "description": "Where and how an ad is shown",
+                    "values": [
+                      {
+                        "name": "sponsoredProduct"
+                      },
+                      {
+                        "name": "onsiteDisplay"
+                      },
+                      {
+                        "name": "offsiteDisplay"
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Account",
+                    "description": "A brand or a media agency that buys advertising",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "legalName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "isAgency",
+                        "type": "boolean",
+                        "description": "True for a media agency buying on behalf of brands"
+                      },
+                      {
+                        "name": "billingCountry",
+                        "type": "string"
+                      },
+                      {
+                        "name": "creditLimit",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)",
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "Contact"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Opportunity",
+                    "description": "A deal being negotiated with an account",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "accountId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "stage",
+                        "type": "OpportunityStage"
+                      },
+                      {
+                        "name": "expectedAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "expectedCloseDate",
+                        "type": "date"
+                      }
+                    ],
+                    "entities": [
+                      "OpportunityLine"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "AdProduct",
+                    "description": "A sellable advertising product of the rate card",
+                    "identity": {
+                      "name": "sku",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "format",
+                        "type": "AdFormat"
+                      },
+                      {
+                        "name": "pricingUnit",
+                        "type": "string",
+                        "description": "What a unit price buys: a thousand impressions, a click, a day"
+                      },
+                      {
+                        "name": "active",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(true)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "RateCardPrice"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "SalesOrder",
+                    "description": "An account's commitment to buy ad products over a flight",
+                    "identity": {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "accountId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string"
+                      },
+                      {
+                        "name": "totalNetAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "flightStart",
+                        "type": "date"
+                      },
+                      {
+                        "name": "flightEnd",
+                        "type": "date"
+                      },
+                      {
+                        "name": "signedOn",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "OrderLine"
+                    ],
+                    "references": [
+                      {
+                        "name": "lines",
+                        "target": "OrderLine",
+                        "cardinality": "1..N"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Send the order for signature",
+                        "on": "SendSalesOrderForSignature",
+                        "trigger": {
+                          "command": "SendSalesOrderForSignature"
+                        },
+                        "description": "The account manager sends the order to the advertiser",
+                        "safety": "unsafe",
+                        "emits": [
+                          "SalesOrderSentForSignature"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "hasLines",
+                            "exprs": [
+                              {
+                                "kind": "call",
+                                "path": {
+                                  "path": "isNotEmpty"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "lines"
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "reason": "A sales order must sell at least one ad product"
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "SalesOrderSentForSignature"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Record the signature",
+                        "on": "RecordSalesOrderSignature",
+                        "trigger": {
+                          "command": "RecordSalesOrderSignature"
+                        },
+                        "description": "The advertiser has signed: the order can be booked and billed",
+                        "safety": "unsafe",
+                        "emits": [
+                          "SalesOrderSigned"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "SalesOrder",
+                            "assignments": [
+                              {
+                                "field": "signedOn",
+                                "value": {
+                                  "path": "command.signedOn"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "SalesOrderSigned"
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "SalesOrderLifecycle",
+                        "description": "From an order sent out to a signed commitment",
+                        "states": [
+                          {
+                            "name": "awaitingSignature",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "signed",
+                            "kind": "state"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "awaitingSignature",
+                            "on": "Send the order for signature"
+                          },
+                          {
+                            "from": "awaitingSignature",
+                            "to": "signed",
+                            "on": "Record the signature"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Contract",
+                    "description": "The framework agreement signed with an account: terms, rebates, validity",
+                    "identity": {
+                      "name": "contractNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "accountId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "startDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "endDate",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "volumeRebatePercent",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)",
+                          "max(100)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "Signatory"
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Contact",
+                    "description": "A person at the advertiser or agency",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "fullName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "email",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "OpportunityLine",
+                    "description": "An ad product proposed",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "adProductSku",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "proposedBudget",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "RateCardPrice",
+                    "description": "The list price on one retailer's site",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "retailer",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "unitPrice",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "OrderLine",
+                    "description": "One ad product sold on the order",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "adProductSku",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "netAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Signatory",
+                    "description": "A person who signs for one of the parties",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "fullName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "signedOn",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "Invoice",
+                    "description": "An invoice as Finance issued it, shown to account managers",
+                    "sourcedFrom": "Finance",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "invoiceNumber",
+                        "type": "string"
+                      },
+                      {
+                        "name": "salesOrderId",
+                        "type": "string"
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal"
+                      },
+                      {
+                        "name": "dueDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "paidOn",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "SendSalesOrderForSignature",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "RecordSalesOrderSignature",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "signedOn",
+                        "type": "date",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "SalesOrderSentForSignature",
+                    "description": "A sales order was sent to the advertiser for signature",
+                    "about": "SalesOrder",
+                    "causedBy": "SendSalesOrderForSignature",
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "SalesOrderSigned",
+                    "description": "A sales order was signed: Campaign books it, Finance bills it",
+                    "about": "SalesOrder",
+                    "causedBy": "RecordSalesOrderSignature",
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string"
+                      },
+                      {
+                        "name": "signedOn",
+                        "type": "date"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campaign",
+          "description": "Running signed sales orders as campaigns on the media platforms and consolidating their delivery",
+          "contextMap": [
+            {
+              "direction": "symmetric",
+              "pattern": "Partnership",
+              "target": "Sales"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Booking",
+              "description": "Creates campaigns and line items from signed sales orders",
+              "definitions": {
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Flight",
+                    "description": "The period during which ads run",
+                    "fields": [
+                      {
+                        "name": "startDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "endDate",
+                        "type": "date"
+                      }
+                    ],
+                    "invariants": [
+                      {
+                        "name": "startsBeforeItEnds",
+                        "description": "A flight ends on or after the day it starts",
+                        "expression": {
+                          "left": {
+                            "path": "startDate"
+                          },
+                          "op": "<=",
+                          "right": {
+                            "path": "endDate"
+                          }
+                        },
+                        "enforcement": "rejection"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "SalesOrder",
+                    "description": "A signed sales order to deliver",
+                    "sourcedFrom": "Sales",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "advertiserName",
+                        "type": "string"
+                      },
+                      {
+                        "name": "flight",
+                        "type": "Flight"
+                      },
+                      {
+                        "name": "budget",
+                        "type": "decimal"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "AdProduct",
+                    "description": "An ad product a line item can deliver",
+                    "sourcedFrom": "Sales",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "sku",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string"
+                      },
+                      {
+                        "name": "format",
+                        "type": "string"
+                      },
+                      {
+                        "name": "pricingUnit",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "LineItem",
+                    "description": "One ad product of the campaign, with its own flight and budget",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "adProductSku",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "flight",
+                        "type": "Flight"
+                      },
+                      {
+                        "name": "budget",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "placement",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ],
+                        "description": "Where the ad shows: search results, category page, home page"
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Campaign",
+                    "description": "The delivery of one signed sales order on the media platforms",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string",
+                        "constraints": [
+                          "required",
+                          "immutable"
+                        ]
+                      },
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "flight",
+                        "type": "Flight"
+                      },
+                      {
+                        "name": "budget",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "LineItem"
+                    ],
+                    "references": [
+                      {
+                        "name": "lineItems",
+                        "target": "LineItem",
+                        "cardinality": "1..N"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Book the campaign",
+                        "on": "BookCampaign",
+                        "trigger": {
+                          "command": "BookCampaign"
+                        },
+                        "description": "Create the campaign and its line items from a signed sales order",
+                        "safety": "unsafe",
+                        "emits": [
+                          "CampaignBooked"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "emits",
+                            "event": "CampaignBooked"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Launch the campaign",
+                        "on": "LaunchCampaign",
+                        "trigger": {
+                          "command": "LaunchCampaign"
+                        },
+                        "description": "Push the campaign to the ad server so that it starts delivering",
+                        "safety": "unsafe",
+                        "emits": [
+                          "CampaignLaunched"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "hasLineItems",
+                            "exprs": [
+                              {
+                                "kind": "call",
+                                "path": {
+                                  "path": "isNotEmpty"
+                                },
+                                "args": {
+                                  "args": [
+                                    {
+                                      "path": "lineItems"
+                                    }
+                                  ]
+                                }
+                              }
+                            ],
+                            "reason": "A campaign needs at least one line item to deliver"
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "CampaignLaunched"
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "CampaignLifecycle",
+                        "description": "From booking to delivery",
+                        "states": [
+                          {
+                            "name": "booked",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "live",
+                            "kind": "state"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "booked",
+                            "on": "Book the campaign"
+                          },
+                          {
+                            "from": "booked",
+                            "to": "live",
+                            "on": "Launch the campaign"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "BookCampaign",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "LaunchCampaign",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "campaignId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "CampaignBooked",
+                    "description": "A campaign was created from a signed sales order",
+                    "about": "Campaign",
+                    "causedBy": "BookCampaign",
+                    "fields": [
+                      {
+                        "name": "campaignId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "salesOrderId",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "CampaignLaunched",
+                    "description": "A campaign started delivering on the ad server",
+                    "about": "Campaign",
+                    "causedBy": "LaunchCampaign",
+                    "fields": [
+                      {
+                        "name": "campaignId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "launchedOn",
+                        "type": "date"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Delivery",
+              "description": "Consolidates platform delivery into billable reports",
+              "dependencies": [
+                "Booking"
+              ],
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "PlatformDelivery",
+                    "description": "What the ad server measured for one line item on one day",
+                    "sourcedFrom": "OnsiteAds",
+                    "syncedVia": "synchronous-query",
+                    "identity": {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "lineItemId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "deliveryDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "impressions",
+                        "type": "long"
+                      },
+                      {
+                        "name": "clicks",
+                        "type": "long"
+                      },
+                      {
+                        "name": "mediaSpend",
+                        "type": "decimal"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "DeliveryLine",
+                    "description": "The delivery of one line item",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "lineItemId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "billableAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "DeliveryReport",
+                    "description": "The consolidated, billable delivery of one sales order over a period",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "salesOrderId",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "periodEnd",
+                        "type": "date"
+                      },
+                      {
+                        "name": "impressions",
+                        "type": "long",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "billableAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "DeliveryLine"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Finance",
+          "description": "Accounting, invoicing, payables and reporting under local and group accounting standards",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "Sales"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Treasury"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "CS",
+              "target": "Spend"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "People"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Accounting",
+              "description": "Master data, receivables, payables and the general ledger",
+              "definitions": {
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Subsidiary",
+                    "description": "A legal entity of the group that keeps its own books",
+                    "identity": {
+                      "name": "code",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "legalName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "country",
+                        "type": "string"
+                      },
+                      {
+                        "name": "baseCurrency",
+                        "type": "string"
+                      }
+                    ],
+                    "entities": [
+                      "AccountingPeriod"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "TaxCode",
+                    "description": "A tax treatment applied to invoice and bill lines",
+                    "identity": {
+                      "name": "code",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "label",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "country",
+                        "type": "string"
+                      },
+                      {
+                        "name": "reverseCharge",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(false)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "TaxRate"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Customer",
+                    "description": "A party the company invoices",
+                    "identity": {
+                      "name": "customerNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "legalName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "subsidiaryCode",
+                        "type": "string"
+                      },
+                      {
+                        "name": "paymentTermsDays",
+                        "type": "int",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "taxRegistrationNumber",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "BillingAddress"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Vendor",
+                    "description": "A supplier the company buys from and pays",
+                    "identity": {
+                      "name": "vendorNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "legalName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "subsidiaryCode",
+                        "type": "string"
+                      },
+                      {
+                        "name": "paymentTermsDays",
+                        "type": "int",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "RemittanceDetail"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Item",
+                    "description": "A billable article of the chart of products",
+                    "identity": {
+                      "name": "itemCode",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "revenueLedgerAccount",
+                        "type": "string"
+                      },
+                      {
+                        "name": "taxCode",
+                        "type": "string"
+                      }
+                    ],
+                    "entities": [
+                      "ItemPrice"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Invoice",
+                    "description": "A demand for payment sent to a customer for the advertising delivered",
+                    "identity": {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "invoiceNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required",
+                          "unique"
+                        ],
+                        "description": "The legal number printed on the invoice"
+                      },
+                      {
+                        "name": "customerNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "salesOrderId",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ],
+                        "description": "The sales order the invoice bills"
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "dueDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "paidOn",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "InvoiceLine"
+                    ],
+                    "operations": [
+                      {
+                        "name": "Issue the invoice",
+                        "on": "IssueInvoice",
+                        "trigger": {
+                          "command": "IssueInvoice"
+                        },
+                        "description": "Number the invoice and send it to the customer",
+                        "safety": "unsafe",
+                        "emits": [
+                          "InvoiceIssued"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "precondition",
+                            "name": "billsSomething",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "path": "totalAmount"
+                                },
+                                "op": ">",
+                                "right": {
+                                  "kind": "number",
+                                  "value": "0"
+                                }
+                              }
+                            ],
+                            "reason": "An invoice must bill a positive amount"
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "InvoiceIssued"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Record the customer payment",
+                        "on": "RecordInvoicePayment",
+                        "trigger": {
+                          "command": "RecordInvoicePayment"
+                        },
+                        "description": "Match a payment received on a bank statement to the invoice",
+                        "safety": "unsafe",
+                        "emits": [
+                          "InvoicePaid"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "sets",
+                            "type": "Invoice",
+                            "assignments": [
+                              {
+                                "field": "paidOn",
+                                "value": {
+                                  "path": "command.paidOn"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "InvoicePaid"
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "InvoiceLifecycle",
+                        "description": "From issue to payment",
+                        "states": [
+                          {
+                            "name": "issued",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "paid",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "issued",
+                            "on": "Issue the invoice"
+                          },
+                          {
+                            "from": "issued",
+                            "to": "paid",
+                            "on": "Record the customer payment"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "VendorBill",
+                    "description": "A supplier invoice posted to accounts payable",
+                    "identity": {
+                      "name": "billNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "vendorNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "dueDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "approvedForPayment",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(false)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "VendorBillLine"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "VendorCredit",
+                    "description": "A credit owed by a vendor, deducted from what the company pays it",
+                    "identity": {
+                      "name": "creditNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "vendorNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "issuedOn",
+                        "type": "date"
+                      }
+                    ],
+                    "entities": [
+                      "VendorCreditLine"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "Payment",
+                    "description": "An outgoing payment that settles vendor bills",
+                    "identity": {
+                      "name": "paymentNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "vendorNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string"
+                      },
+                      {
+                        "name": "valueDate",
+                        "type": "date"
+                      }
+                    ],
+                    "entities": [
+                      "BillSettlement"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "JournalEntry",
+                    "description": "A balanced set of debits and credits posted to the general ledger",
+                    "identity": {
+                      "name": "entryNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "subsidiaryCode",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "postingDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "origin",
+                        "type": "string",
+                        "description": "What the entry records: an invoice, a vendor bill, an expense report, a payroll run"
+                      },
+                      {
+                        "name": "memo",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "JournalLine"
+                    ],
+                    "references": [
+                      {
+                        "name": "lines",
+                        "target": "JournalLine",
+                        "cardinality": "2..N"
+                      }
+                    ],
+                    "invariants": [
+                      {
+                        "name": "balanced",
+                        "description": "Debits equal credits",
+                        "expression": {
+                          "left": {
+                            "kind": "call",
+                            "path": {
+                              "path": "sum"
+                            },
+                            "args": {
+                              "args": [
+                                {
+                                  "path": "lines.debit"
+                                }
+                              ]
+                            }
+                          },
+                          "op": "=",
+                          "right": {
+                            "kind": "call",
+                            "path": {
+                              "path": "sum"
+                            },
+                            "args": {
+                              "args": [
+                                {
+                                  "path": "lines.credit"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "enforcement": "rejection"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "AccountingPeriod",
+                    "description": "A month of the books",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "periodEnd",
+                        "type": "date",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "closed",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(false)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "TaxRate",
+                    "description": "The rate of a tax code from a given day",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "percent",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)",
+                          "max(100)"
+                        ]
+                      },
+                      {
+                        "name": "validFrom",
+                        "type": "date"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "BillingAddress",
+                    "description": "Where a customer's invoices are sent",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "street",
+                        "type": "string"
+                      },
+                      {
+                        "name": "city",
+                        "type": "string"
+                      },
+                      {
+                        "name": "country",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "RemittanceDetail",
+                    "description": "A bank account a vendor is paid on",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "iban",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "ItemPrice",
+                    "description": "The unit price of an item in one currency",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "currency",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "unitPrice",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "InvoiceLine",
+                    "description": "One item billed on the invoice",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "itemCode",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "netAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "VendorBillLine",
+                    "description": "One expense booked",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "expenseLedgerAccount",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "netAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "VendorCreditLine",
+                    "description": "One expense reversed",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "expenseLedgerAccount",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "netAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "BillSettlement",
+                    "description": "The share settling one bill",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "billNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "settledAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "JournalLine",
+                    "description": "One debit or credit",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "ledgerAccount",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "debit",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "credit",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "TrialBalance",
+                    "description": "The closing balances of a subsidiary's ledger accounts for a period",
+                    "fields": [
+                      {
+                        "name": "subsidiaryCode",
+                        "type": "string"
+                      },
+                      {
+                        "name": "periodEnd",
+                        "type": "date"
+                      },
+                      {
+                        "name": "lines",
+                        "type": "list<TrialBalanceLine>"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "value",
+                    "name": "TrialBalanceLine",
+                    "description": "The balance of one ledger account",
+                    "fields": [
+                      {
+                        "name": "ledgerAccount",
+                        "type": "string"
+                      },
+                      {
+                        "name": "debit",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "credit",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "IssueInvoice",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "invoiceId",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "RecordInvoicePayment",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "invoiceId",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "paidOn",
+                        "type": "date",
+                        "constraints": [
+                          "required"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "InvoiceIssued",
+                    "description": "An invoice was issued to a customer",
+                    "about": "Invoice",
+                    "causedBy": "IssueInvoice",
+                    "fields": [
+                      {
+                        "name": "invoiceId",
+                        "type": "string"
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal"
+                      },
+                      {
+                        "name": "dueDate",
+                        "type": "date"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "InvoicePaid",
+                    "description": "An invoice was paid in full",
+                    "about": "Invoice",
+                    "causedBy": "RecordInvoicePayment",
+                    "fields": [
+                      {
+                        "name": "invoiceId",
+                        "type": "string"
+                      },
+                      {
+                        "name": "paidOn",
+                        "type": "date"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Treasury",
+          "description": "Cash positioning, payment execution and bank connectivity",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "Finance"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "Spend"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "ACL",
+              "target": "People"
+            }
+          ],
+          "modules": [
+            {
+              "name": "CashAndPayments",
+              "description": "Bank accounts, payment orders, cash positions and bank statements",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "PaymentScheme",
+                    "description": "The payment rail an order goes through",
+                    "values": [
+                      {
+                        "name": "sepaCreditTransfer"
+                      },
+                      {
+                        "name": "domesticTransfer"
+                      },
+                      {
+                        "name": "internationalTransfer"
+                      }
+                    ]
+                  }
+                ],
+                "values": [
+                  {
+                    "kind": "value",
+                    "name": "Iban",
+                    "description": "An international bank account number",
+                    "fields": [
+                      {
+                        "name": "value",
+                        "type": "string",
+                        "constraints": [
+                          "minLength(15)",
+                          "maxLength(34)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Account",
+                    "description": "A bank account the company holds",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "iban",
+                        "type": "Iban"
+                      },
+                      {
+                        "name": "bankIdentifierCode",
+                        "type": "string"
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string"
+                      },
+                      {
+                        "name": "subsidiaryCode",
+                        "type": "string"
+                      },
+                      {
+                        "name": "active",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(true)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "SigningMandate"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "PaymentOrder",
+                    "description": "An instruction to a bank to pay, built from a Finance payment, an expense report or a payroll run",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "debitAccountId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "scheme",
+                        "type": "PaymentScheme"
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string"
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "requestedExecutionDate",
+                        "type": "date"
+                      }
+                    ],
+                    "entities": [
+                      "PaymentInstruction"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "CashPosition",
+                    "description": "The cash available across bank accounts on a given day",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "positionDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "currency",
+                        "type": "string"
+                      },
+                      {
+                        "name": "totalBalance",
+                        "type": "decimal"
+                      }
+                    ],
+                    "entities": [
+                      "AccountBalance"
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "SigningMandate",
+                    "description": "Who may approve payments",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "approverRole",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "approvalLimit",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "PaymentInstruction",
+                    "description": "One transfer to one beneficiary",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "beneficiaryIban",
+                        "type": "Iban",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "AccountBalance",
+                    "description": "The closing balance of one bank account",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "accountId",
+                        "type": "uuid",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "closingBalance",
+                        "type": "decimal"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "BankStatement",
+                    "description": "A bank's statement of one account for one day",
+                    "sourcedFrom": "Banks",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "statementReference",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "accountIban",
+                        "type": "Iban"
+                      },
+                      {
+                        "name": "statementDate",
+                        "type": "date"
+                      },
+                      {
+                        "name": "openingBalance",
+                        "type": "decimal"
+                      },
+                      {
+                        "name": "closingBalance",
+                        "type": "decimal"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spend",
+          "description": "Capturing, approving and archiving supplier invoices, credit notes and employee expenses",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Finance"
+            },
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "People"
+            }
+          ],
+          "modules": [
+            {
+              "name": "SpendApproval",
+              "description": "From a received document to an approved one",
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "Vendor",
+                    "description": "A supplier, as Finance defines it",
+                    "sourcedFrom": "Finance",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "vendorNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "legalName",
+                        "type": "string"
+                      },
+                      {
+                        "name": "subsidiaryCode",
+                        "type": "string"
+                      },
+                      {
+                        "name": "paymentTermsDays",
+                        "type": "int"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "Subsidiary",
+                    "description": "A legal entity of the group, as Finance defines it",
+                    "sourcedFrom": "Finance",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "code",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "legalName",
+                        "type": "string"
+                      },
+                      {
+                        "name": "country",
+                        "type": "string"
+                      },
+                      {
+                        "name": "baseCurrency",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "TaxCode",
+                    "description": "A tax treatment, as Finance defines it",
+                    "sourcedFrom": "Finance",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "code",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "label",
+                        "type": "string"
+                      },
+                      {
+                        "name": "country",
+                        "type": "string"
+                      },
+                      {
+                        "name": "reverseCharge",
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "Employee",
+                    "description": "An employee who submits or approves, as People defines it",
+                    "sourcedFrom": "People",
+                    "syncedVia": "asynchronous-projection",
+                    "identity": {
+                      "name": "employeeNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "fullName",
+                        "type": "string"
+                      },
+                      {
+                        "name": "managerEmployeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "costCenter",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "ApprovalStep",
+                    "description": "One employee's decision",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "approverEmployeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "decidedOn",
+                        "type": "date",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "CreditNoteLine",
+                    "description": "One amount credited, and why",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "reason",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "netAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "ExpenseLine",
+                    "description": "One expense of the report",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "category",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "SupplierInvoice",
+                    "description": "An invoice received from a supplier, captured and routed for approval",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "vendorNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "supplierReference",
+                        "type": "string",
+                        "description": "The supplier's own invoice number"
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "receivedOn",
+                        "type": "date"
+                      },
+                      {
+                        "name": "approved",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(false)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "ApprovalStep"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "CreditNote",
+                    "description": "A supplier's credit against an invoice it sent earlier",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "vendorNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "creditedInvoiceId",
+                        "type": "uuid",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "receivedOn",
+                        "type": "date"
+                      }
+                    ],
+                    "entities": [
+                      "CreditNoteLine"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "ExpenseReport",
+                    "description": "The expenses an employee claims for reimbursement",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "employeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "submittedOn",
+                        "type": "date"
+                      },
+                      {
+                        "name": "totalAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "approvedByEmployeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "ExpenseLine"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "People",
+          "description": "Employee records, variable pay and payroll",
+          "modules": [
+            {
+              "name": "EmploymentAndPay",
+              "description": "Who works here and what they are paid",
+              "definitions": {
+                "aggregates": [
+                  {
+                    "kind": "aggregate",
+                    "name": "Employee",
+                    "description": "A person employed by the company",
+                    "identity": {
+                      "name": "employeeNumber",
+                      "type": "string"
+                    },
+                    "fields": [
+                      {
+                        "name": "fullName",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "workEmail",
+                        "type": "string"
+                      },
+                      {
+                        "name": "hiredOn",
+                        "type": "date"
+                      },
+                      {
+                        "name": "managerEmployeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "costCenter",
+                        "type": "string"
+                      }
+                    ],
+                    "entities": [
+                      "JobAssignment"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "VariablePay",
+                    "description": "A bonus or commission awarded to an employee for a period",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "employeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "periodEnd",
+                        "type": "date"
+                      },
+                      {
+                        "name": "targetAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "awardedAmount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)",
+                          "optional"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "BonusComponent"
+                    ]
+                  },
+                  {
+                    "kind": "aggregate",
+                    "name": "PayrollRun",
+                    "description": "The monthly computation of pay for one country",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "country",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "payPeriodEnd",
+                        "type": "date"
+                      },
+                      {
+                        "name": "totalGross",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      },
+                      {
+                        "name": "totalNet",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ],
+                    "entities": [
+                      "Payslip"
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "JobAssignment",
+                    "description": "A position held from a given day",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "jobTitle",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "startDate",
+                        "type": "date"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "BonusComponent",
+                    "description": "One objective and the amount it earned",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "objective",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "amount",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Payslip",
+                    "description": "What one employee is paid by the run",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "employeeNumber",
+                        "type": "string",
+                        "constraints": [
+                          "required"
+                        ]
+                      },
+                      {
+                        "name": "netPay",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

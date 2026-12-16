@@ -1,0 +1,81 @@
+{
+  "name": "specy-synthy",
+  "version": "0.12.0",
+  "description": "Spec-conformant synthetic data for Specy .domain models: declare the outcomes, get rows that provably satisfy them, plus a certificate verified by DuckDB",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build-browser.mjs",
+    "build:browser": "node scripts/build-browser.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "test:browser": "vitest run test/browser.test.ts",
+    "bench": "node scripts/bench.mjs",
+    "bench:twin": "node scripts/bench-twin.mjs",
+    "sync:fixtures": "node scripts/sync-fixtures.mjs",
+    "synthesis": "node dist/cli.js",
+    "prepublishOnly": "npm run build && npx vitest run"
+  },
+  "keywords": [
+    "synthetic-data",
+    "test-data",
+    "fixtures",
+    "ddd",
+    "domain-model",
+    "specy",
+    "duckdb",
+    "data-quality"
+  ],
+  "author": "Defsquare",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
+    "sucrase": "3.35.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^26.6.5",
+    "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
+    "fast-check": "^4.10.2",
+    "playwright": "^1.64.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  },
+  "peerDependencies": {
+    "@faker-js/faker": ">=9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@faker-js/faker": {
+      "optional": true
+    }
+  },
+  "types": "dist/index.d.ts",
+  "bin": {
+    "synthesis": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./verify/node": "./dist/verify/duckdb-node.js",
+    "./verify/browser": "./dist/verify/duckdb-browser.js",
+    "./browser": "./dist/browser.js",
+    "./twin": "./dist/twin/index.js",
+    "./infer": "./dist/infer/index.js",
+    "./node": "./dist/node/index.js",
+    "./bundle/*": "./dist/bundle/*",
+    "./schema": "./schema/synth-scenario.schema.json",
+    "./schema/*": "./schema/*"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

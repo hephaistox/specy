@@ -1,0 +1,383 @@
+{
+  "locale": "it-IT",
+  "name": "Italiano (Italia)",
+  "country": "IT",
+  "people": {
+    "firstNames": [
+      "Sofia",
+      "Aurora",
+      "Giulia",
+      "Ginevra",
+      "Vittoria",
+      "Beatrice",
+      "Alice",
+      "Ludovica",
+      "Emma",
+      "Matilde",
+      "Anna",
+      "Camilla",
+      "Chiara",
+      "Giorgia",
+      "Bianca",
+      "Nicole",
+      "Greta",
+      "Martina",
+      "Sara",
+      "Gaia",
+      "Leonardo",
+      "Francesco",
+      "Tommaso",
+      "Edoardo",
+      "Alessandro",
+      "Lorenzo",
+      "Mattia",
+      "Gabriele",
+      "Riccardo",
+      "Andrea",
+      "Diego",
+      "Nicolò",
+      "Matteo",
+      "Giuseppe",
+      "Federico",
+      "Antonio",
+      "Enea",
+      "Samuele",
+      "Giovanni",
+      "Pietro",
+      "Filippo",
+      "Davide",
+      "Marco",
+      "Luca",
+      "Elena",
+      "Paolo",
+      "Simone",
+      "Ilaria"
+    ],
+    "lastNames": [
+      "Rossi",
+      "Russo",
+      "Ferrari",
+      "Esposito",
+      "Bianchi",
+      "Romano",
+      "Colombo",
+      "Ricci",
+      "Marino",
+      "Greco",
+      "Bruno",
+      "Gallo",
+      "Conti",
+      "De Luca",
+      "Mancini",
+      "Costa",
+      "Giordano",
+      "Rizzo",
+      "Lombardi",
+      "Moretti",
+      "Barbieri",
+      "Fontana",
+      "Santoro",
+      "Mariani",
+      "Rinaldi",
+      "Caruso",
+      "Ferrara",
+      "Galli",
+      "Martini",
+      "Leone",
+      "Longo",
+      "Gentile",
+      "Martinelli",
+      "Vitale",
+      "Lombardo",
+      "Serra",
+      "Coppola",
+      "De Santis",
+      "D'Angelo",
+      "Marchetti",
+      "Parisi",
+      "Villa",
+      "Conte",
+      "Ferraro",
+      "Ferri",
+      "Fabbri",
+      "Bianco",
+      "Marini",
+      "Grasso",
+      "Valentini",
+      "Messina",
+      "Sala"
+    ]
+  },
+  "places": [
+    {
+      "city": "Roma",
+      "postalCode": "001##",
+      "region": "Lazio"
+    },
+    {
+      "city": "Milano",
+      "postalCode": "201##",
+      "region": "Lombardia"
+    },
+    {
+      "city": "Napoli",
+      "postalCode": "801##",
+      "region": "Campania"
+    },
+    {
+      "city": "Torino",
+      "postalCode": "101##",
+      "region": "Piemonte"
+    },
+    {
+      "city": "Palermo",
+      "postalCode": "901##",
+      "region": "Sicilia"
+    },
+    {
+      "city": "Genova",
+      "postalCode": "161##",
+      "region": "Liguria"
+    },
+    {
+      "city": "Bologna",
+      "postalCode": "401##",
+      "region": "Emilia-Romagna"
+    },
+    {
+      "city": "Firenze",
+      "postalCode": "501##",
+      "region": "Toscana"
+    },
+    {
+      "city": "Bari",
+      "postalCode": "701##",
+      "region": "Puglia"
+    },
+    {
+      "city": "Catania",
+      "postalCode": "951##",
+      "region": "Sicilia"
+    },
+    {
+      "city": "Venezia",
+      "postalCode": "301##",
+      "region": "Veneto"
+    },
+    {
+      "city": "Verona",
+      "postalCode": "371##",
+      "region": "Veneto"
+    },
+    {
+      "city": "Messina",
+      "postalCode": "981##",
+      "region": "Sicilia"
+    },
+    {
+      "city": "Padova",
+      "postalCode": "351##",
+      "region": "Veneto"
+    },
+    {
+      "city": "Trieste",
+      "postalCode": "341##",
+      "region": "Friuli-Venezia Giulia"
+    },
+    {
+      "city": "Brescia",
+      "postalCode": "251##",
+      "region": "Lombardia"
+    },
+    {
+      "city": "Parma",
+      "postalCode": "431##",
+      "region": "Emilia-Romagna"
+    },
+    {
+      "city": "Taranto",
+      "postalCode": "741##",
+      "region": "Puglia"
+    },
+    {
+      "city": "Prato",
+      "postalCode": "591##",
+      "region": "Toscana"
+    },
+    {
+      "city": "Modena",
+      "postalCode": "411##",
+      "region": "Emilia-Romagna"
+    },
+    {
+      "city": "Reggio Calabria",
+      "postalCode": "891##",
+      "region": "Calabria"
+    },
+    {
+      "city": "Perugia",
+      "postalCode": "061##",
+      "region": "Umbria"
+    },
+    {
+      "city": "Cagliari",
+      "postalCode": "091##",
+      "region": "Sardegna"
+    },
+    {
+      "city": "Bergamo",
+      "postalCode": "241##",
+      "region": "Lombardia"
+    },
+    {
+      "city": "Lecce",
+      "postalCode": "731##",
+      "region": "Puglia"
+    }
+  ],
+  "streets": {
+    "format": "{street}, {number}",
+    "names": [
+      "Via Roma",
+      "Via Garibaldi",
+      "Via Mazzini",
+      "Via Cavour",
+      "Via Dante",
+      "Corso Italia",
+      "Via Verdi",
+      "Piazza della Repubblica",
+      "Via Marconi",
+      "Via Matteotti",
+      "Via XX Settembre",
+      "Viale Europa",
+      "Via Manzoni",
+      "Via Leopardi",
+      "Corso Vittorio Emanuele",
+      "Via San Francesco",
+      "Via della Libertà",
+      "Via dei Mille",
+      "Via Nazionale",
+      "Via Pascoli",
+      "Via Galilei",
+      "Via Colombo",
+      "Piazza Duomo",
+      "Via del Corso",
+      "Via Kennedy",
+      "Via Carducci",
+      "Via Battisti",
+      "Via Gramsci",
+      "Lungomare",
+      "Via delle Rose"
+    ]
+  },
+  "phones": [
+    "+39 3## ### ####",
+    "+39 06 #### ####",
+    "+39 02 #### ####"
+  ],
+  "companies": {
+    "suffixes": [
+      "S.r.l.",
+      "S.p.A.",
+      "& Figli",
+      "S.n.c.",
+      "S.a.s."
+    ],
+    "names": [
+      "Bottega",
+      "Laboratorio",
+      "Officina",
+      "Forniture",
+      "Studio",
+      "Commerciale",
+      "Trasporti",
+      "Costruzioni",
+      "Servizi",
+      "Design"
+    ]
+  },
+  "products": {
+    "format": "{noun} {line}",
+    "nouns": [
+      "Lampada",
+      "Bollitore",
+      "Zaino",
+      "Taccuino",
+      "Cuffie",
+      "Coperta",
+      "Sneakers",
+      "Tazza",
+      "Giacca",
+      "Altoparlante",
+      "Orologio",
+      "Sedia",
+      "Scrivania",
+      "Pianta",
+      "Poster",
+      "Borraccia",
+      "Sciarpa",
+      "Fotocamera",
+      "Tenda",
+      "Candela",
+      "Cuscino",
+      "Teiera",
+      "Vaso",
+      "Grembiule",
+      "Cesto"
+    ],
+    "lines": [
+      "Alba",
+      "Brezza",
+      "Cielo",
+      "Duna",
+      "Etna",
+      "Faro",
+      "Garda",
+      "Isola",
+      "Lago",
+      "Mare",
+      "Nebbia",
+      "Oliva",
+      "Pietra",
+      "Riva",
+      "Sabbia",
+      "Tufo",
+      "Ulivo",
+      "Vento",
+      "Zenit",
+      "Luce"
+    ]
+  },
+  "words": [
+    "consegna",
+    "veloce",
+    "pacco",
+    "grazie",
+    "qualità",
+    "ritardo",
+    "reso",
+    "cambio",
+    "assistenza",
+    "cliente",
+    "ordine",
+    "prodotto",
+    "imballaggio",
+    "accurato",
+    "soddisfatto",
+    "attesa",
+    "tracciamento",
+    "indirizzo",
+    "fattura",
+    "sconto",
+    "magazzino",
+    "disponibile",
+    "garanzia",
+    "prezzo",
+    "consiglio",
+    "richiesta",
+    "urgente",
+    "fragile",
+    "regalo",
+    "avviso"
+  ]
+}

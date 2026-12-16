@@ -1,0 +1,383 @@
+{
+  "locale": "en-GB",
+  "name": "English (United Kingdom)",
+  "country": "GB",
+  "people": {
+    "firstNames": [
+      "Olivia",
+      "Amelia",
+      "Isla",
+      "Ava",
+      "Ivy",
+      "Freya",
+      "Lily",
+      "Florence",
+      "Mia",
+      "Willow",
+      "Rosie",
+      "Sophia",
+      "Isabella",
+      "Grace",
+      "Daisy",
+      "Sienna",
+      "Poppy",
+      "Elsie",
+      "Emily",
+      "Ella",
+      "Muhammad",
+      "Noah",
+      "Oliver",
+      "George",
+      "Leo",
+      "Arthur",
+      "Oscar",
+      "Theo",
+      "Freddie",
+      "Theodore",
+      "Archie",
+      "Jack",
+      "Alfie",
+      "Charlie",
+      "Henry",
+      "Harry",
+      "Thomas",
+      "Finley",
+      "Joshua",
+      "Rory",
+      "Aisha",
+      "Priya",
+      "Ravi",
+      "Siobhan",
+      "Ciaran",
+      "Rhys",
+      "Morag",
+      "Callum"
+    ],
+    "lastNames": [
+      "Smith",
+      "Jones",
+      "Taylor",
+      "Brown",
+      "Williams",
+      "Wilson",
+      "Johnson",
+      "Davies",
+      "Patel",
+      "Robinson",
+      "Wright",
+      "Thompson",
+      "Evans",
+      "Walker",
+      "White",
+      "Roberts",
+      "Green",
+      "Hall",
+      "Thomas",
+      "Clarke",
+      "Jackson",
+      "Wood",
+      "Harris",
+      "Edwards",
+      "Turner",
+      "Martin",
+      "Cooper",
+      "Hill",
+      "Ward",
+      "Hughes",
+      "Moore",
+      "Clark",
+      "King",
+      "Harrison",
+      "Lewis",
+      "Baker",
+      "Lee",
+      "Allen",
+      "Morris",
+      "Khan",
+      "Scott",
+      "Watson",
+      "Davis",
+      "Parker",
+      "James",
+      "Bennett",
+      "Young",
+      "Phillips",
+      "Richardson",
+      "Mitchell",
+      "Campbell",
+      "MacDonald"
+    ]
+  },
+  "places": [
+    {
+      "city": "London",
+      "postalCode": "E1# #??",
+      "region": "Greater London"
+    },
+    {
+      "city": "London",
+      "postalCode": "SW1# #??",
+      "region": "Greater London"
+    },
+    {
+      "city": "Birmingham",
+      "postalCode": "B1# #??",
+      "region": "West Midlands"
+    },
+    {
+      "city": "Manchester",
+      "postalCode": "M1# #??",
+      "region": "Greater Manchester"
+    },
+    {
+      "city": "Leeds",
+      "postalCode": "LS# #??",
+      "region": "West Yorkshire"
+    },
+    {
+      "city": "Glasgow",
+      "postalCode": "G4# #??",
+      "region": "Scotland"
+    },
+    {
+      "city": "Liverpool",
+      "postalCode": "L1# #??",
+      "region": "Merseyside"
+    },
+    {
+      "city": "Bristol",
+      "postalCode": "BS# #??",
+      "region": "South West"
+    },
+    {
+      "city": "Sheffield",
+      "postalCode": "S1# #??",
+      "region": "South Yorkshire"
+    },
+    {
+      "city": "Edinburgh",
+      "postalCode": "EH# #??",
+      "region": "Scotland"
+    },
+    {
+      "city": "Cardiff",
+      "postalCode": "CF1# #??",
+      "region": "Wales"
+    },
+    {
+      "city": "Leicester",
+      "postalCode": "LE# #??",
+      "region": "East Midlands"
+    },
+    {
+      "city": "Nottingham",
+      "postalCode": "NG# #??",
+      "region": "East Midlands"
+    },
+    {
+      "city": "Newcastle upon Tyne",
+      "postalCode": "NE# #??",
+      "region": "North East"
+    },
+    {
+      "city": "Brighton",
+      "postalCode": "BN# #??",
+      "region": "South East"
+    },
+    {
+      "city": "Southampton",
+      "postalCode": "SO1# #??",
+      "region": "South East"
+    },
+    {
+      "city": "Oxford",
+      "postalCode": "OX# #??",
+      "region": "South East"
+    },
+    {
+      "city": "Cambridge",
+      "postalCode": "CB# #??",
+      "region": "East of England"
+    },
+    {
+      "city": "York",
+      "postalCode": "YO1# #??",
+      "region": "North Yorkshire"
+    },
+    {
+      "city": "Belfast",
+      "postalCode": "BT# #??",
+      "region": "Northern Ireland"
+    },
+    {
+      "city": "Aberdeen",
+      "postalCode": "AB1# #??",
+      "region": "Scotland"
+    },
+    {
+      "city": "Norwich",
+      "postalCode": "NR# #??",
+      "region": "East of England"
+    },
+    {
+      "city": "Exeter",
+      "postalCode": "EX# #??",
+      "region": "South West"
+    },
+    {
+      "city": "Bath",
+      "postalCode": "BA# #??",
+      "region": "South West"
+    },
+    {
+      "city": "Swansea",
+      "postalCode": "SA# #??",
+      "region": "Wales"
+    }
+  ],
+  "streets": {
+    "format": "{number} {street}",
+    "names": [
+      "High Street",
+      "Station Road",
+      "Church Lane",
+      "Victoria Road",
+      "Green Lane",
+      "Manor Road",
+      "Park Road",
+      "Queen Street",
+      "Kings Road",
+      "The Crescent",
+      "Mill Lane",
+      "New Road",
+      "School Lane",
+      "London Road",
+      "North Street",
+      "Windsor Road",
+      "Grange Road",
+      "Springfield Road",
+      "Albert Road",
+      "Chapel Street",
+      "Orchard Close",
+      "Market Place",
+      "Bridge Street",
+      "Castle Street",
+      "Meadow View",
+      "Elm Grove",
+      "Cedar Close",
+      "Riverside",
+      "York Road",
+      "West Street"
+    ]
+  },
+  "phones": [
+    "+44 7700 900###",
+    "+44 20 7946 0###",
+    "+44 161 496 0###"
+  ],
+  "companies": {
+    "suffixes": [
+      "Ltd",
+      "PLC",
+      "& Co.",
+      "LLP",
+      "& Sons"
+    ],
+    "names": [
+      "Trading",
+      "Works",
+      "Supplies",
+      "Holdings",
+      "Studio",
+      "Merchants",
+      "Logistics",
+      "Design",
+      "Partners",
+      "Provisions"
+    ]
+  },
+  "products": {
+    "format": "{line} {noun}",
+    "nouns": [
+      "Lamp",
+      "Kettle",
+      "Rucksack",
+      "Notebook",
+      "Headphones",
+      "Throw",
+      "Trainers",
+      "Mug",
+      "Jacket",
+      "Speaker",
+      "Watch",
+      "Chair",
+      "Desk",
+      "Plant",
+      "Print",
+      "Flask",
+      "Scarf",
+      "Camera",
+      "Tent",
+      "Candle",
+      "Cushion",
+      "Teapot",
+      "Vase",
+      "Apron",
+      "Hamper"
+    ],
+    "lines": [
+      "Alder",
+      "Bramble",
+      "Cobble",
+      "Dales",
+      "Ember",
+      "Fen",
+      "Heath",
+      "Harbour",
+      "Ivy",
+      "Juniper",
+      "Kestrel",
+      "Linden",
+      "Moor",
+      "Nimbus",
+      "Oak",
+      "Pebble",
+      "Rowan",
+      "Shingle",
+      "Thistle",
+      "Willow"
+    ]
+  },
+  "words": [
+    "delivery",
+    "quick",
+    "parcel",
+    "cheers",
+    "quality",
+    "delay",
+    "return",
+    "exchange",
+    "support",
+    "customer",
+    "order",
+    "product",
+    "packaging",
+    "careful",
+    "pleased",
+    "waiting",
+    "tracking",
+    "address",
+    "invoice",
+    "discount",
+    "stock",
+    "available",
+    "guarantee",
+    "price",
+    "advice",
+    "request",
+    "urgent",
+    "fragile",
+    "gift",
+    "update"
+  ]
+}

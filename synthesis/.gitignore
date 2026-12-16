@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+*.tgz
+.DS_Store
+.claude/settings.local.json
+synthy-out/
+*.cpuprofile
+coverage/
+.claude/scheduled_tasks.lock
+test/.codegen/
+.vitest/

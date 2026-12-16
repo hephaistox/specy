@@ -1,0 +1,408 @@
+{
+  "locale": "de-DE",
+  "name": "Deutsch (Deutschland)",
+  "country": "DE",
+  "people": {
+    "firstNames": [
+      "Emma",
+      "Mia",
+      "Hannah",
+      "Sofia",
+      "Emilia",
+      "Lina",
+      "Marie",
+      "Lea",
+      "Clara",
+      "Anna",
+      "Lena",
+      "Lara",
+      "Johanna",
+      "Leonie",
+      "Paula",
+      "Greta",
+      "Frieda",
+      "Ida",
+      "Charlotte",
+      "Luisa",
+      "Noah",
+      "Ben",
+      "Paul",
+      "Leon",
+      "Finn",
+      "Elias",
+      "Felix",
+      "Jonas",
+      "Lukas",
+      "Luis",
+      "Max",
+      "Henry",
+      "Emil",
+      "Theo",
+      "Moritz",
+      "Jakob",
+      "Anton",
+      "David",
+      "Tim",
+      "Niklas",
+      "Mehmet",
+      "Ayşe",
+      "Can",
+      "Elif",
+      "Yusuf",
+      "Katarzyna",
+      "Piotr",
+      "Ivana"
+    ],
+    "lastNames": [
+      "Müller",
+      "Schmidt",
+      "Schneider",
+      "Fischer",
+      "Weber",
+      "Meyer",
+      "Wagner",
+      "Becker",
+      "Schulz",
+      "Hoffmann",
+      "Schäfer",
+      "Koch",
+      "Bauer",
+      "Richter",
+      "Klein",
+      "Wolf",
+      "Schröder",
+      "Neumann",
+      "Schwarz",
+      "Zimmermann",
+      "Braun",
+      "Krüger",
+      "Hofmann",
+      "Hartmann",
+      "Lange",
+      "Schmitt",
+      "Werner",
+      "Schmitz",
+      "Krause",
+      "Meier",
+      "Lehmann",
+      "Schmid",
+      "Schulze",
+      "Maier",
+      "Köhler",
+      "Herrmann",
+      "König",
+      "Walter",
+      "Mayer",
+      "Huber",
+      "Kaiser",
+      "Fuchs",
+      "Peters",
+      "Lang",
+      "Scholz",
+      "Möller",
+      "Weiß",
+      "Jung",
+      "Yılmaz",
+      "Kaya",
+      "Nowak",
+      "Kowalski"
+    ]
+  },
+  "places": [
+    {
+      "city": "Berlin",
+      "postalCode": "10###",
+      "region": "Berlin"
+    },
+    {
+      "city": "Hamburg",
+      "postalCode": "20###",
+      "region": "Hamburg"
+    },
+    {
+      "city": "München",
+      "postalCode": "80###",
+      "region": "Bayern"
+    },
+    {
+      "city": "Köln",
+      "postalCode": "50###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Frankfurt am Main",
+      "postalCode": "60###",
+      "region": "Hessen"
+    },
+    {
+      "city": "Stuttgart",
+      "postalCode": "70###",
+      "region": "Baden-Württemberg"
+    },
+    {
+      "city": "Düsseldorf",
+      "postalCode": "40###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Leipzig",
+      "postalCode": "04###",
+      "region": "Sachsen"
+    },
+    {
+      "city": "Dortmund",
+      "postalCode": "44###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Essen",
+      "postalCode": "45###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Bremen",
+      "postalCode": "28###",
+      "region": "Bremen"
+    },
+    {
+      "city": "Dresden",
+      "postalCode": "01###",
+      "region": "Sachsen"
+    },
+    {
+      "city": "Hannover",
+      "postalCode": "30###",
+      "region": "Niedersachsen"
+    },
+    {
+      "city": "Nürnberg",
+      "postalCode": "90###",
+      "region": "Bayern"
+    },
+    {
+      "city": "Duisburg",
+      "postalCode": "47###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Bochum",
+      "postalCode": "44###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Wuppertal",
+      "postalCode": "42###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Bielefeld",
+      "postalCode": "33###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Bonn",
+      "postalCode": "53###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Münster",
+      "postalCode": "48###",
+      "region": "Nordrhein-Westfalen"
+    },
+    {
+      "city": "Mannheim",
+      "postalCode": "68###",
+      "region": "Baden-Württemberg"
+    },
+    {
+      "city": "Karlsruhe",
+      "postalCode": "76###",
+      "region": "Baden-Württemberg"
+    },
+    {
+      "city": "Augsburg",
+      "postalCode": "86###",
+      "region": "Bayern"
+    },
+    {
+      "city": "Wiesbaden",
+      "postalCode": "65###",
+      "region": "Hessen"
+    },
+    {
+      "city": "Freiburg im Breisgau",
+      "postalCode": "79###",
+      "region": "Baden-Württemberg"
+    },
+    {
+      "city": "Kiel",
+      "postalCode": "24###",
+      "region": "Schleswig-Holstein"
+    },
+    {
+      "city": "Rostock",
+      "postalCode": "18###",
+      "region": "Mecklenburg-Vorpommern"
+    },
+    {
+      "city": "Erfurt",
+      "postalCode": "99###",
+      "region": "Thüringen"
+    },
+    {
+      "city": "Mainz",
+      "postalCode": "55###",
+      "region": "Rheinland-Pfalz"
+    },
+    {
+      "city": "Regensburg",
+      "postalCode": "93###",
+      "region": "Bayern"
+    }
+  ],
+  "streets": {
+    "format": "{street} {number}",
+    "names": [
+      "Hauptstraße",
+      "Schulstraße",
+      "Gartenstraße",
+      "Bahnhofstraße",
+      "Dorfstraße",
+      "Bergstraße",
+      "Lindenstraße",
+      "Kirchstraße",
+      "Waldstraße",
+      "Ringstraße",
+      "Am Markt",
+      "Mühlenweg",
+      "Birkenweg",
+      "Goethestraße",
+      "Schillerstraße",
+      "Rosenweg",
+      "Feldstraße",
+      "Wiesenstraße",
+      "Friedrichstraße",
+      "Parkstraße",
+      "Lessingstraße",
+      "Beethovenstraße",
+      "Mozartstraße",
+      "Uhlandstraße",
+      "Am Hang",
+      "Talstraße",
+      "Brunnenstraße",
+      "Kastanienallee",
+      "Ahornweg",
+      "Sonnenstraße"
+    ]
+  },
+  "phones": [
+    "+49 15# #######",
+    "+49 17# #######",
+    "+49 30 #######"
+  ],
+  "companies": {
+    "suffixes": [
+      "GmbH",
+      "AG",
+      "KG",
+      "GmbH & Co. KG",
+      "e.K."
+    ],
+    "names": [
+      "Werkstatt",
+      "Handel",
+      "Technik",
+      "Bau",
+      "Logistik",
+      "Druckerei",
+      "Manufaktur",
+      "Kontor",
+      "Planung",
+      "Service"
+    ]
+  },
+  "products": {
+    "format": "{noun} {line}",
+    "nouns": [
+      "Lampe",
+      "Wasserkocher",
+      "Rucksack",
+      "Notizbuch",
+      "Kopfhörer",
+      "Decke",
+      "Turnschuhe",
+      "Becher",
+      "Jacke",
+      "Lautsprecher",
+      "Uhr",
+      "Stuhl",
+      "Schreibtisch",
+      "Pflanze",
+      "Poster",
+      "Trinkflasche",
+      "Schal",
+      "Kamera",
+      "Zelt",
+      "Kerze",
+      "Kissen",
+      "Teekanne",
+      "Vase",
+      "Schürze",
+      "Korb"
+    ],
+    "lines": [
+      "Alpen",
+      "Birke",
+      "Dünen",
+      "Elbe",
+      "Fjord",
+      "Granit",
+      "Heide",
+      "Isar",
+      "Kiefer",
+      "Lärche",
+      "Moos",
+      "Nordlicht",
+      "Ostsee",
+      "Quelle",
+      "Rhein",
+      "Sand",
+      "Tanne",
+      "Ufer",
+      "Watt",
+      "Zeder"
+    ]
+  },
+  "words": [
+    "Lieferung",
+    "schnell",
+    "Paket",
+    "danke",
+    "Qualität",
+    "Lieferzeit",
+    "Rücksendung",
+    "Umtausch",
+    "Kundendienst",
+    "Bestellung",
+    "Produkt",
+    "Verpackung",
+    "sorgfältig",
+    "zufrieden",
+    "Wartezeit",
+    "Sendungsverfolgung",
+    "Adresse",
+    "Rechnung",
+    "Rabatt",
+    "Lager",
+    "verfügbar",
+    "Garantie",
+    "Preis",
+    "Beratung",
+    "Anfrage",
+    "dringend",
+    "zerbrechlich",
+    "Geschenk",
+    "Termin",
+    "Hinweis"
+  ]
+}

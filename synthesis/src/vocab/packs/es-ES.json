@@ -1,0 +1,383 @@
+{
+  "locale": "es-ES",
+  "name": "Español (España)",
+  "country": "ES",
+  "people": {
+    "firstNames": [
+      "Lucía",
+      "Sofía",
+      "Martina",
+      "María",
+      "Julia",
+      "Paula",
+      "Valeria",
+      "Emma",
+      "Daniela",
+      "Carla",
+      "Alba",
+      "Noa",
+      "Alma",
+      "Sara",
+      "Carmen",
+      "Vega",
+      "Lara",
+      "Mía",
+      "Valentina",
+      "Olivia",
+      "Hugo",
+      "Martín",
+      "Lucas",
+      "Mateo",
+      "Leo",
+      "Daniel",
+      "Alejandro",
+      "Pablo",
+      "Manuel",
+      "Álvaro",
+      "Adrián",
+      "David",
+      "Mario",
+      "Enzo",
+      "Diego",
+      "Marcos",
+      "Izan",
+      "Javier",
+      "Marco",
+      "Álex",
+      "Bruno",
+      "Oliver",
+      "Miguel",
+      "Thiago",
+      "Nerea",
+      "Iker",
+      "Aitana",
+      "Jordi"
+    ],
+    "lastNames": [
+      "García",
+      "Rodríguez",
+      "González",
+      "Fernández",
+      "López",
+      "Martínez",
+      "Sánchez",
+      "Pérez",
+      "Gómez",
+      "Martín",
+      "Jiménez",
+      "Hernández",
+      "Ruiz",
+      "Díaz",
+      "Moreno",
+      "Muñoz",
+      "Álvarez",
+      "Romero",
+      "Gutiérrez",
+      "Alonso",
+      "Navarro",
+      "Torres",
+      "Domínguez",
+      "Ramos",
+      "Vázquez",
+      "Ramírez",
+      "Gil",
+      "Serrano",
+      "Morales",
+      "Molina",
+      "Blanco",
+      "Suárez",
+      "Castro",
+      "Ortega",
+      "Delgado",
+      "Ortiz",
+      "Marín",
+      "Rubio",
+      "Núñez",
+      "Medina",
+      "Sanz",
+      "Castillo",
+      "Iglesias",
+      "Cortés",
+      "Garrido",
+      "Santos",
+      "Guerrero",
+      "Lozano",
+      "Cano",
+      "Prieto",
+      "Méndez",
+      "Calvo"
+    ]
+  },
+  "places": [
+    {
+      "city": "Madrid",
+      "postalCode": "280##",
+      "region": "Comunidad de Madrid"
+    },
+    {
+      "city": "Barcelona",
+      "postalCode": "080##",
+      "region": "Cataluña"
+    },
+    {
+      "city": "Valencia",
+      "postalCode": "460##",
+      "region": "Comunidad Valenciana"
+    },
+    {
+      "city": "Sevilla",
+      "postalCode": "410##",
+      "region": "Andalucía"
+    },
+    {
+      "city": "Zaragoza",
+      "postalCode": "500##",
+      "region": "Aragón"
+    },
+    {
+      "city": "Málaga",
+      "postalCode": "290##",
+      "region": "Andalucía"
+    },
+    {
+      "city": "Murcia",
+      "postalCode": "300##",
+      "region": "Región de Murcia"
+    },
+    {
+      "city": "Palma",
+      "postalCode": "070##",
+      "region": "Islas Baleares"
+    },
+    {
+      "city": "Las Palmas de Gran Canaria",
+      "postalCode": "350##",
+      "region": "Canarias"
+    },
+    {
+      "city": "Bilbao",
+      "postalCode": "480##",
+      "region": "País Vasco"
+    },
+    {
+      "city": "Alicante",
+      "postalCode": "030##",
+      "region": "Comunidad Valenciana"
+    },
+    {
+      "city": "Córdoba",
+      "postalCode": "140##",
+      "region": "Andalucía"
+    },
+    {
+      "city": "Valladolid",
+      "postalCode": "470##",
+      "region": "Castilla y León"
+    },
+    {
+      "city": "Vigo",
+      "postalCode": "362##",
+      "region": "Galicia"
+    },
+    {
+      "city": "Gijón",
+      "postalCode": "332##",
+      "region": "Asturias"
+    },
+    {
+      "city": "Granada",
+      "postalCode": "180##",
+      "region": "Andalucía"
+    },
+    {
+      "city": "A Coruña",
+      "postalCode": "150##",
+      "region": "Galicia"
+    },
+    {
+      "city": "Vitoria-Gasteiz",
+      "postalCode": "010##",
+      "region": "País Vasco"
+    },
+    {
+      "city": "Santander",
+      "postalCode": "390##",
+      "region": "Cantabria"
+    },
+    {
+      "city": "Pamplona",
+      "postalCode": "310##",
+      "region": "Navarra"
+    },
+    {
+      "city": "San Sebastián",
+      "postalCode": "200##",
+      "region": "País Vasco"
+    },
+    {
+      "city": "Salamanca",
+      "postalCode": "370##",
+      "region": "Castilla y León"
+    },
+    {
+      "city": "Cádiz",
+      "postalCode": "110##",
+      "region": "Andalucía"
+    },
+    {
+      "city": "Toledo",
+      "postalCode": "450##",
+      "region": "Castilla-La Mancha"
+    },
+    {
+      "city": "Girona",
+      "postalCode": "170##",
+      "region": "Cataluña"
+    }
+  ],
+  "streets": {
+    "format": "{street}, {number}",
+    "names": [
+      "Calle Mayor",
+      "Calle Real",
+      "Avenida de la Constitución",
+      "Plaza de España",
+      "Calle del Sol",
+      "Calle de la Iglesia",
+      "Paseo del Prado",
+      "Calle Nueva",
+      "Avenida de Andalucía",
+      "Calle Santiago",
+      "Calle del Carmen",
+      "Calle San Juan",
+      "Gran Vía",
+      "Calle de Alcalá",
+      "Rambla de Catalunya",
+      "Calle de la Luna",
+      "Avenida del Puerto",
+      "Calle Ancha",
+      "Calle de Cervantes",
+      "Calle Velázquez",
+      "Calle de la Paz",
+      "Calle Goya",
+      "Camino Viejo",
+      "Calle Mercado",
+      "Avenida de la Libertad",
+      "Calle de Toledo",
+      "Calle Larga",
+      "Calle Jardines",
+      "Plaza Mayor",
+      "Calle Colón"
+    ]
+  },
+  "phones": [
+    "+34 6## ### ###",
+    "+34 7## ### ###",
+    "+34 91 ### ## ##"
+  ],
+  "companies": {
+    "suffixes": [
+      "S.L.",
+      "S.A.",
+      "y Asociados",
+      "Hermanos",
+      "S.L.U."
+    ],
+    "names": [
+      "Taller",
+      "Comercial",
+      "Distribuciones",
+      "Construcciones",
+      "Estudio",
+      "Talleres",
+      "Suministros",
+      "Servicios",
+      "Logística",
+      "Diseño"
+    ]
+  },
+  "products": {
+    "format": "{noun} {line}",
+    "nouns": [
+      "Lámpara",
+      "Hervidor",
+      "Mochila",
+      "Cuaderno",
+      "Auriculares",
+      "Manta",
+      "Zapatillas",
+      "Taza",
+      "Chaqueta",
+      "Altavoz",
+      "Reloj",
+      "Silla",
+      "Escritorio",
+      "Planta",
+      "Póster",
+      "Botella",
+      "Bufanda",
+      "Cámara",
+      "Tienda de campaña",
+      "Vela",
+      "Cojín",
+      "Tetera",
+      "Jarrón",
+      "Delantal",
+      "Cesta"
+    ],
+    "lines": [
+      "Alba",
+      "Brisa",
+      "Cala",
+      "Duna",
+      "Ébano",
+      "Faro",
+      "Granito",
+      "Hiedra",
+      "Isla",
+      "Jara",
+      "Lino",
+      "Mar",
+      "Nube",
+      "Olivo",
+      "Pino",
+      "Roca",
+      "Sal",
+      "Tierra",
+      "Vega",
+      "Brezo"
+    ]
+  },
+  "words": [
+    "envío",
+    "rápido",
+    "paquete",
+    "gracias",
+    "calidad",
+    "plazo",
+    "devolución",
+    "cambio",
+    "atención",
+    "cliente",
+    "pedido",
+    "producto",
+    "embalaje",
+    "cuidado",
+    "contento",
+    "espera",
+    "seguimiento",
+    "dirección",
+    "factura",
+    "descuento",
+    "existencias",
+    "disponible",
+    "garantía",
+    "precio",
+    "consejo",
+    "solicitud",
+    "urgente",
+    "frágil",
+    "regalo",
+    "aviso"
+  ]
+}

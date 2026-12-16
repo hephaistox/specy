@@ -1,0 +1,1688 @@
+{
+  "$schema": "https://specy.ai/schemas/generation/1.json",
+  "name": "orders-ship-from-command",
+  "kind": "dataset",
+  "synthetic": true,
+  "createdAt": "2026-11-10T19:00:00Z",
+  "createdBy": "specy-synthy 0.12.0",
+  "model": {
+    "digest": "338a68ecb91fa0c548263c01867826e80b76330e26887ea1fbf7e33e49ff3770",
+    "parser": {
+      "name": "specy-domain",
+      "version": "1.10.0"
+    }
+  },
+  "recipe": {
+    "tool": "specy-synthy",
+    "version": "0.12.0",
+    "seed": "12",
+    "scenario": {
+      "digest": "d98e141048f234c1",
+      "inline": {
+        "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+        "parser": {
+          "name": "specy-synth",
+          "version": "1.10.0"
+        },
+        "name": "OrdersTeaching",
+        "description": "The example the object diagrams use: three orders, three states (delivered, confirmed, cancelled), two customers, three products, one payment each.",
+        "domain": "orders.domain",
+        "seed": 12,
+        "horizon": {
+          "from": "2025-06-01",
+          "to": "2025-07-01"
+        },
+        "asOf": "2025-07-01T00:00:00Z",
+        "populations": [
+          {
+            "entity": "Customer",
+            "count": 2
+          },
+          {
+            "entity": "Product",
+            "count": 3
+          },
+          {
+            "entity": "Order",
+            "count": 3
+          },
+          {
+            "entity": "OrderLine",
+            "per": "Order",
+            "min": 1,
+            "max": 3
+          },
+          {
+            "entity": "Payment",
+            "per": "Order",
+            "exactly": 1
+          }
+        ],
+        "outcomes": [
+          {
+            "kind": "mix",
+            "machine": "Order.OrderLifecycle",
+            "values": {
+              "delivered": 0.34,
+              "confirmed": 0.33,
+              "cancelled": 0.33
+            }
+          },
+          {
+            "kind": "share",
+            "dimension": "Payment.method",
+            "values": {
+              "creditCard": 0.34,
+              "paypal": 0.33,
+              "bankTransfer": 0.33
+            }
+          },
+          {
+            "kind": "rollup",
+            "total": "Order.totalAmount.amount",
+            "parts": "OrderLine.total.amount"
+          },
+          {
+            "kind": "rate",
+            "predicate": "Customer.status = active",
+            "values": 1
+          }
+        ]
+      }
+    },
+    "asOf": "2025-07-01T00:00:00Z",
+    "horizon": {
+      "from": "2025-06-01T00:00:00Z",
+      "to": "2025-07-01T00:00:00Z"
+    },
+    "options": {
+      "checks": "facts"
+    }
+  },
+  "warnings": [
+    {
+      "code": "SYN-W001",
+      "severity": "warning",
+      "message": "Invariants and agreements neither enforced nor checked: Order.productMustBeAvailable (\"available\" is neither a field of OrderLine nor an enum member).",
+      "declarations": [
+        "Order.invariants.productMustBeAvailable"
+      ]
+    }
+  ],
+  "individuals": [
+    {
+      "$entity": "Customer",
+      "$id": "4fdbdac0-e035-4e82-a866-e9bf79afba18",
+      "name": "Ivana Schmid",
+      "email": {
+        "value": "ivana.schmid182@example.org"
+      },
+      "status": "active",
+      "birthDate": "2005-05-20",
+      "shippingAddress": {
+        "street": "Mozartstraße 73",
+        "city": "Berlin",
+        "zipCode": "10015",
+        "country": "DE"
+      },
+      "createdAt": "2025-06-13T14:54:45Z"
+    },
+    {
+      "$entity": "Customer",
+      "$id": "7d0aeb3c-fa23-4ca1-afc5-a36e53e04f5e",
+      "name": "Lina Fischer",
+      "email": {
+        "value": "lina.fischer40@example.com"
+      },
+      "status": "active",
+      "birthDate": "1950-07-06",
+      "shippingAddress": {
+        "street": "Mozartstraße 30",
+        "city": "Köln",
+        "zipCode": "50383",
+        "country": "DE"
+      },
+      "createdAt": "2025-06-02T20:24:29Z"
+    },
+    {
+      "$entity": "Order",
+      "$id": "55df2715-0844-4a5d-99ba-98d955a71b13",
+      "status": "confirmed",
+      "totalAmount": {
+        "amount": 47.8,
+        "currency": "EUR"
+      },
+      "shippingAddress": {
+        "street": "92 route de Paris",
+        "city": "Paris",
+        "zipCode": "75007",
+        "country": "FR"
+      },
+      "estimatedDelivery": null,
+      "requiredDeliveryBy": null,
+      "placedAt": "2025-06-25T02:18:09Z",
+      "confirmedAt": "2025-06-25T03:38:11Z",
+      "shippedAt": "2025-09-02T02:18:09Z",
+      "deliveredAt": null,
+      "cancelledAt": null,
+      "createdAt": "2025-06-25T02:18:09Z",
+      "customer": {
+        "$ref": "Customer",
+        "id": "4fdbdac0-e035-4e82-a866-e9bf79afba18"
+      },
+      "lines": [
+        {
+          "productId": "07efe1d9-b7c0-4d70-ace8-3582b7443ae5",
+          "quantity": 5,
+          "productPrice": {
+            "amount": 4.89,
+            "currency": "EUR"
+          },
+          "total": {
+            "amount": 24.45,
+            "currency": "EUR"
+          }
+        },
+        {
+          "productId": "35dd74d3-f467-4bdf-81ac-e96fe15122cd",
+          "quantity": 5,
+          "productPrice": {
+            "amount": 4.67,
+            "currency": "EUR"
+          },
+          "total": {
+            "amount": 23.35,
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    {
+      "$entity": "Order",
+      "$id": "a9030c24-7983-4a20-88de-56365fecaca7",
+      "status": "delivered",
+      "totalAmount": {
+        "amount": 157.67,
+        "currency": "EUR"
+      },
+      "shippingAddress": {
+        "street": "83 avenue Foch",
+        "city": "Toulon",
+        "zipCode": "83051",
+        "country": "FR"
+      },
+      "estimatedDelivery": "2025-07-06",
+      "requiredDeliveryBy": "2025-07-09",
+      "placedAt": "2025-06-04T00:38:22Z",
+      "confirmedAt": "2025-06-04T20:48:57Z",
+      "shippedAt": "2025-06-10T04:17:29Z",
+      "deliveredAt": "2025-06-05T19:15:11Z",
+      "cancelledAt": null,
+      "createdAt": "2025-06-04T00:38:22Z",
+      "customer": {
+        "$ref": "Customer",
+        "id": "7d0aeb3c-fa23-4ca1-afc5-a36e53e04f5e"
+      },
+      "lines": [
+        {
+          "productId": "e1fcab9c-56a8-4f23-87d6-d6b391f819ac",
+          "quantity": 1,
+          "productPrice": {
+            "amount": 157.67,
+            "currency": "EUR"
+          },
+          "total": {
+            "amount": 157.67,
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    {
+      "$entity": "Order",
+      "$id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045",
+      "status": "cancelled",
+      "totalAmount": {
+        "amount": 227.75,
+        "currency": "EUR"
+      },
+      "shippingAddress": {
+        "street": "Rambla de Catalunya, 109",
+        "city": "Málaga",
+        "zipCode": "29029",
+        "country": "ES"
+      },
+      "estimatedDelivery": "2025-07-26",
+      "requiredDeliveryBy": "2025-07-03",
+      "placedAt": "2025-06-12T04:18:15Z",
+      "confirmedAt": null,
+      "shippedAt": "2025-08-24T04:18:15Z",
+      "deliveredAt": null,
+      "cancelledAt": "2025-06-15T03:46:34Z",
+      "createdAt": "2025-06-12T04:18:15Z",
+      "customer": {
+        "$ref": "Customer",
+        "id": "7d0aeb3c-fa23-4ca1-afc5-a36e53e04f5e"
+      },
+      "lines": [
+        {
+          "productId": "e1fcab9c-56a8-4f23-87d6-d6b391f819ac",
+          "quantity": 5,
+          "productPrice": {
+            "amount": 22.05,
+            "currency": "EUR"
+          },
+          "total": {
+            "amount": 110.25,
+            "currency": "EUR"
+          }
+        },
+        {
+          "productId": "e1fcab9c-56a8-4f23-87d6-d6b391f819ac",
+          "quantity": 5,
+          "productPrice": {
+            "amount": 23.5,
+            "currency": "EUR"
+          },
+          "total": {
+            "amount": 117.5,
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    {
+      "$entity": "Payment",
+      "$id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf",
+      "amount": {
+        "amount": 47.8,
+        "currency": "EUR"
+      },
+      "method": "paypal",
+      "status": "captured",
+      "processedAt": "2025-06-25T02:33:20Z",
+      "failureReason": "available gift",
+      "createdAt": "2025-06-25T02:33:20Z",
+      "order": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      }
+    },
+    {
+      "$entity": "Payment",
+      "$id": "82e1c554-c1ed-402d-ae06-4032654a199d",
+      "amount": {
+        "amount": 157.67,
+        "currency": "EUR"
+      },
+      "method": "creditCard",
+      "status": "captured",
+      "processedAt": "2025-06-04T01:06:31Z",
+      "failureReason": null,
+      "createdAt": "2025-06-04T01:06:31Z",
+      "order": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      }
+    },
+    {
+      "$entity": "Payment",
+      "$id": "74981c0d-058d-432e-8f90-dfa0fa838894",
+      "amount": {
+        "amount": 227.75,
+        "currency": "EUR"
+      },
+      "method": "bankTransfer",
+      "status": "refunded",
+      "processedAt": "2025-06-12T14:01:00Z",
+      "failureReason": "advice careful",
+      "createdAt": "2025-06-12T14:01:00Z",
+      "order": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      }
+    },
+    {
+      "$entity": "Product",
+      "$id": "35dd74d3-f467-4bdf-81ac-e96fe15122cd",
+      "name": "Linden Headphones",
+      "description": null,
+      "price": {
+        "amount": 286,
+        "currency": "EUR"
+      },
+      "tags": null,
+      "rating": 3,
+      "available": true,
+      "stockQuantity": 14
+    },
+    {
+      "$entity": "Product",
+      "$id": "07efe1d9-b7c0-4d70-ace8-3582b7443ae5",
+      "name": "Rowan Hamper",
+      "description": null,
+      "price": {
+        "amount": 25.82,
+        "currency": "EUR"
+      },
+      "tags": null,
+      "rating": 2,
+      "available": true,
+      "stockQuantity": 35
+    },
+    {
+      "$entity": "Product",
+      "$id": "e1fcab9c-56a8-4f23-87d6-d6b391f819ac",
+      "name": "Alder Camera",
+      "description": "Return discount guarantee stock delay cheers",
+      "price": {
+        "amount": 826.17,
+        "currency": "EUR"
+      },
+      "tags": [
+        "delay",
+        "available",
+        "address"
+      ],
+      "rating": null,
+      "available": true,
+      "stockQuantity": 43
+    }
+  ],
+  "log": [
+    {
+      "step": 1,
+      "at": "2025-06-04T00:38:22Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Place a new order",
+      "command": {
+        "id": "e09d5f11-abd3-4a1c-aa7a-d506e293f0d3",
+        "name": "PlaceOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "[*]",
+        "to": "draft"
+      },
+      "created": [
+        {
+          "$ref": "Order",
+          "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+        }
+      ],
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "status",
+          "from": null,
+          "to": "draft"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "placedAt",
+          "from": null,
+          "to": "2025-06-04T00:38:22Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "93f90f43-d670-41df-825e-491a0605f5e0",
+          "name": "OrderPlaced",
+          "payload": {
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7",
+            "totalAmount": {
+              "amount": 157.67,
+              "currency": "EUR"
+            },
+            "placedAt": "2025-06-04T00:38:22.000Z",
+            "customerId": "7d0aeb3c-fa23-4ca1-afc5-a36e53e04f5e"
+          }
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "at": "2025-06-04T01:06:31Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+      },
+      "operation": "Process payment for an order",
+      "command": {
+        "id": "f7b36597-01e8-4c45-8372-f132533d7c35",
+        "name": "ProcessPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "[*]",
+        "to": "pending"
+      },
+      "created": [
+        {
+          "$ref": "Payment",
+          "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+        }
+      ],
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+          },
+          "path": "status",
+          "from": null,
+          "to": "pending"
+        },
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+          },
+          "path": "processedAt",
+          "from": null,
+          "to": "2025-06-04T01:06:31Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "2d41b626-fbbf-4c61-a57b-e88e019f784d",
+          "name": "PaymentProcessed",
+          "payload": {
+            "paymentId": "82e1c554-c1ed-402d-ae06-4032654a199d",
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7",
+            "amount": {
+              "amount": 157.67,
+              "currency": "EUR"
+            },
+            "method": "creditCard",
+            "processedAt": "2025-06-04T01:06:31.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "at": "2025-06-04T05:34:39Z",
+      "kind": "command",
+      "outcome": "rejected",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Confirm an order after payment",
+      "command": {
+        "id": "901c8f16-f6bb-4aa2-a2fd-99643fed52c1",
+        "name": "ConfirmOrder"
+      },
+      "rejection": {
+        "precondition": "paymentMustBeCaptured",
+        "condition": "Payment.status = captured",
+        "state": "draft",
+        "reason": "An order is only confirmed once its payment has been captured"
+      }
+    },
+    {
+      "step": 4,
+      "at": "2025-06-04T19:31:32Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+      },
+      "operation": "Process payment for an order",
+      "command": {
+        "id": "b5b1678a-44eb-4d69-91b5-fe58e2f64214",
+        "name": "ProcessPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "pending",
+        "to": "captured"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+          },
+          "path": "status",
+          "from": "pending",
+          "to": "captured"
+        },
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+          },
+          "path": "method",
+          "to": "creditCard"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "829bc658-4aaa-4b0e-93d1-3754dc2073f7",
+          "name": "PaymentProcessed",
+          "payload": {
+            "paymentId": "82e1c554-c1ed-402d-ae06-4032654a199d",
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7",
+            "amount": {
+              "amount": 157.67,
+              "currency": "EUR"
+            },
+            "method": "creditCard",
+            "processedAt": "2025-06-04T01:06:31.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "at": "2025-06-04T20:17:27Z",
+      "kind": "command",
+      "outcome": "rejected",
+      "about": {
+        "$ref": "Payment",
+        "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+      },
+      "operation": "Refund a captured payment",
+      "command": {
+        "id": "689f1a10-1222-4da3-91b3-8dd6ada1bdd4",
+        "name": "RefundPayment"
+      },
+      "rejection": {
+        "precondition": "orderCancelledForRefund",
+        "condition": "Payment.order.status = cancelled",
+        "state": "captured",
+        "reason": "Only the payment of a cancelled order may be refunded"
+      }
+    },
+    {
+      "step": 6,
+      "at": "2025-06-04T20:48:57Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Confirm an order after payment",
+      "command": {
+        "id": "f8d961c9-7772-4e8f-9013-08d0d560393d",
+        "name": "ConfirmOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "draft",
+        "to": "confirmed"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "status",
+          "from": "draft",
+          "to": "confirmed"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "confirmedAt",
+          "from": null,
+          "to": "2025-06-04T20:48:57Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "47f39ebf-f3c4-41c4-b14c-39f3dd7b2707",
+          "name": "OrderConfirmed",
+          "payload": {
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7",
+            "confirmedAt": "2025-06-04T20:48:57.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "at": "2025-06-04T20:49:41Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Notify customer when order is confirmed",
+      "command": {
+        "id": "964d1776-ed42-45a4-a14b-43ee50d54263",
+        "name": "NotifyOrderConfirmation"
+      },
+      "exact": false,
+      "events": [
+        {
+          "id": "0e7d27f8-c884-4079-9f7a-53834048c505",
+          "name": "OrderConfirmationNotified",
+          "payload": {
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7"
+          }
+        }
+      ],
+      "causedBy": {
+        "step": 6,
+        "event": "OrderConfirmed"
+      }
+    },
+    {
+      "step": 8,
+      "at": "2025-06-05T10:56:26Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Ship a confirmed order",
+      "command": {
+        "id": "389c53e0-91cd-438f-a5c9-f38f381cbd09",
+        "name": "ShipOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "confirmed",
+        "to": "shipped"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "status",
+          "from": "confirmed",
+          "to": "shipped"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "d72a4674-e76b-466e-911b-1bff1ef3c757",
+          "name": "OrderShipped",
+          "payload": {
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7",
+            "shippedAt": "2025-06-10T04:17:29.000Z",
+            "trackingNumber": null
+          }
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "at": "2025-06-05T19:15:11Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Deliver a shipped order",
+      "command": {
+        "id": "6c1dbb5a-f36d-4245-a2a9-11d575388e47",
+        "name": "DeliverOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "shipped",
+        "to": "delivered"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "status",
+          "from": "shipped",
+          "to": "delivered"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+          },
+          "path": "deliveredAt",
+          "from": null,
+          "to": "2025-06-05T19:15:11Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "0625ce0b-94f8-4165-8719-605c3eb66dbf",
+          "name": "OrderDelivered",
+          "payload": {
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7",
+            "deliveredAt": "2025-06-05T19:15:11.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "at": "2025-06-05T19:15:29Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "operation": "Notify customer of delivery",
+      "command": {
+        "id": "8ba6e1b4-3ee5-40f6-acd3-ca54e5b34f93",
+        "name": "NotifyOrderDelivery"
+      },
+      "exact": false,
+      "events": [
+        {
+          "id": "d8f213cb-c3de-4a42-83fb-e51396c837c3",
+          "name": "OrderDeliveryNotified",
+          "payload": {
+            "orderId": "a9030c24-7983-4a20-88de-56365fecaca7"
+          }
+        }
+      ],
+      "causedBy": {
+        "step": 9,
+        "event": "OrderDelivered"
+      }
+    },
+    {
+      "step": 11,
+      "at": "2025-06-12T04:18:15Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "operation": "Place a new order",
+      "command": {
+        "id": "2688c3d9-3736-4a9e-b63c-60bb13a087de",
+        "name": "PlaceOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "[*]",
+        "to": "draft"
+      },
+      "created": [
+        {
+          "$ref": "Order",
+          "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+        }
+      ],
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+          },
+          "path": "status",
+          "from": null,
+          "to": "draft"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+          },
+          "path": "placedAt",
+          "from": null,
+          "to": "2025-06-12T04:18:15Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "524057f3-afac-430b-8029-562e0d637889",
+          "name": "OrderPlaced",
+          "payload": {
+            "orderId": "63aa992c-86e5-43b6-8e2e-9fbf83e36045",
+            "totalAmount": {
+              "amount": 227.75,
+              "currency": "EUR"
+            },
+            "placedAt": "2025-06-12T04:18:15.000Z",
+            "customerId": "7d0aeb3c-fa23-4ca1-afc5-a36e53e04f5e"
+          }
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "at": "2025-06-12T10:27:06Z",
+      "kind": "command",
+      "outcome": "rejected",
+      "about": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "operation": "Confirm an order after payment",
+      "command": {
+        "id": "827a2cfb-8c32-4362-ae7a-ef487e802080",
+        "name": "ConfirmOrder"
+      },
+      "rejection": {
+        "precondition": "paymentMustBeCaptured",
+        "condition": "Payment.status = captured",
+        "state": "draft",
+        "reason": "An order is only confirmed once its payment has been captured"
+      }
+    },
+    {
+      "step": 13,
+      "at": "2025-06-12T14:01:00Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "operation": "Process payment for an order",
+      "command": {
+        "id": "d223d4b6-0de5-4aec-86b3-a639802cc138",
+        "name": "ProcessPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "[*]",
+        "to": "pending"
+      },
+      "created": [
+        {
+          "$ref": "Payment",
+          "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+        }
+      ],
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+          },
+          "path": "status",
+          "from": null,
+          "to": "pending"
+        },
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+          },
+          "path": "processedAt",
+          "from": null,
+          "to": "2025-06-12T14:01:00Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "97129c5e-60dd-4f9a-a02e-0b2724770ed0",
+          "name": "PaymentProcessed",
+          "payload": {
+            "paymentId": "74981c0d-058d-432e-8f90-dfa0fa838894",
+            "orderId": "63aa992c-86e5-43b6-8e2e-9fbf83e36045",
+            "amount": {
+              "amount": 227.75,
+              "currency": "EUR"
+            },
+            "method": "bankTransfer",
+            "processedAt": "2025-06-12T14:01:00.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 14,
+      "at": "2025-06-12T14:56:31Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "operation": "Process payment for an order",
+      "command": {
+        "id": "4b8c2ad3-1ea3-4273-9b42-ca30d8631e35",
+        "name": "ProcessPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "pending",
+        "to": "captured"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+          },
+          "path": "status",
+          "from": "pending",
+          "to": "captured"
+        },
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+          },
+          "path": "method",
+          "to": "bankTransfer"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "306225dd-e7cb-4117-a70d-f4ab969e39c7",
+          "name": "PaymentProcessed",
+          "payload": {
+            "paymentId": "74981c0d-058d-432e-8f90-dfa0fa838894",
+            "orderId": "63aa992c-86e5-43b6-8e2e-9fbf83e36045",
+            "amount": {
+              "amount": 227.75,
+              "currency": "EUR"
+            },
+            "method": "bankTransfer",
+            "processedAt": "2025-06-12T14:01:00.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 15,
+      "at": "2025-06-13T18:04:06Z",
+      "kind": "command",
+      "outcome": "rejected",
+      "about": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "operation": "Refund a captured payment",
+      "command": {
+        "id": "58dd1bb2-55f5-43b9-86d3-458c9649a563",
+        "name": "RefundPayment"
+      },
+      "rejection": {
+        "precondition": "orderCancelledForRefund",
+        "condition": "Payment.order.status = cancelled",
+        "state": "captured",
+        "reason": "Only the payment of a cancelled order may be refunded"
+      }
+    },
+    {
+      "step": 16,
+      "at": "2025-06-15T03:46:34Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "operation": "Cancel an order",
+      "command": {
+        "id": "c491a6f4-e683-416b-a04e-1d74cede07b0",
+        "name": "CancelOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "draft",
+        "to": "cancelled"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+          },
+          "path": "status",
+          "from": "draft",
+          "to": "cancelled"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+          },
+          "path": "cancelledAt",
+          "from": null,
+          "to": "2025-06-15T03:46:34Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "03500ee7-47a0-476e-ba77-43da8a01d45d",
+          "name": "OrderCancelled",
+          "payload": {
+            "orderId": "63aa992c-86e5-43b6-8e2e-9fbf83e36045",
+            "lines": null,
+            "reason": null,
+            "cancelledAt": "2025-06-15T03:46:34.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 17,
+      "at": "2025-06-15T10:21:19Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "operation": "Refund a captured payment",
+      "command": {
+        "id": "5203720e-99df-46ef-9beb-e5f999f2ca05",
+        "name": "RefundPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "captured",
+        "to": "refunded"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+          },
+          "path": "status",
+          "from": "captured",
+          "to": "refunded"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "e4bd4b34-4cb3-4259-abfd-4439358ddcbb",
+          "name": "PaymentRefunded",
+          "payload": {
+            "paymentId": "74981c0d-058d-432e-8f90-dfa0fa838894",
+            "orderId": null,
+            "amount": {
+              "amount": 227.75,
+              "currency": "EUR"
+            },
+            "reason": null,
+            "refundedAt": "2025-06-15T10:21:19.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 18,
+      "at": "2025-06-15T10:21:53Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "operation": "Notify customer of refund",
+      "command": {
+        "id": "388f2031-8f40-4b57-a33c-a8ec4a98fbed",
+        "name": "NotifyPaymentRefund"
+      },
+      "exact": false,
+      "events": [
+        {
+          "id": "a0a2e15b-8cd6-4f63-90f3-7bd799985dd7",
+          "name": "PaymentRefundNotified",
+          "payload": {
+            "paymentId": "74981c0d-058d-432e-8f90-dfa0fa838894"
+          }
+        }
+      ],
+      "causedBy": {
+        "step": 17,
+        "event": "PaymentRefunded"
+      }
+    },
+    {
+      "step": 19,
+      "at": "2025-06-25T02:18:09Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "operation": "Place a new order",
+      "command": {
+        "id": "bf7e74cc-6089-4287-be2d-00126a82f2c9",
+        "name": "PlaceOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "[*]",
+        "to": "draft"
+      },
+      "created": [
+        {
+          "$ref": "Order",
+          "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+        }
+      ],
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+          },
+          "path": "status",
+          "from": null,
+          "to": "draft"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+          },
+          "path": "placedAt",
+          "from": null,
+          "to": "2025-06-25T02:18:09Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "ec383601-08a5-43d5-b16c-0615db5b8afa",
+          "name": "OrderPlaced",
+          "payload": {
+            "orderId": "55df2715-0844-4a5d-99ba-98d955a71b13",
+            "totalAmount": {
+              "amount": 47.8,
+              "currency": "EUR"
+            },
+            "placedAt": "2025-06-25T02:18:09.000Z",
+            "customerId": "4fdbdac0-e035-4e82-a866-e9bf79afba18"
+          }
+        }
+      ]
+    },
+    {
+      "step": 20,
+      "at": "2025-06-25T02:33:20Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+      },
+      "operation": "Process payment for an order",
+      "command": {
+        "id": "4f9c4797-6c33-46fe-9b56-8b37953af667",
+        "name": "ProcessPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "[*]",
+        "to": "pending"
+      },
+      "created": [
+        {
+          "$ref": "Payment",
+          "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+        }
+      ],
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+          },
+          "path": "status",
+          "from": null,
+          "to": "pending"
+        },
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+          },
+          "path": "processedAt",
+          "from": null,
+          "to": "2025-06-25T02:33:20Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "8de5c079-9be5-47f8-9130-82c36e99f25f",
+          "name": "PaymentProcessed",
+          "payload": {
+            "paymentId": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf",
+            "orderId": "55df2715-0844-4a5d-99ba-98d955a71b13",
+            "amount": {
+              "amount": 47.8,
+              "currency": "EUR"
+            },
+            "method": "paypal",
+            "processedAt": "2025-06-25T02:33:20.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 21,
+      "at": "2025-06-25T02:51:12Z",
+      "kind": "command",
+      "outcome": "rejected",
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "operation": "Confirm an order after payment",
+      "command": {
+        "id": "5adc5db2-3857-48d0-8116-74b781e342c7",
+        "name": "ConfirmOrder"
+      },
+      "rejection": {
+        "precondition": "paymentMustBeCaptured",
+        "condition": "Payment.status = captured",
+        "state": "draft",
+        "reason": "An order is only confirmed once its payment has been captured"
+      }
+    },
+    {
+      "step": 22,
+      "at": "2025-06-25T03:12:29Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Payment",
+        "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+      },
+      "operation": "Process payment for an order",
+      "command": {
+        "id": "b9a4f3f2-ace8-4682-805c-3d09240046e3",
+        "name": "ProcessPayment"
+      },
+      "transition": {
+        "machine": "PaymentLifecycle",
+        "from": "pending",
+        "to": "captured"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+          },
+          "path": "status",
+          "from": "pending",
+          "to": "captured"
+        },
+        {
+          "target": {
+            "$ref": "Payment",
+            "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+          },
+          "path": "method",
+          "to": "paypal"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "d1ddee3e-aaeb-4a4f-973d-49a7dae939f0",
+          "name": "PaymentProcessed",
+          "payload": {
+            "paymentId": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf",
+            "orderId": "55df2715-0844-4a5d-99ba-98d955a71b13",
+            "amount": {
+              "amount": 47.8,
+              "currency": "EUR"
+            },
+            "method": "paypal",
+            "processedAt": "2025-06-25T02:33:20.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 23,
+      "at": "2025-06-25T03:37:36Z",
+      "kind": "command",
+      "outcome": "rejected",
+      "about": {
+        "$ref": "Payment",
+        "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+      },
+      "operation": "Refund a captured payment",
+      "command": {
+        "id": "4b5b1c5b-ccfe-4241-9771-769aadb106cd",
+        "name": "RefundPayment"
+      },
+      "rejection": {
+        "precondition": "orderCancelledForRefund",
+        "condition": "Payment.order.status = cancelled",
+        "state": "captured",
+        "reason": "Only the payment of a cancelled order may be refunded"
+      }
+    },
+    {
+      "step": 24,
+      "at": "2025-06-25T03:38:11Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "operation": "Confirm an order after payment",
+      "command": {
+        "id": "e9758018-9671-40ab-9f58-3347181a18ca",
+        "name": "ConfirmOrder"
+      },
+      "transition": {
+        "machine": "OrderLifecycle",
+        "from": "draft",
+        "to": "confirmed"
+      },
+      "changes": [
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+          },
+          "path": "status",
+          "from": "draft",
+          "to": "confirmed"
+        },
+        {
+          "target": {
+            "$ref": "Order",
+            "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+          },
+          "path": "confirmedAt",
+          "from": null,
+          "to": "2025-06-25T03:38:11Z"
+        }
+      ],
+      "exact": false,
+      "events": [
+        {
+          "id": "ad09d953-ad80-4f47-8aac-2bf4dc0829f1",
+          "name": "OrderConfirmed",
+          "payload": {
+            "orderId": "55df2715-0844-4a5d-99ba-98d955a71b13",
+            "confirmedAt": "2025-06-25T03:38:11.000Z"
+          }
+        }
+      ]
+    },
+    {
+      "step": 25,
+      "at": "2025-06-25T03:38:37Z",
+      "kind": "command",
+      "outcome": "accepted",
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "operation": "Notify customer when order is confirmed",
+      "command": {
+        "id": "4d4e5425-9d8d-46b0-8300-e18d43f0b657",
+        "name": "NotifyOrderConfirmation"
+      },
+      "exact": false,
+      "events": [
+        {
+          "id": "bd5f5694-f000-44c3-adc7-041b47d16884",
+          "name": "OrderConfirmationNotified",
+          "payload": {
+            "orderId": "55df2715-0844-4a5d-99ba-98d955a71b13"
+          }
+        }
+      ],
+      "causedBy": {
+        "step": 24,
+        "event": "OrderConfirmed"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "label": "totalAmount = Σ lines.total",
+      "holds": true,
+      "detail": "47.80 = 24.45 + 23.35",
+      "source": {
+        "kind": "derivation",
+        "name": "scenario outcomes[2]: rollup Order.totalAmount.amount from OrderLine.total.amount"
+      }
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "label": "totalAmount = Σ lines.total",
+      "holds": true,
+      "detail": "157.67 = 157.67",
+      "source": {
+        "kind": "derivation",
+        "name": "scenario outcomes[2]: rollup Order.totalAmount.amount from OrderLine.total.amount"
+      }
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "label": "totalAmount = Σ lines.total",
+      "holds": true,
+      "detail": "227.75 = 110.25 + 117.50",
+      "source": {
+        "kind": "derivation",
+        "name": "scenario outcomes[2]: rollup Order.totalAmount.amount from OrderLine.total.amount"
+      }
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "path": "lines[1]",
+      "label": "total = productPrice × quantity",
+      "holds": true,
+      "detail": "24.45 = 4.89 × 5",
+      "source": {
+        "kind": "invariant",
+        "name": "OrderLine.lineTotalConsistency"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "path": "lines[2]",
+      "label": "total = productPrice × quantity",
+      "holds": true,
+      "detail": "23.35 = 4.67 × 5",
+      "source": {
+        "kind": "invariant",
+        "name": "OrderLine.lineTotalConsistency"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "path": "lines[1]",
+      "label": "total = productPrice × quantity",
+      "holds": true,
+      "detail": "157.67 = 157.67 × 1",
+      "source": {
+        "kind": "invariant",
+        "name": "OrderLine.lineTotalConsistency"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "path": "lines[1]",
+      "label": "total = productPrice × quantity",
+      "holds": true,
+      "detail": "110.25 = 22.05 × 5",
+      "source": {
+        "kind": "invariant",
+        "name": "OrderLine.lineTotalConsistency"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "path": "lines[2]",
+      "label": "total = productPrice × quantity",
+      "holds": true,
+      "detail": "117.50 = 23.50 × 5",
+      "source": {
+        "kind": "invariant",
+        "name": "OrderLine.lineTotalConsistency"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Payment",
+        "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+      },
+      "label": "amount = order.totalAmount",
+      "holds": true,
+      "detail": "47.80 = 47.80",
+      "source": {
+        "kind": "invariant",
+        "name": "Payment.paymentMatchesOrder"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Payment",
+        "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+      },
+      "label": "amount = order.totalAmount",
+      "holds": true,
+      "detail": "157.67 = 157.67",
+      "source": {
+        "kind": "invariant",
+        "name": "Payment.paymentMatchesOrder"
+      },
+      "enforcement": "rejection"
+    },
+    {
+      "about": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "label": "amount = order.totalAmount",
+      "holds": true,
+      "detail": "227.75 = 227.75",
+      "source": {
+        "kind": "invariant",
+        "name": "Payment.paymentMatchesOrder"
+      },
+      "enforcement": "rejection"
+    }
+  ],
+  "sameValues": [
+    {
+      "from": {
+        "$ref": "Payment",
+        "id": "0e14e5bd-db2b-46bd-8c4d-4b5ab80b98bf"
+      },
+      "to": {
+        "$ref": "Order",
+        "id": "55df2715-0844-4a5d-99ba-98d955a71b13"
+      },
+      "pairs": [
+        [
+          "amount.amount",
+          "totalAmount.amount"
+        ]
+      ],
+      "label": "amount = order.totalAmount"
+    },
+    {
+      "from": {
+        "$ref": "Payment",
+        "id": "82e1c554-c1ed-402d-ae06-4032654a199d"
+      },
+      "to": {
+        "$ref": "Order",
+        "id": "a9030c24-7983-4a20-88de-56365fecaca7"
+      },
+      "pairs": [
+        [
+          "amount.amount",
+          "totalAmount.amount"
+        ]
+      ],
+      "label": "amount = order.totalAmount"
+    },
+    {
+      "from": {
+        "$ref": "Payment",
+        "id": "74981c0d-058d-432e-8f90-dfa0fa838894"
+      },
+      "to": {
+        "$ref": "Order",
+        "id": "63aa992c-86e5-43b6-8e2e-9fbf83e36045"
+      },
+      "pairs": [
+        [
+          "amount.amount",
+          "totalAmount.amount"
+        ]
+      ],
+      "label": "amount = order.totalAmount"
+    }
+  ],
+  "description": "Three orders on the orders model where 'Ship a confirmed order' sets shippedAt from its command (shippedAt = command.shippedAt), which the log does not record, and the rule shippedAfterCreation reads it: before the ship step, shippedAt shows its final value, a value it did not have then, so the rule is not decided there (cause inexact-at-step); from the ship step on, it is decided."
+}

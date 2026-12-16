@@ -1,0 +1,71 @@
+{
+  "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+  "parser": {
+    "name": "specy-synth",
+    "version": "2.3.0"
+  },
+  "name": "OrdersTeaching",
+  "description": "The example the object diagrams use: three orders, three states (delivered, confirmed, cancelled), two customers, three products, one payment each.",
+  "domain": "orders.domain",
+  "seed": 12,
+  "horizon": {
+    "from": "2025-06-01",
+    "to": "2025-07-01"
+  },
+  "asOf": "2025-07-01T00:00:00Z",
+  "populations": [
+    {
+      "entity": "Customer",
+      "count": 2
+    },
+    {
+      "entity": "Product",
+      "count": 3
+    },
+    {
+      "entity": "Order",
+      "count": 3
+    },
+    {
+      "entity": "OrderLine",
+      "per": "Order",
+      "min": 1,
+      "max": 3
+    },
+    {
+      "entity": "Payment",
+      "per": "Order",
+      "exactly": 1
+    }
+  ],
+  "outcomes": [
+    {
+      "kind": "mix",
+      "machine": "Order.OrderLifecycle",
+      "values": {
+        "delivered": 0.34,
+        "confirmed": 0.33,
+        "cancelled": 0.33
+      }
+    },
+    {
+      "kind": "share",
+      "dimension": "Payment.method",
+      "values": {
+        "creditCard": 0.34,
+        "paypal": 0.33,
+        "bankTransfer": 0.33
+      }
+    },
+    {
+      "kind": "rollup",
+      "total": "Order.totalAmount.amount",
+      "parts": "OrderLine.total.amount"
+    },
+    {
+      "kind": "rate",
+      "predicate": "Customer.status = active",
+      "values": 1
+    }
+  ]
+}

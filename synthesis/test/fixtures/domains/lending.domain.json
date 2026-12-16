@@ -1,0 +1,794 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.3.0"
+  },
+  "organizations": [
+    {
+      "name": "Shelfwise",
+      "description": "A fictional lending library",
+      "contexts": [
+        {
+          "name": "Circulation",
+          "shortname": "circ",
+          "description": "The books and who has them",
+          "contextMap": [
+            {
+              "direction": "upstream",
+              "pattern": "OHS",
+              "target": "Shopfront"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Loans",
+              "definitions": {
+                "enums": [
+                  {
+                    "kind": "enum",
+                    "name": "LoanStatus",
+                    "values": [
+                      {
+                        "name": "open"
+                      },
+                      {
+                        "name": "returned"
+                      },
+                      {
+                        "name": "overdue"
+                      }
+                    ]
+                  }
+                ],
+                "entities": [
+                  {
+                    "kind": "entity",
+                    "name": "Book",
+                    "description": "A copy on the shelves",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "constraints": [
+                          "minLength(1)"
+                        ]
+                      },
+                      {
+                        "name": "shelf",
+                        "type": "string"
+                      },
+                      {
+                        "name": "lendable",
+                        "type": "boolean",
+                        "constraints": [
+                          "default(true)"
+                        ]
+                      },
+                      {
+                        "name": "fee",
+                        "type": "decimal",
+                        "constraints": [
+                          "min(0)",
+                          "scale(2)"
+                        ],
+                        "description": "The lending fee, in the library's currency"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "entity",
+                    "name": "Loan",
+                    "description": "A book lent to a reader",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "status",
+                        "type": "LoanStatus",
+                        "constraints": [
+                          "default(open)"
+                        ]
+                      },
+                      {
+                        "name": "readerId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "lentAt",
+                        "type": "datetime"
+                      },
+                      {
+                        "name": "dueAt",
+                        "type": "datetime"
+                      },
+                      {
+                        "name": "returnedAt",
+                        "type": "datetime",
+                        "constraints": [
+                          "optional"
+                        ]
+                      },
+                      {
+                        "name": "lateFee",
+                        "type": "decimal",
+                        "constraints": [
+                          "optional",
+                          "scale(2)"
+                        ]
+                      }
+                    ],
+                    "references": [
+                      {
+                        "name": "book",
+                        "target": "Book",
+                        "cardinality": "1..1"
+                      }
+                    ],
+                    "operations": [
+                      {
+                        "name": "Lend a book",
+                        "on": "LendBook",
+                        "trigger": {
+                          "command": "LendBook"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "BookLent"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Book",
+                            "source": "lendBook.bookId"
+                          },
+                          {
+                            "kind": "precondition",
+                            "name": "bookIsLendable",
+                            "description": "Only a lendable book leaves the shelf",
+                            "exprs": [
+                              {
+                                "left": {
+                                  "path": "Book.lendable"
+                                },
+                                "op": "=",
+                                "right": {
+                                  "kind": "boolean",
+                                  "value": "true"
+                                }
+                              }
+                            ],
+                            "reason": "This copy is for reading in the library only",
+                            "raising": "LoanRefused"
+                          },
+                          {
+                            "kind": "creates",
+                            "type": "Loan",
+                            "assignments": [
+                              {
+                                "field": "book",
+                                "value": {
+                                  "path": "Book"
+                                }
+                              },
+                              {
+                                "field": "readerId",
+                                "value": {
+                                  "path": "lendBook.readerId"
+                                }
+                              },
+                              {
+                                "field": "lentAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              },
+                              {
+                                "field": "dueAt",
+                                "value": {
+                                  "left": {
+                                    "kind": "call",
+                                    "path": {
+                                      "path": "now"
+                                    }
+                                  },
+                                  "op": "+",
+                                  "right": {
+                                    "kind": "duration",
+                                    "amount": "21",
+                                    "unit": "d"
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "BookLent",
+                            "assignments": [
+                              {
+                                "field": "loanId",
+                                "value": {
+                                  "path": "Loan.id"
+                                }
+                              },
+                              {
+                                "field": "readerId",
+                                "value": {
+                                  "path": "Loan.readerId"
+                                }
+                              },
+                              {
+                                "field": "dueAt",
+                                "value": {
+                                  "path": "Loan.dueAt"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Return a book",
+                        "on": "ReturnBook",
+                        "trigger": {
+                          "command": "ReturnBook"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Loan",
+                            "source": "returnBook.loanId"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Loan",
+                            "assignments": [
+                              {
+                                "field": "returnedAt",
+                                "value": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Mark a loan overdue",
+                        "on": "MarkOverdue",
+                        "trigger": {
+                          "command": "MarkOverdue"
+                        },
+                        "safety": "unsafe",
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Loan",
+                            "source": "markOverdue.loanId"
+                          },
+                          {
+                            "kind": "sets",
+                            "type": "Loan",
+                            "assignments": [
+                              {
+                                "field": "lateFee",
+                                "value": {
+                                  "kind": "number",
+                                  "value": "0.50"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "Remind the reader",
+                        "on": "RemindReader",
+                        "trigger": {
+                          "command": "RemindReader"
+                        },
+                        "safety": "unsafe",
+                        "emits": [
+                          "ReaderReminded"
+                        ],
+                        "detail": [
+                          {
+                            "kind": "resolves",
+                            "type": "Loan",
+                            "source": "remindReader.loanId"
+                          },
+                          {
+                            "kind": "serviceCall",
+                            "path": "Reminders.send",
+                            "args": {
+                              "args": [
+                                {
+                                  "kind": "named",
+                                  "name": "readerId",
+                                  "value": {
+                                    "path": "Loan.readerId"
+                                  }
+                                },
+                                {
+                                  "kind": "named",
+                                  "name": "text",
+                                  "value": {
+                                    "kind": "string",
+                                    "value": "Your book is due back"
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "kind": "emits",
+                            "event": "ReaderReminded",
+                            "assignments": [
+                              {
+                                "field": "loanId",
+                                "value": {
+                                  "path": "Loan.id"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "stateMachines": [
+                      {
+                        "name": "LoanLifecycle",
+                        "description": "A loan from the counter back to the shelf",
+                        "states": [
+                          {
+                            "name": "open",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "overdue",
+                            "kind": "state"
+                          },
+                          {
+                            "name": "returned",
+                            "kind": "final"
+                          }
+                        ],
+                        "transitions": [
+                          {
+                            "from": "[*]",
+                            "to": "open",
+                            "on": "Lend a book"
+                          },
+                          {
+                            "from": "open",
+                            "to": "returned",
+                            "on": "Return a book"
+                          },
+                          {
+                            "from": "open",
+                            "to": "overdue",
+                            "on": "Mark a loan overdue",
+                            "emits": [
+                              {
+                                "kind": "emits",
+                                "event": "LoanWentOverdue",
+                                "assignments": [
+                                  {
+                                    "field": "loanId",
+                                    "value": {
+                                      "path": "Loan.id"
+                                    }
+                                  },
+                                  {
+                                    "field": "readerId",
+                                    "value": {
+                                      "path": "Loan.readerId"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "from": "overdue",
+                            "to": "returned",
+                            "on": "Return a book",
+                            "emits": [
+                              {
+                                "kind": "emits",
+                                "event": "LateReturn",
+                                "assignments": [
+                                  {
+                                    "field": "loanId",
+                                    "value": {
+                                      "path": "Loan.id"
+                                    }
+                                  },
+                                  {
+                                    "field": "lateFee",
+                                    "value": {
+                                      "path": "Loan.lateFee"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "invariants": [
+                      {
+                        "name": "dueAfterLent",
+                        "description": "A loan is due after it was lent",
+                        "expression": {
+                          "left": {
+                            "path": "dueAt"
+                          },
+                          "op": ">",
+                          "right": {
+                            "path": "lentAt"
+                          }
+                        },
+                        "enforcement": "rejection"
+                      },
+                      {
+                        "name": "shortLoans",
+                        "description": "A loan lasts at most six weeks",
+                        "expression": {
+                          "left": {
+                            "path": "dueAt"
+                          },
+                          "op": "<=",
+                          "right": {
+                            "left": {
+                              "path": "lentAt"
+                            },
+                            "op": "+",
+                            "right": {
+                              "kind": "duration",
+                              "amount": "6",
+                              "unit": "w"
+                            }
+                          }
+                        },
+                        "enforcement": "alert"
+                      }
+                    ]
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "Reminders",
+                    "description": "Writes to readers",
+                    "operations": [
+                      {
+                        "name": "send",
+                        "accepts": [
+                          "readerId : uuid",
+                          "text : string"
+                        ],
+                        "description": "Send a reminder to a reader"
+                      }
+                    ]
+                  }
+                ],
+                "commands": [
+                  {
+                    "kind": "command",
+                    "name": "LendBook",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "bookId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "readerId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "command",
+                    "name": "ReturnBook",
+                    "identity": {
+                      "name": "loanId",
+                      "type": "uuid"
+                    }
+                  },
+                  {
+                    "kind": "command",
+                    "name": "MarkOverdue",
+                    "identity": {
+                      "name": "loanId",
+                      "type": "uuid"
+                    }
+                  },
+                  {
+                    "kind": "command",
+                    "name": "RemindReader",
+                    "identity": {
+                      "name": "commandId",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "loanId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "h",
+                        "type": "int",
+                        "constraints": [
+                          "optional"
+                        ],
+                        "description": "The hour of the day the reminder is sent at"
+                      }
+                    ]
+                  }
+                ],
+                "events": [
+                  {
+                    "kind": "event",
+                    "name": "BookLent",
+                    "about": "Loan",
+                    "causedBy": "LendBook",
+                    "fields": [
+                      {
+                        "name": "loanId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "readerId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "dueAt",
+                        "type": "datetime"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "error-event",
+                    "name": "LoanRefused",
+                    "description": "A lend the library refused",
+                    "causedBy": "LendBook",
+                    "fields": [
+                      {
+                        "name": "bookId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "reason",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "LoanWentOverdue",
+                    "description": "The due date passed with the book still out",
+                    "about": "Loan",
+                    "fields": [
+                      {
+                        "name": "loanId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "readerId",
+                        "type": "uuid"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "LateReturn",
+                    "description": "A book came back after its due date",
+                    "about": "Loan",
+                    "fields": [
+                      {
+                        "name": "loanId",
+                        "type": "uuid"
+                      },
+                      {
+                        "name": "lateFee",
+                        "type": "decimal",
+                        "constraints": [
+                          "scale(2)"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "event",
+                    "name": "ReaderReminded",
+                    "about": "Loan",
+                    "causedBy": "RemindReader",
+                    "fields": [
+                      {
+                        "name": "loanId",
+                        "type": "uuid"
+                      }
+                    ]
+                  }
+                ],
+                "reactions": [
+                  {
+                    "kind": "reaction",
+                    "name": "RemindOnOverdue",
+                    "description": "Remind a reader whose book is overdue",
+                    "triggeredBy": [
+                      "LoanWentOverdue"
+                    ],
+                    "effects": "RemindReader",
+                    "arguments": [
+                      {
+                        "field": "loanId",
+                        "value": {
+                          "path": "event.loanId"
+                        }
+                      },
+                      {
+                        "field": "h",
+                        "value": {
+                          "kind": "number",
+                          "value": "9"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shopfront",
+          "shortname": "shop",
+          "description": "What readers see of the shelves",
+          "contextMap": [
+            {
+              "direction": "downstream",
+              "pattern": "Conformist",
+              "target": "Circulation"
+            }
+          ],
+          "modules": [
+            {
+              "name": "Browsing",
+              "definitions": {
+                "entities": [
+                  {
+                    "kind": "read-only-entity",
+                    "name": "ListedBook",
+                    "description": "A book as the catalogue page lists it",
+                    "sourcedFrom": "Circulation",
+                    "sourceEntity": "Book",
+                    "sourceMap": [
+                      {
+                        "slot": "title",
+                        "field": "name"
+                      },
+                      {
+                        "slot": "location",
+                        "field": "shelf"
+                      }
+                    ],
+                    "syncedVia": "asynchronous-projection",
+                    "refresh": {
+                      "mode": "every",
+                      "schedule": "0 6 * * *"
+                    },
+                    "projectedBy": "CatalogueFeed",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "title",
+                        "type": "string"
+                      },
+                      {
+                        "name": "location",
+                        "type": "string"
+                      },
+                      {
+                        "name": "lendable",
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "ShelfLabel",
+                    "description": "The label printed for a shelf position",
+                    "sourcedFrom": "Circulation",
+                    "sourceEntity": "Book",
+                    "sourceMap": [
+                      {
+                        "slot": "caption",
+                        "field": "name"
+                      }
+                    ],
+                    "syncedVia": "asynchronous-projection",
+                    "refresh": {
+                      "mode": "on-change"
+                    },
+                    "projectedBy": "CatalogueFeed",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "caption",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "read-only-entity",
+                    "name": "BookOnLoan",
+                    "description": "Whether a book is out, asked when a reader opens its page",
+                    "sourcedFrom": "Circulation",
+                    "sourceEntity": "Loan",
+                    "syncedVia": "synchronous-query",
+                    "identity": {
+                      "name": "id",
+                      "type": "uuid"
+                    },
+                    "fields": [
+                      {
+                        "name": "status",
+                        "type": "string"
+                      },
+                      {
+                        "name": "dueAt",
+                        "type": "datetime"
+                      }
+                    ]
+                  }
+                ],
+                "services": [
+                  {
+                    "kind": "infrastructure-service",
+                    "name": "CatalogueFeed",
+                    "description": "Copies books from Circulation",
+                    "operations": [
+                      {
+                        "name": "refresh",
+                        "accepts": [
+                          "id : uuid"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

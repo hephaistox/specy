@@ -1,0 +1,1497 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.3.0"
+  },
+  "organizations": [
+    {
+      "name": "RideNow",
+      "description": "A ride-hailing marketplace connecting urban riders with independent drivers",
+      "subdomains": [
+        {
+          "name": "Geolocation",
+          "classification": "core",
+          "description": "Knowing where every driver is, how long a trip will take and where demand outstrips supply"
+        },
+        {
+          "name": "Mapping",
+          "classification": "generic",
+          "description": "Maps, geocoding and live traffic data, bought from external providers"
+        }
+      ],
+      "contexts": [
+        {
+          "name": "GeolocationRouting",
+          "description": "Real-time positioning, proximity queries, ETA, routing, surge zones",
+          "requirementsSource": "geolocation-routing.sysreq",
+          "models": [
+            "Geolocation"
+          ],
+          "definitions": {
+            "enums": [
+              {
+                "kind": "enum",
+                "name": "SurgeZoneStatus",
+                "values": [
+                  {
+                    "name": "inactive"
+                  },
+                  {
+                    "name": "active"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "DriverAvailability",
+                "values": [
+                  {
+                    "name": "online"
+                  },
+                  {
+                    "name": "offline"
+                  },
+                  {
+                    "name": "onTrip"
+                  }
+                ]
+              }
+            ],
+            "values": [
+              {
+                "kind": "value",
+                "name": "GeoCoordinate",
+                "description": "A point on Earth",
+                "fields": [
+                  {
+                    "name": "latitude",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(-90)",
+                      "max(90)"
+                    ]
+                  },
+                  {
+                    "name": "longitude",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(-180)",
+                      "max(180)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "BoundingBox",
+                "description": "Rectangular geographic area",
+                "fields": [
+                  {
+                    "name": "southWest",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "northEast",
+                    "type": "GeoCoordinate"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "Polyline",
+                "description": "Encoded route path",
+                "fields": [
+                  {
+                    "name": "encodedPath",
+                    "type": "string"
+                  },
+                  {
+                    "name": "coordinates",
+                    "type": "list<GeoCoordinate>"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "ETA",
+                "description": "Estimated time of arrival between two points",
+                "satisfies": [
+                  "REQ-GEO-011",
+                  "REQ-GEO-NFR-002"
+                ],
+                "fields": [
+                  {
+                    "name": "origin",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "destination",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "computedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "Route",
+                "description": "Computed route with polyline, distance, duration",
+                "satisfies": [
+                  "REQ-GEO-012"
+                ],
+                "fields": [
+                  {
+                    "name": "origin",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "destination",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "polyline",
+                    "type": "Polyline"
+                  },
+                  {
+                    "name": "distance",
+                    "type": "Distance"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "computedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "SurgeMultiplier",
+                "description": "Pricing multiplier during high demand",
+                "satisfies": [
+                  "REQ-GEO-022",
+                  "REQ-NFR-051"
+                ],
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(1.0)",
+                      "max(5.0)"
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "surgeMultiplierCap",
+                    "description": "Surge multiplier never exceeds 5.0x",
+                    "expression": {
+                      "left": {
+                        "path": "value"
+                      },
+                      "op": "<=",
+                      "right": {
+                        "kind": "number",
+                        "value": "5.0"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "LocationAccuracy",
+                "fields": [
+                  {
+                    "name": "horizontalAccuracyMeters",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(0)"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "entities": [
+              {
+                "kind": "entity",
+                "name": "DriverPosition",
+                "description": "Real-time geographic position of a driver",
+                "satisfies": [
+                  "REQ-GEO-001",
+                  "REQ-GEO-002",
+                  "REQ-DRV-032"
+                ],
+                "identity": {
+                  "name": "driverId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "position",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "accuracy",
+                    "type": "LocationAccuracy"
+                  },
+                  {
+                    "name": "heading",
+                    "type": "decimal",
+                    "constraints": [
+                      "optional",
+                      "min(0)",
+                      "max(360)"
+                    ]
+                  },
+                  {
+                    "name": "speed",
+                    "type": "decimal",
+                    "constraints": [
+                      "optional",
+                      "min(0)"
+                    ]
+                  },
+                  {
+                    "name": "availability",
+                    "type": "DriverAvailability",
+                    "constraints": [
+                      "default(offline)"
+                    ]
+                  },
+                  {
+                    "name": "recordedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "receivedAt",
+                    "type": "datetime"
+                  }
+                ],
+                "operations": [
+                  {
+                    "name": "Update driver location",
+                    "on": "UpdateDriverLocation",
+                    "trigger": {
+                      "command": "UpdateDriverLocation"
+                    },
+                    "satisfies": [
+                      "REQ-GEO-001",
+                      "REQ-GEO-002",
+                      "REQ-GEO-004"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverLocationUpdated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "locationFreshEnough",
+                        "description": "Discard updates older than 60 seconds",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              },
+                              "op": "-",
+                              "right": {
+                                "path": "updateDriverLocation.recordedAt"
+                              }
+                            },
+                            "op": "<=",
+                            "right": {
+                              "kind": "duration",
+                              "amount": "60",
+                              "unit": "s"
+                            }
+                          }
+                        ],
+                        "reason": "This location reading is more than a minute old and no longer describes where the driver is"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "locationAccurateEnough",
+                        "description": "Discard updates with accuracy worse than 100m (REQ-GEO-004)",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "updateDriverLocation.accuracy.horizontalAccuracyMeters"
+                            },
+                            "op": "<=",
+                            "right": {
+                              "kind": "number",
+                              "value": "100"
+                            }
+                          }
+                        ],
+                        "reason": "This location fix is accurate to worse than 100 metres and cannot be trusted for matching"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "DriverPosition",
+                        "assignments": [
+                          {
+                            "field": "position",
+                            "value": {
+                              "path": "updateDriverLocation.position"
+                            }
+                          },
+                          {
+                            "field": "accuracy",
+                            "value": {
+                              "path": "updateDriverLocation.accuracy"
+                            }
+                          },
+                          {
+                            "field": "heading",
+                            "value": {
+                              "path": "updateDriverLocation.heading"
+                            }
+                          },
+                          {
+                            "field": "speed",
+                            "value": {
+                              "path": "updateDriverLocation.speed"
+                            }
+                          },
+                          {
+                            "field": "recordedAt",
+                            "value": {
+                              "path": "updateDriverLocation.recordedAt"
+                            }
+                          },
+                          {
+                            "field": "receivedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "postcondition",
+                        "name": "positionStored",
+                        "description": "Projection reflects update with arrival time",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "state_after.position"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "updateDriverLocation.position"
+                            }
+                          },
+                          {
+                            "kind": "isDefined",
+                            "path": "state_after.receivedAt"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverLocationUpdated",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "DriverPosition.driverId"
+                            }
+                          },
+                          {
+                            "field": "position",
+                            "value": {
+                              "path": "DriverPosition.position"
+                            }
+                          },
+                          {
+                            "field": "accuracy",
+                            "value": {
+                              "path": "DriverPosition.accuracy"
+                            }
+                          },
+                          {
+                            "field": "recordedAt",
+                            "value": {
+                              "path": "DriverPosition.recordedAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Mark driver ineligible on stale position",
+                    "on": "MarkPositionStale",
+                    "trigger": {
+                      "command": "MarkPositionStale"
+                    },
+                    "satisfies": [
+                      "REQ-GEO-003",
+                      "REQ-DRV-034"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverPositionStale"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "positionIsStale",
+                        "description": "Last update older than 60s",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              },
+                              "op": "-",
+                              "right": {
+                                "path": "DriverPosition.recordedAt"
+                              }
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "duration",
+                              "amount": "60",
+                              "unit": "s"
+                            }
+                          }
+                        ],
+                        "reason": "The driver's last position is still fresh, so they cannot be declared stale"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "DriverPosition",
+                        "assignments": [
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "offline"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverPositionStale",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "DriverPosition.driverId"
+                            }
+                          },
+                          {
+                            "field": "lastSeenAt",
+                            "value": {
+                              "path": "DriverPosition.recordedAt"
+                            }
+                          },
+                          {
+                            "field": "detectedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Set driver availability",
+                    "on": "SetDriverAvailability",
+                    "trigger": {
+                      "command": "SetDriverAvailability"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-032"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverAvailabilityChanged"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "DriverPosition",
+                        "assignments": [
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "setDriverAvailability.availability"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverAvailabilityChanged",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "DriverPosition.driverId"
+                            }
+                          },
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "DriverPosition.availability"
+                            }
+                          },
+                          {
+                            "field": "changedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "positionHasTimestamp",
+                    "description": "Every position has a recording timestamp",
+                    "expression": {
+                      "kind": "isDefined",
+                      "path": "recordedAt"
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "entity",
+                "name": "SurgeZone",
+                "description": "Geographic zone where demand/supply imbalance triggers surge",
+                "satisfies": [
+                  "REQ-GEO-020",
+                  "REQ-GEO-021",
+                  "REQ-GEO-024"
+                ],
+                "identity": {
+                  "name": "zoneId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "name",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(200)"
+                    ]
+                  },
+                  {
+                    "name": "boundary",
+                    "type": "BoundingBox"
+                  },
+                  {
+                    "name": "status",
+                    "type": "SurgeZoneStatus",
+                    "constraints": [
+                      "default(inactive)"
+                    ]
+                  },
+                  {
+                    "name": "currentMultiplier",
+                    "type": "SurgeMultiplier",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "demandSupplyRatio",
+                    "type": "decimal",
+                    "constraints": [
+                      "optional",
+                      "min(0)"
+                    ]
+                  },
+                  {
+                    "name": "surgeThreshold",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(0)",
+                      "default(2)"
+                    ]
+                  },
+                  {
+                    "name": "activatedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "deactivatedAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ],
+                "operations": [
+                  {
+                    "name": "Activate surge in zone",
+                    "on": "ActivateSurge",
+                    "trigger": {
+                      "command": "ActivateSurge"
+                    },
+                    "satisfies": [
+                      "REQ-GEO-020"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "SurgeActivated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "resolves",
+                        "type": "SurgeZone",
+                        "source": "activateSurge.zoneId"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "zoneInactive",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "SurgeZone.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "inactive"
+                            }
+                          }
+                        ],
+                        "reason": "Surge is already active in this zone"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "ratioAboveThreshold",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "activateSurge.demandSupplyRatio"
+                            },
+                            "op": ">",
+                            "right": {
+                              "path": "SurgeZone.surgeThreshold"
+                            }
+                          }
+                        ],
+                        "reason": "Demand in this zone has not risen above its surge threshold"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "SurgeZone",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "active"
+                            }
+                          },
+                          {
+                            "field": "currentMultiplier",
+                            "value": {
+                              "path": "activateSurge.multiplier"
+                            }
+                          },
+                          {
+                            "field": "demandSupplyRatio",
+                            "value": {
+                              "path": "activateSurge.demandSupplyRatio"
+                            }
+                          },
+                          {
+                            "field": "activatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "SurgeActivated",
+                        "assignments": [
+                          {
+                            "field": "zoneId",
+                            "value": {
+                              "path": "SurgeZone.zoneId"
+                            }
+                          },
+                          {
+                            "field": "multiplier",
+                            "value": {
+                              "path": "SurgeZone.currentMultiplier"
+                            }
+                          },
+                          {
+                            "field": "contributingFactor",
+                            "value": {
+                              "path": "activateSurge.contributingFactor"
+                            }
+                          },
+                          {
+                            "field": "demandSupplyRatio",
+                            "value": {
+                              "path": "SurgeZone.demandSupplyRatio"
+                            }
+                          },
+                          {
+                            "field": "activatedAt",
+                            "value": {
+                              "path": "SurgeZone.activatedAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Deactivate surge in zone",
+                    "on": "DeactivateSurge",
+                    "trigger": {
+                      "command": "DeactivateSurge"
+                    },
+                    "satisfies": [
+                      "REQ-GEO-021"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "SurgeDeactivated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "resolves",
+                        "type": "SurgeZone",
+                        "source": "deactivateSurge.zoneId"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "zoneActive",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "SurgeZone.status"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "active"
+                            }
+                          }
+                        ],
+                        "reason": "Surge is not currently active in this zone"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "ratioStableBelowThreshold",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "deactivateSurge.demandSupplyRatio"
+                            },
+                            "op": "<=",
+                            "right": {
+                              "path": "SurgeZone.surgeThreshold"
+                            }
+                          }
+                        ],
+                        "reason": "Demand in this zone is still above its surge threshold"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "belowThresholdAtLeastFiveMinutes",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "deactivateSurge.belowThresholdSince"
+                            },
+                            "op": "<=",
+                            "right": {
+                              "left": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              },
+                              "op": "-",
+                              "right": {
+                                "kind": "duration",
+                                "amount": "5",
+                                "unit": "min"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "Demand must stay below the threshold for at least five minutes before surge is lifted"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "SurgeZone",
+                        "assignments": [
+                          {
+                            "field": "status",
+                            "value": {
+                              "path": "inactive"
+                            }
+                          },
+                          {
+                            "field": "currentMultiplier",
+                            "value": {
+                              "kind": "null",
+                              "value": "null"
+                            }
+                          },
+                          {
+                            "field": "deactivatedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "SurgeDeactivated",
+                        "assignments": [
+                          {
+                            "field": "zoneId",
+                            "value": {
+                              "path": "SurgeZone.zoneId"
+                            }
+                          },
+                          {
+                            "field": "previousMultiplier",
+                            "value": {
+                              "path": "deactivateSurge.previousMultiplier"
+                            }
+                          },
+                          {
+                            "field": "deactivatedAt",
+                            "value": {
+                              "path": "SurgeZone.deactivatedAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "stateMachines": [
+                  {
+                    "name": "SurgeZoneLifecycle",
+                    "description": "Surge lifecycle of a zone",
+                    "states": [
+                      {
+                        "name": "inactive",
+                        "kind": "state",
+                        "invariants": [
+                          {
+                            "name": "noMultiplierWhileInactive",
+                            "expression": {
+                              "kind": "isNull",
+                              "path": "SurgeZone.currentMultiplier"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "active",
+                        "kind": "state",
+                        "invariants": [
+                          {
+                            "name": "multiplierPresentWhileActive",
+                            "expression": {
+                              "kind": "isDefined",
+                              "path": "SurgeZone.currentMultiplier"
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      }
+                    ],
+                    "transitions": [
+                      {
+                        "from": "inactive",
+                        "to": "active",
+                        "on": "Activate surge in zone"
+                      },
+                      {
+                        "from": "active",
+                        "to": "inactive",
+                        "on": "Deactivate surge in zone"
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "activeZoneHasMultiplier",
+                    "description": "Active zone must have a multiplier",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "status"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "active"
+                        }
+                      },
+                      "body": {
+                        "kind": "isDefined",
+                        "path": "currentMultiplier"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  },
+                  {
+                    "name": "multiplierWithinCap",
+                    "description": "Multiplier never exceeds platform 5.0x cap",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "kind": "isDefined",
+                        "path": "currentMultiplier"
+                      },
+                      "body": {
+                        "left": {
+                          "path": "currentMultiplier.value"
+                        },
+                        "op": "<=",
+                        "right": {
+                          "kind": "number",
+                          "value": "5.0"
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              }
+            ],
+            "services": [
+              {
+                "kind": "domain-service",
+                "name": "ProximityService",
+                "description": "Spatial queries over real-time driver positions",
+                "satisfies": [
+                  "REQ-GEO-010",
+                  "REQ-GEO-NFR-001",
+                  "REQ-GEO-NFR-003"
+                ],
+                "operations": [
+                  {
+                    "name": "findNearbyDrivers",
+                    "accepts": [
+                      "pickup : GeoCoordinate",
+                      "radius : Distance",
+                      "maxResults : int"
+                    ],
+                    "returns": "list<DriverPosition>",
+                    "description": "Online, eligible drivers within radius, ordered by ETA to pickup",
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "domain-service",
+                "name": "RoutingService",
+                "description": "Route and ETA computation",
+                "satisfies": [
+                  "REQ-GEO-011",
+                  "REQ-GEO-012",
+                  "REQ-GEO-013",
+                  "REQ-GEO-015",
+                  "REQ-GEO-NFR-002"
+                ],
+                "calls": [
+                  "MappingProvider",
+                  "TrafficDataProvider"
+                ],
+                "operations": [
+                  {
+                    "name": "computeETA",
+                    "accepts": [
+                      "origin : GeoCoordinate",
+                      "destination : GeoCoordinate"
+                    ],
+                    "returns": "ETA",
+                    "safety": "safe"
+                  },
+                  {
+                    "name": "computeRoute",
+                    "accepts": [
+                      "origin : GeoCoordinate",
+                      "destination : GeoCoordinate"
+                    ],
+                    "returns": "Route",
+                    "safety": "safe"
+                  },
+                  {
+                    "name": "recalculateRoute",
+                    "accepts": [
+                      "rideId : uuid",
+                      "currentPosition : GeoCoordinate",
+                      "destination : GeoCoordinate"
+                    ],
+                    "returns": "Route",
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "domain-service",
+                "name": "SurgeDetectionService",
+                "description": "Monitors demand/supply ratio per zone",
+                "satisfies": [
+                  "REQ-GEO-020",
+                  "REQ-GEO-021",
+                  "REQ-GEO-022"
+                ],
+                "operations": [
+                  {
+                    "name": "evaluateZone",
+                    "accepts": [
+                      "zoneId : uuid",
+                      "requestCount : int",
+                      "availableDriverCount : int"
+                    ],
+                    "returns": "void",
+                    "safety": "safe"
+                  },
+                  {
+                    "name": "computeMultiplier",
+                    "accepts": [
+                      "demandSupplyRatio : decimal"
+                    ],
+                    "returns": "SurgeMultiplier",
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "domain-service",
+                "name": "ETAVarianceMonitor",
+                "description": "Detects unusual ETA growth during a ride",
+                "satisfies": [
+                  "REQ-GEO-014"
+                ],
+                "operations": [
+                  {
+                    "name": "checkVariance",
+                    "accepts": [
+                      "rideId : uuid",
+                      "previousEta : ETA",
+                      "currentEta : ETA"
+                    ],
+                    "returns": "boolean",
+                    "description": "True when the remaining ETA has grown by more than five minutes",
+                    "safety": "safe",
+                    "detail": [
+                      {
+                        "kind": "returns",
+                        "value": {
+                          "left": {
+                            "left": {
+                              "path": "currentEta.duration.seconds"
+                            },
+                            "op": "-",
+                            "right": {
+                              "path": "previousEta.duration.seconds"
+                            }
+                          },
+                          "op": ">",
+                          "right": {
+                            "kind": "number",
+                            "value": "300"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "TrafficDataProvider",
+                "description": "External traffic data API",
+                "operations": [
+                  {
+                    "name": "getCurrentTraffic",
+                    "accepts": [
+                      "origin : GeoCoordinate",
+                      "destination : GeoCoordinate"
+                    ],
+                    "returns": "void"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "MappingProvider",
+                "description": "External maps and geocoding API",
+                "operations": [
+                  {
+                    "name": "computeRoute",
+                    "accepts": [
+                      "origin : GeoCoordinate",
+                      "destination : GeoCoordinate"
+                    ],
+                    "returns": "Route"
+                  }
+                ]
+              }
+            ],
+            "commands": [
+              {
+                "kind": "command",
+                "name": "UpdateDriverLocation",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "position",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "accuracy",
+                    "type": "LocationAccuracy"
+                  },
+                  {
+                    "name": "heading",
+                    "type": "decimal",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "speed",
+                    "type": "decimal",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "recordedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "MarkPositionStale",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SetDriverAvailability",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "availability",
+                    "type": "DriverAvailability"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ActivateSurge",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "zoneId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "multiplier",
+                    "type": "SurgeMultiplier"
+                  },
+                  {
+                    "name": "demandSupplyRatio",
+                    "type": "decimal"
+                  },
+                  {
+                    "name": "contributingFactor",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "DeactivateSurge",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "zoneId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "previousMultiplier",
+                    "type": "SurgeMultiplier"
+                  },
+                  {
+                    "name": "demandSupplyRatio",
+                    "type": "decimal"
+                  },
+                  {
+                    "name": "belowThresholdSince",
+                    "type": "datetime"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "kind": "event",
+                "name": "DriverLocationUpdated",
+                "satisfies": [
+                  "REQ-GEO-001"
+                ],
+                "about": "DriverPosition",
+                "causedBy": "UpdateDriverLocation",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "position",
+                    "type": "GeoCoordinate"
+                  },
+                  {
+                    "name": "accuracy",
+                    "type": "LocationAccuracy"
+                  },
+                  {
+                    "name": "recordedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverPositionStale",
+                "satisfies": [
+                  "REQ-GEO-003",
+                  "REQ-DRV-034"
+                ],
+                "about": "DriverPosition",
+                "causedBy": "MarkPositionStale",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "lastSeenAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "detectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverAvailabilityChanged",
+                "about": "DriverPosition",
+                "causedBy": "SetDriverAvailability",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "availability",
+                    "type": "DriverAvailability"
+                  },
+                  {
+                    "name": "changedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "SurgeActivated",
+                "satisfies": [
+                  "REQ-GEO-020",
+                  "REQ-GEO-023"
+                ],
+                "about": "SurgeZone",
+                "causedBy": "ActivateSurge",
+                "fields": [
+                  {
+                    "name": "zoneId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "multiplier",
+                    "type": "SurgeMultiplier"
+                  },
+                  {
+                    "name": "contributingFactor",
+                    "type": "string"
+                  },
+                  {
+                    "name": "demandSupplyRatio",
+                    "type": "decimal"
+                  },
+                  {
+                    "name": "activatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "SurgeDeactivated",
+                "satisfies": [
+                  "REQ-GEO-021"
+                ],
+                "about": "SurgeZone",
+                "causedBy": "DeactivateSurge",
+                "fields": [
+                  {
+                    "name": "zoneId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "previousMultiplier",
+                    "type": "SurgeMultiplier"
+                  },
+                  {
+                    "name": "deactivatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "ETAVarianceDetected",
+                "satisfies": [
+                  "REQ-GEO-014"
+                ],
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "previousDuration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "newDuration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "growthSeconds",
+                    "type": "int"
+                  },
+                  {
+                    "name": "detectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RouteRecalculated",
+                "satisfies": [
+                  "REQ-GEO-015"
+                ],
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "newRoute",
+                    "type": "Route"
+                  },
+                  {
+                    "name": "recalculatedAt",
+                    "type": "datetime"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

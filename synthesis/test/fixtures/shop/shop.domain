@@ -1,0 +1,270 @@
+// A fictional shop: a catalogue, and a storefront that copies it. Used by synthy's tests of copies and pins.
+organization Shop :: "A fictional shop" {
+
+  context Catalogue (cat) :: "The products the shop sells, and their lifecycle" {
+
+    module Products :: "Products" {
+
+      enum ProductStatus {
+        draft
+        published
+        withdrawn
+      }
+
+      value Money {
+        fields {
+          amount : decimal min(0)
+          currency : string default("EUR") maxLength(3)
+        }
+      }
+
+      entity Product :: "An article of the catalogue" {
+        identity id : uuid
+        fields {
+          name : string maxLength(80)
+          price : Money
+          available : boolean
+          stock : int min(0) max(500)
+          status : ProductStatus default("draft")
+          createdAt : datetime immutable
+        }
+        operations {
+          "Create a product" on CreateProduct {
+            unsafe
+            creates Product { status = draft createdAt = now() }
+            emits ProductCreated { productId = Product.id }
+          }
+          "Publish a product" on PublishProduct {
+            unsafe
+            precondition priced { price is defined } rejects "A product is published with its price"
+            sets Product { status = published }
+            emits ProductPublished { productId = Product.id }
+          }
+          "Withdraw a product" on WithdrawProduct {
+            unsafe
+            sets Product { status = withdrawn }
+            emits ProductWithdrawn { productId = Product.id }
+          }
+        }
+        states {
+          machine ProductLifecycle {
+            state draft
+            state published
+            final withdrawn
+            [*] --> draft on "Create a product"
+            draft --> published on "Publish a product"
+            published --> withdrawn on "Withdraw a product"
+          }
+        }
+      }
+
+      aggregate Bundle :: "Products sold together" {
+        identity id : uuid
+        fields { name : string required }
+        entities { BundleItem }
+      }
+
+      entity BundleItem :: "One product of a bundle" {
+        identity id : uuid
+        fields { quantity : int min(1) max(5) }
+        references { product : Product 1..1 }
+      }
+
+      enum ReviewStatus {
+        written
+        shown
+      }
+
+      entity Review :: "A customer's review of a product, shown only while the product is published" {
+        identity id : uuid
+        fields {
+          stars : int min(1) max(5)
+          writtenAt : datetime immutable
+          status : ReviewStatus default("written")
+        }
+        references { product : Product 1..1 }
+        operations {
+          "Write a review" on WriteReview {
+            unsafe
+            creates Review { status = written writtenAt = now() }
+          }
+          "Show a review" on ShowReview {
+            unsafe
+            precondition productPublished { product.status = published } rejects "A review is shown only for a published product"
+            sets Review { status = shown }
+          }
+        }
+        states {
+          machine ReviewLifecycle {
+            state written
+            final shown
+            [*] --> written on "Write a review"
+            written --> shown on "Show a review"
+          }
+        }
+      }
+
+      command WriteReview { identity commandId : uuid fields { stars : int required } }
+      command ShowReview { identity commandId : uuid fields { reviewId : uuid required } }
+
+      value PromoCode {
+        fields { code : string required maxLength(12) }
+      }
+
+      entity Promotion :: "A selection of products sold at a discount for a while" {
+        identity code : string
+        fields {
+          title : string required
+          discount : int min(5) max(50) default(10)
+          startsOn : date required
+          codes : list<PromoCode> optional
+        }
+        references { products : Product 0..3 :: "The products it discounts, three at most" }
+      }
+
+      command CreateProduct { identity commandId : uuid fields { name : string required } }
+      command PublishProduct { identity commandId : uuid fields { productId : uuid required } }
+      command WithdrawProduct { identity commandId : uuid fields { productId : uuid required } }
+      event ProductCreated { about Product caused-by CreateProduct fields { productId : uuid required } }
+      event ProductPublished { about Product caused-by PublishProduct fields { productId : uuid required } }
+      event ProductWithdrawn { about Product caused-by WithdrawProduct fields { productId : uuid required } }
+    }
+  }
+
+  context Storefront (sto) :: "The shop's site and its shelves, which copy the catalogue" {
+
+    module Shelves :: "What the storefront shows" {
+
+      read-only entity ListedProduct :: "The storefront's copy of the published catalogue, refreshed by the nightly feed" {
+        sourced-from Catalogue
+        synced-via asynchronous-projection
+        projected-by CatalogueFeed
+        identity sku : string
+        fields { title : string required price : decimal required min(0) listedSince : date optional }
+      }
+
+      read-only entity CatalogueEntry :: "A product as a shelf looks it up in the catalogue, at each read" {
+        sourced-from Catalogue
+        synced-via synchronous-query
+        identity id : uuid
+        fields { name : string required }
+      }
+
+      entity Shelf :: "A shelf of the shop, showing one product" {
+        identity code : string
+        fields { label : string required }
+        references { entry : CatalogueEntry 1..1 }
+      }
+
+      entity ShelfCard :: "A card the storefront puts up for a product its feed lists: it can only point at what the storefront holds" {
+        identity id : uuid
+        fields {
+          headline : string required
+          shownAt : datetime immutable
+          status : CardState default("shown")
+        }
+        references { listing : ListedProduct 1..1 }
+        operations {
+          "Put up a card" on PutUpCard {
+            unsafe
+            creates ShelfCard { status = shown shownAt = now() }
+          }
+          "Take down a card" on TakeDownCard {
+            unsafe
+            sets ShelfCard { status = takenDown }
+          }
+        }
+        states {
+          machine ShelfCardLifecycle {
+            state shown
+            final takenDown
+            [*] --> shown on "Put up a card"
+            shown --> takenDown on "Take down a card"
+          }
+        }
+      }
+
+      enum CardState {
+        shown
+        takenDown
+      }
+
+      command PutUpCard { identity commandId : uuid fields { headline : string required } }
+      command TakeDownCard { identity commandId : uuid fields { cardId : uuid required } }
+
+      entity PriceTag :: "A price tag the staff type in from the catalogue" {
+        identity id : uuid
+        fields {
+          label : string required
+          amount : decimal required min(0)
+          catalogueRef : string optional
+          printedAt : datetime required immutable
+        }
+      }
+
+      agreement TagsMatchTheCatalogue :: "Every price tag names a product of the catalogue, by its name and at its price" {
+        participants { PriceTag, Product }
+        predicate { every t in PriceTags { exists p in Products where p.name = t.label and p.price.amount = t.amount } }
+        reconciliation ReprintWrongTags :: "The staff reprint a tag that does not match the catalogue" {
+          trigger schedule "every morning"
+          detection query
+          compensation { ReprintTag }
+        }
+      }
+
+      command ReprintTag { identity commandId : uuid fields { tagId : uuid required } }
+
+      spi interface CatalogueFeedPort { describes CatalogueFeed readPublished() : list<ListedProduct> }
+      infrastructure service CatalogueFeed :: "The nightly feed from the catalogue" { described-by CatalogueFeedPort operations { readPublished() : list<ListedProduct> } }
+    }
+  }
+
+  context Warehouse (wh) :: "The stock room, which keeps its own cards" {
+
+    module Cards :: "Stock cards" {
+
+      enum CardStatus {
+        open
+        closed
+      }
+
+      entity StockCard :: "A card the stock room fills in by hand for each new product" {
+        identity id : uuid
+        fields {
+          productName : string required
+          count : int min(0)
+          openedAt : datetime
+          status : CardStatus default("open")
+        }
+        operations {
+          "Open a stock card" on OpenStockCard {
+            unsafe
+            creates StockCard { status = open openedAt = now() }
+          }
+          "Close a stock card" on CloseStockCard {
+            unsafe
+            sets StockCard { status = closed }
+          }
+        }
+        states {
+          machine StockCardLifecycle {
+            state open
+            final closed
+            [*] --> open on "Open a stock card"
+            open --> closed on "Close a stock card"
+          }
+        }
+      }
+
+      temporal event NightlyCount :: "Every night the stock room counts what is on the shelves" { schedule "0 3 * * *" fields { countedAt : datetime required } }
+      temporal event WeeklyReport :: "Every Monday morning the stock room reports the week" { schedule "0 7 * * 1" fields { reportedAt : datetime required } }
+      reaction ReportTheWeek { triggered-by WeeklyReport effects ReportWeek }
+      command ReportWeek { identity commandId : uuid fields { reportedAt : datetime required } }
+      domain service StockRoom { operations { "Report the week" on ReportWeek { unsafe idempotent emits WeekReported { reportedAt = command.reportedAt } } } }
+      event WeekReported { caused-by ReportWeek fields { reportedAt : datetime required } }
+
+      command OpenStockCard { identity commandId : uuid fields { productName : string required } }
+      command CloseStockCard { identity commandId : uuid fields { cardId : uuid required } }
+    }
+  }
+}

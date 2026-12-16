@@ -1,0 +1,60 @@
+{
+  "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+  "name": "ShopFeed",
+  "description": "A month of a fictional catalogue and its storefront",
+  "domain": "shop.domain",
+  "seed": 7,
+  "horizon": {
+    "from": "2025-06-01",
+    "to": "2025-07-01"
+  },
+  "populations": [
+    {
+      "entity": "Product",
+      "count": 30
+    },
+    {
+      "entity": "Shelf",
+      "count": 5
+    }
+  ],
+  "copies": [
+    {
+      "target": "ListedProduct",
+      "source": "Product",
+      "where": "status = published",
+      "refresh": {
+        "every": "1d",
+        "at": "02:00"
+      },
+      "fields": [
+        {
+          "field": "sku",
+          "from": "id"
+        },
+        {
+          "field": "title",
+          "from": "name"
+        },
+        {
+          "field": "price",
+          "from": "price.amount"
+        }
+      ]
+    },
+    {
+      "target": "CatalogueEntry",
+      "source": "Product",
+      "fields": [
+        {
+          "field": "id",
+          "from": "id"
+        },
+        {
+          "field": "name",
+          "from": "name"
+        }
+      ]
+    }
+  ]
+}

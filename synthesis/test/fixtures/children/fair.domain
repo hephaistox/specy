@@ -1,0 +1,118 @@
+// A fictional fair: a show is opened as a draft, its categories are defined one by one by an operation of the show,
+// and it is published only once it has one. The generator draws categories as the show's children; the history
+// must create each one through "Define a category", after the show is opened and before it is published. A category
+// dates from a day before it is defined (`since … past`). Publishing a show prints its poster: the history creates it
+// by the publication the generator planned, not by a step of its own; a published show prints its other posters one
+// by one ("Print a poster", which leaves it published), never before it is published.
+organization Fair :: "Test fixture: children created by an operation of their owner" {
+    context Shows :: "Shows and their categories" {
+        module Shows {
+            enum ShowStatus {
+                draft
+                published
+            }
+
+            command OpenShow {
+                identity commandId : uuid
+                fields {
+                    title : string minLength(1)
+                }
+            }
+
+            command DefineCategory {
+                identity showId : uuid
+                fields {
+                    label : string minLength(1)
+                    since : date
+                }
+            }
+
+            command PublishShow {
+                identity showId : uuid
+                fields {
+                    caption : string minLength(1)
+                }
+            }
+
+            command PrintPoster {
+                identity showId : uuid
+                fields {
+                    caption : string minLength(1)
+                }
+            }
+
+            entity Poster :: "The poster a show is published with" {
+                identity id : uuid
+                fields {
+                    caption : string minLength(1)
+                }
+            }
+
+            entity Category :: "A category of a show" {
+                identity id : uuid
+                fields {
+                    label : string minLength(1)
+                    since : date past
+                }
+            }
+
+            aggregate Show :: "A show, with its categories" {
+                identity id : uuid
+                fields {
+                    title : string minLength(1)
+                    status : ShowStatus default("draft")
+                }
+                entities { Category Poster }
+                references {
+                    categories : Category 0..N
+                    posters : Poster 0..N
+                }
+                operations {
+                    "Open a show" on OpenShow {
+                        unsafe
+                        sets Show {
+                            title = openShow.title
+                        }
+                    }
+                    "Define a category" on DefineCategory {
+                        unsafe
+                        resolves Show from defineCategory.showId
+                        precondition stillDraft :: "A category is defined on a draft" {
+                            Show.status = draft
+                        } rejects "A published show takes no new category"
+                        creates Category {
+                            label = defineCategory.label
+                            since = defineCategory.since
+                        }
+                    }
+                    "Print a poster" on PrintPoster {
+                        unsafe
+                        resolves Show from printPoster.showId
+                        creates Poster {
+                            caption = printPoster.caption
+                        }
+                    }
+                    "Publish a show" on PublishShow {
+                        unsafe
+                        resolves Show from publishShow.showId
+                        precondition hasCategory :: "A show has a category" {
+                            count(Show.categories) > 0
+                        } rejects "A show is published with at least one category"
+                        creates Poster {
+                            caption = publishShow.caption
+                        }
+                    }
+                }
+                states {
+                    machine ShowLifecycle {
+                        state draft
+                        state published
+                        [*] --> draft on "Open a show"
+                        draft --> published on "Publish a show"
+                        published --> published on "Print a poster"
+                    }
+                }
+            }
+        }
+    }
+}

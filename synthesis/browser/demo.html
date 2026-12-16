@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>synthy demo</title>
+<style>
+  :root { --fg: #172741; --bg: #ffffff; --muted: #4b5d6c; --ok: #1f7a4d; --bad: #a13e3e; --line: #d9d9d9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fg: #eeeeee; --bg: #070f19; --muted: #9fb1d6; --line: #2c4252; } }
+  :root[data-theme="dark"] { --fg: #eeeeee; --bg: #070f19; --muted: #9fb1d6; --line: #2c4252; }
+  body { margin: 0; padding: 16px; font: 13px/1.5 ui-sans-serif, system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  label { display: block; margin: 8px 0 2px; color: var(--muted); }
+  input { width: 100%; max-width: 640px; padding: 6px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: inherit; }
+  button { margin: 10px 8px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
+  pre { border: 1px solid var(--line); border-radius: 3px; padding: 10px; overflow: auto; max-height: 50vh; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<h1>synthy in the browser</h1>
+<p>Generates from a parsed <code>.domain</code> (JSON) and a scenario (JSON), then certifies with DuckDB-wasm. Nothing leaves the page.</p>
+<label for="domain">Domain JSON URL</label>
+<input id="domain" value="../../examples/orders/orders.domain.json" />
+<label for="scenario">Scenario JSON URL</label>
+<input id="scenario" value="../../examples/orders/orders.synth.json" />
+<button id="check">Check</button>
+<button id="generate">Generate</button>
+<button id="verify">Generate and verify</button>
+<p id="status"></p>
+<pre id="out"></pre>
+<script src="synthy.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const say = (t, cls) => { $('status').textContent = t; $('status').className = cls || ''; };
+  const show = v => { $('out').textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2); };
+  async function inputs() {
+    const [d, s] = await Promise.all([fetch($('domain').value).then(r => r.json()), fetch($('scenario').value).then(r => r.json())]);
+    return { domain: d, scenario: Synthy.parseScenario(s) };
+  }
+  $('check').onclick = async () => {
+    const { domain, scenario } = await inputs();
+    const report = Synthy.check(domain, scenario);
+    say(report.ok ? 'feasible' : 'conflicts', report.ok ? 'ok' : 'bad');
+    show({ ok: report.ok, conflicts: report.conflicts, estimate: report.summary && Synthy.estimateRows(report.summary), summary: report.summary });
+  };
+  let dataset;
+  $('generate').onclick = async () => {
+    const { domain, scenario } = await inputs();
+    const t0 = performance.now();
+    dataset = Synthy.generate(domain, scenario);
+    say(`generated in ${Math.round(performance.now() - t0)} ms`, 'ok');
+    show({ tables: dataset.tables.map(t => ({ name: t.name, rows: t.rows.length, columns: t.columns.map(c => c.name + (c.role ? ':' + c.role : '')) })), facts: dataset.facts.length, warnings: dataset.warnings });
+  };
+  $('verify').onclick = async () => {
+    const { domain, scenario } = await inputs();
+    dataset = Synthy.generate(domain, scenario);
+    say('loading DuckDB-wasm…');
+    const engine = await Synthy.createBrowserEngine({ onProgress: (stage, detail) => say(`DuckDB: ${stage} — ${detail}`) });
+    const t0 = performance.now();
+    const cert = await Synthy.certify(dataset, engine);
+    await engine.close();
+    say(`${cert.passed ? 'PASSED' : 'FAILED'} — hard ${cert.summary.hard.passed}/${cert.summary.hard.total}, advisory ${cert.summary.advisory.passed}/${cert.summary.advisory.total} in ${Math.round(performance.now() - t0)} ms on ${cert.engine}`, cert.passed ? 'ok' : 'bad');
+    show({ failed: [...cert.hard, ...cert.advisory].filter(r => !r.passed), engine: cert.engine });
+  };
+</script>
+</body>
+</html>

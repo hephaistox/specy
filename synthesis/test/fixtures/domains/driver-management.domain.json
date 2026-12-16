@@ -1,0 +1,3376 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.3.0"
+  },
+  "organizations": [
+    {
+      "name": "RideNow",
+      "description": "A ride-hailing marketplace connecting urban riders with independent drivers",
+      "subdomains": [
+        {
+          "name": "DriverSupply",
+          "classification": "supporting",
+          "description": "Bringing drivers onto the platform and keeping them eligible: onboarding, verification, vehicles, availability, ratings, suspension"
+        }
+      ],
+      "contexts": [
+        {
+          "name": "DriverManagement",
+          "description": "Driver onboarding, identity, vehicles, availability, ratings, suspension",
+          "requirementsSource": "driver-management.sysreq",
+          "models": [
+            "DriverSupply"
+          ],
+          "definitions": {
+            "enums": [
+              {
+                "kind": "enum",
+                "name": "VerificationState",
+                "values": [
+                  {
+                    "name": "pendingVerification"
+                  },
+                  {
+                    "name": "verified"
+                  },
+                  {
+                    "name": "rejected"
+                  },
+                  {
+                    "name": "suspended"
+                  },
+                  {
+                    "name": "appealInReview"
+                  },
+                  {
+                    "name": "permanentlySuspended"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "AvailabilityState",
+                "values": [
+                  {
+                    "name": "offline"
+                  },
+                  {
+                    "name": "online"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "DocumentType",
+                "values": [
+                  {
+                    "name": "driversLicence"
+                  },
+                  {
+                    "name": "passport"
+                  },
+                  {
+                    "name": "nationalId"
+                  },
+                  {
+                    "name": "selfie"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "BackgroundCheckResult",
+                "values": [
+                  {
+                    "name": "clear"
+                  },
+                  {
+                    "name": "failed"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "OfflineReason",
+                "values": [
+                  {
+                    "name": "voluntary"
+                  },
+                  {
+                    "name": "stalePosition"
+                  },
+                  {
+                    "name": "suspension"
+                  },
+                  {
+                    "name": "documentExpired"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "AppealOutcome",
+                "values": [
+                  {
+                    "name": "reinstated"
+                  },
+                  {
+                    "name": "permanentlySuspended"
+                  }
+                ]
+              },
+              {
+                "kind": "enum",
+                "name": "NotificationChannel",
+                "values": [
+                  {
+                    "name": "email"
+                  },
+                  {
+                    "name": "sms"
+                  },
+                  {
+                    "name": "push"
+                  }
+                ]
+              }
+            ],
+            "values": [
+              {
+                "kind": "value",
+                "name": "EmailAddress",
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": "string",
+                    "constraints": [
+                      "pattern(^.+@.+$)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "PhoneNumber",
+                "fields": [
+                  {
+                    "name": "countryCode",
+                    "type": "string"
+                  },
+                  {
+                    "name": "number",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "FullName",
+                "fields": [
+                  {
+                    "name": "firstName",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(100)"
+                    ]
+                  },
+                  {
+                    "name": "lastName",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(100)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "Rating",
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": "int",
+                    "constraints": [
+                      "min(1)",
+                      "max(5)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "AverageRating",
+                "description": "Running aggregate of ratings for a driver",
+                "satisfies": [
+                  "REQ-DRV-040",
+                  "REQ-DRV-041",
+                  "REQ-DRV-042"
+                ],
+                "fields": [
+                  {
+                    "name": "value",
+                    "type": "decimal",
+                    "constraints": [
+                      "min(1.0)",
+                      "max(5.0)"
+                    ]
+                  },
+                  {
+                    "name": "totalRatings",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)"
+                    ]
+                  },
+                  {
+                    "name": "ratingSum",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)"
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "consistentAggregate",
+                    "description": "Average is sum / count",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "totalRatings"
+                        },
+                        "op": ">",
+                        "right": {
+                          "kind": "number",
+                          "value": "0"
+                        }
+                      },
+                      "body": {
+                        "left": {
+                          "path": "value"
+                        },
+                        "op": "=",
+                        "right": {
+                          "left": {
+                            "path": "ratingSum"
+                          },
+                          "op": "/",
+                          "right": {
+                            "path": "totalRatings"
+                          }
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "VehicleDetails",
+                "fields": [
+                  {
+                    "name": "make",
+                    "type": "string"
+                  },
+                  {
+                    "name": "model",
+                    "type": "string"
+                  },
+                  {
+                    "name": "year",
+                    "type": "int",
+                    "constraints": [
+                      "min(1990)"
+                    ]
+                  },
+                  {
+                    "name": "color",
+                    "type": "string"
+                  },
+                  {
+                    "name": "licencePlate",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "InspectionResult",
+                "satisfies": [
+                  "REQ-DRV-021",
+                  "REQ-DRV-022"
+                ],
+                "fields": [
+                  {
+                    "name": "passed",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "inspectedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "expiresAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "partner",
+                    "type": "string"
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "expiryAfterInspection",
+                    "description": "An inspection expires after it was carried out, never before",
+                    "expression": {
+                      "left": {
+                        "path": "expiresAt"
+                      },
+                      "op": ">",
+                      "right": {
+                        "path": "inspectedAt"
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "AppealDetails",
+                "fields": [
+                  {
+                    "name": "reason",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(2000)"
+                    ]
+                  },
+                  {
+                    "name": "submittedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "AppealResolution",
+                "satisfies": [
+                  "REQ-DRV-049",
+                  "REQ-DRV-NFR-005"
+                ],
+                "fields": [
+                  {
+                    "name": "outcome",
+                    "type": "AppealOutcome"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "resolvedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "justification",
+                    "type": "string",
+                    "constraints": [
+                      "maxLength(2000)"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "value",
+                "name": "DocumentRef",
+                "fields": [
+                  {
+                    "name": "documentId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "storageRef",
+                    "type": "string"
+                  }
+                ]
+              }
+            ],
+            "entities": [
+              {
+                "kind": "entity",
+                "name": "IdentityDocument",
+                "description": "Driver-provided identity, licence, or selfie",
+                "satisfies": [
+                  "REQ-DRV-002",
+                  "REQ-DRV-NFR-002",
+                  "REQ-DRV-NFR-003"
+                ],
+                "identity": {
+                  "name": "documentId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "documentType",
+                    "type": "DocumentType"
+                  },
+                  {
+                    "name": "documentNumber",
+                    "type": "string"
+                  },
+                  {
+                    "name": "storageRef",
+                    "type": "string"
+                  },
+                  {
+                    "name": "uploadedAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "expiresAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "verified",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  }
+                ],
+                "operations": [
+                  {
+                    "name": "Upload identity document",
+                    "on": "UploadIdentityDocument",
+                    "trigger": {
+                      "command": "UploadIdentityDocument"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-002"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "IdentityDocumentUploaded"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "IdentityDocument",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "uploadIdentityDocument.driverId"
+                            }
+                          },
+                          {
+                            "field": "documentType",
+                            "value": {
+                              "path": "uploadIdentityDocument.documentType"
+                            }
+                          },
+                          {
+                            "field": "documentNumber",
+                            "value": {
+                              "path": "uploadIdentityDocument.documentNumber"
+                            }
+                          },
+                          {
+                            "field": "storageRef",
+                            "value": {
+                              "path": "uploadIdentityDocument.storageRef"
+                            }
+                          },
+                          {
+                            "field": "uploadedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          },
+                          {
+                            "field": "expiresAt",
+                            "value": {
+                              "path": "uploadIdentityDocument.expiresAt"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "IdentityDocumentUploaded",
+                        "assignments": [
+                          {
+                            "field": "documentId",
+                            "value": {
+                              "path": "IdentityDocument.documentId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "IdentityDocument.driverId"
+                            }
+                          },
+                          {
+                            "field": "documentType",
+                            "value": {
+                              "path": "IdentityDocument.documentType"
+                            }
+                          },
+                          {
+                            "field": "uploadedAt",
+                            "value": {
+                              "path": "IdentityDocument.uploadedAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "entity",
+                "name": "Vehicle",
+                "description": "Driver vehicle with documents and inspection state",
+                "satisfies": [
+                  "REQ-DRV-020",
+                  "REQ-DRV-021",
+                  "REQ-DRV-022",
+                  "REQ-DRV-023"
+                ],
+                "identity": {
+                  "name": "vehicleId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "details",
+                    "type": "VehicleDetails"
+                  },
+                  {
+                    "name": "registrationExpiresAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "insuranceExpiresAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "inspection",
+                    "type": "InspectionResult"
+                  },
+                  {
+                    "name": "eligible",
+                    "type": "boolean",
+                    "constraints": [
+                      "default(false)"
+                    ]
+                  },
+                  {
+                    "name": "registeredAt",
+                    "type": "datetime"
+                  }
+                ],
+                "operations": [
+                  {
+                    "name": "Register vehicle",
+                    "on": "RegisterVehicle",
+                    "trigger": {
+                      "command": "RegisterVehicle"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-020"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "VehicleRegistered"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Vehicle",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "registerVehicle.driverId"
+                            }
+                          },
+                          {
+                            "field": "details",
+                            "value": {
+                              "path": "registerVehicle.details"
+                            }
+                          },
+                          {
+                            "field": "registrationExpiresAt",
+                            "value": {
+                              "path": "registerVehicle.registrationExpiresAt"
+                            }
+                          },
+                          {
+                            "field": "insuranceExpiresAt",
+                            "value": {
+                              "path": "registerVehicle.insuranceExpiresAt"
+                            }
+                          },
+                          {
+                            "field": "registeredAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          },
+                          {
+                            "field": "eligible",
+                            "value": {
+                              "kind": "boolean",
+                              "value": "false"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "VehicleRegistered",
+                        "assignments": [
+                          {
+                            "field": "vehicleId",
+                            "value": {
+                              "path": "Vehicle.vehicleId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Vehicle.driverId"
+                            }
+                          },
+                          {
+                            "field": "registeredAt",
+                            "value": {
+                              "path": "Vehicle.registeredAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Record inspection result",
+                    "on": "RecordVehicleInspection",
+                    "trigger": {
+                      "command": "RecordVehicleInspection"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-020",
+                      "REQ-DRV-021"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "VehicleInspectionRecorded"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Vehicle",
+                        "assignments": [
+                          {
+                            "field": "inspection",
+                            "value": {
+                              "path": "recordVehicleInspection.inspection"
+                            }
+                          },
+                          {
+                            "field": "eligible",
+                            "value": {
+                              "left": {
+                                "left": {
+                                  "left": {
+                                    "path": "recordVehicleInspection.inspection.passed"
+                                  },
+                                  "op": "and",
+                                  "right": {
+                                    "left": {
+                                      "path": "recordVehicleInspection.inspection.expiresAt"
+                                    },
+                                    "op": ">",
+                                    "right": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  }
+                                },
+                                "op": "and",
+                                "right": {
+                                  "left": {
+                                    "path": "Vehicle.registrationExpiresAt"
+                                  },
+                                  "op": ">",
+                                  "right": {
+                                    "kind": "call",
+                                    "path": {
+                                      "path": "now"
+                                    }
+                                  }
+                                }
+                              },
+                              "op": "and",
+                              "right": {
+                                "left": {
+                                  "path": "Vehicle.insuranceExpiresAt"
+                                },
+                                "op": ">",
+                                "right": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "VehicleInspectionRecorded",
+                        "assignments": [
+                          {
+                            "field": "vehicleId",
+                            "value": {
+                              "path": "Vehicle.vehicleId"
+                            }
+                          },
+                          {
+                            "field": "passed",
+                            "value": {
+                              "path": "Vehicle.inspection.passed"
+                            }
+                          },
+                          {
+                            "field": "eligibleNow",
+                            "value": {
+                              "path": "Vehicle.eligible"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Mark vehicle ineligible due to expired document",
+                    "on": "MarkVehicleIneligible",
+                    "trigger": {
+                      "command": "MarkVehicleIneligible"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-022",
+                      "REQ-DRV-023"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "VehicleBecameIneligible"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "documentExpired",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "left": {
+                                  "path": "Vehicle.registrationExpiresAt"
+                                },
+                                "op": "<=",
+                                "right": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              },
+                              "op": "or",
+                              "right": {
+                                "left": {
+                                  "path": "Vehicle.insuranceExpiresAt"
+                                },
+                                "op": "<=",
+                                "right": {
+                                  "kind": "call",
+                                  "path": {
+                                    "path": "now"
+                                  }
+                                }
+                              }
+                            },
+                            "op": "or",
+                            "right": {
+                              "left": {
+                                "path": "Vehicle.inspection.expiresAt"
+                              },
+                              "op": "<=",
+                              "right": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "None of this vehicle's documents has expired, so it stays eligible to drive"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Vehicle",
+                        "assignments": [
+                          {
+                            "field": "eligible",
+                            "value": {
+                              "kind": "boolean",
+                              "value": "false"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "VehicleBecameIneligible",
+                        "assignments": [
+                          {
+                            "field": "vehicleId",
+                            "value": {
+                              "path": "Vehicle.vehicleId"
+                            }
+                          },
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Vehicle.driverId"
+                            }
+                          },
+                          {
+                            "field": "reason",
+                            "value": {
+                              "path": "markVehicleIneligible.reason"
+                            }
+                          },
+                          {
+                            "field": "detectedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "eligibilityRequiresValidDocs",
+                    "description": "Eligible only when all docs valid",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "eligible"
+                        },
+                        "op": "=",
+                        "right": {
+                          "kind": "boolean",
+                          "value": "true"
+                        }
+                      },
+                      "body": {
+                        "left": {
+                          "left": {
+                            "left": {
+                              "left": {
+                                "path": "inspection.passed"
+                              },
+                              "op": "=",
+                              "right": {
+                                "kind": "boolean",
+                                "value": "true"
+                              }
+                            },
+                            "op": "and",
+                            "right": {
+                              "left": {
+                                "path": "inspection.expiresAt"
+                              },
+                              "op": ">",
+                              "right": {
+                                "kind": "call",
+                                "path": {
+                                  "path": "now"
+                                }
+                              }
+                            }
+                          },
+                          "op": "and",
+                          "right": {
+                            "left": {
+                              "path": "registrationExpiresAt"
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        },
+                        "op": "and",
+                        "right": {
+                          "left": {
+                            "path": "insuranceExpiresAt"
+                          },
+                          "op": ">",
+                          "right": {
+                            "kind": "call",
+                            "path": {
+                              "path": "now"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  }
+                ]
+              }
+            ],
+            "aggregates": [
+              {
+                "kind": "aggregate",
+                "name": "Driver",
+                "description": "Driver lifecycle root — verification, availability, ratings, appeals",
+                "satisfies": [
+                  "REQ-DRV-001",
+                  "REQ-DRV-003",
+                  "REQ-DRV-004",
+                  "REQ-DRV-005",
+                  "REQ-DRV-006",
+                  "REQ-DRV-030",
+                  "REQ-DRV-031",
+                  "REQ-DRV-032",
+                  "REQ-DRV-033",
+                  "REQ-DRV-040",
+                  "REQ-DRV-043",
+                  "REQ-DRV-044",
+                  "REQ-DRV-046",
+                  "REQ-DRV-047",
+                  "REQ-DRV-048",
+                  "REQ-DRV-049"
+                ],
+                "identity": {
+                  "name": "driverId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "fullName",
+                    "type": "FullName"
+                  },
+                  {
+                    "name": "email",
+                    "type": "EmailAddress"
+                  },
+                  {
+                    "name": "phone",
+                    "type": "PhoneNumber"
+                  },
+                  {
+                    "name": "verificationState",
+                    "type": "VerificationState",
+                    "constraints": [
+                      "default(pendingVerification)"
+                    ]
+                  },
+                  {
+                    "name": "availability",
+                    "type": "AvailabilityState",
+                    "constraints": [
+                      "default(offline)"
+                    ]
+                  },
+                  {
+                    "name": "selectedVehicleId",
+                    "type": "uuid",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "averageRating",
+                    "type": "AverageRating",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "totalRidesCompleted",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)",
+                      "default(0)"
+                    ]
+                  },
+                  {
+                    "name": "cancellationCountWindow",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)",
+                      "default(0)"
+                    ]
+                  },
+                  {
+                    "name": "noShowCountWindow",
+                    "type": "int",
+                    "constraints": [
+                      "min(0)",
+                      "default(0)"
+                    ]
+                  },
+                  {
+                    "name": "appeal",
+                    "type": "AppealDetails",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "appealResolution",
+                    "type": "AppealResolution",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "registeredAt",
+                    "type": "datetime"
+                  }
+                ],
+                "entities": [
+                  "Vehicle",
+                  "IdentityDocument"
+                ],
+                "operations": [
+                  {
+                    "name": "Register driver",
+                    "on": "RegisterDriver",
+                    "trigger": {
+                      "command": "RegisterDriver"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-001"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverRegistered"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "fullName",
+                            "value": {
+                              "path": "registerDriver.fullName"
+                            }
+                          },
+                          {
+                            "field": "email",
+                            "value": {
+                              "path": "registerDriver.email"
+                            }
+                          },
+                          {
+                            "field": "phone",
+                            "value": {
+                              "path": "registerDriver.phone"
+                            }
+                          },
+                          {
+                            "field": "verificationState",
+                            "value": {
+                              "path": "pendingVerification"
+                            }
+                          },
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "offline"
+                            }
+                          },
+                          {
+                            "field": "registeredAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverRegistered",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "registeredAt",
+                            "value": {
+                              "path": "Driver.registeredAt"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Complete background check",
+                    "on": "CompleteBackgroundCheck",
+                    "trigger": {
+                      "command": "CompleteBackgroundCheck"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-005"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverVerified"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "awaitingVerification",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.verificationState"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "pendingVerification"
+                            }
+                          }
+                        ],
+                        "reason": "This driver's application is not awaiting verification"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "resultIsClear",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "completeBackgroundCheck.result"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "clear"
+                            }
+                          }
+                        ],
+                        "reason": "The background check did not come back clear, so the driver cannot be verified"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "verificationState",
+                            "value": {
+                              "path": "verified"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverVerified",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "verifiedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Reject driver application",
+                    "on": "RejectDriverApplication",
+                    "trigger": {
+                      "command": "RejectDriverApplication"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-006"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverApplicationRejected"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "awaitingVerification",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.verificationState"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "pendingVerification"
+                            }
+                          }
+                        ],
+                        "reason": "This driver's application is not awaiting a decision"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "verificationState",
+                            "value": {
+                              "path": "rejected"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverApplicationRejected",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "reason",
+                            "value": {
+                              "path": "rejectDriverApplication.reason"
+                            }
+                          },
+                          {
+                            "field": "rejectedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Go online",
+                    "on": "GoOnline",
+                    "trigger": {
+                      "command": "GoOnline"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-030",
+                      "REQ-DRV-032",
+                      "REQ-DRV-033",
+                      "REQ-DRV-NFR-004"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverWentOnline"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isVerified",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.verificationState"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "verified"
+                            }
+                          }
+                        ],
+                        "reason": "A driver must be verified before they can go online"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "notSuspended",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.verificationState"
+                            },
+                            "op": "!=",
+                            "right": {
+                              "path": "suspended"
+                            }
+                          }
+                        ],
+                        "reason": "A suspended driver cannot go online"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "hasEligibleVehicle",
+                        "exprs": [
+                          {
+                            "kind": "isDefined",
+                            "path": "Driver.selectedVehicleId"
+                          }
+                        ],
+                        "reason": "A driver must have an eligible vehicle selected before they can go online"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "online"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverWentOnline",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "selectedVehicleId",
+                            "value": {
+                              "path": "Driver.selectedVehicleId"
+                            }
+                          },
+                          {
+                            "field": "onlineAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Go offline",
+                    "on": "GoOffline",
+                    "trigger": {
+                      "command": "GoOffline"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-031"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverWentOffline"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "wasOnline",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.availability"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "online"
+                            }
+                          }
+                        ],
+                        "reason": "The driver is already offline"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "offline"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverWentOffline",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "reason",
+                            "value": {
+                              "path": "goOffline.reason"
+                            }
+                          },
+                          {
+                            "field": "offlineAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Submit rating",
+                    "on": "SubmitRating",
+                    "trigger": {
+                      "command": "SubmitRating"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-040",
+                      "REQ-DRV-041",
+                      "REQ-DRV-042"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RatingSubmitted"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "validRange",
+                        "exprs": [
+                          {
+                            "left": {
+                              "left": {
+                                "path": "submitRating.rating.value"
+                              },
+                              "op": ">=",
+                              "right": {
+                                "kind": "number",
+                                "value": "1"
+                              }
+                            },
+                            "op": "and",
+                            "right": {
+                              "left": {
+                                "path": "submitRating.rating.value"
+                              },
+                              "op": "<=",
+                              "right": {
+                                "kind": "number",
+                                "value": "5"
+                              }
+                            }
+                          }
+                        ],
+                        "reason": "A rating must be a whole number of stars between 1 and 5"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "averageRating",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "recompute"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "path": "Driver.averageRating"
+                                  },
+                                  {
+                                    "path": "submitRating.rating"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "field": "totalRidesCompleted",
+                            "value": {
+                              "left": {
+                                "path": "Driver.totalRidesCompleted"
+                              },
+                              "op": "+",
+                              "right": {
+                                "kind": "number",
+                                "value": "1"
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RatingSubmitted",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "rating",
+                            "value": {
+                              "path": "submitRating.rating"
+                            }
+                          },
+                          {
+                            "field": "newAverage",
+                            "value": {
+                              "path": "Driver.averageRating"
+                            }
+                          },
+                          {
+                            "field": "totalRides",
+                            "value": {
+                              "path": "Driver.totalRidesCompleted"
+                            }
+                          },
+                          {
+                            "field": "submittedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Issue rating warning",
+                    "on": "IssueRatingWarning",
+                    "trigger": {
+                      "command": "IssueRatingWarning"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-043"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "RatingWarningIssued"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "matureDriver",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.totalRidesCompleted"
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "number",
+                              "value": "20"
+                            }
+                          }
+                        ],
+                        "reason": "A driver with 20 or fewer completed rides has too little history to be warned"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "belowWarningThreshold",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.averageRating.value"
+                            },
+                            "op": "<",
+                            "right": {
+                              "kind": "number",
+                              "value": "4.2"
+                            }
+                          }
+                        ],
+                        "reason": "The driver's average rating is not below the 4.2 warning threshold"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "RatingWarningIssued",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "averageRating",
+                            "value": {
+                              "path": "Driver.averageRating"
+                            }
+                          },
+                          {
+                            "field": "issuedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Propose suspension",
+                    "on": "ProposeSuspension",
+                    "trigger": {
+                      "command": "ProposeSuspension"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-044",
+                      "REQ-DRV-046"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "SuspensionProposalCreated"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "matureDriver",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.totalRidesCompleted"
+                            },
+                            "op": ">",
+                            "right": {
+                              "kind": "number",
+                              "value": "20"
+                            }
+                          }
+                        ],
+                        "reason": "A driver with 20 or fewer completed rides has too little history for a suspension proposal"
+                      },
+                      {
+                        "kind": "precondition",
+                        "name": "belowSuspensionThreshold",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.averageRating.value"
+                            },
+                            "op": "<",
+                            "right": {
+                              "kind": "number",
+                              "value": "4.0"
+                            }
+                          }
+                        ],
+                        "reason": "The driver's average rating is not below the 4.0 suspension threshold"
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "SuspensionProposalCreated",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "averageRating",
+                            "value": {
+                              "path": "Driver.averageRating"
+                            }
+                          },
+                          {
+                            "field": "cancellationCount",
+                            "value": {
+                              "path": "Driver.cancellationCountWindow"
+                            }
+                          },
+                          {
+                            "field": "noShowCount",
+                            "value": {
+                              "path": "Driver.noShowCountWindow"
+                            }
+                          },
+                          {
+                            "field": "proposedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Suspend driver",
+                    "on": "SuspendDriver",
+                    "trigger": {
+                      "command": "SuspendDriver"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-044",
+                      "REQ-DRV-045",
+                      "REQ-DRV-046",
+                      "REQ-DRV-NFR-005"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "DriverSuspended"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "operatorApproved",
+                        "exprs": [
+                          {
+                            "kind": "isDefined",
+                            "path": "suspendDriver.operatorId"
+                          }
+                        ],
+                        "reason": "A driver is never suspended automatically — a named operator must approve the suspension"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "verificationState",
+                            "value": {
+                              "path": "suspended"
+                            }
+                          },
+                          {
+                            "field": "availability",
+                            "value": {
+                              "path": "offline"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "DriverSuspended",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "operatorId",
+                            "value": {
+                              "path": "suspendDriver.operatorId"
+                            }
+                          },
+                          {
+                            "field": "reason",
+                            "value": {
+                              "path": "suspendDriver.reason"
+                            }
+                          },
+                          {
+                            "field": "duration",
+                            "value": {
+                              "path": "suspendDriver.duration"
+                            }
+                          },
+                          {
+                            "field": "suspendedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Submit suspension appeal",
+                    "on": "SubmitAppeal",
+                    "trigger": {
+                      "command": "SubmitAppeal"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-047",
+                      "REQ-DRV-048"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "AppealSubmitted"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "isSuspended",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.verificationState"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "suspended"
+                            }
+                          }
+                        ],
+                        "reason": "Only a suspended driver may appeal"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "verificationState",
+                            "value": {
+                              "path": "appealInReview"
+                            }
+                          },
+                          {
+                            "field": "appeal",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "AppealDetails"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "kind": "named",
+                                    "name": "reason",
+                                    "value": {
+                                      "path": "submitAppeal.reason"
+                                    }
+                                  },
+                                  {
+                                    "kind": "named",
+                                    "name": "submittedAt",
+                                    "value": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "AppealSubmitted",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "submittedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "Resolve appeal",
+                    "on": "ResolveAppeal",
+                    "trigger": {
+                      "command": "ResolveAppeal"
+                    },
+                    "satisfies": [
+                      "REQ-DRV-049",
+                      "REQ-DRV-NFR-005"
+                    ],
+                    "safety": "unsafe",
+                    "emits": [
+                      "AppealResolved"
+                    ],
+                    "detail": [
+                      {
+                        "kind": "precondition",
+                        "name": "appealUnderReview",
+                        "exprs": [
+                          {
+                            "left": {
+                              "path": "Driver.verificationState"
+                            },
+                            "op": "=",
+                            "right": {
+                              "path": "appealInReview"
+                            }
+                          }
+                        ],
+                        "reason": "There is no appeal under review for this driver"
+                      },
+                      {
+                        "kind": "sets",
+                        "type": "Driver",
+                        "assignments": [
+                          {
+                            "field": "verificationState",
+                            "value": {
+                              "kind": "conditional",
+                              "condition": {
+                                "kind": "paren",
+                                "expr": {
+                                  "left": {
+                                    "path": "resolveAppeal.outcome"
+                                  },
+                                  "op": "=",
+                                  "right": {
+                                    "path": "reinstated"
+                                  }
+                                }
+                              },
+                              "whenTrue": {
+                                "path": "verified"
+                              },
+                              "whenFalse": {
+                                "path": "permanentlySuspended"
+                              }
+                            }
+                          },
+                          {
+                            "field": "appealResolution",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "AppealResolution"
+                              },
+                              "args": {
+                                "args": [
+                                  {
+                                    "kind": "named",
+                                    "name": "outcome",
+                                    "value": {
+                                      "path": "resolveAppeal.outcome"
+                                    }
+                                  },
+                                  {
+                                    "kind": "named",
+                                    "name": "operatorId",
+                                    "value": {
+                                      "path": "resolveAppeal.operatorId"
+                                    }
+                                  },
+                                  {
+                                    "kind": "named",
+                                    "name": "resolvedAt",
+                                    "value": {
+                                      "kind": "call",
+                                      "path": {
+                                        "path": "now"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "kind": "named",
+                                    "name": "justification",
+                                    "value": {
+                                      "path": "resolveAppeal.justification"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "field": "appeal",
+                            "value": {
+                              "kind": "null",
+                              "value": "null"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "emits",
+                        "event": "AppealResolved",
+                        "assignments": [
+                          {
+                            "field": "driverId",
+                            "value": {
+                              "path": "Driver.driverId"
+                            }
+                          },
+                          {
+                            "field": "outcome",
+                            "value": {
+                              "path": "resolveAppeal.outcome"
+                            }
+                          },
+                          {
+                            "field": "operatorId",
+                            "value": {
+                              "path": "resolveAppeal.operatorId"
+                            }
+                          },
+                          {
+                            "field": "resolvedAt",
+                            "value": {
+                              "kind": "call",
+                              "path": {
+                                "path": "now"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "stateMachines": [
+                  {
+                    "name": "DriverLifecycle",
+                    "description": "Onboarding, verification, suspension and appeal",
+                    "states": [
+                      {
+                        "name": "pendingVerification",
+                        "kind": "state",
+                        "invariants": [
+                          {
+                            "name": "noRidesYet",
+                            "expression": {
+                              "left": {
+                                "path": "Driver.totalRidesCompleted"
+                              },
+                              "op": "=",
+                              "right": {
+                                "kind": "number",
+                                "value": "0"
+                              }
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "verified",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "rejected",
+                        "kind": "final"
+                      },
+                      {
+                        "name": "suspended",
+                        "kind": "state",
+                        "invariants": [
+                          {
+                            "name": "offlineWhileSuspended",
+                            "expression": {
+                              "left": {
+                                "path": "Driver.availability"
+                              },
+                              "op": "=",
+                              "right": {
+                                "path": "offline"
+                              }
+                            },
+                            "enforcement": "rejection"
+                          }
+                        ]
+                      },
+                      {
+                        "name": "appealInReview",
+                        "kind": "state"
+                      },
+                      {
+                        "name": "permanentlySuspended",
+                        "kind": "final"
+                      }
+                    ],
+                    "transitions": [
+                      {
+                        "from": "[*]",
+                        "to": "pendingVerification",
+                        "on": "Register driver"
+                      },
+                      {
+                        "from": "pendingVerification",
+                        "to": "verified",
+                        "on": "Complete background check"
+                      },
+                      {
+                        "from": "pendingVerification",
+                        "to": "rejected",
+                        "on": "Reject driver application"
+                      },
+                      {
+                        "from": "verified",
+                        "to": "suspended",
+                        "on": "Suspend driver"
+                      },
+                      {
+                        "from": "suspended",
+                        "to": "appealInReview",
+                        "on": "Submit suspension appeal"
+                      },
+                      {
+                        "from": "appealInReview",
+                        "to": "verified",
+                        "on": "Resolve appeal"
+                      },
+                      {
+                        "from": "appealInReview",
+                        "to": "permanentlySuspended",
+                        "on": "Resolve appeal"
+                      }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "name": "singleVehicleSelected",
+                    "description": "Driver may have at most one selected vehicle at a time",
+                    "expression": {
+                      "left": {
+                        "kind": "isNull",
+                        "path": "selectedVehicleId"
+                      },
+                      "op": "or",
+                      "right": {
+                        "left": {
+                          "kind": "call",
+                          "path": {
+                            "path": "count"
+                          },
+                          "args": {
+                            "args": [
+                              {
+                                "path": "selectedVehicleId"
+                              }
+                            ]
+                          }
+                        },
+                        "op": "=",
+                        "right": {
+                          "kind": "number",
+                          "value": "1"
+                        }
+                      }
+                    },
+                    "enforcement": "rejection"
+                  },
+                  {
+                    "name": "verifiedHasNoOpenAppeal",
+                    "description": "Verified drivers do not carry an open appeal",
+                    "expression": {
+                      "kind": "if",
+                      "condition": {
+                        "left": {
+                          "path": "verificationState"
+                        },
+                        "op": "=",
+                        "right": {
+                          "path": "verified"
+                        }
+                      },
+                      "body": {
+                        "kind": "isNull",
+                        "path": "appeal"
+                      }
+                    },
+                    "enforcement": "alert"
+                  }
+                ]
+              }
+            ],
+            "services": [
+              {
+                "kind": "domain-service",
+                "name": "DocumentExpiryChecker",
+                "description": "Detects upcoming/expired documents",
+                "satisfies": [
+                  "REQ-DRV-022"
+                ],
+                "operations": [
+                  {
+                    "name": "checkDocumentExpiry",
+                    "accepts": [
+                      "now : datetime"
+                    ],
+                    "returns": "void",
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "application-service",
+                "name": "VerificationStatusReporter",
+                "description": "Exposes onboarding status to driver app",
+                "satisfies": [
+                  "REQ-DRV-003",
+                  "REQ-DRV-007",
+                  "REQ-DRV-008"
+                ],
+                "operations": [
+                  {
+                    "name": "getCurrentStatus",
+                    "accepts": [
+                      "driverId : uuid"
+                    ],
+                    "returns": "VerificationState",
+                    "safety": "safe"
+                  },
+                  {
+                    "name": "getEstimatedTimeToVerify",
+                    "accepts": [
+                      "driverId : uuid"
+                    ],
+                    "returns": "Duration",
+                    "safety": "safe"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "IdentityVerificationProvider",
+                "description": "Certified third-party identity & background check",
+                "satisfies": [
+                  "REQ-DRV-002",
+                  "REQ-DRV-005",
+                  "REQ-DRV-006",
+                  "REQ-DRV-NFR-001",
+                  "REQ-NFR-010"
+                ],
+                "operations": [
+                  {
+                    "name": "requestVerification",
+                    "accepts": [
+                      "driverId : uuid",
+                      "documents : list<DocumentRef>"
+                    ],
+                    "returns": "void"
+                  },
+                  {
+                    "name": "getStatus",
+                    "accepts": [
+                      "requestId : uuid"
+                    ],
+                    "returns": "VerificationState"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "DocumentStorageService",
+                "description": "Encrypted document store",
+                "satisfies": [
+                  "REQ-DRV-NFR-002",
+                  "REQ-NFR-020"
+                ],
+                "operations": [
+                  {
+                    "name": "storeDocument",
+                    "accepts": [
+                      "driverId : uuid",
+                      "documentType : DocumentType",
+                      "fileContent : string"
+                    ],
+                    "returns": "string"
+                  },
+                  {
+                    "name": "getDocumentUrl",
+                    "accepts": [
+                      "storageRef : string",
+                      "ttl : Duration"
+                    ],
+                    "returns": "string"
+                  },
+                  {
+                    "name": "deleteDocument",
+                    "accepts": [
+                      "storageRef : string"
+                    ],
+                    "returns": "void"
+                  }
+                ]
+              },
+              {
+                "kind": "infrastructure-service",
+                "name": "DriverNotificationService",
+                "description": "Push, SMS, and email to drivers",
+                "satisfies": [
+                  "REQ-DRV-006",
+                  "REQ-DRV-008",
+                  "REQ-DRV-022",
+                  "REQ-DRV-043",
+                  "REQ-DRV-044",
+                  "REQ-DRV-049"
+                ],
+                "operations": [
+                  {
+                    "name": "notifyDriver",
+                    "accepts": [
+                      "driverId : uuid",
+                      "subject : string",
+                      "message : string",
+                      "channel : NotificationChannel"
+                    ],
+                    "returns": "void"
+                  }
+                ]
+              }
+            ],
+            "commands": [
+              {
+                "kind": "command",
+                "name": "RegisterDriver",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "fullName",
+                    "type": "FullName"
+                  },
+                  {
+                    "name": "email",
+                    "type": "EmailAddress"
+                  },
+                  {
+                    "name": "phone",
+                    "type": "PhoneNumber"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "UploadIdentityDocument",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "documentType",
+                    "type": "DocumentType"
+                  },
+                  {
+                    "name": "documentNumber",
+                    "type": "string"
+                  },
+                  {
+                    "name": "storageRef",
+                    "type": "string"
+                  },
+                  {
+                    "name": "expiresAt",
+                    "type": "datetime",
+                    "constraints": [
+                      "optional"
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "CompleteBackgroundCheck",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "result",
+                    "type": "BackgroundCheckResult"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "RejectDriverApplication",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "RegisterVehicle",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "details",
+                    "type": "VehicleDetails"
+                  },
+                  {
+                    "name": "registrationExpiresAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "insuranceExpiresAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "RecordVehicleInspection",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "vehicleId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "inspection",
+                    "type": "InspectionResult"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "MarkVehicleIneligible",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "vehicleId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "GoOnline",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "GoOffline",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "OfflineReason"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SubmitRating",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rating",
+                    "type": "Rating"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "IssueRatingWarning",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ProposeSuspension",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SuspendDriver",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "SubmitAppeal",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "ResolveAppeal",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "outcome",
+                    "type": "AppealOutcome"
+                  },
+                  {
+                    "name": "justification",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "kind": "command",
+                "name": "NotifyDriver",
+                "description": "Send a driver a message on push, SMS or email",
+                "identity": {
+                  "name": "correlationId",
+                  "type": "uuid"
+                },
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "subject",
+                    "type": "string"
+                  },
+                  {
+                    "name": "message",
+                    "type": "string"
+                  },
+                  {
+                    "name": "channel",
+                    "type": "NotificationChannel"
+                  }
+                ]
+              }
+            ],
+            "events": [
+              {
+                "kind": "event",
+                "name": "DriverRegistered",
+                "satisfies": [
+                  "REQ-DRV-001"
+                ],
+                "about": "Driver",
+                "causedBy": "RegisterDriver",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "registeredAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "IdentityDocumentUploaded",
+                "satisfies": [
+                  "REQ-DRV-002"
+                ],
+                "about": "IdentityDocument",
+                "causedBy": "UploadIdentityDocument",
+                "fields": [
+                  {
+                    "name": "documentId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "documentType",
+                    "type": "DocumentType"
+                  },
+                  {
+                    "name": "uploadedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverVerified",
+                "satisfies": [
+                  "REQ-DRV-005"
+                ],
+                "about": "Driver",
+                "causedBy": "CompleteBackgroundCheck",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "verifiedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverApplicationRejected",
+                "satisfies": [
+                  "REQ-DRV-006"
+                ],
+                "about": "Driver",
+                "causedBy": "RejectDriverApplication",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  },
+                  {
+                    "name": "rejectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "VehicleRegistered",
+                "satisfies": [
+                  "REQ-DRV-020"
+                ],
+                "about": "Vehicle",
+                "causedBy": "RegisterVehicle",
+                "fields": [
+                  {
+                    "name": "vehicleId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "registeredAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "VehicleInspectionRecorded",
+                "satisfies": [
+                  "REQ-DRV-021"
+                ],
+                "about": "Vehicle",
+                "causedBy": "RecordVehicleInspection",
+                "fields": [
+                  {
+                    "name": "vehicleId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "passed",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "eligibleNow",
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "VehicleBecameIneligible",
+                "satisfies": [
+                  "REQ-DRV-022"
+                ],
+                "about": "Vehicle",
+                "causedBy": "MarkVehicleIneligible",
+                "fields": [
+                  {
+                    "name": "vehicleId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  },
+                  {
+                    "name": "detectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverWentOnline",
+                "satisfies": [
+                  "REQ-DRV-030"
+                ],
+                "about": "Driver",
+                "causedBy": "GoOnline",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "selectedVehicleId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "onlineAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverWentOffline",
+                "satisfies": [
+                  "REQ-DRV-031",
+                  "REQ-DRV-034"
+                ],
+                "about": "Driver",
+                "causedBy": "GoOffline",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "OfflineReason"
+                  },
+                  {
+                    "name": "offlineAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RatingSubmitted",
+                "satisfies": [
+                  "REQ-DRV-040"
+                ],
+                "about": "Driver",
+                "causedBy": "SubmitRating",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "rating",
+                    "type": "Rating"
+                  },
+                  {
+                    "name": "newAverage",
+                    "type": "AverageRating"
+                  },
+                  {
+                    "name": "totalRides",
+                    "type": "int"
+                  },
+                  {
+                    "name": "submittedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "RatingWarningIssued",
+                "satisfies": [
+                  "REQ-DRV-043"
+                ],
+                "about": "Driver",
+                "causedBy": "IssueRatingWarning",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "averageRating",
+                    "type": "AverageRating"
+                  },
+                  {
+                    "name": "issuedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "SuspensionProposalCreated",
+                "satisfies": [
+                  "REQ-DRV-044"
+                ],
+                "about": "Driver",
+                "causedBy": "ProposeSuspension",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "averageRating",
+                    "type": "AverageRating"
+                  },
+                  {
+                    "name": "cancellationCount",
+                    "type": "int"
+                  },
+                  {
+                    "name": "noShowCount",
+                    "type": "int"
+                  },
+                  {
+                    "name": "proposedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "DriverSuspended",
+                "satisfies": [
+                  "REQ-DRV-044",
+                  "REQ-DRV-045",
+                  "REQ-DRV-NFR-005"
+                ],
+                "about": "Driver",
+                "causedBy": "SuspendDriver",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "reason",
+                    "type": "string"
+                  },
+                  {
+                    "name": "duration",
+                    "type": "Duration"
+                  },
+                  {
+                    "name": "suspendedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "AppealSubmitted",
+                "satisfies": [
+                  "REQ-DRV-047",
+                  "REQ-DRV-048"
+                ],
+                "about": "Driver",
+                "causedBy": "SubmitAppeal",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "submittedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "event",
+                "name": "AppealResolved",
+                "satisfies": [
+                  "REQ-DRV-049",
+                  "REQ-DRV-NFR-005"
+                ],
+                "about": "Driver",
+                "causedBy": "ResolveAppeal",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "outcome",
+                    "type": "AppealOutcome"
+                  },
+                  {
+                    "name": "operatorId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "resolvedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "RideCompleted",
+                "description": "A ride finished; the rider may have rated the driver",
+                "from": "RideManagement",
+                "fields": [
+                  {
+                    "name": "rideId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "driverId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "riderId",
+                    "type": "uuid"
+                  },
+                  {
+                    "name": "driverRating",
+                    "type": "Rating",
+                    "constraints": [
+                      "optional"
+                    ]
+                  },
+                  {
+                    "name": "completedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "DriverNoShowRecorded",
+                "description": "A driver failed to show up for an assigned ride",
+                "from": "RideManagement",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "rideId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "recordedAt",
+                    "type": "datetime"
+                  }
+                ]
+              },
+              {
+                "kind": "external-event",
+                "name": "DriverPositionStale",
+                "description": "The driver's last known position is too old to be trusted",
+                "from": "GeolocationRouting",
+                "fields": [
+                  {
+                    "name": "driverId",
+                    "type": "uuid",
+                    "constraints": [
+                      "required"
+                    ]
+                  },
+                  {
+                    "name": "lastSeenAt",
+                    "type": "datetime"
+                  },
+                  {
+                    "name": "detectedAt",
+                    "type": "datetime"
+                  }
+                ]
+              }
+            ],
+            "reactions": [
+              {
+                "kind": "reaction",
+                "name": "WarnOnLowRating",
+                "description": "Issue rating warning when driver dips below 4.2 with maturity",
+                "satisfies": [
+                  "REQ-DRV-043"
+                ],
+                "triggeredBy": [
+                  "RatingSubmitted"
+                ],
+                "guard": {
+                  "left": {
+                    "left": {
+                      "left": {
+                        "path": "event.totalRides"
+                      },
+                      "op": ">",
+                      "right": {
+                        "kind": "number",
+                        "value": "20"
+                      }
+                    },
+                    "op": "and",
+                    "right": {
+                      "left": {
+                        "path": "event.newAverage.value"
+                      },
+                      "op": "<",
+                      "right": {
+                        "kind": "number",
+                        "value": "4.2"
+                      }
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "event.newAverage.value"
+                    },
+                    "op": ">=",
+                    "right": {
+                      "kind": "number",
+                      "value": "4.0"
+                    }
+                  }
+                },
+                "effects": "IssueRatingWarning"
+              },
+              {
+                "kind": "reaction",
+                "name": "ProposeSuspensionOnSustainedLowRating",
+                "description": "Queue suspension proposal when driver drops below 4.0",
+                "satisfies": [
+                  "REQ-DRV-044",
+                  "REQ-DRV-046"
+                ],
+                "triggeredBy": [
+                  "RatingSubmitted"
+                ],
+                "guard": {
+                  "left": {
+                    "left": {
+                      "path": "event.totalRides"
+                    },
+                    "op": ">",
+                    "right": {
+                      "kind": "number",
+                      "value": "20"
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "event.newAverage.value"
+                    },
+                    "op": "<",
+                    "right": {
+                      "kind": "number",
+                      "value": "4.0"
+                    }
+                  }
+                },
+                "effects": "ProposeSuspension"
+              },
+              {
+                "kind": "reaction",
+                "name": "SuspendOnVehicleIneligibility",
+                "description": "Take driver offline (reason: documentExpired) when their vehicle becomes ineligible",
+                "satisfies": [
+                  "REQ-DRV-022",
+                  "REQ-DRV-023"
+                ],
+                "triggeredBy": [
+                  "VehicleBecameIneligible"
+                ],
+                "effects": "GoOffline"
+              },
+              {
+                "kind": "reaction",
+                "name": "TakeOfflineOnStalePosition",
+                "description": "Take driver offline (reason: stalePosition) on stale position from Geolocation",
+                "satisfies": [
+                  "REQ-DRV-034"
+                ],
+                "triggeredBy": [
+                  "DriverPositionStale"
+                ],
+                "effects": "GoOffline"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifyOnRejection",
+                "description": "Push notification 'Application rejected', carrying the rejection reason",
+                "satisfies": [
+                  "REQ-DRV-006",
+                  "REQ-DRV-008"
+                ],
+                "triggeredBy": [
+                  "DriverApplicationRejected"
+                ],
+                "effects": "NotifyDriver"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifyOnVerified",
+                "description": "Push notification 'You are verified — you can now go online and start driving', within 24h",
+                "satisfies": [
+                  "REQ-DRV-008"
+                ],
+                "triggeredBy": [
+                  "DriverVerified"
+                ],
+                "effects": "NotifyDriver"
+              },
+              {
+                "kind": "reaction",
+                "name": "NotifyOnSuspensionDecision",
+                "description": "Push notification 'Appeal resolved', carrying the outcome",
+                "satisfies": [
+                  "REQ-DRV-049"
+                ],
+                "triggeredBy": [
+                  "AppealResolved"
+                ],
+                "effects": "NotifyDriver"
+              },
+              {
+                "kind": "reaction",
+                "name": "TickRatingsOnRideCompleted",
+                "description": "Bridge from RideManagement — record rider rating of driver",
+                "satisfies": [
+                  "REQ-DRV-040"
+                ],
+                "triggeredBy": [
+                  "RideCompleted"
+                ],
+                "guard": {
+                  "kind": "isDefined",
+                  "path": "event.driverRating"
+                },
+                "effects": "SubmitRating"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

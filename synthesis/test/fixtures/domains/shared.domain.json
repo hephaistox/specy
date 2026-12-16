@@ -1,0 +1,741 @@
+{
+  "$schema": "https://specy.ai/schemas/domain-model/1.json",
+  "parser": {
+    "name": "specy-domain",
+    "version": "2.3.0"
+  },
+  "contexts": [
+    {
+      "name": "Shared",
+      "description": "Cross-cutting value types co-owned by all ride-now bounded contexts (Shared Kernel)",
+      "definitions": {
+        "enums": [
+          {
+            "kind": "enum",
+            "name": "Currencies",
+            "values": [
+              {
+                "name": "aed"
+              },
+              {
+                "name": "afn"
+              },
+              {
+                "name": "all"
+              },
+              {
+                "name": "amd"
+              },
+              {
+                "name": "ang"
+              },
+              {
+                "name": "aoa"
+              },
+              {
+                "name": "ars"
+              },
+              {
+                "name": "aud"
+              },
+              {
+                "name": "awg"
+              },
+              {
+                "name": "azn"
+              },
+              {
+                "name": "bam"
+              },
+              {
+                "name": "bbd"
+              },
+              {
+                "name": "bdt"
+              },
+              {
+                "name": "bgn"
+              },
+              {
+                "name": "bhd"
+              },
+              {
+                "name": "bif"
+              },
+              {
+                "name": "bmd"
+              },
+              {
+                "name": "bnd"
+              },
+              {
+                "name": "bob"
+              },
+              {
+                "name": "bov"
+              },
+              {
+                "name": "brl"
+              },
+              {
+                "name": "bsd"
+              },
+              {
+                "name": "btn"
+              },
+              {
+                "name": "bwp"
+              },
+              {
+                "name": "byn"
+              },
+              {
+                "name": "bzd"
+              },
+              {
+                "name": "cad"
+              },
+              {
+                "name": "cdf"
+              },
+              {
+                "name": "che"
+              },
+              {
+                "name": "chf"
+              },
+              {
+                "name": "chw"
+              },
+              {
+                "name": "clf"
+              },
+              {
+                "name": "clp"
+              },
+              {
+                "name": "cny"
+              },
+              {
+                "name": "cop"
+              },
+              {
+                "name": "cou"
+              },
+              {
+                "name": "crc"
+              },
+              {
+                "name": "cup"
+              },
+              {
+                "name": "cve"
+              },
+              {
+                "name": "czk"
+              },
+              {
+                "name": "djf"
+              },
+              {
+                "name": "dkk"
+              },
+              {
+                "name": "dop"
+              },
+              {
+                "name": "dzd"
+              },
+              {
+                "name": "egp"
+              },
+              {
+                "name": "ern"
+              },
+              {
+                "name": "etb"
+              },
+              {
+                "name": "eur"
+              },
+              {
+                "name": "fjd"
+              },
+              {
+                "name": "fkp"
+              },
+              {
+                "name": "gbp"
+              },
+              {
+                "name": "gel"
+              },
+              {
+                "name": "ghs"
+              },
+              {
+                "name": "gip"
+              },
+              {
+                "name": "gmd"
+              },
+              {
+                "name": "gnf"
+              },
+              {
+                "name": "gtq"
+              },
+              {
+                "name": "gyd"
+              },
+              {
+                "name": "hkd"
+              },
+              {
+                "name": "hnl"
+              },
+              {
+                "name": "htg"
+              },
+              {
+                "name": "huf"
+              },
+              {
+                "name": "idr"
+              },
+              {
+                "name": "ils"
+              },
+              {
+                "name": "inr"
+              },
+              {
+                "name": "iqd"
+              },
+              {
+                "name": "irr"
+              },
+              {
+                "name": "isk"
+              },
+              {
+                "name": "jmd"
+              },
+              {
+                "name": "jod"
+              },
+              {
+                "name": "jpy"
+              },
+              {
+                "name": "kes"
+              },
+              {
+                "name": "kgs"
+              },
+              {
+                "name": "khr"
+              },
+              {
+                "name": "kmf"
+              },
+              {
+                "name": "kpw"
+              },
+              {
+                "name": "krw"
+              },
+              {
+                "name": "kwd"
+              },
+              {
+                "name": "kyd"
+              },
+              {
+                "name": "kzt"
+              },
+              {
+                "name": "lak"
+              },
+              {
+                "name": "lbp"
+              },
+              {
+                "name": "lkr"
+              },
+              {
+                "name": "lrd"
+              },
+              {
+                "name": "lsl"
+              },
+              {
+                "name": "lyd"
+              },
+              {
+                "name": "mad"
+              },
+              {
+                "name": "mdl"
+              },
+              {
+                "name": "mga"
+              },
+              {
+                "name": "mkd"
+              },
+              {
+                "name": "mmk"
+              },
+              {
+                "name": "mnt"
+              },
+              {
+                "name": "mop"
+              },
+              {
+                "name": "mru"
+              },
+              {
+                "name": "mur"
+              },
+              {
+                "name": "mvr"
+              },
+              {
+                "name": "mwk"
+              },
+              {
+                "name": "mxn"
+              },
+              {
+                "name": "mxv"
+              },
+              {
+                "name": "myr"
+              },
+              {
+                "name": "mzn"
+              },
+              {
+                "name": "nad"
+              },
+              {
+                "name": "ngn"
+              },
+              {
+                "name": "nio"
+              },
+              {
+                "name": "nok"
+              },
+              {
+                "name": "npr"
+              },
+              {
+                "name": "nzd"
+              },
+              {
+                "name": "omr"
+              },
+              {
+                "name": "pab"
+              },
+              {
+                "name": "pen"
+              },
+              {
+                "name": "pgk"
+              },
+              {
+                "name": "php"
+              },
+              {
+                "name": "pkr"
+              },
+              {
+                "name": "pln"
+              },
+              {
+                "name": "pyg"
+              },
+              {
+                "name": "qar"
+              },
+              {
+                "name": "ron"
+              },
+              {
+                "name": "rsd"
+              },
+              {
+                "name": "rub"
+              },
+              {
+                "name": "rwf"
+              },
+              {
+                "name": "sar"
+              },
+              {
+                "name": "sbd"
+              },
+              {
+                "name": "scr"
+              },
+              {
+                "name": "sdg"
+              },
+              {
+                "name": "sek"
+              },
+              {
+                "name": "sgd"
+              },
+              {
+                "name": "shp"
+              },
+              {
+                "name": "sle"
+              },
+              {
+                "name": "sos"
+              },
+              {
+                "name": "srd"
+              },
+              {
+                "name": "ssp"
+              },
+              {
+                "name": "stn"
+              },
+              {
+                "name": "svc"
+              },
+              {
+                "name": "syp"
+              },
+              {
+                "name": "szl"
+              },
+              {
+                "name": "thb"
+              },
+              {
+                "name": "tjs"
+              },
+              {
+                "name": "tmt"
+              },
+              {
+                "name": "tnd"
+              },
+              {
+                "name": "top"
+              },
+              {
+                "name": "try"
+              },
+              {
+                "name": "ttd"
+              },
+              {
+                "name": "twd"
+              },
+              {
+                "name": "tzs"
+              },
+              {
+                "name": "uah"
+              },
+              {
+                "name": "ugx"
+              },
+              {
+                "name": "usd"
+              },
+              {
+                "name": "usn"
+              },
+              {
+                "name": "uyi"
+              },
+              {
+                "name": "uyu"
+              },
+              {
+                "name": "uyw"
+              },
+              {
+                "name": "uzs"
+              },
+              {
+                "name": "ved"
+              },
+              {
+                "name": "ves"
+              },
+              {
+                "name": "vnd"
+              },
+              {
+                "name": "vuv"
+              },
+              {
+                "name": "wst"
+              },
+              {
+                "name": "xaf"
+              },
+              {
+                "name": "xag"
+              },
+              {
+                "name": "xau"
+              },
+              {
+                "name": "xba"
+              },
+              {
+                "name": "xbb"
+              },
+              {
+                "name": "xbc"
+              },
+              {
+                "name": "xbd"
+              },
+              {
+                "name": "xcd"
+              },
+              {
+                "name": "xdr"
+              },
+              {
+                "name": "xof"
+              },
+              {
+                "name": "xpd"
+              },
+              {
+                "name": "xpf"
+              },
+              {
+                "name": "xpt"
+              },
+              {
+                "name": "xsu"
+              },
+              {
+                "name": "xts"
+              },
+              {
+                "name": "xua"
+              },
+              {
+                "name": "xxx"
+              },
+              {
+                "name": "yer"
+              },
+              {
+                "name": "zar"
+              },
+              {
+                "name": "zmw"
+              },
+              {
+                "name": "zwg"
+              }
+            ]
+          }
+        ],
+        "values": [
+          {
+            "kind": "value",
+            "name": "Currency",
+            "description": "ISO 4217 currency reference — alphabetic code, numeric code, and default minor-unit precision (modeled on java.util.Currency)",
+            "fields": [
+              {
+                "name": "code",
+                "type": "Currencies"
+              },
+              {
+                "name": "numericCode",
+                "type": "int",
+                "constraints": [
+                  "min(0)",
+                  "max(999)"
+                ]
+              },
+              {
+                "name": "defaultFractionDigits",
+                "type": "int",
+                "constraints": [
+                  "min(-1)",
+                  "max(4)"
+                ]
+              }
+            ],
+            "invariants": [
+              {
+                "name": "numericCodeInRange",
+                "description": "ISO 4217 numeric codes are 3-digit identifiers",
+                "expression": {
+                  "left": {
+                    "left": {
+                      "path": "numericCode"
+                    },
+                    "op": ">=",
+                    "right": {
+                      "kind": "number",
+                      "value": "0"
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "numericCode"
+                    },
+                    "op": "<=",
+                    "right": {
+                      "kind": "number",
+                      "value": "999"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              },
+              {
+                "name": "fractionDigitsInRange",
+                "description": "Minor-unit precision is between 0 and 4 (or -1 for funds/metals with no minor unit)",
+                "expression": {
+                  "left": {
+                    "left": {
+                      "path": "defaultFractionDigits"
+                    },
+                    "op": ">=",
+                    "right": {
+                      "kind": "number",
+                      "value": "-1"
+                    }
+                  },
+                  "op": "and",
+                  "right": {
+                    "left": {
+                      "path": "defaultFractionDigits"
+                    },
+                    "op": "<=",
+                    "right": {
+                      "kind": "number",
+                      "value": "4"
+                    }
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          },
+          {
+            "kind": "value",
+            "name": "Amount",
+            "description": "A non-negative monetary value with explicit currency",
+            "fields": [
+              {
+                "name": "value",
+                "type": "decimal",
+                "constraints": [
+                  "min(0)"
+                ]
+              },
+              {
+                "name": "currency",
+                "type": "Currency"
+              }
+            ],
+            "invariants": [
+              {
+                "name": "nonNegative",
+                "description": "Amount is never negative",
+                "expression": {
+                  "left": {
+                    "path": "value"
+                  },
+                  "op": ">=",
+                  "right": {
+                    "kind": "number",
+                    "value": "0"
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          },
+          {
+            "kind": "value",
+            "name": "Distance",
+            "description": "Distance expressed in meters",
+            "fields": [
+              {
+                "name": "meters",
+                "type": "decimal",
+                "constraints": [
+                  "min(0)"
+                ]
+              }
+            ],
+            "invariants": [
+              {
+                "name": "nonNegative",
+                "description": "Distance is never negative",
+                "expression": {
+                  "left": {
+                    "path": "meters"
+                  },
+                  "op": ">=",
+                  "right": {
+                    "kind": "number",
+                    "value": "0"
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          },
+          {
+            "kind": "value",
+            "name": "Duration",
+            "description": "Duration expressed in seconds",
+            "fields": [
+              {
+                "name": "seconds",
+                "type": "int",
+                "constraints": [
+                  "min(0)"
+                ]
+              }
+            ],
+            "invariants": [
+              {
+                "name": "nonNegative",
+                "description": "Duration is never negative",
+                "expression": {
+                  "left": {
+                    "path": "seconds"
+                  },
+                  "op": ">=",
+                  "right": {
+                    "kind": "number",
+                    "value": "0"
+                  }
+                },
+                "enforcement": "rejection"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

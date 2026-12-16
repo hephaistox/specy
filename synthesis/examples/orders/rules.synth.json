@@ -1,0 +1,165 @@
+{
+  "$schema": "https://specy.ai/schemas/synth-scenario/1.json",
+  "parser": {
+    "name": "specy-synth",
+    "version": "2.3.0"
+  },
+  "name": "OrdersRules",
+  "description": "Six months of orders where the currency follows the country, five-star products cost more, cancelled orders paid by bank transfer, and product names come from a grammar.",
+  "domain": "orders.domain",
+  "seed": 42,
+  "horizon": {
+    "from": "2025-01-01",
+    "to": "2025-07-01"
+  },
+  "asOf": "2025-07-01T00:00:00Z",
+  "populations": [
+    {
+      "entity": "Customer",
+      "count": 200
+    },
+    {
+      "entity": "Product",
+      "count": 60
+    },
+    {
+      "entity": "Order",
+      "count": 1200
+    },
+    {
+      "entity": "OrderLine",
+      "per": "Order",
+      "min": 1,
+      "max": 5
+    },
+    {
+      "entity": "Payment",
+      "per": "Order",
+      "exactly": 1
+    }
+  ],
+  "outcomes": [
+    {
+      "kind": "curve",
+      "name": "monthlyRevenue",
+      "measure": "Order.totalAmount.amount",
+      "by": "Order.placedAt",
+      "period": "month",
+      "values": {
+        "2025-01": 180000,
+        "2025-02": 195000,
+        "2025-03": 210000,
+        "2025-04": 205000,
+        "2025-05": 230000,
+        "2025-06": 260000
+      }
+    },
+    {
+      "kind": "mix",
+      "machine": "Order.OrderLifecycle",
+      "values": {
+        "delivered": 0.72,
+        "shipped": 0.06,
+        "confirmed": 0.08,
+        "draft": 0.04,
+        "cancelled": 0.1
+      }
+    },
+    {
+      "kind": "rollup",
+      "total": "Order.totalAmount.amount",
+      "parts": "OrderLine.total.amount"
+    },
+    {
+      "kind": "rate",
+      "predicate": "Product.available = true",
+      "values": 0.9
+    }
+  ],
+  "vocabulary": {
+    "locale": "en-GB",
+    "grammars": [
+      {
+        "field": "Product.name",
+        "file": "vocab/product-names.json",
+        "description": "composed, not listed"
+      },
+      {
+        "field": "Product.description",
+        "file": "vocab/blurbs.json",
+        "by": "Product.available",
+        "description": "in stock or sold out"
+      }
+    ]
+  },
+  "distributions": [
+    {
+      "field": "Product.price.amount",
+      "shape": "lognormal",
+      "median": 30,
+      "sigma": 0.6
+    },
+    {
+      "field": "Product.price.amount",
+      "when": {
+        "field": "Product.rating",
+        "value": 5
+      },
+      "shape": "lognormal",
+      "median": 120,
+      "sigma": 0.4
+    },
+    {
+      "field": "Product.stockQuantity",
+      "when": {
+        "field": "Product.available",
+        "value": false
+      },
+      "shape": "among",
+      "values": [
+        0
+      ]
+    },
+    {
+      "field": "Order.totalAmount.currency",
+      "when": {
+        "field": "Order.shippingAddress.country",
+        "value": "GB"
+      },
+      "shape": "among",
+      "values": [
+        "GBP"
+      ]
+    },
+    {
+      "field": "Payment.method",
+      "shape": "among",
+      "values": {
+        "creditCard": 0.65,
+        "paypal": 0.3,
+        "bankTransfer": 0.05
+      }
+    },
+    {
+      "field": "Payment.method",
+      "when": {
+        "field": "Order.status",
+        "value": "cancelled"
+      },
+      "shape": "among",
+      "values": {
+        "bankTransfer": 0.8,
+        "paypal": 0.2
+      }
+    }
+  ],
+  "options": {
+    "dwell": {
+      "draft->confirmed": "4h",
+      "confirmed->shipped": "2d",
+      "shipped->delivered": "3d",
+      "draft->cancelled": "1d",
+      "confirmed->cancelled": "1d"
+    }
+  }
+}

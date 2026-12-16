@@ -1,0 +1,410 @@
+{
+  "locale": "fr-FR",
+  "name": "Français (France)",
+  "country": "FR",
+  "people": {
+    "firstNames": [
+      "Camille",
+      "Léa",
+      "Manon",
+      "Chloé",
+      "Inès",
+      "Jade",
+      "Louise",
+      "Emma",
+      "Alice",
+      "Lina",
+      "Rose",
+      "Anna",
+      "Mila",
+      "Julia",
+      "Zoé",
+      "Sarah",
+      "Clara",
+      "Margaux",
+      "Élise",
+      "Juliette",
+      "Hugo",
+      "Lucas",
+      "Louis",
+      "Gabriel",
+      "Arthur",
+      "Jules",
+      "Adam",
+      "Raphaël",
+      "Léo",
+      "Nathan",
+      "Théo",
+      "Paul",
+      "Tom",
+      "Noah",
+      "Ethan",
+      "Maël",
+      "Victor",
+      "Martin",
+      "Antoine",
+      "Mathis",
+      "Yanis",
+      "Samir",
+      "Karim",
+      "Amine",
+      "Nadia",
+      "Fatou",
+      "Moussa",
+      "Thi Mai"
+    ],
+    "lastNames": [
+      "Martin",
+      "Bernard",
+      "Dubois",
+      "Thomas",
+      "Robert",
+      "Richard",
+      "Petit",
+      "Durand",
+      "Leroy",
+      "Moreau",
+      "Simon",
+      "Laurent",
+      "Lefebvre",
+      "Michel",
+      "Garcia",
+      "David",
+      "Bertrand",
+      "Roux",
+      "Vincent",
+      "Fournier",
+      "Morel",
+      "Girard",
+      "André",
+      "Lefèvre",
+      "Mercier",
+      "Dupont",
+      "Lambert",
+      "Bonnet",
+      "François",
+      "Martinez",
+      "Legrand",
+      "Garnier",
+      "Faure",
+      "Rousseau",
+      "Blanc",
+      "Guérin",
+      "Muller",
+      "Henry",
+      "Roussel",
+      "Nicolas",
+      "Perrin",
+      "Morin",
+      "Mathieu",
+      "Clément",
+      "Gauthier",
+      "Dumont",
+      "Lopez",
+      "Fontaine",
+      "Chevalier",
+      "Robin",
+      "Benali",
+      "Nguyen",
+      "Diallo",
+      "Haddad"
+    ]
+  },
+  "places": [
+    {
+      "city": "Paris",
+      "postalCode": "750##",
+      "region": "Île-de-France"
+    },
+    {
+      "city": "Marseille",
+      "postalCode": "130##",
+      "region": "Provence-Alpes-Côte d'Azur"
+    },
+    {
+      "city": "Lyon",
+      "postalCode": "6900#",
+      "region": "Auvergne-Rhône-Alpes"
+    },
+    {
+      "city": "Toulouse",
+      "postalCode": "310##",
+      "region": "Occitanie"
+    },
+    {
+      "city": "Nice",
+      "postalCode": "060##",
+      "region": "Provence-Alpes-Côte d'Azur"
+    },
+    {
+      "city": "Nantes",
+      "postalCode": "440##",
+      "region": "Pays de la Loire"
+    },
+    {
+      "city": "Montpellier",
+      "postalCode": "340##",
+      "region": "Occitanie"
+    },
+    {
+      "city": "Strasbourg",
+      "postalCode": "670##",
+      "region": "Grand Est"
+    },
+    {
+      "city": "Bordeaux",
+      "postalCode": "330##",
+      "region": "Nouvelle-Aquitaine"
+    },
+    {
+      "city": "Lille",
+      "postalCode": "590##",
+      "region": "Hauts-de-France"
+    },
+    {
+      "city": "Rennes",
+      "postalCode": "350##",
+      "region": "Bretagne"
+    },
+    {
+      "city": "Reims",
+      "postalCode": "511##",
+      "region": "Grand Est"
+    },
+    {
+      "city": "Toulon",
+      "postalCode": "830##",
+      "region": "Provence-Alpes-Côte d'Azur"
+    },
+    {
+      "city": "Grenoble",
+      "postalCode": "380##",
+      "region": "Auvergne-Rhône-Alpes"
+    },
+    {
+      "city": "Dijon",
+      "postalCode": "210##",
+      "region": "Bourgogne-Franche-Comté"
+    },
+    {
+      "city": "Angers",
+      "postalCode": "490##",
+      "region": "Pays de la Loire"
+    },
+    {
+      "city": "Nîmes",
+      "postalCode": "300##",
+      "region": "Occitanie"
+    },
+    {
+      "city": "Clermont-Ferrand",
+      "postalCode": "630##",
+      "region": "Auvergne-Rhône-Alpes"
+    },
+    {
+      "city": "Le Havre",
+      "postalCode": "766##",
+      "region": "Normandie"
+    },
+    {
+      "city": "Tours",
+      "postalCode": "370##",
+      "region": "Centre-Val de Loire"
+    },
+    {
+      "city": "Limoges",
+      "postalCode": "870##",
+      "region": "Nouvelle-Aquitaine"
+    },
+    {
+      "city": "Amiens",
+      "postalCode": "800##",
+      "region": "Hauts-de-France"
+    },
+    {
+      "city": "Metz",
+      "postalCode": "570##",
+      "region": "Grand Est"
+    },
+    {
+      "city": "Besançon",
+      "postalCode": "250##",
+      "region": "Bourgogne-Franche-Comté"
+    },
+    {
+      "city": "Caen",
+      "postalCode": "140##",
+      "region": "Normandie"
+    },
+    {
+      "city": "Orléans",
+      "postalCode": "450##",
+      "region": "Centre-Val de Loire"
+    },
+    {
+      "city": "Rouen",
+      "postalCode": "760##",
+      "region": "Normandie"
+    },
+    {
+      "city": "Annecy",
+      "postalCode": "740##",
+      "region": "Auvergne-Rhône-Alpes"
+    },
+    {
+      "city": "La Rochelle",
+      "postalCode": "170##",
+      "region": "Nouvelle-Aquitaine"
+    },
+    {
+      "city": "Brest",
+      "postalCode": "292##",
+      "region": "Bretagne"
+    }
+  ],
+  "streets": {
+    "format": "{number} {street}",
+    "names": [
+      "rue de la Paix",
+      "avenue Jean Jaurès",
+      "boulevard Voltaire",
+      "rue des Lilas",
+      "place du Marché",
+      "chemin des Vignes",
+      "rue Pasteur",
+      "allée des Tilleuls",
+      "quai de la Seine",
+      "rue Victor Hugo",
+      "rue de la République",
+      "avenue de la Gare",
+      "rue du Moulin",
+      "impasse des Acacias",
+      "rue Jules Ferry",
+      "boulevard Gambetta",
+      "rue des Écoles",
+      "avenue Foch",
+      "rue de l'Église",
+      "rue du Château",
+      "route de Paris",
+      "rue Nationale",
+      "rue des Jardins",
+      "avenue des Platanes",
+      "rue Émile Zola",
+      "rue du Général de Gaulle",
+      "place de la Mairie",
+      "rue Sainte-Catherine",
+      "cours Lafayette",
+      "rue des Fleurs"
+    ]
+  },
+  "phones": [
+    "+33 6 39 98 ## ##",
+    "+33 1 99 00 ## ##",
+    "+33 4 99 00 ## ##"
+  ],
+  "companies": {
+    "suffixes": [
+      "SARL",
+      "SAS",
+      "SA",
+      "& Fils",
+      "Associés"
+    ],
+    "names": [
+      "Atelier",
+      "Comptoir",
+      "Maison",
+      "Fabrique",
+      "Bureau",
+      "Galerie",
+      "Ferme",
+      "Cabinet",
+      "Studio",
+      "Coopérative"
+    ]
+  },
+  "products": {
+    "format": "{noun} {line}",
+    "nouns": [
+      "Lampe",
+      "Bouilloire",
+      "Sac à dos",
+      "Carnet",
+      "Casque",
+      "Plaid",
+      "Baskets",
+      "Tasse",
+      "Veste",
+      "Enceinte",
+      "Montre",
+      "Chaise",
+      "Bureau",
+      "Plante",
+      "Affiche",
+      "Gourde",
+      "Écharpe",
+      "Appareil photo",
+      "Tente",
+      "Bougie",
+      "Coussin",
+      "Théière",
+      "Vase",
+      "Tablier",
+      "Panier"
+    ],
+    "lines": [
+      "Alba",
+      "Brume",
+      "Côte",
+      "Dune",
+      "Écume",
+      "Flore",
+      "Givre",
+      "Houle",
+      "Iris",
+      "Jade",
+      "Lys",
+      "Mistral",
+      "Nuage",
+      "Onde",
+      "Pampa",
+      "Rivage",
+      "Sable",
+      "Tilleul",
+      "Vague",
+      "Zéphyr"
+    ]
+  },
+  "words": [
+    "livraison",
+    "rapide",
+    "colis",
+    "merci",
+    "qualité",
+    "conforme",
+    "délai",
+    "retour",
+    "échange",
+    "service",
+    "client",
+    "commande",
+    "produit",
+    "emballage",
+    "soigné",
+    "satisfait",
+    "attente",
+    "suivi",
+    "adresse",
+    "facture",
+    "remise",
+    "stock",
+    "disponible",
+    "garantie",
+    "prix",
+    "conseil",
+    "demande",
+    "urgent",
+    "fragile",
+    "cadeau"
+  ]
+}

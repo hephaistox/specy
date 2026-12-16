@@ -1,0 +1,58 @@
+{
+  "parser": { "name": "specy-domain", "version": "1.3.0" },
+  "modules": [
+    {
+      "name": "Billing",
+      "definitions": {
+        "enums": [
+          { "kind": "enum", "name": "Channel", "values": [{ "name": "web" }, { "name": "store" }, { "name": "phone" }] },
+          { "kind": "enum", "name": "Category", "values": [{ "name": "food" }, { "name": "drink" }, { "name": "other" }] },
+          { "kind": "enum", "name": "InvoiceStatus", "values": [{ "name": "draft" }, { "name": "issued" }, { "name": "paid" }] }
+        ],
+        "entities": [
+          {
+            "kind": "entity",
+            "name": "Invoice",
+            "identity": { "name": "id", "type": "uuid" },
+            "fields": [
+              { "name": "status", "type": "InvoiceStatus" },
+              { "name": "channel", "type": "Channel" },
+              { "name": "express", "type": "boolean" },
+              { "name": "priority", "type": "boolean" },
+              { "name": "dueDate", "type": "date" },
+              { "name": "createdAt", "type": "datetime", "constraints": ["immutable"] },
+              { "name": "paidAt", "type": "datetime", "optional": true }
+            ],
+            "references": [{ "name": "lines", "target": "InvoiceLine", "cardinality": "1..N" }],
+            "operations": [
+              { "name": "Draft an invoice", "on": "DraftInvoice", "detail": [{ "kind": "creates", "type": "Invoice", "assignments": [{ "field": "status", "value": { "path": "draft" } }, { "field": "createdAt", "value": { "kind": "call", "path": { "path": "now" } } }] }] },
+              { "name": "Issue the invoice", "on": "IssueInvoice", "detail": [{ "kind": "sets", "type": "Invoice", "assignments": [{ "field": "status", "value": { "path": "issued" } }] }] },
+              { "name": "Record payment", "on": "RecordPayment", "detail": [{ "kind": "sets", "type": "Invoice", "assignments": [{ "field": "status", "value": { "path": "paid" } }, { "field": "paidAt", "value": { "kind": "call", "path": { "path": "now" } } }] }] }
+            ],
+            "stateMachines": [
+              {
+                "name": "InvoiceLifecycle",
+                "states": [{ "name": "draft", "kind": "state" }, { "name": "issued", "kind": "state" }, { "name": "paid", "kind": "final" }],
+                "transitions": [
+                  { "from": "[*]", "to": "draft", "on": "Draft an invoice" },
+                  { "from": "draft", "to": "issued", "on": "Issue the invoice" },
+                  { "from": "issued", "to": "paid", "on": "Record payment" }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "entity",
+            "name": "InvoiceLine",
+            "identity": { "name": "id", "type": "uuid" },
+            "fields": [
+              { "name": "amount", "type": "decimal", "constraints": ["min(1)", "max(500)"] },
+              { "name": "category", "type": "Category" }
+            ],
+            "references": [{ "name": "invoice", "target": "Invoice", "cardinality": "1..1" }]
+          }
+        ]
+      }
+    }
+  ]
+}

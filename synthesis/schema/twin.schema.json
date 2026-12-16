@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://specy.ai/schemas/twin/1.json",
+  "title": "twin document, format 1",
+  "description": "What each operation of an OpenAPI description is bound to in a domain model, how an instance is written on the wire where the model's own shape is not the API's, and how a refusal is answered. JSON or YAML. `synthesis twin check` reads it against the model and the description.",
+  "type": "object",
+  "required": [
+    "operations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "openapi": {
+      "type": "string",
+      "description": "The OpenAPI description, relative to this document."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model's file, relative to this document."
+    },
+    "context": {
+      "type": "string",
+      "description": "The bounded context the bindings name their classes in, when the model has several."
+    },
+    "base": {
+      "type": "string",
+      "description": "The path the routes are under; left out, the path of the description's first server."
+    },
+    "envelope": {
+      "type": "string",
+      "description": "A success body is written under this member; left out, the body is the resource itself."
+    },
+    "errors": {
+      "$ref": "#/$defs/errors"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/resource"
+      }
+    },
+    "operations": {
+      "type": "object",
+      "description": "By operationId (else `<METHOD> <path>`).",
+      "additionalProperties": {
+        "$ref": "#/$defs/binding"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "description": "Where a value comes from in a request: `path.<name>`, `query.<name>`, `header.<name>`, `body`, `body.<member>\u2026`, `mint`, `now`, `today`; any other JSON scalar is that constant; `{ const }` a constant; `{ first: [...] }` the first source the request gives; a list element by element; any other object a value composed member by member.",
+      "anyOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": true
+        }
+      ]
+    },
+    "member": {
+      "description": "A member of a resource: a path from the instance, or an object: `from` a path and `as` a resource, or `members` written from what `from` gives, or `const`.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "as": {
+              "type": "string"
+            },
+            "const": true,
+            "members": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/member"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "resource": {
+      "type": "object",
+      "required": [
+        "members"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "of": {
+          "type": "string",
+          "description": "The entity the resource writes; left out, the entity of the resource's own name."
+        },
+        "members": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/member"
+          }
+        }
+      }
+    },
+    "refusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "errors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "description": "The body of a refusal: a JSON template, `{code}`, `{message}`, `{kind}`, `{status}` replaced in its texts."
+        },
+        "code": {
+          "type": "string",
+          "description": "A regular expression read on the reason the model gives: its first group is the code."
+        },
+        "kinds": {
+          "type": "object",
+          "description": "By kind of rejection.",
+          "additionalProperties": {
+            "$ref": "#/$defs/refusal"
+          },
+          "propertyNames": {
+            "enum": [
+              "not-found",
+              "malformed",
+              "precondition",
+              "transition-precondition",
+              "not-in-state",
+              "invariant",
+              "constraint",
+              "no-target",
+              "stub-error",
+              "service-failure"
+            ]
+          }
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "status"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "status": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              }
+            }
+          }
+        },
+        "refusals": {
+          "type": "object",
+          "description": "By the precondition's or the invariant's name, for every operation.",
+          "additionalProperties": {
+            "$ref": "#/$defs/refusal"
+          }
+        }
+      }
+    },
+    "read": {
+      "type": "object",
+      "required": [
+        "read",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/source"
+        },
+        "as": {
+          "type": "string"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "list"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "list": {
+          "type": "string",
+          "description": "An entity, or `Entity.slot` with `id`: the children an instance holds there."
+        },
+        "id": {
+          "$ref": "#/$defs/source"
+        },
+        "where": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "orderBy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "limit": {
+          "$ref": "#/$defs/source"
+        },
+        "offset": {
+          "$ref": "#/$defs/source"
+        },
+        "as": {
+          "type": "string"
+        }
+      }
+    },
+    "created": {
+      "type": "object",
+      "required": [
+        "created"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string"
+        }
+      }
+    },
+    "evaluate": {
+      "type": "object",
+      "required": [
+        "evaluate"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "evaluate": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
+    },
+    "view": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/read"
+        },
+        {
+          "$ref": "#/$defs/list"
+        },
+        {
+          "$ref": "#/$defs/created"
+        },
+        {
+          "$ref": "#/$defs/evaluate"
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "required": [
+        "command"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string",
+          "description": "The handler's label or name, when several operations handle the command."
+        },
+        "arguments": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 299
+        },
+        "returns": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/view"
+            }
+          ]
+        },
+        "location": {
+          "type": "string"
+        },
+        "refusals": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/refusal"
+          }
+        }
+      }
+    },
+    "unbound": {
+      "type": "object",
+      "required": [
+        "unbound"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "unbound": {
+          "type": "string",
+          "description": "Why the twin does not answer this operation; it answers 501 and says so."
+        }
+      }
+    },
+    "binding": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/command"
+        },
+        {
+          "$ref": "#/$defs/read"
+        },
+        {
+          "$ref": "#/$defs/list"
+        },
+        {
+          "$ref": "#/$defs/evaluate"
+        },
+        {
+          "$ref": "#/$defs/unbound"
+        }
+      ]
+    }
+  }
+}
