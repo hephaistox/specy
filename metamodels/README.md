@@ -1,4 +1,7 @@
-![Specy.AI logo](./specy-ai-logo.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./specy-ai-logo-white.svg">
+  <img src="./specy-ai-logo.svg" alt="specy" width="200">
+</picture>
 
 # Specy metamodels
 

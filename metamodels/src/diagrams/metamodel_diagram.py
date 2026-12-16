@@ -397,9 +397,10 @@ class Diagram:
     def _logo_svg(self):
         path = os.path.join(HERE, "..", "..", "specy-ai-logo.svg")
         inner = re.search(r"<svg[^>]*>(.*)</svg>", open(path, encoding="utf-8").read(), re.S).group(1).strip()
+        inner = re.sub(r"<title>.*?</title>\s*", "", inner, flags=re.S)  # the link carries the title
         y = self.H - 120
         return ('<a href="https://specy.ai" xlink:href="https://specy.ai" target="_blank" rel="noopener"><title>specy.ai</title>'
-                '<g id="logo" transform="translate(40,%d) scale(1.1325,1.1050)">%s</g></a>' % (y, inner))
+                '<g id="logo" transform="translate(40,%d) scale(1.24)">%s</g></a>' % (y, inner))
 
     def _title_svg(self):
         ft = self.fonts["t"]
