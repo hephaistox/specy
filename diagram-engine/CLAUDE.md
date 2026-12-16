@@ -108,7 +108,7 @@ Three layers: **Metamodel** (element/relation type vocabulary) → **Model** (el
 - `EntityRelationNode.tsx` — node `data` may carry `subtitle`, `attributes`, `body` (`list` | `paragraph` | `code` | `kv`), `variant: 'annotation'`, `align: 'left'`, `emphasis`, `url`, `kind`/`kindLabel` (per-type colouring + eyebrow), and renders name-only when the projection sets `compact`.
 - `EntityRelationEdge.tsx` — labels, cardinalities, control points; draws `data.aggregated` edges as plain, label-less lines (an SVG `<title>` lists the members on hover) and dims its labels on `data.dimmed`.
 - `src/utils/edge-geometry.ts` (`pickSides` by centre-delta, shared by the data files and the projection), `src/utils/node-order.ts`, `src/utils/group-projection.ts`, `src/utils/highlight.ts` — pure, non-component modules.
-- `src/edges/EditableEdge/` + `src/hooks/useEditableBezier.ts` — edges with draggable control points (adapted from the React Flow Pro example in `editable-edge-pro-example/`).
+- `src/edges/EditableEdge/` + `src/hooks/useEditableBezier.ts` — edges with draggable control points (adapted from a React Flow Pro example, under the xyflow Pro license; the example itself is not redistributed here).
 
 ### Persistence and `storagePrefix`
 
@@ -128,5 +128,5 @@ User edits are stored as deltas in the mount's **view store** (`src/utils/view-s
 ## Other directories
 
 - `examples/hugo/` — Hugo shortcode + sample data; `examples/diagrams/` — exported `DiagramFile` JSON.
-- `editable-edge-pro-example/`, `react-flow-packages/` — upstream reference code, not part of the build.
+- `react-flow-packages/` — upstream reference code (`@xyflow/react`, `@xyflow/system`, MIT, its `LICENSE`), not part of the build.
 - `AGENTS.md` still describes the original single-`App.jsx` scaffold and is out of date.

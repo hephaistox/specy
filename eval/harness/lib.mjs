@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const HOME = process.env.HOME;
 
-/** Where each tool under evaluation is checked out. One place to change after a rename. */
+/** Where each tool under evaluation is checked out. One place to change after a rename.
+ *  The Specy tools are the sibling folders of this one in the specy monorepo; codegraph lives elsewhere. */
+export const SPECY = path.resolve(ROOT, '..');
 export const TOOLS = {
     codegraph: process.env.CODEGRAPH_HOME ?? path.join(HOME, 'codegraph'),
-    metamodels: process.env.SPECY_METAMODELS ?? path.join(HOME, 'specy/metamodels'),
-    skills: process.env.SPECY_SKILLS ?? path.join(HOME, 'specy/skills'),
-    synthesis: process.env.SPECY_SYNTHESIS ?? path.join(HOME, 'specy/synthesis'),
+    metamodels: process.env.SPECY_METAMODELS ?? path.join(SPECY, 'metamodels'),
+    skills: process.env.SPECY_SKILLS ?? path.join(SPECY, 'skills'),
+    synthesis: process.env.SPECY_SYNTHESIS ?? path.join(SPECY, 'synthesis'),
 };
 
 export function sh(cmd, args, opts = {}) {

@@ -1217,7 +1217,7 @@ the reader edits: at an earlier step the host turns editing off
   (the generation contract's Exactness; synthy gives it per slot,
   `Synthy.timeline(…).asAtEnd(k, ref)`). The mark follows the steps, not the
   kind of generation: a story whose steps are read from a log that does not
-  record what they set (the ACME story today) carries it on the slots a later
+  record what they set (a hand-written story today) carries it on the slots a later
   inexact step may have set; a generation whose steps carry their `changes`
   (the interpreter's, a story once its steps record them) carries none. The
   state field is always exact.
@@ -1509,7 +1509,7 @@ diagram.
 ```
 
 **The menu asked when it opens.** Computing every card's operations on every
-step is costly on a large generation (a deep jump on the ACME dataset), so a
+step is costly on a large generation (a deep jump into a dataset of thousands of steps), so a
 card may instead say `"askOperations": true` and carry none: when the
 reader opens its `⋯` menu (with `diagram.run`), the engine asks the host for
 it — `onMenu({ id, op: "menu", node })` and the `specy-diagram:menu` event —

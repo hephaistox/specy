@@ -69,7 +69,7 @@ Single large file. Sections in order: Hero → `#specs` (abstraction-stack diagr
 - Tailwind config (`tailwind.config.js`) is intentionally minimal — colors/typography live in `main.css`, not in the Tailwind theme.
 - The diagrams are owned by the sibling `diagram-engine` repo — always update there and re-run `./sync-diagram-engine.sh`. The metamodel pages and the JSON Schemas are owned by the sibling `metamodels` repo (and `synthesis` for its output schemas) — edit there and re-run `./scripts/sync-metamodels.sh` / `./scripts/sync-schemas.sh`.
 - No test framework or linter is configured.
-- Review process for content/design decisions is documented in `TEAM.md`.
+- Review process for content/design decisions is documented in `WEBSITE_TEAM.md`, in the private `specy-ai/private` repository.
 
 ## Skills
 
