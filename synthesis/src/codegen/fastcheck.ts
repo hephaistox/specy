@@ -515,9 +515,9 @@ function testText(spec: GeneratorSpec): string {
         '',
         `describe('individuals of ${spec.domain ?? 'the model'}', () => {`,
         '    for (const [name, make] of Object.entries(arbitraries) as [keyof typeof checks, () => fc.Arbitrary<unknown>][]) {',
-        '        it(`${name}: 1000 draws hold every constraint, derivation and invariant`, () => {',
+        '        it(`${name}: 1000 draws hold every constraint, derivation and invariant`, async () => {',
         '            const check = checks[name] as (x: unknown) => string[];',
-        '            fc.assert(',
+        '            await fc.assert(',
         '                fc.property(make(), x => {',
         '                    // an "alert: …" line is an alert-level rule the model lets the data break; it is reported, not failed',
         `                    expect(check(x).filter(m => !m.startsWith('alert: '))).toEqual([]);`,
@@ -561,10 +561,10 @@ function readmeText(spec: GeneratorSpec): string {
         '',
         ...(example
             ? [
-                  `const [one] = fc.sample(arb${example.name}(${ref ? `{ ${ref.name}: ['6f1c9a52-0c1e-4b8e-9d7a-2f3b4c5d6e7f'] }` : ''}), 1);`,
+                  `const [one] = await fc.sample(arb${example.name}(${ref ? `{ ${ref.name}: ['6f1c9a52-0c1e-4b8e-9d7a-2f3b4c5d6e7f'] }` : ''}), { numRuns: 1 });`,
                   `check${example.name}(one); // []`,
                   '',
-                  `fc.assert(fc.property(arb${example.name}(), x => myCode.accepts(x)));`,
+                  `await fc.assert(fc.property(arb${example.name}(), x => myCode.accepts(x)));`,
               ]
             : []),
         '```',

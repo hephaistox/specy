@@ -11,6 +11,7 @@ import {
   useEdgesState,
   useNodesState,
 } from '@xyflow/react';
+import { percentOf } from './utils/fit-padding';
 import type { Edge, EdgeProps, EdgeTypes, Node, NodeProps, NodeTypes } from '@xyflow/react';
 
 import './StateTimelineApp.css';
@@ -249,7 +250,9 @@ function StateTimeline({ config }: { config: Window['STATEMACHINE'] }) {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         fitView
-        fitViewOptions={{ padding: 0.25 }}
+        fitViewOptions={{ padding: percentOf(0.25) }}
+        forceColorMode="light"
+        elevateEdgesOnSelect={false}
         nodesDraggable
         elementsSelectable={false}
         zoomOnScroll={false}

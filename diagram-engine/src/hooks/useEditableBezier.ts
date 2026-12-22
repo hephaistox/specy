@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { useReactFlow, useStore, type XYPosition, type Position } from '@xyflow/react';
+import { useReactFlow, useNodesStore, type XYPosition, type Position } from '@xyflow/react';
 import { type ControlPointData } from '../edges/EditableEdge/ControlPoint';
 import { getPath, getControlPoints } from '../edges/EditableEdge/path';
 import { Algorithm } from '../edges/EditableEdge/constants';
@@ -73,7 +73,7 @@ export function useEditableBezier({
   const { setEdges } = useReactFlow();
   const viewStore = useViewStore();
 
-  const shouldShowPoints = useStore((store) => {
+  const shouldShowPoints = useNodesStore((store) => {
     const sourceNode = store.nodeLookup.get(source);
     const targetNode = store.nodeLookup.get(target);
     return !!(selected || sourceNode?.selected || targetNode?.selected);

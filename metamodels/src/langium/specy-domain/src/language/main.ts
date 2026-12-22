@@ -10,7 +10,7 @@
  */
 import { startLanguageServer } from 'langium/lsp';
 import { NodeFileSystem } from 'langium/node';
-import { ProposedFeatures, createConnection } from 'vscode-languageserver/node.js';
+import { ProposedFeatures, createConnection } from 'vscode-languageserver/node';
 import { createSpecyLspServices } from './specy-module.js';
 
 // The transport is chosen from argv by vscode-languageserver: --stdio, --node-ipc,

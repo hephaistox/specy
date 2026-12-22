@@ -1,12 +1,38 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --color-specy-dark-blue: #1b2a35;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Tailwind 3 also gave buttons a pointer */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* Specy Design System */
 
 /* Base Body */
 .specy-body {
-    @apply bg-gradient-to-br from-[#FDFCFB] via-[#FEFAF6] to-[#FEF8F3];
+    @apply bg-linear-to-br from-[#FDFCFB] via-[#FEFAF6] to-[#FEF8F3];
     font-family: "IBM Plex Sans Condensed", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     @apply text-specy-dark-blue;
 }
@@ -278,6 +304,10 @@
     color: #FFFFFF;
     background: rgba(255, 255, 255, 0.12);
 }
+/* Unlayered, so it wins over the md:hidden utility: the desktop case is stated here */
+@media (width >= 48rem) {
+    .specy-mobile-burger { display: none; }
+}
 .scrolled .specy-mobile-burger {
     color: #1B2A35;
     border-color: #E8E4E0;
@@ -531,7 +561,7 @@ body.specy-mobile-drawer-open { overflow: hidden; }
 }
 
 .specy-btn-secondary {
-    @apply bg-white text-gray-900 border border-gray-200 shadow-sm;
+    @apply bg-white text-gray-900 border border-gray-200 shadow-xs;
 }
 
 .specy-btn-secondary:hover {
@@ -629,18 +659,18 @@ body.specy-mobile-drawer-open { overflow: hidden; }
 
 /* Secondary Section */
 .specy-secondary-section {
-    @apply bg-gradient-to-br from-[#FDFCFB] via-[#FEF9F5] to-[#FEF6F0];
+    @apply bg-linear-to-br from-[#FDFCFB] via-[#FEF9F5] to-[#FEF6F0];
     position: relative;
 }
 
 /* Form Styling */
 .specy-form {
-    @apply bg-white p-8 md:p-10 rounded-2xl border border-gray-100 shadow-sm;
+    @apply bg-white p-8 md:p-10 rounded-2xl border border-gray-100 shadow-xs;
 }
 
 .specy-input {
     @apply w-full px-4 py-3.5 border border-gray-200 rounded-xl transition-all duration-200;
-    @apply focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent;
+    @apply focus:outline-hidden focus:ring-2 focus:ring-gray-900 focus:border-transparent;
     @apply text-gray-900 placeholder-gray-400;
     background-color: #FAFAFA;
 }
@@ -650,7 +680,7 @@ body.specy-mobile-drawer-open { overflow: hidden; }
 }
 
 .specy-input:focus {
-    @apply bg-white shadow-sm;
+    @apply bg-white shadow-xs;
 }
 
 .specy-btn-submit {
@@ -699,7 +729,7 @@ body.specy-mobile-drawer-open { overflow: hidden; }
 }
 
 .specy-phase-tab:hover {
-    @apply text-gray-700 border-gray-400 shadow-sm;
+    @apply text-gray-700 border-gray-400 shadow-xs;
     transform: translateY(-1px);
 }
 
@@ -1875,17 +1905,27 @@ body.specy-mobile-drawer-open { overflow: hidden; }
 }
 
 /* Typography Enhancements */
-h1, h2, h3, h4, h5, h6 {
-    @apply tracking-tight;
-    font-weight: 700;
+/* In base, so that utilities still win over an element rule */
+@layer base {
+    h1, h2, h3, h4, h5, h6 {
+        @apply tracking-tight;
+        font-weight: 700;
+    }
 }
 
-h1, h2 {
-    font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+/* In base, so that utilities still win over an element rule */
+@layer base {
+    h1, h2 {
+        font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+    }
 }
 
-p {
-    @apply leading-relaxed;
+/* In base, so that utilities still win over an element rule */
+@layer base {
+    /* not @apply leading-relaxed: a text-* utility on the p would keep that line height */
+    p {
+        line-height: 1.625;
+    }
 }
 
 /* Animations */
@@ -1988,7 +2028,7 @@ p {
 
 .blog-list-item-content h2 {
     font-family: 'EB Garamond', Georgia, serif;
-    @apply text-xl md:text-2xl font-bold text-gray-900 leading-tight;
+    @apply text-xl md:text-2xl font-bold text-gray-900 leading-tight md:leading-8;
     margin-bottom: 0.25rem;
 }
 .blog-list-item-content h2 a {
@@ -2300,7 +2340,7 @@ p {
 
 .blog-article-header h1 {
     font-family: 'EB Garamond', Georgia, serif;
-    @apply text-4xl md:text-5xl font-bold text-gray-900 leading-tight mb-4;
+    @apply text-4xl md:text-5xl font-bold text-gray-900 leading-tight md:leading-none mb-4;
 }
 
 .blog-article-content {
@@ -2369,7 +2409,7 @@ p {
 
 .blog-article-content code {
     font-family: 'Fira Code', monospace;
-    @apply bg-gray-100 text-gray-800 text-sm rounded px-1.5 py-0.5;
+    @apply bg-gray-100 text-gray-800 text-sm rounded-sm px-1.5 py-0.5;
 }
 
 .blog-article-content pre {
@@ -2411,7 +2451,7 @@ p {
 
 .specy-about-principle-title {
     font-family: 'EB Garamond', serif;
-    @apply text-2xl md:text-3xl font-bold mb-2 leading-snug;
+    @apply text-2xl md:text-3xl font-bold mb-2 leading-snug md:leading-9;
 }
 
 .specy-about-principle-desc {
@@ -2432,7 +2472,7 @@ p {
 
 .specy-about-founder-name {
     font-family: 'EB Garamond', serif;
-    @apply text-2xl md:text-3xl font-bold text-gray-900 leading-snug;
+    @apply text-2xl md:text-3xl font-bold text-gray-900 leading-snug md:leading-9;
 }
 
 .specy-about-founder-role {

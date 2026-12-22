@@ -5,7 +5,7 @@
  * random documents: read(write(s)) = s in both JSON and YAML.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -228,8 +228,8 @@ describe('round trips', () => {
         expect(writeScenario(again, 'yaml')).toBe(yaml);
     });
 
-    it('read(write(s)) = s for random documents, in JSON and in YAML', () => {
-        fc.assert(
+    it('read(write(s)) = s for random documents, in JSON and in YAML', async () => {
+        await fc.assert(
             fc.property(scenarioDocument, raw => {
                 const s = parseScenario(raw);
                 const expected = JSON.parse(JSON.stringify({ ...s, $schema: SCENARIO_SCHEMA_ID, parser: undefined }));

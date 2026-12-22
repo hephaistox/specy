@@ -28,7 +28,7 @@ export class SpecySynthLinker extends DefaultLinker {
             const names = this.scopeProvider.getScope(refInfo).getAllElements().map(d => d.name).toArray();
             message = `${expectation(refInfo, lookup.declared)}${suggest(text, names)}`;
         }
-        return { ...refInfo, message, targetDescription };
+        return { info: refInfo, message, targetDescription };
     }
 }
 

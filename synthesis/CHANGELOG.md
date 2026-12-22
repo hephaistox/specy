@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed (2026-12-22)
+- **`synthesis codegen`** emits tests that await `fc.assert`, which fast-check 5 always makes a promise; they
+  run under fast-check 4 as well. A test of a project that calls `fc.assert` or `fc.sample` itself has to await
+  them too when it moves to fast-check 5.
+
 ### Added (M14, the twin: a model served as its API, 2026-12-02)
 - **`specy-synthy/twin`**: `createTwin(model, { twin, openapi })` answers the routes of an OpenAPI description
   with the interpreter, through `fetch(request): Promise<Response>` on the Fetch API's types: a `POST` applies a

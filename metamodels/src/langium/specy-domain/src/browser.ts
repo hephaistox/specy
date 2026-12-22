@@ -15,6 +15,7 @@
  */
 import { EmptyFileSystem, URI, type LangiumDocument } from 'langium';
 import { createSpecyServices } from './language/specy-module.js';
+import { messageOf } from './language/diagnostic-message.js';
 import { normalizeDomain, type DomainModel } from './cli/domain-model.js';
 import { normalizeScenario, type ScenarioJson } from './cli/synth-model.js';
 import type { DomainFile, SynthFile } from './generated/ast.js';
@@ -69,7 +70,7 @@ function toDiagnostics(document: LangiumDocument): ParseDiagnostic[] {
         severity: SEVERITY[d.severity ?? 1] ?? 'error',
         line: d.range.start.line + 1,
         column: d.range.start.character + 1,
-        message: d.message,
+        message: messageOf(d),
         code: d.code === undefined ? undefined : String(d.code),
     }));
 }

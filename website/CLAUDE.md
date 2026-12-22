@@ -24,7 +24,7 @@ Requires Go 1.21+ and Hugo (extended; uses Hugo modules for the PaperMod theme �
 
 **Static site generator**: Hugo. Markdown in `content/` → templates in `layouts/` → static HTML in `public/`.
 
-**CSS pipeline** (the authoritative one): `assets/css/main.css` is the single source. `layouts/partials/head.html` invokes Hugo's asset pipe — `resources.Get "css/main.css" | css.PostCSS | fingerprint` — which loads `postcss.config.js` (Tailwind + autoprefixer) and emits a content-hashed `/css/main.<hash>.css` into `public/`. The `<link>` tag references that fingerprinted URL with an SRI integrity hash, so browsers re-fetch automatically when the source changes.
+**CSS pipeline** (the authoritative one): `assets/css/main.css` is the single source. `layouts/partials/head.html` invokes Hugo's asset pipe — `resources.Get "css/main.css" | css.TailwindCSS | fingerprint` — which runs the Tailwind 4 CLI from `node_modules` (allowed in `hugo.toml`, `security.exec`) and emits a content-hashed `/css/main.<hash>.css` into `public/`. The `<link>` tag references that fingerprinted URL with an SRI integrity hash, so browsers re-fetch automatically when the source changes.
 
 The Tailwind CLI (`npm run build:css`) writes `static/css/styles.css` for the dev workflow, but this file is gitignored and **not** linked by any template — Hugo's pipeline is the one that actually serves CSS in dev and production alike.
 
@@ -53,7 +53,7 @@ The Tailwind CLI (`npm run build:css`) writes `static/css/styles.css` for the de
 
 ### Design System (in `assets/css/main.css`)
 
-- **Colors**: coral accent `#E46863`, dark blue `#1B2A35` (Tailwind token `specy-dark-blue` in `tailwind.config.js`), warm cream gradients
+- **Colors**: coral accent `#E46863`, dark blue `#1B2A35` (Tailwind token `specy-dark-blue`, `@theme` in `main.css`), warm cream gradients
 - **Fonts**: EB Garamond (headings), IBM Plex Sans Condensed (body, declared on `.specy-body`), Fira Code (code) — loaded from Google Fonts in `head.html`
 - **Component class families**: `.specy-hero`, `.specy-secondary-section`, `.specy-card`, `.specy-circle-card`, `.specy-btn-coral`/`.specy-btn-ghost`/`.specy-btn-header`, `.specy-usecase-*` (tabbed panels), `.specy-nav-*` (header + dropdown), `.blog-article-*`
 - **Animations**: `.scroll-reveal` with stagger delays, driven by IntersectionObserver in `index.html`'s inline JS
@@ -66,7 +66,7 @@ Single large file. Sections in order: Hero → `#specs` (abstraction-stack diagr
 
 - Hugo markdown rendering has `unsafe = true` (raw HTML allowed in content).
 - Hugo ignores `*.draft.md` (`ignoreFiles` in `hugo.toml`).
-- Tailwind config (`tailwind.config.js`) is intentionally minimal — colors/typography live in `main.css`, not in the Tailwind theme.
+- The Tailwind theme (`@theme` in `main.css`) is intentionally minimal — colors/typography live in the classes of `main.css`.
 - The diagrams are owned by the sibling `diagram-engine` repo — always update there and re-run `./sync-diagram-engine.sh`. The metamodel pages and the JSON Schemas are owned by the sibling `metamodels` repo (and `synthesis` for its output schemas) — edit there and re-run `./scripts/sync-metamodels.sh` / `./scripts/sync-schemas.sh`.
 - No test framework or linter is configured.
 - Review process for content/design decisions is documented in `WEBSITE_TEAM.md`, in the private `specy-ai/private` repository.

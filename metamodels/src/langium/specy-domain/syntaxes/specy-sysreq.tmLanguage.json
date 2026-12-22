@@ -10,7 +10,7 @@
     },
     {
       "name": "keyword.control.specy-sysreq",
-      "match": "\\b(complex|conflicts-with|could|decomposed-into|depends-on|detected-by|enforced-by|event-driven|implemented-by|module|must|optional|prd-source|priority|quality-constrained-by|requirements|satisfied-by|satisfied-by-infrastructure|scoped-to|should|source|state-driven|structured-by|ubiquitous|unwanted|wont)\\b"
+      "match": "\\b(satisfied-by-infrastructure|quality-constrained-by|decomposed-into|conflicts-with|implemented-by|structured-by|event-driven|requirements|satisfied-by|state-driven|detected-by|enforced-by|depends-on|prd-source|ubiquitous|scoped-to|optional|priority|unwanted|complex|module|should|source|could|must|wont)\\b"
     },
     {
       "name": "string.quoted.double.specy-sysreq",

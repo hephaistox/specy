@@ -4,7 +4,7 @@
  * arbitrary inputs, not only the ones the examples happen to use.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Anchor } from '../src/rng/anchor.js';
 import { assignCategories, exactSplit, fitWithinBounds, largestRemainder, GenerationInfeasible } from '../src/engine/apportion.js';
 
@@ -12,8 +12,8 @@ const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const stream = (seed: number) => new Anchor(`prop-${seed}`).stream('s');
 
 describe('apportionment properties', () => {
-    it('largestRemainder: sums exactly, never negative, within one unit of each quota, deterministic', () => {
-        fc.assert(
+    it('largestRemainder: sums exactly, never negative, within one unit of each quota, deterministic', async () => {
+        await fc.assert(
             fc.property(fc.nat(1_000_000), fc.array(fc.double({ min: 0, max: 1e6, noNaN: true }), { minLength: 1, maxLength: 40 }), (total, weights) => {
                 const out = largestRemainder(total, weights);
                 expect(out.length).toBe(weights.length);
@@ -30,8 +30,8 @@ describe('apportionment properties', () => {
         );
     });
 
-    it('exactSplit: n parts summing exactly to the total, same sign as the total, deterministic per seed', () => {
-        fc.assert(
+    it('exactSplit: n parts summing exactly to the total, same sign as the total, deterministic per seed', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: -1_000_000, max: 1_000_000 }), fc.integer({ min: 1, max: 60 }), fc.nat(1000), fc.double({ min: 0.5, max: 20, noNaN: true }), (total, n, seed, alpha) => {
                 const out = exactSplit(total, n, stream(seed), alpha);
                 expect(out.length).toBe(n);
@@ -43,8 +43,8 @@ describe('apportionment properties', () => {
         );
     });
 
-    it('fitWithinBounds: keeps every value in [lo, hi] and conserves the sum exactly when lo·n ≤ Σ ≤ hi·n', () => {
-        fc.assert(
+    it('fitWithinBounds: keeps every value in [lo, hi] and conserves the sum exactly when lo·n ≤ Σ ≤ hi·n', async () => {
+        await fc.assert(
             fc.property(fc.array(fc.integer({ min: -1000, max: 1000 }), { minLength: 1, maxLength: 50 }), fc.integer({ min: -1500, max: 1500 }), fc.nat(3000), (units, lo, width) => {
                 const hi = lo + width;
                 const total = sum(units);
@@ -62,8 +62,8 @@ describe('apportionment properties', () => {
         );
     });
 
-    it('assignCategories: exact count per category, every row assigned, deterministic', () => {
-        fc.assert(
+    it('assignCategories: exact count per category, every row assigned, deterministic', async () => {
+        await fc.assert(
             fc.property(fc.nat(500), fc.array(fc.double({ min: 0.01, max: 10, noNaN: true }), { minLength: 1, maxLength: 8 }), fc.nat(1000), (n, weights, seed) => {
                 const shares = Object.fromEntries(weights.map((w, i) => [`c${i}`, w]));
                 const { assignment, counts } = assignCategories(n, shares, stream(seed));
@@ -78,8 +78,8 @@ describe('apportionment properties', () => {
         );
     });
 
-    it('assignCategories with eligibility: every row honours the predicate, or the refusal is explicit and justified', () => {
-        fc.assert(
+    it('assignCategories with eligibility: every row honours the predicate, or the refusal is explicit and justified', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 1, max: 300 }), fc.double({ min: 0.05, max: 0.95, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.nat(1000), (n, shareA, eligibleFraction, seed) => {
                 const shares = { a: shareA, b: 1 - shareA };
                 const cutoff = Math.floor(eligibleFraction * n);

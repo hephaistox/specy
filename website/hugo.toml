@@ -35,6 +35,11 @@ defaultContentLanguageInSubdir = false
   [[module.imports]]
     path = "github.com/adityatelange/hugo-PaperMod"
 
+# Hugo's defaults plus the Tailwind CLI, which css.TailwindCSS runs to build assets/css/main.css
+[security]
+  [security.exec]
+    allow = ['^(dart-)?sass$', '^go$', '^git$', '^node$', '^tailwindcss$']
+
 # Plain-markdown output format, used by the content/reference/<layer>/metamodel-md.md companion pages to serve
 # each verbatim metamodel at /reference/<layer>/metamodel.md (see scripts/sync-metamodels.sh).
 [outputFormats]

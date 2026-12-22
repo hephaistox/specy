@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useState } from 'react';
-import { ViewportPortal, useStore, type ReactFlowState } from '@xyflow/react';
+import { ViewportPortal, useNodesStore, useViewportStore, type NodesStore, type ViewportStore } from '@xyflow/react';
 import type { DiagramStep } from '../types';
 import { KIND_ICON, VIA_ICON, calloutParts } from '../stepCallout';
 
@@ -29,9 +29,9 @@ export default function StepCallout({ step }: { step: DiagramStep | undefined })
   const inner = !step?.about && step?.group ? step.cards?.[0] : undefined;
   // The drawn box of the card (or of the folded group that hides it), as one string so the
   // callout re-renders only when that box moves or resizes.
-  const box = useStore(
+  const box = useNodesStore(
     useCallback(
-      (s: ReactFlowState) => {
+      (s: NodesStore) => {
         if (!about) return '';
         let n = s.nodeLookup.get(about);
         for (let guard = 0; n && n.hidden && n.parentId && guard < 64; guard++) n = s.nodeLookup.get(n.parentId);
@@ -49,7 +49,7 @@ export default function StepCallout({ step }: { step: DiagramStep | undefined })
     ),
   );
   // The view (vertical translation, zoom, canvas height): where there is room for the callout.
-  const view = useStore(useCallback((s: ReactFlowState) => `${s.transform[1]}|${s.transform[2]}|${s.height}`, []));
+  const view = useViewportStore(useCallback((s: ViewportStore) => `${s.transform[1]}|${s.transform[2]}|${s.height}`, []));
   // Its own height (flow units: offsetHeight ignores the viewport's scale), followed as its text changes.
   const [height, setHeight] = useState(0);
   const ref = useCallback((el: HTMLDivElement | null) => {

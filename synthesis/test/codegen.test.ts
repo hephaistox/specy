@@ -175,9 +175,9 @@ describe('the emitted fast-check module (orders)', () => {
         expect(code).not.toContain('specy-synthy/');
     }, 120_000);
 
-    it('every element: 1000 draws pass the emitted check and synthy\'s own validators', () => {
+    it('every element: 1000 draws pass the emitted check and synthy\'s own validators', async () => {
         for (const el of spec.elements) {
-            const xs = fc.sample(mod.arbitraries[el.name](), 1000);
+            const xs = (await fc.sample(mod.arbitraries[el.name](), { numRuns: 1000 }));
             expect(xs).toHaveLength(1000);
             const bad = xs.map(x => rejections(mod.checks[el.name](x))).filter(p => p.length);
             expect(bad.slice(0, 3), `${el.name}: emitted check`).toEqual([]);
@@ -186,13 +186,13 @@ describe('the emitted fast-check module (orders)', () => {
         }
     }, 120_000);
 
-    it('derives: a line\'s total is price × quantity (the sum over an order\'s lines, individuals of their own, is synthy\'s)', () => {
-        for (const l of fc.sample(mod.arbitraries.OrderLine(), 300) as Record<string, any>[]) expect(l.total.amount).toBeCloseTo(Math.round(l.productPrice.amount * l.quantity * 100) / 100, 2);
-        for (const o of fc.sample(mod.arbitraries.Order(), 300) as Record<string, any>[]) expect(o.totalAmount.amount).toBeGreaterThanOrEqual(0);
+    it('derives: a line\'s total is price × quantity (the sum over an order\'s lines, individuals of their own, is synthy\'s)', async () => {
+        for (const l of (await fc.sample(mod.arbitraries.OrderLine(), { numRuns: 300 })) as Record<string, any>[]) expect(l.total.amount).toBeCloseTo(Math.round(l.productPrice.amount * l.quantity * 100) / 100, 2);
+        for (const o of (await fc.sample(mod.arbitraries.Order(), { numRuns: 300 })) as Record<string, any>[]) expect(o.totalAmount.amount).toBeGreaterThanOrEqual(0);
     });
 
-    it('draws one persona per individual: the email is the customer\'s name, the postcode the city\'s country', () => {
-        for (const c of fc.sample(mod.arbitraries.Customer(), 200) as Record<string, any>[]) {
+    it('draws one persona per individual: the email is the customer\'s name, the postcode the city\'s country', async () => {
+        for (const c of (await fc.sample(mod.arbitraries.Customer(), { numRuns: 200 })) as Record<string, any>[]) {
             const first = String(c.name).split(' ')[0];
             const slug = first.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
             expect(String(c.email.value).startsWith(slug), `${c.name} / ${c.email.value}`).toBe(true);
@@ -200,13 +200,13 @@ describe('the emitted fast-check module (orders)', () => {
         }
     });
 
-    it('follows the scenario\'s mix and takes the ids a test holds', () => {
-        const orders = fc.sample(mod.arbitraries.Order(), 2000) as Record<string, any>[];
+    it('follows the scenario\'s mix and takes the ids a test holds', async () => {
+        const orders = (await fc.sample(mod.arbitraries.Order(), { numRuns: 2000 })) as Record<string, any>[];
         const delivered = orders.filter(o => o.status === 'delivered').length / orders.length;
         expect(delivered).toBeGreaterThan(0.62);
         expect(delivered).toBeLessThan(0.82);
         const arbOrder = mod.arbOrder as (opts: { customerId?: string[] }) => fc.Arbitrary<Record<string, unknown>>;
-        for (const o of fc.sample(arbOrder({ customerId: ['a', 'b'] }), 50)) expect(['a', 'b']).toContain(o.customerId);
+        for (const o of (await fc.sample(arbOrder({ customerId: ['a', 'b'] }), { numRuns: 50 }))) expect(['a', 'b']).toContain(o.customerId);
     });
 
     it('the emitted property test passes under vitest', () => {
@@ -226,7 +226,7 @@ describe('every example domain emits a module that draws', () => {
             const mod = await load(dir);
             expect(spec.elements.length).toBeGreaterThan(0);
             for (const el of spec.elements) {
-                const xs = fc.sample(mod.arbitraries[el.name](), 40);
+                const xs = (await fc.sample(mod.arbitraries[el.name](), { numRuns: 40 }));
                 const bad = xs.map(x => rejections(mod.checks[el.name](x))).filter(p => p.length);
                 expect(bad.slice(0, 2), `${name}.${el.name}: emitted check`).toEqual([]);
                 const synthy = xs.map(x => synthyProblems(spec, el, x)).filter(p => p.length);
@@ -250,13 +250,13 @@ describe('the emitted kinds agree with synthy\'s', () => {
         mod = await load(dir, 'kinds.ts');
     });
 
-    it('what the emitted generators draw, synthy\'s validators accept', () => {
-        const personas = fc.sample((mod.arbPersona as () => fc.Arbitrary<unknown>)(), 25);
+    it('what the emitted generators draw, synthy\'s validators accept', async () => {
+        const personas = (await fc.sample((mod.arbPersona as () => fc.Arbitrary<unknown>)(), { numRuns: 25 }));
         for (const k of kinds) {
             const { arb } = KIND_FUNCTIONS[k];
             const make = mod[arb] as (p: unknown) => fc.Arbitrary<string>;
             for (const p of personas) {
-                for (const v of fc.sample(make(p), 12)) {
+                for (const v of (await fc.sample(make(p), { numRuns: 12 }))) {
                     const why = (KINDS[k] as TextKind).problem?.(v);
                     expect(why, `${k}: ${v}`).toBeUndefined();
                 }

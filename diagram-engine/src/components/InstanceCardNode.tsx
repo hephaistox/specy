@@ -1,5 +1,6 @@
 import { useCallback, type MouseEvent as ReactMouseEvent, type SyntheticEvent } from 'react';
 import { Handle, Position, useReactFlow, type NodeProps, type Node } from '@xyflow/react';
+import { percentOf } from '../utils/fit-padding';
 import { instanceCardWidth, NOT_KNOWN_TITLE, type InstanceCardData, type InstanceRow } from '../domain-instance-geometry';
 import { editedInstance, positionOf, readSlot, rowKey, rowOps, withoutPosition } from '../editing';
 import { useEditing } from './EditContext';
@@ -77,7 +78,7 @@ export default function InstanceCardNode({ id, type, data, width, selected }: No
   const goTo = useCallback(
     (e: ReactMouseEvent, target: string) => {
       e.stopPropagation();
-      void fitView({ nodes: [{ id: target }], padding: 0.4, maxZoom: 1, duration: 300 });
+      void fitView({ nodes: [{ id: target }], padding: percentOf(0.4), maxZoom: 1, duration: 300 });
     },
     [fitView],
   );

@@ -11,6 +11,7 @@
  */
 import { EmptyFileSystem, URI, type AstNode, type LangiumDocument } from 'langium';
 import { createSpecyServices } from '../../language/specy-module.js';
+import { messageOf } from '../../language/diagnostic-message.js';
 import type { Diagnostic, ParseContext } from './codec.js';
 
 let services: ReturnType<typeof createSpecyServices> | undefined;
@@ -27,7 +28,7 @@ export function documentDiagnostics(document: LangiumDocument): Diagnostic[] {
         severity: SEVERITY[d.severity ?? 1] ?? 'error',
         line: d.range.start.line + 1,
         column: d.range.start.character + 1,
-        message: d.message,
+        message: messageOf(d),
         code: d.code === undefined ? undefined : String(d.code),
         source: 'parser' as const,
     }));
