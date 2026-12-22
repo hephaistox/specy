@@ -2045,7 +2045,7 @@ export default function DiagramRenderer({
 
   const handleNodeDragStart = useCallback(() => takeSnapshot(), [takeSnapshot]);
 
-  const handleNodeDragStop = useCallback((_: ReactMouseEvent, node: DiagramNode) => {
+  const handleNodeDragStop = useCallback((_: MouseEvent | TouchEvent, node: DiagramNode) => {
     if (!interactive) return;
     const key = `${storagePrefix}-node-positions`;
     const saved = readRecord(store, key);
