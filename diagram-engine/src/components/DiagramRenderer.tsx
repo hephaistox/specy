@@ -2,8 +2,6 @@ import { useMemo, useCallback, useEffect, useLayoutEffect, useState, useRef } fr
 import type { CSSProperties, Dispatch, MouseEvent as ReactMouseEvent, ReactNode, RefObject, SetStateAction } from 'react';
 import {
   addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
   reconnectEdge,
   Background,
   Connection,
@@ -13,10 +11,12 @@ import {
   ReactFlow,
   SelectionMode,
   useNodesInitialized,
-  useStoreApi,
+  useReactFlowStoreApi,
   useReactFlow,
 } from '@xyflow/react';
-import type { EdgeChange, FitViewOptions, NodeChange } from '@xyflow/react';
+import { EdgeChangeset, NodeChangeset } from '@xyflow/react';
+import type { FitViewOptions } from '@xyflow/react';
+import { percentOf, ratioPadding } from '../utils/fit-padding';
 import type { Diagram, DiagramNode, DiagramEdge, GroupLevel } from '../types';
 import { groupHeaderOf, needsLayout, type Size } from '../layout';
 import {
@@ -609,7 +609,7 @@ const RefitOnResize = ({ wrapperRef, enabled, options }: { wrapperRef: RefObject
       const now = `${el.clientWidth}x${el.clientHeight}`;
       if (now === last) return;
       last = now;
-      requestAnimationFrame(() => { void rfFitView(options); });
+      requestAnimationFrame(() => { void rfFitView(ratioPadding(options ?? { padding: 0.1 })); });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -963,11 +963,11 @@ export default function DiagramRenderer({
   // React Flow has just measured is handed back once: its synthetic handles
   // are back. Told apart by the node object React Flow holds: the bounds first
   // seen with a given node object are its synthetic ones.
-  const rfStore = useStoreApi();
+  const rfStore = useReactFlowStoreApi();
   const adoptedBoundsRef = useRef(new WeakMap<object, unknown>());
   useEffect(
     () =>
-      rfStore.subscribe((s) => {
+      rfStore.nodesStore.subscribe((s) => {
         const adopted = adoptedBoundsRef.current;
         let measured: Set<string> | null = null;
         for (const n of s.nodeLookup.values()) {
@@ -1014,12 +1014,12 @@ export default function DiagramRenderer({
    */
   const roomAtTop = useCallback((base: FitViewOptions): FitViewOptions => {
     const p = base.padding;
-    const H = rfStore.getState().height;
+    const H = rfStore.viewportStore.getState().height;
     const tops = panelBoxes().filter((b) => b.top && b.clear);
-    if (typeof p !== 'number' || !tops.length || !H) return base;
+    if (typeof p !== 'number' || !tops.length || !H) return ratioPadding(base);
     const own = Math.floor((H - H / (1 + p)) * 0.5);
     const top = Math.max(own, ...tops.map((b) => Math.ceil(b.y + b.h + PANEL_GAP)));
-    return top > own ? { ...base, padding: { top: `${top}px`, right: p, bottom: p, left: p } } : base;
+    return top > own ? { ...base, padding: { top: `${top}px`, right: percentOf(p), bottom: percentOf(p), left: percentOf(p) } } : ratioPadding(base);
   }, [rfStore, panelBoxes]);
   const wholeFitOptions = useCallback(() => roomAtTop(fitViewOptions ?? { padding: 0.3 }), [roomAtTop, fitViewOptions]);
   const focusFit = useCallback((id: string) => roomAtTop(focusFitOptions(id, fitViewOptions)), [roomAtTop, fitViewOptions]);
@@ -1037,7 +1037,7 @@ export default function DiagramRenderer({
     const show = asked?.show ?? [];
     const vp = getViewport();
     const panels = panelBoxes();
-    const pane = rfStore.getState();
+    const pane = rfStore.viewportStore.getState();
     // A host that framed another node than the step's own (a ghost, a neighbour) gets that framing.
     const roomed = show.length && !(focused && focused !== show[0]) ? intoView(vp, nodesRef.current, levelsRef.current, show, pane, panels, asked?.band) : vp;
     const target = clearOfPanels(roomed, nodesRef.current, levelsRef.current, menuCardsOf(nodesRef.current, show), panels, pane.height);
@@ -1054,7 +1054,7 @@ export default function DiagramRenderer({
       panelSizesRef.current = sizes;
       requestAnimationFrame(() => {
         const vp = getViewport();
-        const target = clearOfPanels(vp, nodesRef.current, levelsRef.current, menuCardsOf(nodesRef.current), panelBoxes(), rfStore.getState().height);
+        const target = clearOfPanels(vp, nodesRef.current, levelsRef.current, menuCardsOf(nodesRef.current), panelBoxes(), rfStore.viewportStore.getState().height);
         if (!sameViewport(target, vp)) void setViewport(target);
       });
     });
@@ -1068,7 +1068,7 @@ export default function DiagramRenderer({
   // handles (otherwise edges keep attaching at the pre-resize midpoints).
   // Measurements of leaves drawn in full feed the auto layout; a user resize
   // freezes it.
-  const handleNodesChange = useCallback((changes: NodeChange<DiagramNode>[]) => {
+  const handleNodesChange = useCallback((changes: NodeChangeset<DiagramNode>) => {
     let measuredChanged = false;
     let userResized = false;
     let leafResized = false;
@@ -1109,12 +1109,12 @@ export default function DiagramRenderer({
     if (userResized) freezeLayout();
     setNodes((base) => {
       const byId = new Map(base.map((n) => [n.id, n]));
-      const safe = changes.map((c) => {
+      const safe = [...changes].map((c) => {
         if (c.type !== 'replace') return c;
         const current = byId.get(c.id);
         return current ? { ...c, item: unprojectNode(c.item, current) } : c;
       });
-      let next = applyNodeChanges(safe, base);
+      let next = new NodeChangeset<DiagramNode>(safe).applyTo(base);
       const resized = new Set<string>();
       for (const c of safe) {
         if (c.type === 'dimensions' && c.setAttributes) resized.add(c.id);
@@ -1234,7 +1234,7 @@ export default function DiagramRenderer({
       const kept = a ? { x: o.x - (a.at.x - a.then.x) * o.zoom, y: o.y - (a.at.y - a.then.y) * o.zoom, zoom: o.zoom } : vp;
       // (a version before the first step names nothing: no callout to make room for)
       const panels = panelBoxes();
-      const pane = rfStore.getState();
+      const pane = rfStore.viewportStore.getState();
       const roomed = stepAnchors.show.length > 0 ? intoView(kept, next, groupLevels, stepAnchors.show, pane, panels, stepAnchors.band) : kept;
       // no card's ⋯ under a panel: the step's, a selected one, the one the host focused
       const target = clearOfPanels(roomed, next, groupLevels, menuCardsOf(next, stepAnchors.show), panels, pane.height);
@@ -1249,7 +1249,7 @@ export default function DiagramRenderer({
         const dy = anchor.after.y - anchor.before.y;
         if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) target = { x: vp.x - dx * vp.zoom, y: vp.y - dy * vp.zoom, zoom: vp.zoom };
       }
-      target = clearOfPanels(target, next, groupLevels, menuCardsOf(next), panelBoxes(), rfStore.getState().height);
+      target = clearOfPanels(target, next, groupLevels, menuCardsOf(next), panelBoxes(), rfStore.viewportStore.getState().height);
       if (!sameViewport(target, vp)) void setViewport(target);
     }
     updateAnchorsRef.current = [];
@@ -1842,9 +1842,9 @@ export default function DiagramRenderer({
   );
   useEffect(() => (hostChannel ? hostChannel.attach(hostRenderer) : undefined), [hostChannel, hostRenderer]);
 
-  const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
-    const real = changes.filter((c) => c.type === 'add' || !isSyntheticEdgeId(c.id));
-    if (real.length > 0) setEdges((base) => applyEdgeChanges(real, base));
+  const handleEdgesChange = useCallback((changes: EdgeChangeset<DiagramEdge>) => {
+    const real = [...changes].filter((c) => c.type === 'add' || !isSyntheticEdgeId(c.id));
+    if (real.length > 0) setEdges((base) => new EdgeChangeset<DiagramEdge>(real).applyTo(base));
   }, []);
 
   // -- Undo / Redo (the stacks are declared with the base state above) --
@@ -2219,7 +2219,10 @@ export default function DiagramRenderer({
                 onMoveStart={handleMoveStart}
                 onSelectionChange={handleSelectionChange}
                 fitView={fitView}
-                fitViewOptions={fitViewOptions ?? { padding: 0.3 }}
+                fitViewOptions={ratioPadding(fitViewOptions ?? { padding: 0.3 })}
+                // The diagrams are drawn for a light canvas, whatever the host page's theme.
+                forceColorMode="light"
+                elevateEdgesOnSelect={false}
                 nodesDraggable={interactive}
                 nodesConnectable={interactive && graphEdits}
                 edgesReconnectable={interactive && graphEdits}

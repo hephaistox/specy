@@ -5,7 +5,7 @@
  * a domain; format.test.ts and schema.test.ts use them for round trips and for
  * "the schema accepts whatever the loader accepts".
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 const ident = fc.stringMatching(/^[A-Za-z_][A-Za-z0-9_]{0,8}$/).filter(s => s !== '__proto__');
 const path = fc.array(ident, { minLength: 1, maxLength: 3 }).map(a => a.join('.'));

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react';
-import { useReactFlow, useStore } from '@xyflow/react';
+import { useReactFlow, useEdgesStore } from '@xyflow/react';
 import type { DiagramNodeData } from '../types';
 import { declaredActionsResolver, type NodeAction, type NodeActionsResolver } from '../actions';
 import { edgeDirections, HAS_INCOMING, HAS_OUTGOING } from '../utils/highlight';
@@ -45,7 +45,7 @@ export function useNodeActions(
   const menu = menus?.[id];
   const { getEdges } = useReactFlow();
   // A primitive selector, so the node only re-renders when its edge directions change.
-  const directions = useStore((s) => edgeDirections(id, s.edges));
+  const directions = useEdgesStore((s) => edgeDirections(id, s.edges));
   const hasIncoming = (directions & HAS_INCOMING) !== 0;
   const hasOutgoing = (directions & HAS_OUTGOING) !== 0;
 

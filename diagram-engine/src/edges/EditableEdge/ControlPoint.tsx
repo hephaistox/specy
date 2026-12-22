@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useReactFlow, useStore, type XYPosition } from '@xyflow/react';
+import { useReactFlow, useOptionsStore, type XYPosition } from '@xyflow/react';
 
 export enum ControlDirection {
   Horizontal = 'horiztonal',
@@ -34,7 +34,7 @@ export function ControlPoint({
   active,
   setControlPoints,
 }: ControlPointProps) {
-  const container = useStore((store) => store.domNode);
+  const container = useOptionsStore((store) => store.domNode);
   const { screenToFlowPosition } = useReactFlow();
   const [dragging, setDragging] = useState(false);
   const ref = useRef<SVGCircleElement>(null);

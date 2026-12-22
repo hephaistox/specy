@@ -10,6 +10,7 @@
  */
 import { AstUtils, DefaultDocumentValidator, type AstNode, type LangiumCoreServices, type LangiumDocument, type LangiumDocuments, type ValidationAcceptor, type ValidationChecks, type ValidationOptions } from 'langium';
 import type { Diagnostic } from 'vscode-languageserver-types';
+import { messageOf } from './diagnostic-message.js';
 import * as ast from '../generated/ast.js';
 import type { SpecySynthServices } from './specy-synth-module.js';
 import { DomainAstIndex, NUMERIC_PRIMITIVES, TEMPORAL_PRIMITIVES, domainOf, givenRowsOf, isEntityLike, isMachineStep, isRowSource, previousOf, type LeafType, type ResolvedSynthPath } from './specy-synth-domain-index.js';
@@ -67,14 +68,14 @@ export class SpecySynthDocumentValidator extends DefaultDocumentValidator {
         for (const reference of document.references) {
             const err = reference.error;
             if (!err) continue;
-            if (ast.isSynthPathStep(err.container) && previousOf(err.container) === undefined) cascades.add(err.message);
-            if (ast.isPinLink(err.container) && !err.container.$container.entity?.ref) cascades.add(err.message);
-            const code = linkingCode(err.container, err.property);
+            if (ast.isSynthPathStep(err.info.container) && previousOf(err.info.container) === undefined) cascades.add(err.message);
+            if (ast.isPinLink(err.info.container) && !err.info.container.$container.entity?.ref) cascades.add(err.message);
+            const code = linkingCode(err.info.container, err.info.property);
             if (code) codes.set(err.message, code);
         }
         for (const d of kept) {
-            if (cascades.has(d.message)) continue;
-            const code = codes.get(d.message);
+            if (cascades.has(messageOf(d))) continue;
+            const code = codes.get(messageOf(d));
             diagnostics.push(code ? { ...d, code } : d);
         }
     }

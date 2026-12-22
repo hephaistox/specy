@@ -10,7 +10,7 @@
     },
     {
       "name": "keyword.control.specy-synth",
-      "match": "\\b(after|all|alpha|among|and|as|as-of|at|broken|by|clock|copies|copy|count|csv|curve|daily|day|decimals|default-dwell|distributions|domain-source|dwell|every|exactly|false|from|given|givens|grammar|history|horizon|id|in|json|label|locale|lognormal|median|mistyped|mix|month|not|note|null|null-rate|of|omitted|on|options|or|outcomes|over|pack|per|pins|populations|quarter|rate|reaction-latency|recurring-events|refreshed|rejections|requirements-source|retyped|rollup|rows|satisfies|scenario|seed|share|sigma|since|total|true|uniform|vocabulary|week|when|where|with-effects|words|year|zipf)\\b"
+      "match": "\\b(requirements-source|reaction-latency|recurring-events|default-dwell|distributions|domain-source|with-effects|populations|rejections|vocabulary|lognormal|null-rate|refreshed|satisfies|decimals|mistyped|outcomes|scenario|exactly|grammar|history|horizon|omitted|options|quarter|retyped|uniform|broken|copies|givens|locale|median|rollup|after|alpha|among|as-of|clock|count|curve|daily|dwell|every|false|given|label|month|share|sigma|since|total|where|words|copy|from|json|note|null|over|pack|pins|rate|rows|seed|true|week|when|year|zipf|all|and|csv|day|mix|not|per|as|at|by|id|in|of|on|or)\\b"
     },
     {
       "name": "string.quoted.double.specy-synth",

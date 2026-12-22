@@ -3,7 +3,7 @@ import {
   BaseEdge,
   BuiltInNode,
   useReactFlow,
-  useStore,
+  useNodesStore,
   type Edge,
   type EdgeProps,
   type XYPosition,
@@ -70,7 +70,7 @@ export function EditableEdgeComponent({
 
   const { setEdges } = useReactFlow<BuiltInNode, EditableEdge>();
 
-  const shouldShowPoints = useStore((store) => {
+  const shouldShowPoints = useNodesStore((store) => {
     const sourceNode = store.nodeLookup.get(source)!;
     const targetNode = store.nodeLookup.get(target)!;
 

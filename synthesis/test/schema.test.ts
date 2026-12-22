@@ -9,7 +9,7 @@
  *   3. what the schema refuses beyond the loader, check refuses with its code.
  */
 import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -66,8 +66,8 @@ describe('the vendored schema', () => {
         }
     });
 
-    it('accepts every document the loader accepts (random documents)', () => {
-        fc.assert(
+    it('accepts every document the loader accepts (random documents)', async () => {
+        await fc.assert(
             fc.property(scenarioDocument, raw => {
                 const s = parseScenario(raw);
                 expect(schemaErrors(JSON.parse(writeScenario(s, 'json')))).toEqual([]);

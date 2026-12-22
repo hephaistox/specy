@@ -4,7 +4,7 @@
  * with JavaScript value by value on valid and corrupted identifiers.
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { Stream } from '../src/rng/stream.js';
 import { hash128 } from '../src/rng/hash.js';
 import { PatternGenerator, RegexUnsupported, fixedPrefix, parseRegex, patternGenerator } from '../src/kinds/regex.js';
@@ -42,9 +42,9 @@ const PATTERNS = [
 ];
 
 describe('the reverse-regex generator', () => {
-    it.each(PATTERNS)('generates only matches of %s', pattern => {
+    it.each(PATTERNS)('generates only matches of %s', async pattern => {
         const g = new PatternGenerator(pattern);
-        fc.assert(
+        await fc.assert(
             fc.property(fc.string({ minLength: 1, maxLength: 12 }), seed => {
                 const s = g.generate(stream(seed));
                 expect(s).toBeDefined();

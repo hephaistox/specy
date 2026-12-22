@@ -6,10 +6,10 @@
   "keywords": ["tree-sitter", "specy", "system-requirements", "ears", "parser"],
   "license": "MIT",
   "dependencies": {
-    "nan": "^2.18.0"
+    "nan": "^2.30.0"
   },
   "devDependencies": {
-    "tree-sitter-cli": "^0.22.0"
+    "tree-sitter-cli": "^0.27.3"
   },
   "scripts": {
     "generate": "tree-sitter generate",

@@ -299,6 +299,8 @@ describe("the planner's rules at edit time", CORPUS, () => {
             domainText,
         );
         expect(messages(errors(bad.diagnostics))).toEqual([
+            'SYN-E026 The rules on Order read each other in a cycle: totalAmount reads shippingAddress, shippingAddress reads totalAmount.',
+            'SYN-E026 The rules on Order read each other in a cycle: totalAmount reads shippingAddress, shippingAddress reads totalAmount.',
             'SYN-E024 Product.name has both a word list and a grammar.',
             'SYN-E024 A grammar applies to a text field; Product.rating is int.',
             'SYN-E025 Payment.method has two distributions.',
@@ -314,8 +316,6 @@ describe("the planner's rules at edit time", CORPUS, () => {
             'SYN-E025 among on Product.rating: 6 lies outside its bounds [1, 5].',
             'SYN-E025 zipf does not fit Order.customer when Order.status = draft: a reference takes a shape without a condition.',
             'SYN-E025 among does not fit Order.placedAt: it is datetime; among draws enum members, booleans, numbers or texts.',
-            'SYN-E026 The rules on Order read each other in a cycle: totalAmount reads shippingAddress, shippingAddress reads totalAmount.',
-            'SYN-E026 The rules on Order read each other in a cycle: totalAmount reads shippingAddress, shippingAddress reads totalAmount.',
         ]);
         expect(messages(bad.diagnostics.filter(d => d.severity === 'warning')).filter(m => m.startsWith('SYN-W013'))).toEqual([
             'SYN-W013 The among shape of Payment.method never applies: share Payment.method sets the column.',

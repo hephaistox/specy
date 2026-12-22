@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { BaseEdge, EdgeLabelRenderer, Position, getBezierPath, useNodesData, useStore, type EdgeProps, type Edge } from '@xyflow/react';
+import { BaseEdge, EdgeLabelRenderer, Position, getBezierPath, useNodesData, useNodesStore, useViewportStore, type EdgeProps, type Edge } from '@xyflow/react';
 import { editedInstance, readSlot, rowOps, type RowSlot } from '../editing';
 import { useEditing } from './EditContext';
 import type { InstanceEdgeData, InstanceRel } from '../domain-instance-geometry';
@@ -88,9 +88,9 @@ export default function InstanceEdge(props: EdgeProps<Edge<InstanceEdgeData>>) {
   const path = typeof data?.path === 'string' ? data.path : undefined;
   const watchesSource = editing.enabled && rel === 'references' && !!path && !aggregated;
   const sourceNode = useNodesData(watchesSource ? source : '');
-  const sourceSelected = useStore((st) => watchesSource && !!st.nodeLookup.get(source)?.selected);
+  const sourceSelected = useNodesStore((st) => watchesSource && !!st.nodeLookup.get(source)?.selected);
   // The knob keeps at least its size on screen when the view is zoomed out.
-  const knobScale = useStore((st) => (watchesSource ? Math.max(1, 1 / (st.transform[2] || 1)) : 1));
+  const knobScale = useViewportStore((st) => (watchesSource ? Math.max(1, 1 / (st.transform[2] || 1)) : 1));
   // A card a timeline step removed (docs §12) takes no request: its references keep their end.
   const sourceData = sourceNode?.data as Record<string, unknown> | undefined;
   const slot = watchesSource && path && sourceData?.inert !== true ? relinkableSlot(sourceData, path) : undefined;

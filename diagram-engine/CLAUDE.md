@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Specy Diagram Engine: a React 19 + Vite 7 + TypeScript project built on **@xyflow/react** v12 (React Flow). It ships as a **single IIFE bundle** (`dist/specy-diagram-engine.js`, CSS inlined) that a host page (e.g. a Hugo site) drops in with a `<script>` tag. The bundle exposes `window.SpecyDiagramEngine.mount(container, file, opts)` and picks the renderer at runtime from `model.metamodel`; several diagrams may be mounted on one page.
+Specy Diagram Engine: a React 19 + Vite 8 + TypeScript project built on **@xyflow/react** v13 (React Flow). It ships as a **single IIFE bundle** (`dist/specy-diagram-engine.js`, CSS inlined) that a host page (e.g. a Hugo site) drops in with a `<script>` tag. The bundle exposes `window.SpecyDiagramEngine.mount(container, file, opts)` and picks the renderer at runtime from `model.metamodel`; several diagrams may be mounted on one page.
 
 See `README.md` for the host-page integration contract (`mount()` / `window.SPECY_DIAGRAM`, the `DiagramFile` shape, Hugo shortcode) and `docs/DERIVED-DIAGRAMS.md` for the normative contract of the mount API, `EngineOptions`, the layout hint and the derived metamodels.
 

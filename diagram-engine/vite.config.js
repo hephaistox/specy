@@ -24,8 +24,21 @@ const serveWidgetRaw = {
   },
 };
 
+// React Flow 13 puts its styles in `@layer xyflow`, where any unlayered rule
+// beats them, whatever its specificity. The engine's styles, and those of the
+// host pages, are written against the plain cascade (a `.react-flow__handle`
+// rule outranks a shorter one of ours): take the layer off.
+const unlayerReactFlow = {
+  name: 'unlayer-react-flow',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!/@xyflow\/react\/dist\/style\.css/.test(id)) return null;
+    return { code: code.replaceAll('@layer xyflow {', '@media all {'), map: null };
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), cssInjectedByJs(), serveWidgetRaw],
+  plugins: [unlayerReactFlow, react(), cssInjectedByJs(), serveWidgetRaw],
   define: {
     'process.env.NODE_ENV': JSON.stringify('production'),
   },

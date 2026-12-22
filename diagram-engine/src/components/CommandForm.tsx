@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, SyntheticEvent } from 'react';
-import { ViewportPortal, useStore, type ReactFlowState } from '@xyflow/react';
+import { ViewportPortal, useNodesStore, type NodesStore } from '@xyflow/react';
 import { scalarText } from '../editing';
 import { readDraft, toDraft, type Draft } from '../fieldDraft';
 import { slotOf, toGive, type FieldSpec, type RunTexts } from '../running';
@@ -28,9 +28,9 @@ const stop = (e: SyntheticEvent) => e.stopPropagation();
 export default function CommandForm() {
   const { form } = useRun();
   const node = form?.act.kind === 'inject' ? undefined : form?.act.node;
-  const box = useStore(
+  const box = useNodesStore(
     useCallback(
-      (s: ReactFlowState) => {
+      (s: NodesStore) => {
         if (!node) return '';
         let n = s.nodeLookup.get(node);
         for (let guard = 0; n && n.hidden && n.parentId && guard < 64; guard++) n = s.nodeLookup.get(n.parentId);

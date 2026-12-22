@@ -4,7 +4,7 @@ A modern static landing page built with Hugo and Tailwind CSS.
 
 ## Prerequisites
 
-- [Hugo](https://gohugo.io/installation/) (v0.112.0 or later)
+- [Hugo](https://gohugo.io/installation/) (v0.128.0 or later)
 - [Node.js](https://nodejs.org/) (v16 or later)
 - npm or yarn
 
@@ -62,7 +62,6 @@ This will:
 ├── static/
 │   └── css/                  # Generated CSS (auto-generated)
 ├── hugo.toml                 # Hugo configuration
-├── tailwind.config.js        # Tailwind configuration
 └── package.json              # Node dependencies
 ```
 
@@ -70,7 +69,7 @@ This will:
 
 - Edit `hugo.toml` to update site configuration
 - Modify layouts in `layouts/` directory
-- Update styling in `assets/css/main.css` and `tailwind.config.js`
+- Update styling in `assets/css/main.css`
 - Add content in `content/` directory
 
 ## License

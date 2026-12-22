@@ -10,3 +10,6 @@ coverage/
 .claude/scheduled_tasks.lock
 test/.codegen/
 .vitest/
+
+# metamodels code the tests run with no sibling checkout (npm run sync:fixtures)
+!test/fixtures/metamodels/src/langium/specy-domain/out/

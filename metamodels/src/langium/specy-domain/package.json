@@ -21,20 +21,20 @@
   },
   "dependencies": {
     "ajv": "^8.20.0",
-    "commander": "^12.1.0",
-    "langium": "^3.3.0",
-    "vscode-languageclient": "^9.0.1",
-    "vscode-languageserver": "^9.0.1",
-    "yaml": "^2.6.0"
+    "commander": "^15.1.0",
+    "langium": "^4.5.0",
+    "vscode-languageclient": "^12.0.0",
+    "vscode-languageserver": "^11.0.2",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "esbuild": "^0.25.12",
-    "langium-cli": "^3.3.0",
-    "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "langium-cli": "^4.5.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   }
 }
